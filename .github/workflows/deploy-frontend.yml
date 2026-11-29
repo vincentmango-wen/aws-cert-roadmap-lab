@@ -1,36 +1,22 @@
 name: Deploy Frontend
 
 on:
-  pull_request:
-    types: [closed]
-    branches: [master]
   schedule:
-    # 22:00 Sunday Asia/Taipei; this job cannot merge or deploy.
+    # Sunday at 22:00 Asia/Taipei. No catch-up or manual write path.
     - cron: '0 14 * * 0'
 
 permissions:
   contents: read
 
+concurrency:
+  group: aws-production-frontend
+  cancel-in-progress: false
+
+env:
+  WEEKLY_RELEASE_ENABLED: ${{ vars.AWS_WEEKLY_RELEASE_ENABLED }}
+
 jobs:
   prepare:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Report candidate, without opening or merging PRs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/release/weekly-production.mjs prepare
-
-  gate:
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.head.ref == 'dev' &&
-      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -38,33 +24,43 @@ jobs:
       actions: read
       pull-requests: read
     outputs:
-      eligible: ${{ steps.gate.outputs.eligible }}
+      candidate: ${{ steps.plan.outputs.candidate }}
+      synthetic: ${{ steps.plan.outputs.synthetic }}
+      tree: ${{ steps.plan.outputs.tree }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
           persist-credentials: false
-      - id: gate
-        name: Check release eligibility
+      - id: plan
+        name: Select an approved frontend candidate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/release/weekly-production.mjs gate
+        run: node scripts/release/weekly-production.mjs prepare
 
   build:
-    needs: gate
-    if: needs.gate.outputs.eligible == 'true' && vars.AWS_WEEKLY_RELEASE_ENABLED == 'true'
+    needs: prepare
+    if: needs.prepare.outputs.candidate != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.prepare.outputs.synthetic }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - name: Verify the exact reviewed merge tree
+        env:
+          EXPECTED_COMMIT: ${{ needs.prepare.outputs.synthetic }}
+          EXPECTED_TREE: ${{ needs.prepare.outputs.tree }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 20
           cache: npm
@@ -78,50 +74,89 @@ jobs:
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_GA_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_GA_MEASUREMENT_ID }}
           NEXT_PUBLIC_GOOGLE_ADSENSE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_ADSENSE_CLIENT_ID }}
-      - name: Preserve the exact built files, including dotfiles and timestamps
-        run: tar -C out -cf "$RUNNER_TEMP/frontend.tar" .
+      - id: package
+        name: Seal the reviewed static build
+        run: |
+          test -s out/index.html
+          test -z "$(find out ! -type f ! -type d -print -quit)"
+          tar -C out -cf "$RUNNER_TEMP/frontend.tar" .
+          digest="$(sha256sum "$RUNNER_TEMP/frontend.tar" | cut -d' ' -f1)"
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: weekly-frontend-${{ github.sha }}
+          name: weekly-frontend-${{ github.run_id }}-${{ needs.prepare.outputs.tree }}
           path: ${{ runner.temp }}/frontend.tar
           retention-days: 14
           if-no-files-found: error
 
-  deploy-frontend:
-    needs: [gate, build]
-    if: needs.gate.outputs.eligible == 'true' && vars.AWS_WEEKLY_RELEASE_ENABLED == 'true'
+  merge:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.candidate != '' && needs.build.outputs.digest != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    environment: aws-production
-    concurrency:
-      group: aws-production-frontend
-      cancel-in-progress: false
+    timeout-minutes: 5
     permissions:
       contents: write
       actions: read
       pull-requests: read
-      id-token: write
+    outputs:
+      receipt: ${{ steps.merge.outputs.receipt }}
+      observed_merge: ${{ steps.merge.outputs.observed_merge }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          persist-credentials: false
+      - id: merge
+        name: Claim the week and merge the previously approved PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CANDIDATE: ${{ needs.prepare.outputs.candidate }}
+          ARTIFACT_TREE: ${{ needs.prepare.outputs.tree }}
+          ARTIFACT_SHA256: ${{ needs.build.outputs.digest }}
+        run: node scripts/release/weekly-production.mjs merge
+
+  deploy-frontend:
+    needs: [prepare, merge]
+    if: needs.merge.outputs.receipt != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: aws-production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_RECEIPT: ${{ needs.merge.outputs.receipt }}
+      ARTIFACT_TREE: ${{ needs.prepare.outputs.tree }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          # Execute the trusted release controller, never scripts from the release candidate.
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: weekly-frontend-${{ github.sha }}
+          name: weekly-frontend-${{ github.run_id }}-${{ needs.prepare.outputs.tree }}
           path: ${{ runner.temp }}/weekly-frontend
-      - name: Validate and unpack build
+      - name: Verify the exact merged tree and artifact before credentials
         run: |
-          mkdir -p "$RUNNER_TEMP/weekly-frontend/out"
-          tar -xf "$RUNNER_TEMP/weekly-frontend/frontend.tar" -C "$RUNNER_TEMP/weekly-frontend/out"
+          node scripts/release/weekly-production.mjs check-deploy
+          python3 - "$RUNNER_TEMP/weekly-frontend" <<'PYTHON'
+          import pathlib, sys, tarfile
+          root = pathlib.Path(sys.argv[1])
+          destination = root / 'out'
+          destination.mkdir()
+          with tarfile.open(root / 'frontend.tar', 'r:') as archive:
+              seen = set()
+              for entry in archive:
+                  path = pathlib.PurePosixPath(entry.name)
+                  if (path.is_absolute() or '..' in path.parts or path in seen
+                          or not (entry.isfile() or entry.isdir())):
+                      raise SystemExit('Unsafe release artifact; no deployment')
+                  seen.add(path)
+              archive.extractall(destination, filter='data')
+          PYTHON
           test -s "$RUNNER_TEMP/weekly-frontend/out/index.html"
-      - id: claim
-        name: Recheck eligibility and atomically claim the weekly slot
-        env:
-          GH_TOKEN: ${{ github.token }}
-          WEEKLY_RELEASE_ENABLED: ${{ vars.AWS_WEEKLY_RELEASE_ENABLED }}
-        run: node scripts/release/weekly-production.mjs claim
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -130,13 +165,62 @@ jobs:
       - name: Deploy to S3
         env:
           S3_BUCKET: ${{ secrets.S3_BUCKET_NAME }}
-          CLAIMED_RELEASE_WINDOW: ${{ steps.claim.outputs.window }}
         run: |
           set -o pipefail
           node scripts/release/weekly-production.mjs sync | tee "$RUNNER_TEMP/s3-sync.log"
-      - name: Invalidate CloudFront
+      - name: Invalidate CloudFront and confirm completion
         env:
           DISTRIBUTION: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
         run: |
           test -n "$DISTRIBUTION"
-          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths '/*'
+          invalidation="$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths '/*' --query 'Invalidation.Id' --output text)"
+          test -n "$invalidation"
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION" --id "$invalidation"
+
+  record:
+    needs: [merge, deploy-frontend]
+    if: needs.deploy-frontend.result == 'success' && needs.merge.outputs.receipt != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Record the verified release without AWS access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RECEIPT: ${{ needs.merge.outputs.receipt }}
+        run: node scripts/release/weekly-production.mjs record
+
+  result:
+    if: always()
+    needs: [prepare, build, merge, deploy-frontend, record]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Distinguish merge from delivery
+        env:
+          MERGED: ${{ needs.merge.outputs.observed_merge }}
+          DEPLOY: ${{ needs.deploy-frontend.result }}
+          BUILD: ${{ needs.build.result }}
+          PREPARE: ${{ needs.prepare.result }}
+          MERGE_RESULT: ${{ needs.merge.result }}
+          RECORDED: ${{ needs.record.result }}
+        run: |
+          if [ "$DEPLOY" = success ] && [ "$RECORDED" = success ]; then
+            printf 'Deployment verified and recorded for %s.\n' "$MERGED"
+          elif [ "$DEPLOY" = success ]; then
+            printf 'Deployment steps passed for %s, but its receipt is unconfirmed. Hold later releases.\n' "$MERGED"
+          elif [ -n "$MERGED" ]; then
+            printf 'Merged %s; deployment failed or is unconfirmed. Do not retry.\n' "$MERGED"
+          elif [ "$MERGE_RESULT" = failure ] || [ "$MERGE_RESULT" = cancelled ]; then
+            printf 'Merge not verified; reconcile GitHub state before recovery. No deployment started by this run.\n'
+          elif [ "$PREPARE" != success ] || [ "$BUILD" = failure ] || [ "$BUILD" = cancelled ]; then
+            printf 'Preparation or build did not complete; no release.\n'
+          else
+            printf 'Skipped; no approved eligible release was processed. This is not evidence of the live revision.\n'
+          fi >> "$GITHUB_STEP_SUMMARY"

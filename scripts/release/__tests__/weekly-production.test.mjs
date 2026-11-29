@@ -70,18 +70,18 @@ test('same calendar window and another candidate compete for one atomic claim; u
   await assert.rejects(claimWindow(async () => { throw Error('unknown response'); }, '2026-11-29', merged));
 });
 
-test('workflow has no manual/push deployment path; schedule has no write credentials', () => {
+test('only the schedule can enter the same-run merge and deploy chain', () => {
   const y = readFileSync(new URL('../../../.github/workflows/deploy-frontend.yml', import.meta.url), 'utf8');
   assert.match(y, /cron: '0 14 \* \* 0'/);
-  assert.match(y, /pull_request:\n    types: \[closed\]/);
-  assert.doesNotMatch(y, /^  (push|workflow_dispatch):/m);
-  const [readOnly, writer] = y.split(/^  deploy-frontend:/m);
-  assert.doesNotMatch(readOnly, /id-token: write|contents: write|aws s3|AWS_ROLE_ARN/);
-  assert.match(writer, /environment:[\s\S]*aws-production/);
-  assert.match(writer, /AWS_WEEKLY_RELEASE_ENABLED/);
-  assert.ok(writer.indexOf('weekly-production.mjs claim') < writer.indexOf('configure-aws-credentials'));
+  assert.doesNotMatch(y, /^  (push|pull_request|workflow_dispatch):/m);
+  const [readOnly,writer] = y.split(/^  deploy-frontend:/m);
+  const build = readOnly.split(/^  build:/m)[1].split(/^  merge:/m)[0];
+  assert.doesNotMatch(build, /id-token: write|contents: write|configure-aws-credentials|AWS_ROLE_ARN/);
+  assert.match(build, /ref: .*needs\.prepare\.outputs\.synthetic/);
+  assert.match(writer, /environment: aws-production/);
+  assert.match(writer, /needs\.merge\.outputs\.receipt/);
+  assert.ok(writer.indexOf('weekly-production.mjs check-deploy') < writer.indexOf('configure-aws-credentials'));
   assert.ok(writer.indexOf('configure-aws-credentials') < writer.indexOf('weekly-production.mjs sync'));
-  assert.match(writer, /CLAIMED_RELEASE_WINDOW: \$\{\{ steps\.claim\.outputs\.window \}\}/);
   assert.doesNotMatch(writer, /aws s3 sync/);
 });
 

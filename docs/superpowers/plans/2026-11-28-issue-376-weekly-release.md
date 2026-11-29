@@ -1,3 +1,18 @@
+# Issue #376 unattended weekly release implementation record
+
+The approved revision is [the implementation plan on #383](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/pull/383#issuecomment-7257416167). The original check-only plan is retained below for history.
+
+- [x] Bind the scheduled candidate to both refs, an independent exact-head approval, exact-base CI evidence, and a synthetic merge tree.
+- [x] Build without AWS credentials; request a single claimed, SHA-guarded merge and reconcile the actual parents/tree. Deploy only the verified same-run artifact.
+- [x] Add offline policy and entry-point fixtures for selection, claim, merge, artifact identity and fail-closed AWS boundaries.
+- [ ] Verify the real production branch/environment controls and a complete rollback baseline; separately approve activation.
+- [ ] Observe an eligible first run and verify actual AWS deployment receipts.
+
+GitHub can omit PR association in workflow-run metadata. The routine CI workflow now verifies the checkout parent pair for same-repo release PRs and records the base in the successful checks. The scheduled gate accepts only exact correlated evidence; older runs without this proof may not qualify.
+
+<details>
+<summary>Original check-only plan (historical)</summary>
+
 # Issue #376 Weekly Release Implementation Plan
 
 > **For agentic workers:** Use superpowers:executing-plans (or approved subagent-driven development). Check off only observed work.
@@ -17,3 +32,5 @@
 - [ ] Later, separately authorized: follow the cutover and rollback runbook, validate no-write behavior and observe the first eligible production release. No live action or credential changes in the implementation phase.
 
 The retired incremental deployment prototype and PR #382 are predecessors, not dependencies. Preserve their historical repair ledger. The present change implements the owner's weekly-only replacement; publishing a new PR does not reset existing limits.
+
+</details>
