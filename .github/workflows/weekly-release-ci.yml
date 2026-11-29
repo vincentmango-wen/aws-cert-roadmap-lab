@@ -1,0 +1,28 @@
+name: Weekly release CI
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - ".github/workflows/deploy-frontend.yml"
+      - ".github/workflows/weekly-release-ci.yml"
+      - "scripts/release/weekly-production.mjs"
+      - "scripts/release/__tests__/weekly-production.test.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  weekly-release-policy:
+    name: Weekly release policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.13.0"
+      - name: Test weekly release policy without AWS
+        run: node --test scripts/release/__tests__/weekly-production.test.mjs
