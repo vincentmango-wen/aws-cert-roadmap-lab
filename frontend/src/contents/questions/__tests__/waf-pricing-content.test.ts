@@ -58,3 +58,21 @@ it("publishes exactly one localized WAF correction with a later synthetic announ
   }
   expect(result.diagnostics).toEqual([]);
 });
+
+const shieldScope = {
+  zh: ["僅限 Shield Advanced 保護的資源", "現行計費", "既有 WAF 包含範圍", "不代表所有 WAF 功能免費", "進階防護請求仍可能另計費"],
+  en: ["Only resources protected by Shield Advanced", "current pricing", "existing WAF entitlement", "not all WAF features are free", "premium protection requests can still incur charges"],
+  ja: ["Shield Advanced で保護されたリソースに限り", "現行料金", "既存の WAF 利用枠", "すべての WAF 機能が無料になるわけではない", "高度な保護のリクエストには引き続き料金が発生する場合がある"],
+};
+it.each(locales)("limits the Shield Advanced pricing exception to protected resources in %s", (locale) => {
+  const read = (name: string) => JSON.parse(fs.readFileSync(path.join(process.cwd(), "contents", name), "utf8"));
+  const q = read(`questions/saa-c03.${locale}.json`).find((v: { questionId: string }) => v.questionId === "saa-031");
+  const term = read(`terms/terms.${locale}.json`).find((v: { termId: string }) => v.termId === "waf");
+  for (const record of [q, term]) {
+    for (const phrase of shieldScope[locale]) expect(record.practicalNote).toContain(phrase);
+    expect(record.practicalNote).toContain("2026-11-29");
+    expect(record.practicalNote.indexOf("2026-11-29")).toBeGreaterThan(record.practicalNote.indexOf("2026-11-28"));
+  }
+  expect(term.costNotes[0]).toContain("Shield Advanced");
+  expect(q.correctChoiceId).toBe("B");
+});
