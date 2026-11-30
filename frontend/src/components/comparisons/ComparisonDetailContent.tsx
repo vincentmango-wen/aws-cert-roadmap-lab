@@ -52,6 +52,7 @@ function formatServiceName(service: string): string {
     "nat-gateway": "NAT Gateway",
     "nat-instance": "NAT Instance",
     "vpc-endpoint": "VPC Endpoint",
+    "step-functions": "Step Functions",
   };
 
   return serviceNameMap[service] ?? service.toUpperCase();
