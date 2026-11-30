@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { ComparisonDetailContent } from "@/components/comparisons/ComparisonDetailContent";
+import { UpdatesPage } from "@/components/updates/UpdatesPage";
 import SiteGroupLayout from "@/app/(site)/layout";
 import { getComparisons, getPublishedComparisons, getComparisonBySlug, getComparisonStaticParams } from "@/app/(site)/comparisons/comparison-detail-data";
 import { getComparisonSitemapRoutes } from "@/app/sitemap";
@@ -56,12 +58,19 @@ it.each([
   expect(renderToStaticMarkup(<SiteGroupLayout>Existing page</SiteGroupLayout>)).not.toContain("data-issue-386-preview");
 });
 
-it("labels fixture dates as unpublished review data in all three languages", () => {
+it.each(locales)("keeps the %s shared layout clear while labeling only affected review pages", (locale) => {
   environment();
-  const html = renderToStaticMarkup(<SiteGroupLayout>Existing page</SiteGroupLayout>);
-  expect(html).toContain("data-issue-386-preview");
-  for (const phrase of ["未發布內容預覽", "Unpublished content preview", "未公開コンテンツのプレビュー", "2026-11-29"]) expect(html).toContain(phrase);
-  expect(html).toContain('lang="zh-Hant"');
-  expect(html).toContain('lang="en"');
-  expect(html).toContain('lang="ja"');
+  expect(renderToStaticMarkup(<SiteGroupLayout>Homepage</SiteGroupLayout>)).not.toContain("data-issue-386-preview");
+  const comparison = getComparisonBySlug(locale, slug)!;
+  const updates = getUpdatesInventory().itemsByLocale[locale];
+  const detailHtml = renderToStaticMarkup(<ComparisonDetailContent locale={locale} comparison={comparison} />);
+  const updatesHtml = renderToStaticMarkup(<UpdatesPage locale={locale} items={updates} />);
+  for (const html of [detailHtml, updatesHtml]) {
+    expect(html).toContain("data-issue-386-preview");
+    for (const phrase of ["未發布內容預覽", "Unpublished content preview", "未公開コンテンツのプレビュー", "2026-11-29"]) expect(html).toContain(phrase);
+    for (const lang of ["zh-Hant", "en", "ja"]) expect(html).toContain(`lang="${lang}"`);
+  }
+  const other = getComparisonBySlug(locale, "sns-vs-sqs-vs-eventbridge")!;
+  expect(renderToStaticMarkup(<ComparisonDetailContent locale={locale} comparison={other} />)).not.toContain("data-issue-386-preview");
+  expect(renderToStaticMarkup(<UpdatesPage locale={locale} items={updates.filter((item) => !ids.includes(item.id))} />)).not.toContain("data-issue-386-preview");
 });
