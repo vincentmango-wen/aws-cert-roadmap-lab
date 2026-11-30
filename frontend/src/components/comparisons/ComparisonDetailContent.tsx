@@ -1,3 +1,4 @@
+import { Issue386PreviewNotice } from "@/components/Issue386PreviewNotice";
 /**
  * Localized comparison-detail page body, called through thin wrappers from ja/en/zh routes.
  */
@@ -79,6 +80,7 @@ export function ComparisonDetailContent({
 
   return (
     <main className="bg-slate-50">
+      {comparison.comparisonId === "cmp-016" && comparison.slug === "sqs-standard-vs-fifo" ? <Issue386PreviewNotice /> : null}
       <article className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
         <nav
           className="text-sm text-slate-500"

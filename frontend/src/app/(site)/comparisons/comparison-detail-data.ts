@@ -1,3 +1,4 @@
+import { preview386Comparisons } from "@/contents/issue-386-preview";
 /**
  * Localized comparison metadata and helpers (single source of truth). Match term-detail-data.ts naming
  * and placement so all three locale pages use thin wrappers of the same shape. Read metadata from
@@ -241,7 +242,7 @@ export function getComparisons(locale: ComparisonLocale): Comparison[] {
 export function getPublishedComparisons(
   locale: ComparisonLocale,
 ): Comparison[] {
-  return getComparisons(locale).filter((comparison) => comparison.published);
+  return preview386Comparisons(getComparisons(locale)).filter((comparison) => comparison.published);
 }
 
 export function getComparisonMetaBySlug(
