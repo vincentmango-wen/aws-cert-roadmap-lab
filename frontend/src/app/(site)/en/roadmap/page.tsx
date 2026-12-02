@@ -200,6 +200,7 @@ const implementationMappings: ImplementationMapping[] = [
 export default function EnglishRoadmapPage() {
   return (
     <div className="space-y-16">
+      <Link href="/en/certifications" className="inline-block rounded-xl border border-violet-200 px-5 py-3 font-semibold text-violet-800 hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-4">Explore the AWS certification overview and selection guide →</Link>
       <section className="rounded-3xl bg-slate-950 px-6 py-16 text-white shadow-sm sm:px-10 lg:px-16">
         <div className="mx-auto max-w-5xl space-y-8">
           <div className="inline-flex rounded-full border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-sm font-bold text-sky-100">
