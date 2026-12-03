@@ -200,36 +200,38 @@ const implementationMappings: ImplementationMapping[] = [
 export default function EnglishRoadmapPage() {
   return (
     <div className="space-y-16">
-      <Link href="/en/certifications" className="inline-block rounded-xl border border-violet-200 px-5 py-3 font-semibold text-violet-800 hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-4">Explore the AWS certification overview and selection guide →</Link>
-      <section className="rounded-3xl bg-slate-950 px-6 py-16 text-white shadow-sm sm:px-10 lg:px-16">
-        <div className="mx-auto max-w-5xl space-y-8">
-          <div className="inline-flex rounded-full border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-sm font-bold text-sky-100">
-            AWS Learning Roadmap
+      <div className="space-y-6">
+        <section className="rounded-3xl bg-slate-950 px-6 py-16 text-white shadow-sm sm:px-10 lg:px-16">
+          <div className="mx-auto max-w-5xl space-y-8">
+            <div className="inline-flex rounded-full border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-sm font-bold text-sky-100">
+              AWS Learning Roadmap
+            </div>
+            <div className="space-y-5">
+              <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+                A study path from Cloud Practitioner to Solutions Architect Associate
+              </h1>
+              <p className="max-w-3xl text-base leading-8 text-slate-300 sm:text-lg">
+                Follow a practical path from AWS fundamentals through service comparisons, practice questions, architecture diagrams, and hands-on work. The goal is to explain what you learned in a portfolio project, not just recognize exam terms.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/en/questions/clf"
+                className="rounded-full bg-sky-400 px-6 py-3 text-center text-sm font-bold text-slate-950 transition hover:bg-sky-300"
+              >
+                Practice CLF-C02 questions
+              </Link>
+              <Link
+                href="/en/architectures"
+                className="rounded-full border border-white/20 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
+              >
+                Explore AWS architectures
+              </Link>
+            </div>
           </div>
-          <div className="space-y-5">
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-              A study path from Cloud Practitioner to Solutions Architect Associate
-            </h1>
-            <p className="max-w-3xl text-base leading-8 text-slate-300 sm:text-lg">
-              Follow a practical path from AWS fundamentals through service comparisons, practice questions, architecture diagrams, and hands-on work. The goal is to explain what you learned in a portfolio project, not just recognize exam terms.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/en/questions/clf"
-              className="rounded-full bg-sky-400 px-6 py-3 text-center text-sm font-bold text-slate-950 transition hover:bg-sky-300"
-            >
-              Practice CLF-C02 questions
-            </Link>
-            <Link
-              href="/en/architectures"
-              className="rounded-full border border-white/20 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
-            >
-              Explore AWS architectures
-            </Link>
-          </div>
-        </div>
-      </section>
+        </section>
+        <Link href="/en/certifications" className="inline-block rounded-xl border border-sky-200 bg-sky-50 px-5 py-3 font-semibold text-sky-800 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-4">Explore the AWS certification overview and selection guide →</Link>
+      </div>
 
       <section className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
         <div className="space-y-3">

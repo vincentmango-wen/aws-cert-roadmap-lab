@@ -50,9 +50,9 @@ export function CertificationsPage({ locale }: { locale: Locale }) {
       {text.groups.map((group, index) => <section className={styles.group} key={group} aria-labelledby={`group-${index}`}>
         <h3 id={`group-${index}`}>{group}</h3>
         <div className={styles.tiles}>{guides.filter(guide => guide.group === index).map(guide =>
-          <div className={styles.tile} key={guide.id}>
+          <div className={guide.localHref ? `${styles.tile} ${styles.resourceTile}` : styles.tile} key={guide.id}>
             <h4><a href={`#${guide.id}`}>{guide.name}</a></h4>
-            <p>{guide.focus}</p><p className={styles.code}>{guide.code}</p>
+            <p>{guide.focus}</p><strong className={styles.code}>{guide.code}</strong>
             <div className={styles.tags}><span className={guide.kind === "standard" ? styles.tag : styles.notice}>{status(guide)}</span>
               <span className={guide.localHref ? styles.local : styles.tag}>{guide.localHref ? text.practice : text.none}</span></div>
             <a className={styles.guideLink} href={`#${guide.id}`}>{text.guide} →<span className="sr-only"> {guide.name}</span></a>
@@ -62,10 +62,10 @@ export function CertificationsPage({ locale }: { locale: Locale }) {
     </section>
     <section className={styles.section} aria-labelledby="short-guides">
       <h2 id="short-guides">{text.guides}</h2>
-      {guides.map(guide => <article className={guide.id === "ai-practitioner" ? styles.featured : styles.guide} key={guide.id} aria-labelledby={guide.id}>
+      {guides.map(guide => <article className={guide.localHref ? styles.featured : styles.guide} key={guide.id} aria-labelledby={guide.id}>
         <p className={styles.eyebrow}>{text.groups[guide.group]}</p>
         <h3 id={guide.id}>{guide.name}</h3>
-        <div className={styles.tags}><span className={styles.tag}>{guide.code}</span><span className={guide.kind === "standard" ? styles.tag : styles.notice}>{status(guide)}</span></div>
+        <div className={styles.tags}><strong className={styles.code}>{guide.code}</strong><span className={guide.kind === "standard" ? styles.tag : styles.notice}>{status(guide)}</span></div>
         <div className={styles.columns}>
           <div className={styles.block}><h4>{who}</h4><p>{guide.audience}</p><h4>{text.background}</h4><p>{guide.background}</p></div>
           <div className={styles.block}><h4>{text.scope}</h4>{guide.domains ? <ul>{guide.domains.map(domain => <li key={domain}>{domain}</li>)}</ul> : <p>{guide.scope}</p>}</div>

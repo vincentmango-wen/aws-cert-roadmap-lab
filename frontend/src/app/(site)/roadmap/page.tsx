@@ -188,39 +188,41 @@ const implementationMappings: ImplementationMapping[] = [
 export default function RoadmapPage() {
   return (
     <div className="space-y-16">
-      <Link href="/certifications" className="inline-block rounded-xl border border-violet-200 px-5 py-3 font-semibold text-violet-800 hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-4">AWS認定一覧・選び方ガイドを見る →</Link>
-      <section className="rounded-3xl bg-slate-950 px-6 py-16 text-white shadow-sm sm:px-10 lg:px-16">
-        <div className="mx-auto max-w-5xl space-y-8">
-          <div className="inline-flex rounded-full border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-sm font-bold text-sky-100">
-            AWS Learning Roadmap
-          </div>
+      <div className="space-y-6">
+        <section className="rounded-3xl bg-slate-950 px-6 py-16 text-white shadow-sm sm:px-10 lg:px-16">
+          <div className="mx-auto max-w-5xl space-y-8">
+            <div className="inline-flex rounded-full border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-sm font-bold text-sky-100">
+              AWS Learning Roadmap
+            </div>
 
-          <div className="space-y-5">
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-              Cloud PractitionerからSAAまでの学習順序
-            </h1>
-            <p className="max-w-3xl text-base leading-8 text-slate-300 sm:text-lg">
-              AWS初学者が、用語理解、サービス比較、模擬問題、構成図、実装経験へ進むための学習ロードマップです。
-              資格学習を暗記で終わらせず、AWS上で動くポートフォリオとして説明できる状態を目指します。
-            </p>
-          </div>
+            <div className="space-y-5">
+              <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+                Cloud PractitionerからSAAまでの学習順序
+              </h1>
+              <p className="max-w-3xl text-base leading-8 text-slate-300 sm:text-lg">
+                AWS初学者が、用語理解、サービス比較、模擬問題、構成図、実装経験へ進むための学習ロードマップです。
+                資格学習を暗記で終わらせず、AWS上で動くポートフォリオとして説明できる状態を目指します。
+              </p>
+            </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/questions/clf"
-              className="rounded-full bg-sky-400 px-6 py-3 text-center text-sm font-bold text-slate-950 transition hover:bg-sky-300"
-            >
-              CLF模擬問題を解く
-            </Link>
-            <Link
-              href="/architectures"
-              className="rounded-full border border-white/20 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
-            >
-              AWS構成図を見る
-            </Link>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/questions/clf"
+                className="rounded-full bg-sky-400 px-6 py-3 text-center text-sm font-bold text-slate-950 transition hover:bg-sky-300"
+              >
+                CLF模擬問題を解く
+              </Link>
+              <Link
+                href="/architectures"
+                className="rounded-full border border-white/20 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
+              >
+                AWS構成図を見る
+              </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+        <Link href="/certifications" className="inline-block rounded-xl border border-sky-200 bg-sky-50 px-5 py-3 font-semibold text-sky-800 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-4">AWS認定一覧・選び方ガイドを見る →</Link>
+      </div>
 
       <section className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
         <div className="space-y-3">
