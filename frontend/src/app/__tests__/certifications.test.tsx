@@ -8,6 +8,16 @@ import styles from "@/components/certifications/certifications.module.css";
 afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 
 describe.each(["ja", "en", "zh"] as const)("certification route %s", (locale) => {
+  it("omits unavailable-resource badges while preserving practice badges and guide copy", async () => {
+    const { CertificationsPage } = await import("@/components/certifications/CertificationsPage");
+    const { certificationUi } = await import("@/contents/certifications/data");
+    const text = certificationUi[locale];
+    const html = renderToStaticMarkup(<CertificationsPage locale={locale} />);
+    expect(html).not.toContain(text.none);
+    expect(html.split(`<span class="${styles.local}">${text.practice}</span>`)).toHaveLength(4);
+    expect(html.split(`<p>${text.detailNone}</p>`)).toHaveLength(11);
+  });
+
   it("places the overview entry after the hero and before learning steps", async () => {
     const prefix = locale === "ja" ? "" : `/${locale}`;
     const modulePath = `../(site)${prefix}/roadmap/page`;

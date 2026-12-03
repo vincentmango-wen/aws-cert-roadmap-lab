@@ -99,3 +99,13 @@ Final noncorrective acceptance evidence:
 
 Owner submission decision (2026-12-03): After the two CLI timeouts and incomplete browser checks were explicitly reported, the owner instructed pushing this revision to PR #398. This supersedes the submission pause above for this candidate only. It does not declare validation passed, authorize baseline repairs, reset the repair ledger, or authorize merge/deployment. Preserve all outstanding evidence for review.
 
+## Bounded attempt 5 — remove unavailable-resource badges
+
+Owner explicitly authorized this limited correction, related tests and push to PR #398 on 2026-12-03. Same task #390/#398; ordinary 3/3 and exception 4 remain used. Baseline is 8736c20007bd3e5db7e458ff0647716f7d4e4d37, clean index/worktree on FUMI. No sixth approach is authorized.
+
+Approved design: omit only the index badge for certifications without localHref in ja/en/zh. Retain existing practice badges and links, exam-status badges, all short-guide copy and MLA warnings. No new links or source changes.
+
+Plan: add a locale-parametrized rendering regression proving absence of text.none, exactly three practice badges, and ten unchanged detailNone paragraphs; observe RED. Change the single index badge expression to conditional rendering; run rendering, data and navigation tests plus typecheck. Review the bounded diff, record results and preserve historical full-suite timeouts. Commit only component, regression test and this plan, then push the existing feature branch after remote/side-effect checks. Stop for unexpected failures or scope changes; do not alter validation infrastructure or unrelated baseline tests. Full CI remains a separate exact-head result.
+
+Attempt 5 results: RED 3 failed/14 passed on the absent-badge assertion; GREEN 24/24 across rendering, guide-data and navigation suites using Node 22.13.0 and explicit --maxWorkers=1. TypeScript noEmit passed. Fresh read-only review found no Critical, Important or Minor issues. Existing localized practice links and ten detailNone paragraphs per locale remain covered. Full local suite/build/browser were not rerun for this one-expression deletion; prior evidence is historical. Remote CI and Vercel on parent 8736c20 were confirmed successful, but do not establish success for this new candidate. Scope remains exactly component, test and plan; no source facts, CSS, release settings or dependencies changed. Historical timeout evidence and all prior repair counts remain intact.
+Targeted ESLint also passed for the changed component and rendering test (exit 0, no diagnostics).

@@ -54,7 +54,7 @@ export function CertificationsPage({ locale }: { locale: Locale }) {
             <h4><a href={`#${guide.id}`}>{guide.name}</a></h4>
             <p>{guide.focus}</p><strong className={styles.code}>{guide.code}</strong>
             <div className={styles.tags}><span className={guide.kind === "standard" ? styles.tag : styles.notice}>{status(guide)}</span>
-              <span className={guide.localHref ? styles.local : styles.tag}>{guide.localHref ? text.practice : text.none}</span></div>
+              {guide.localHref && <span className={styles.local}>{text.practice}</span>}</div>
             <a className={styles.guideLink} href={`#${guide.id}`}>{text.guide} →<span className="sr-only"> {guide.name}</span></a>
           </div>)}
         </div>
