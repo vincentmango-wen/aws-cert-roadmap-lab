@@ -27,13 +27,13 @@ it.each(locales)("keeps the SAA-031 answer and exposes dated WAF guidance with p
   }
 });
 
-it("keeps the WAF announcement undated and hidden pending publication approval", () => {
+it("publishes the approved WAF announcement using the PR date", () => {
   const entries = announcements.filter((entry) => entry.id === id);
   expect(entries).toHaveLength(1);
-  expect(entries[0]).toMatchObject({ eventKind: "update", category: "question-bank", published: false, date: "" });
+  expect(entries[0]).toMatchObject({ eventKind: "update", category: "question-bank", published: true, date: "2026-12-04" });
   const result = aggregateUpdates({ articles: [], announcements, today: "2026-12-10", isPublicPath: isPublicUpdatesPath });
-  for (const locale of locales) expect(result.itemsByLocale[locale].some((entry) => entry.id === `announcement:${id}`)).toBe(false);
-  expect(result.diagnostics).toContainEqual({ code: "unpublished", id: `announcement:${id}` });
+  for (const locale of locales) expect(result.itemsByLocale[locale].filter((entry) => entry.id === `announcement:${id}`)).toHaveLength(1);
+  expect(result.diagnostics).toEqual([]);
 });
 
 it("publishes exactly one localized WAF correction with a later synthetic announcement date", () => {
