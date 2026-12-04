@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { getComparisonSitemapRoutes } from "@/app/sitemap";
 import { createComparisonPath, getComparisons, getComparisonBySlug, getComparisonStaticParams } from "@/app/(site)/comparisons/comparison-detail-data";
 import { loadComparisonContent } from "@/app/(site)/comparisons/comparison-content-loader";
 import { readArticleCandidates } from "../../updates/article-sources";
@@ -13,10 +14,10 @@ const sections = {
   en: ["Selection at a glance", "Comparison table", "Exam guide and decision cues", "How to choose in practice", "Common misconceptions", "Summary", "Official AWS references"],
 };
 
-it.each(locales)("loads a complete %s SQS candidate without publishing its route", (locale) => {
+it.each(locales)("publishes the complete %s SQS comparison on its canonical route", (locale) => {
   const entries = getComparisons(locale).filter((item) => item.slug === slug);
   expect(entries).toHaveLength(1);
-  expect(entries[0]).toMatchObject({ comparisonId: "cmp-016", published: false, publishedAt: "", services: ["sqs"], examScopes: ["SAA-C03"] });
+  expect(entries[0]).toMatchObject({ comparisonId: "cmp-016", published: true, publishedAt: "2026-12-04", services: ["sqs"], examScopes: ["SAA-C03"] });
   const content = loadComparisonContent(locale, slug, entries[0].title);
   expect(content).not.toBeNull();
   expect([...content!.matchAll(/^## (.+)$/gm)].map((match) => match[1])).toEqual(sections[locale]);
@@ -35,22 +36,24 @@ it.each(locales)("loads a complete %s SQS candidate without publishing its route
     "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SendMessage.html#SQS-SendMessage-request-MessageGroupId",
   ]);
   expect(createComparisonPath(locale, slug)).toBe(paths[locale]);
-  expect(getComparisonBySlug(locale, slug)).toBeNull();
-  expect(getComparisonStaticParams(locale)).not.toContainEqual({ comparisonSlug: slug });
+  expect(getComparisonBySlug(locale, slug)?.content).toContain("A1 → A2");
+  expect(getComparisonStaticParams(locale)).toContainEqual({ comparisonSlug: slug });
 });
 
 it("uses the existing comparison update source without a duplicate manual announcement", () => {
   const article = readArticleCandidates().find((item) => item.kind === "comparison" && item.slug === slug);
   expect(article).toBeDefined();
   if (!article) return;
-  const hidden = aggregateUpdates({ articles: [article], announcements: [], today: "2026-12-10", isPublicPath: () => true });
+  const hidden = aggregateUpdates({ articles: [article], announcements: [], today: "2026-12-03", isPublicPath: () => true });
   for (const locale of locales) expect(hidden.itemsByLocale[locale]).toEqual([]);
-  const fixture = structuredClone(article);
-  for (const locale of locales) Object.assign(fixture.translations[locale]!, { published: true, publishedAt: "2026-12-10" });
-  const result = aggregateUpdates({ articles: [fixture], announcements: [], today: "2026-12-10", isPublicPath: () => true });
+  const result = aggregateUpdates({ articles: [article], announcements: [], today: "2026-12-04", isPublicPath: () => true });
   expect(result.diagnostics).toEqual([]);
   for (const locale of locales) {
     expect(result.itemsByLocale[locale]).toHaveLength(1);
-    expect(result.itemsByLocale[locale][0]).toMatchObject({ id: "comparison:cmp-016", eventKind: "new", links: [{ href: paths[locale] }] });
+    expect(result.itemsByLocale[locale][0]).toMatchObject({ id: "comparison:cmp-016", eventKind: "new", date: "2026-12-04", links: [{ href: paths[locale] }] });
   }
+});
+
+it("adds the published SQS comparison to the canonical sitemap inventory", () => {
+  expect(getComparisonSitemapRoutes().filter((route) => route.pathname.endsWith(slug)).map((route) => route.pathname)).toEqual([paths.ja]);
 });

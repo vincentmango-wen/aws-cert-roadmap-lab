@@ -89,13 +89,13 @@ export const announcements: Announcement[] = [{
     { path: "/terms", labels: { zh: "查看 AWS 用語集", ja: "AWS用語集を見る", en: "View the AWS glossary" } },
   ],
 },
-// Formal announcement date awaits approval; the correction date is recorded in the notes.
+// The display date is the approved publication PR date; correction dates stay in the notes.
 {
   "id": "waf-pricing-correction",
   "eventKind": "update",
   "category": "question-bank",
-  "date": "",
-  "published": false,
+  "date": "2026-12-04",
+  "published": true,
   "translations": {
     "zh": {
       "title": "更正 WAF 用語集與 SAA-031 的計費說明",

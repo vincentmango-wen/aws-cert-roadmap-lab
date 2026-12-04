@@ -4,10 +4,45 @@ import { ComparisonDetailContent } from "@/components/comparisons/ComparisonDeta
 import { UpdatesPage } from "@/components/updates/UpdatesPage";
 import SiteGroupLayout from "@/app/(site)/layout";
 import { getComparisons, getPublishedComparisons, getComparisonBySlug, getComparisonStaticParams } from "@/app/(site)/comparisons/comparison-detail-data";
-import { getComparisonSitemapRoutes } from "@/app/sitemap";
 import { getUpdatesInventory } from "../updates";
 import { announcements } from "../updates/announcements";
 import { readArticleCandidates } from "../updates/article-sources";
+
+// Use historical draft-shaped inputs to preserve the exact old Preview gate
+// regression after the real records become eligible for publication.
+vi.mock("../../../contents/comparisons/comparisons.en.json", async (importOriginal) => {
+  const source = await importOriginal<{ default: typeof import("../../../contents/comparisons/comparisons.en.json") }>();
+  return { default: source.default.map((entry) => entry.slug === "sqs-standard-vs-fifo"
+    ? { ...entry, published: false, publishedAt: "" } : entry) };
+});
+vi.mock("../../../contents/comparisons/comparisons.ja.json", async (importOriginal) => {
+  const source = await importOriginal<{ default: typeof import("../../../contents/comparisons/comparisons.ja.json") }>();
+  return { default: source.default.map((entry) => entry.slug === "sqs-standard-vs-fifo"
+    ? { ...entry, published: false, publishedAt: "" } : entry) };
+});
+vi.mock("../../../contents/comparisons/comparisons.zh.json", async (importOriginal) => {
+  const source = await importOriginal<{ default: typeof import("../../../contents/comparisons/comparisons.zh.json") }>();
+  return { default: source.default.map((entry) => entry.slug === "sqs-standard-vs-fifo"
+    ? { ...entry, published: false, publishedAt: "" } : entry) };
+});
+vi.mock("../updates/announcements", async (importOriginal) => {
+  const source = await importOriginal<typeof import("../updates/announcements")>();
+  return { announcements: source.announcements.map((entry) => entry.id === "waf-pricing-correction"
+    ? { ...entry, published: false, date: "" } : entry) };
+});
+vi.mock("../updates/article-sources", async (importOriginal) => {
+  const source = await importOriginal<typeof import("../updates/article-sources")>();
+  return { ...source, readArticleCandidates: (...args: Parameters<typeof source.readArticleCandidates>) =>
+    source.readArticleCandidates(...args).map((entry) => {
+      if (entry.id !== "cmp-016" || entry.kind !== "comparison") return entry;
+      const draft = structuredClone(entry);
+      for (const locale of ["en", "ja", "zh"] as const) {
+        const translation = draft.translations[locale];
+        if (translation) Object.assign(translation, { published: false, publishedAt: "" });
+      }
+      return draft;
+    }) };
+});
 
 const locales = ["zh", "en", "ja"] as const;
 const slug = "sqs-standard-vs-fifo";
@@ -41,7 +76,6 @@ it.each(locales)("exposes the approved %s comparison and two updates only in the
   expect(getComparisons(locale)).toEqual(raw);
   expect(announcements).toEqual(rawAnnouncements);
   expect(readArticleCandidates()).toEqual(rawArticles);
-  expect(getComparisonSitemapRoutes().some((value) => value.pathname.endsWith(slug))).toBe(false);
 });
 
 it.each([
