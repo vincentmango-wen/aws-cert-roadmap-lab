@@ -13,6 +13,18 @@ const make = (id = "first", date = "2026-11-09"): Announcement => ({ id, date, e
 } });
 const run = (values: Announcement[], isPublicPath = () => true) => aggregateUpdates({ articles: [], announcements: values, today: "2026-11-12", isPublicPath });
 
+it.each(["ja", "en", "zh"] as const)("announces the certification overview with a public localized link in %s", (locale) => {
+  const notice = announcements.find(value => value.id === "aws-certification-overview");
+  expect(notice).toMatchObject({ eventKind: "new", category: "feature", date: "2026-12-03", published: true });
+  const result = aggregateUpdates({ articles: [], announcements, today: "2026-12-03", isPublicPath: isPublicUpdatesPath });
+  const items = result.itemsByLocale[locale].filter(item => item.id === "announcement:aws-certification-overview");
+  expect(items).toHaveLength(1);
+  expect(items[0].links[0].href).toBe(`${locale === "ja" ? "" : `/${locale}`}/certifications`);
+  expect(items[0].title).toBe(notice?.translations[locale].title);
+  expect(items[0].summary).toBe(notice?.translations[locale].summary);
+  expect(aggregateUpdates({ articles: [], announcements, today: "2026-12-02", isPublicPath: isPublicUpdatesPath }).itemsByLocale[locale].some(item => item.id === "announcement:aws-certification-overview")).toBe(false);
+});
+
 it("uses explicit announcement events and complete localized update notes", () => {
   expect(run(announcements).itemsByLocale.zh[0]).toMatchObject({ eventKind: "new", changeNotes: { status: "not-applicable" } });
   expect(run([make()]).itemsByLocale.en[0]).toMatchObject({ eventKind: "update", changeNotes: { status: "available", entry: { date: "2026-11-09", blocks: [{ type: "paragraph", children: [{ type: "text", value: "Complete update" }] }] } } });
@@ -34,7 +46,7 @@ it("requires a correcting announcement to be explicitly Update", () => {
 });
 
 it("contains the exact approved question-bank and feature announcements", () => {
-  expect(announcements.map((value) => value.id).sort()).toEqual(["aif-c01-001-030", "lambda-event-functions-timeout-correction", "latest-articles-and-updates", "saa-c03-051-060", "saa-c03-061-068-clf-c02-051-052"]);
+  expect(announcements.map((value) => value.id).sort()).toEqual(["aif-c01-001-030", "aws-certification-overview", "lambda-event-functions-timeout-correction", "latest-articles-and-updates", "saa-c03-051-060", "saa-c03-061-068-clf-c02-051-052", "waf-pricing-correction"]);
   expect(announcements.find((value) => value.id === "saa-c03-061-068-clf-c02-051-052")).toMatchObject({
     category: "question-bank", eventKind: "new", date: "2026-11-20", published: true,
     links: [{ path: "/questions/saa" }, { path: "/questions/clf" }],
@@ -145,7 +157,7 @@ it.each(["ja", "en", "zh"] as const)("publishes the complete approved feature an
   const destinations = { ja: ["/", "/updates"], en: ["/en", "/en/updates"], zh: ["/zh", "/zh/updates"] };
   expect(value).toMatchObject({ eventKind: "new", date: "2026-11-13", dateLabel: "announced", changeNotes: { status: "not-applicable" }, title: approved.title, summary: approved.summary });
   expect(value?.links.map((link) => link.href)).toEqual(destinations[locale]);
-  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-c03-061-068-clf-c02-051-052" }, { code: "future-date", id: "announcement:aif-c01-001-030" }, { code: "future-date", id: "announcement:lambda-event-functions-timeout-correction" }]);
+  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-c03-061-068-clf-c02-051-052" }, { code: "future-date", id: "announcement:aif-c01-001-030" }, { code: "future-date", id: "announcement:lambda-event-functions-timeout-correction" }, { code: "unpublished", id: "announcement:waf-pricing-correction" }, { code: "future-date", id: "announcement:aws-certification-overview" }]);
 });
 
 it.each(["unpublished", "missing-title", "missing-summary", "empty-label", "sealed-destination"] as const)("omits the feature consistently across locales when %s", (failure) => {

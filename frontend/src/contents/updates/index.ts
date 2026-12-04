@@ -1,3 +1,4 @@
+import { preview386Updates } from "../issue-386-preview";
 import fs from "node:fs";
 import path from "node:path";
 import { isPublishedLocale } from "@/i18n/release-gate";
@@ -8,7 +9,7 @@ import { announcements } from "./announcements";
 import { getUpdatesBuildDate } from "./dates";
 import type { ArticleCandidate, Locale, UpdateItem } from "./types";
 
-const staticPublicPaths = new Set(["/", "/roadmap", "/questions", "/questions/saa", "/questions/aif", "/questions/clf", "/blog", "/architectures", "/comparisons", "/terms", "/about", "/updates"]);
+const staticPublicPaths = new Set(["/", "/roadmap", "/certifications", "/questions", "/questions/saa", "/questions/aif", "/questions/clf", "/blog", "/architectures", "/comparisons", "/terms", "/about", "/updates"]);
 
 export function isPublicUpdatesPath(target: string, locale: Locale, articles?: ArticleCandidate[]): boolean {
   if (!isPublishedLocale(locale)) return false;
@@ -33,6 +34,7 @@ export function selectLatestArticles(items: UpdateItem[]): UpdateItem[] {
 }
 
 export function getUpdatesInventory() {
-  const articles = readArticleCandidates();
-  return aggregateUpdates({ articles, announcements, today: getUpdatesBuildDate(), isPublicPath: (target, locale) => isPublicUpdatesPath(target, locale, articles) });
+  const preview = preview386Updates(readArticleCandidates(), announcements);
+  const { articles } = preview;
+  return aggregateUpdates({ articles, announcements: preview.announcements, today: getUpdatesBuildDate(), isPublicPath: (target, locale) => isPublicUpdatesPath(target, locale, articles) });
 }
