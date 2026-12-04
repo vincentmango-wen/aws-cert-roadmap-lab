@@ -106,7 +106,7 @@ export function checkGitPublications(root: string, baseRef: string, candidateRef
     baseAnnouncements: before.announcements, announcements: after.announcements, today,
     isPublicPath: (p, locale) => {
       if (locale !== "ja" && flag !== ts.SyntaxKind.TrueKeyword) return false;
-      if (!["/questions", "/questions/clf", "/questions/saa", "/questions/aif", "/terms", "/", "/updates", "/blog"].includes(p)) return false;
+      if (!["/questions", "/questions/clf", "/questions/saa", "/questions/aif", "/terms", "/", "/updates", "/blog", "/certifications"].includes(p)) return false;
       const route = createLocalizedPath(locale, p).replace(/\/$/, "");
       return after.paths.has(`frontend/src/app/(site)${route}/page.tsx`);
     },

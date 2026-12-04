@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactElement } from "react";
+import { useSyncExternalStore, type ReactElement } from "react";
+import { certificationLanguageHref } from "@/contents/certifications/navigation";
 import {
-  createLocalizedPath,
   getAvailableLocalesForPathname,
   getHtmlLang,
   removeLocalePrefix,
@@ -42,8 +42,16 @@ const languageSwitcherText: Record<Locale, LanguageSwitcherText> = {
   },
 };
 
+function subscribeHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+const readHash = () => window.location.hash;
+const serverHash = () => "";
+
 export function LanguageSwitcher({ onNavigate, blogLocales }: LanguageSwitcherProps): ReactElement | null {
   const pathname = usePathname();
+  const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
   const blogSlug = removeLocalePrefix(pathname).match(/^\/blog\/([^/]+)$/)?.[1];
   const availableLocales = blogSlug
     ? (blogLocales[blogSlug] ?? [])
@@ -63,7 +71,7 @@ export function LanguageSwitcher({ onNavigate, blogLocales }: LanguageSwitcherPr
       {availableLocales.map((locale) => {
         const config = getLocaleConfig(locale);
         const isCurrent = locale === currentLocale;
-        const href = createLocalizedPath(locale, pathname);
+        const href = certificationLanguageHref(locale, pathname, hash);
 
         return (
           <Link
