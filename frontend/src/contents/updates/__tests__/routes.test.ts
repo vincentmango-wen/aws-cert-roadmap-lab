@@ -18,6 +18,14 @@ import { announcements } from "../announcements";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.doUnmock("@/i18n/release-gate"); vi.resetModules(); });
 const ids = (html: string) => [...html.matchAll(/data-update-id="([^"]+)"/g)].map((match) => match[1]);
+it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates, ZhHome]] as const)("shows the certification announcement on Updates and home in %s", (locale, Page, Home) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-03");
+  for (const Component of [Page, Home]) {
+    const html = renderToStaticMarkup(createElement(Component));
+    expect(ids(html).filter(id => id === "announcement:aws-certification-overview")).toHaveLength(1);
+    expect(html).toContain(`href="${locale === "ja" ? "" : `/${locale}`}/certifications"`);
+  }
+});
 it.each([
   ["ja", JaUpdates, JaHome, jaMetadata, "/updates"],
   ["en", EnUpdates, EnHome, enMetadata, "/en/updates"],

@@ -290,4 +290,34 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
+}, {
+  "id": "aws-certification-overview",
+  "eventKind": "new",
+  "category": "feature",
+  "date": "2026-12-03",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "新增 AWS 認證總覽與選擇指南",
+      "summary": "透過 13 項 AWS 認證短指南，比較適合對象、建議基礎、考試範圍與狀態，並查看 AWS 官方資料及本站既有的 CLF、SAA、AIF 練習題。提供繁體中文、日文與英文版本；MLA 官方資訊仍有差異，頁面保留待釐清提示。"
+    },
+    "ja": {
+      "title": "AWS認定一覧・選び方ガイドを追加",
+      "summary": "13のAWS認定ミニガイドで、対象者、推奨される基礎知識、試験範囲と提供状況を比較できます。AWS公式資料と当サイトの既存のCLF・SAA・AIF練習問題へのリンクも掲載しています。日本語・英語・繁体字中国語に対応しています。MLAの公式情報には未解決の差異があるため、確認が必要な点を明記しています。"
+    },
+    "en": {
+      "title": "New AWS certification overview and selection guide",
+      "summary": "Compare intended audiences, recommended foundations, exam scope, and availability across 13 AWS certification short guides. Find official AWS sources and the site's existing CLF, SAA, and AIF practice questions. Available in Traditional Chinese, Japanese, and English. Unresolved discrepancies in official MLA information remain clearly flagged."
+    }
+  },
+  "links": [
+    {
+      "path": "/certifications",
+      "labels": {
+        "zh": "查看 AWS 認證總覽與選擇指南",
+        "ja": "AWS認定一覧・選び方ガイドを見る",
+        "en": "Explore the AWS certification overview and selection guide"
+      }
+    }
+  ]
 }];

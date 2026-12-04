@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeAll, expect, it } from "vitest";
@@ -15,7 +15,7 @@ const noticeFile = "frontend/src/contents/updates/announcements.ts";
 const gateFile = "frontend/src/i18n/release-gate.ts";
 const content = (question: string) => JSON.stringify([{ questionId: "q-1", question }]);
 const commit = () => { git("add", "."); git("-c", "user.name=Synthetic fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture"); return git("rev-parse", "HEAD"); };
-let base: string, candidate: string, repeated: string, malformed: string, published: string, sealed: string, sealedCandidate: string;
+let base: string, candidate: string, repeated: string, malformed: string, published: string, sealed: string, sealedCandidate: string, certificationLinked: string, certificationMissing: string;
 beforeAll(() => {
   git("init", "-q");
   put(file, content("old")); put(ledger, "[]"); put(noticeFile, 'export const announcements = [];');
@@ -32,8 +32,22 @@ beforeAll(() => {
     links: [{ path: "/questions", labels: { ja: "ja", en: "en", zh: "zh" } }] }])+';');
   for (const prefix of ["", "/en", "/zh"]) put(`frontend/src/app/(site)${prefix}/questions/page.tsx`, "export default function Page() { return null; }");
   published = commit();
+  const release = { id: "release", category: "question-bank", eventKind: "new", date: "2026-11-28", published: true,
+    translations: Object.fromEntries(["ja", "en", "zh"].map(l => [l, { title: l, summary: l }])),
+    links: ["/questions", "/certifications"].map(p => ({ path: p, labels: { ja: "ja", en: "en", zh: "zh" } })) };
+  put(noticeFile, `export const announcements = ${JSON.stringify([release])};`);
+  for (const prefix of ["", "/en", "/zh"]) put(`frontend/src/app/(site)${prefix}/certifications/page.tsx`, "export default function Page() { return null; }");
+  certificationLinked = commit();
+  unlinkSync(path.join(root, "frontend/src/app/(site)/zh/certifications/page.tsx"));
+  certificationMissing = commit();
+  put("frontend/src/app/(site)/zh/certifications/page.tsx", "export default function Page() { return null; }");
   put(gateFile, 'export const LOCALIZED_ROUTES_PUBLISHED: boolean = false;'); sealed = commit();
   put("fixture-note.txt", "Same sealed gate, different commit"); sealedCandidate = commit();
+});
+
+it("allows certification destinations only when all localized committed routes exist", () => {
+  expect(checkGitPublications(root, base, certificationLinked, "2026-11-28")).toMatchObject({ announcements: 1 });
+  expect(() => checkGitPublications(root, base, certificationMissing, "2026-11-28")).toThrow(/visible exactly once/);
 });
 
 it("resolves a distinct ancestor base and validates a committed candidate", () => {
@@ -57,6 +71,10 @@ it("reads only literal announcement data, never executing repository code", () =
   expect(() => readLiteralAnnouncements('import "./mutate"; export const announcements = [];')).toThrow(/literal/);
 });
 it("checks candidate locale publication even when all three routes exist", () => {
+  const sealedPaths = git("ls-tree", "-r", "--name-only", sealed);
+  for (const prefix of ["", "/en", "/zh"]) {
+    expect(sealedPaths).toContain(`frontend/src/app/(site)${prefix}/certifications/page.tsx`);
+  }
   expect(checkGitPublications(root, base, published, "2026-11-28")).toMatchObject({ announcements: 1 });
   expect(() => checkGitPublications(root, base, sealed, "2026-11-28")).toThrow(/publication gate|locale/);
   expect(() => checkGitPublications(root, sealed, sealedCandidate, "2026-11-28")).toThrow(/locale/);
