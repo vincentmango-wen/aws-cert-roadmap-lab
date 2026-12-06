@@ -1,0 +1,23 @@
+name: Read-only weekly scheduler probe
+
+on:
+  schedule:
+    # 2026-12-07 12:13 Asia/Taipei (04:13 UTC). Remove after evidence is captured.
+    - cron: '13 4 7 12 *'
+
+permissions: {}
+
+jobs:
+  observe:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/master' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Record scheduler delivery without credentials
+        shell: bash
+        run: |
+          if [[ "$(date -u +%F)" != "2026-12-07" ]]; then
+            echo 'Probe expired; nothing to do.'
+            exit 0
+          fi
+          printf 'SCHEDULE_PROBE_OK utc=%s run=%s\n' "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID"
