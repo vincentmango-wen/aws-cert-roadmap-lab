@@ -320,4 +320,21 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
+}, {
+  id: "glossary-comparison-destinations-397", eventKind: "new", category: "glossary", date: "2026-12-07", published: true,
+  translations: {
+    zh: {
+      title: "新增五個網路與 AI 詞條，補齊比較頁連結",
+      summary: "新增 NAT Gateway、NAT Instance、VPC Endpoint、Amazon Bedrock 與 Amazon SageMaker AI 的繁體中文、日文及英文詞條，附 AWS 官方參考資料。相關比較頁可連至這五個詞條及既有的 AWS Config 詞條。",
+    },
+    ja: {
+      title: "ネットワークと AI の用語を5件追加し、比較ページからのリンクを整備",
+      summary: "NAT Gateway、NAT Instance、VPC Endpoint、Amazon Bedrock、Amazon SageMaker AI の用語を日本語・英語・繁体字中国語で追加しました。AWS 公式資料を参照でき、関連する比較ページからこれら5件と既存の AWS Config の用語ページへ移動できます。",
+    },
+    en: {
+      title: "Five new networking and AI glossary entries with comparison links",
+      summary: "Added NAT Gateway, NAT Instance, VPC Endpoint, Amazon Bedrock, and Amazon SageMaker AI glossary entries in Traditional Chinese, Japanese, and English, with official AWS references. Related comparison pages now link to these five entries and the existing AWS Config entry.",
+    },
+  },
+  links: [{ path: "/terms", labels: { zh: "查看詞彙表", ja: "用語集を見る", en: "View the glossary" } }],
 }];
