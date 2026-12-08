@@ -2,8 +2,18 @@ name: Deploy Frontend
 
 on:
   schedule:
-    # Sunday at 22:00 Asia/Taipei. No catch-up or manual write path.
+    # Sunday at 22:00 Asia/Taipei; deliberate manual releases use the same controller.
     - cron: '0 14 * * 0'
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Approved dev-to-master release PR number
+        required: true
+        type: string
+      dev_sha:
+        description: Full approved dev commit SHA
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -14,6 +24,10 @@ concurrency:
 
 env:
   WEEKLY_RELEASE_ENABLED: ${{ vars.AWS_WEEKLY_RELEASE_ENABLED }}
+  RELEASE_OWNER_ID: ${{ github.repository_owner_id }}
+  RELEASE_PR_NUMBER: ${{ inputs.pr_number }}
+  RELEASE_DEV_SHA: ${{ inputs.dev_sha }}
+  MANUAL_RECOVERY_ATTESTATION: ${{ vars.AWS_MANUAL_RECOVERY_ATTESTATION }}
 
 jobs:
   prepare:
@@ -52,6 +66,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ needs.prepare.outputs.synthetic }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Verify the exact reviewed merge tree
         env:
@@ -68,6 +83,12 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - name: Verify manual publication coverage on the exact candidate
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BASE: ${{ github.sha }}
+          CANDIDATE: ${{ needs.prepare.outputs.synthetic }}
+        run: node scripts/check-update-publications.mjs --base "$BASE" --candidate "$CANDIDATE" --today "$(TZ=Asia/Taipei date +%F)"
       - run: npm run build
         env:
           NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
@@ -124,6 +145,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      actions: read
     env:
       RELEASE_RECEIPT: ${{ needs.merge.outputs.receipt }}
       ARTIFACT_TREE: ${{ needs.prepare.outputs.tree }}
@@ -177,6 +199,20 @@ jobs:
           test -n "$invalidation"
           aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION" --id "$invalidation"
 
+      - name: Verify served frontend against the release artifact
+        if: github.event_name == 'workflow_dispatch'
+        id: verify-live
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFileSync } from 'node:fs';
+          import { checkLiveBytes } from './scripts/release/manual-release-policy.mjs';
+          for (const [url,file] of [['/','index.html'],['/sitemap.xml','sitemap.xml']]) {
+            const body=readFileSync(process.env.RUNNER_TEMP+'/weekly-frontend/out/'+file);
+            await checkLiveBytes(url,createHash('sha256').update(body).digest('hex'));
+          }
+          NODE
+
   record:
     needs: [merge, deploy-frontend]
     if: needs.deploy-frontend.result == 'success' && needs.merge.outputs.receipt != ''
@@ -184,6 +220,7 @@ jobs:
     timeout-minutes: 3
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

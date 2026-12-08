@@ -70,10 +70,12 @@ test('same calendar window and another candidate compete for one atomic claim; u
   await assert.rejects(claimWindow(async () => { throw Error('unknown response'); }, '2026-11-29', merged));
 });
 
-test('only the schedule can enter the same-run merge and deploy chain', () => {
+test('only the schedule and owner-gated dispatch enter the same-run merge and deploy chain', () => {
   const y = readFileSync(new URL('../../../.github/workflows/deploy-frontend.yml', import.meta.url), 'utf8');
   assert.match(y, /cron: '0 14 \* \* 0'/);
-  assert.doesNotMatch(y, /^  (push|pull_request|workflow_dispatch):/m);
+  assert.doesNotMatch(y, /^  (push|pull_request|pull_request_target|workflow_run|workflow_call):/m);
+  assert.match(y, /workflow_dispatch:/);
+  assert.match(y, /MANUAL_RECOVERY_ATTESTATION/);
   const [readOnly,writer] = y.split(/^  deploy-frontend:/m);
   const build = readOnly.split(/^  build:/m)[1].split(/^  merge:/m)[0];
   assert.doesNotMatch(build, /id-token: write|contents: write|configure-aws-credentials|AWS_ROLE_ARN/);

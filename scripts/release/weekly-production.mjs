@@ -2,6 +2,7 @@ import { readFileSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { manualIntent, isManual, sameManual, validManual, namespaces, slot, releaseLedgerClear, claimMatches, checkLiveBytes } from './manual-release-policy.mjs';
 
 const REPO = 'vincentmango-wen/aws-cert-roadmap-lab';
 const SHA = /^[a-f0-9]{40}$/u;
@@ -104,11 +105,13 @@ export function syncWithinWindow(claimed, now, launch) {
 
 
 const DIGEST = /^[a-f0-9]{64}$/u;
-const FIELDS = ['number', 'head', 'base', 'synthetic', 'tree', 'window'];
+const FIELDS = ['number','head','base','synthetic','tree','window','runId','permitDigest'];
+const within = (c,now,intent) => isManual(c) ? sameManual(c,intent) : releaseWindow(now) === c.window;
 const inSchedule = ({repository, event, ref, attempt, now}) =>
   repository === REPO && event === 'schedule' && ref === 'refs/heads/master' && attempt === '1' && releaseWindow(now);
 const validCandidate = c => c && Number.isSafeInteger(c.number) && c.number > 0 &&
-  ['head','base','synthetic','tree'].every(k => SHA.test(c[k])) && WINDOW.test(c.window);
+  ['head','base','synthetic','tree'].every(k => SHA.test(c[k])) &&
+  (isManual(c) ? validManual(c) : WINDOW.test(c.window) && c.runId === undefined && c.permitDigest === undefined);
 const sameTree = (c, commit, sha) => SHA.test(sha) && commit?.sha === sha &&
   commit?.tree?.sha === c.tree && commit?.parents?.length === 2 &&
   commit.parents[0]?.sha === c.base && commit.parents[1]?.sha === c.head;
@@ -120,14 +123,17 @@ const controlPath = p => typeof p === 'string' && (p.startsWith('.github/workflo
 const aiddPath = p => p && (p.startsWith('tools/aidd/') || p === 'docs/aidd/task.json' || p === '.github/workflows/aidd-ci.yml');
 
 export function selectCandidate(s) {
-  const window = inSchedule(s.context);
+  const intent=manualIntent(s.context,s.context.permit);
+  const window = intent?.window || inSchedule(s.context);
   if (!window || s.context.triggerSha !== s.base || s.candidates?.length !== 1) return null;
   const p = s.candidates[0];
   if (!releasePull(p) || p.base.sha !== s.base || p.head.sha !== s.head ||
       s.approval !== true || s.checks !== true || !Array.isArray(s.files) ||
       s.files.length >= 300 || s.files.some(f => typeof f?.filename !== 'string' || controlPath(f.filename) || controlPath(f.previous_filename)) ||
       !s.files.some(frontendPath)) return null;
-  const c = {number:p.number, head:s.head, base:s.base, synthetic:p.merge_commit_sha, tree:s.gitCommit?.tree?.sha, window};
+  if (intent && (intent.number !== p.number || intent.head !== s.head)) return null;
+  const c = {number:p.number, head:s.head, base:s.base, synthetic:p.merge_commit_sha, tree:s.gitCommit?.tree?.sha, window,
+    ...(intent ? {runId:intent.runId,permitDigest:intent.permitDigest} : {})};
   return validCandidate(c) && sameTree(c,s.gitCommit,c.synthetic) ? c : null;
 }
 
@@ -167,10 +173,10 @@ export function successfulCheck(runs,c,opened,now,jobs=[]) {
 
 export async function mergeApproved(c,artifact,enabled,ports) {
   const current = () => enabled === true && validCandidate(c) &&
-    artifact?.tree === c.tree && DIGEST.test(artifact?.digest) && releaseWindow(ports.now()) === c.window;
+    artifact?.tree === c.tree && DIGEST.test(artifact?.digest) && within(c,ports.now(),ports.intent?.());
   if (!current() || !sameCandidate(c,await ports.inspect())) throw new Error('Candidate or activation did not match; no merge');
   if (!current() || !await ports.claim(c.window,c.head)) throw new Error('Weekly claim unavailable; no merge');
-  if (!current() || !sameCandidate(c,await ports.inspect()) || !current()) throw new Error('Candidate changed after claim; no merge');
+  if (!current() || !sameCandidate(c,await ports.inspect(c)) || !current()) throw new Error('Candidate changed after claim; no merge');
   const merged = await ports.merge(c.number,c.head);
   if (merged?.merged !== true || !SHA.test(merged.sha)) throw new Error('Merge unconfirmed; do not retry or deploy');
   const verified = await ports.reconcile(merged.sha);
@@ -178,9 +184,9 @@ export async function mergeApproved(c,artifact,enabled,ports) {
   return {candidate:c, merged:merged.sha, digest:artifact.digest};
 }
 
-export function authorizeDeploy(receipt,commit,master,artifact,now,enabled) {
+export function authorizeDeploy(receipt,commit,master,artifact,now,enabled,intent) {
   const c = receipt?.candidate;
-  return enabled === true && validCandidate(c) && releaseWindow(now) === c.window &&
+  return enabled === true && validCandidate(c) && within(c,now,intent) &&
     SHA.test(receipt.merged) && receipt.merged === master && sameTree(c,commit,master) &&
     artifact?.tree === c.tree && DIGEST.test(artifact?.digest) && artifact.digest === receipt.digest;
 }
@@ -203,6 +209,8 @@ const commit = sha => {
 };
 const minuteNow = () => new Date().toISOString();
 const config = () => ({
+  actorId:process.env.GITHUB_ACTOR_ID, ownerId:process.env.RELEASE_OWNER_ID, runId:process.env.GITHUB_RUN_ID,
+  number:process.env.RELEASE_PR_NUMBER, head:process.env.RELEASE_DEV_SHA,
   repository:process.env.GITHUB_REPOSITORY, event:process.env.GITHUB_EVENT_NAME,
   ref:process.env.GITHUB_REF, attempt:process.env.GITHUB_RUN_ATTEMPT,
   triggerSha:process.env.GITHUB_SHA, now:minuteNow(),
@@ -221,19 +229,53 @@ export function priorClaimsComplete(claims,done,current) {
     [...c].every(day => day <= current && (day === current || d.has(day)));
 }
 
-async function inspect() {
-  const window = inSchedule(config());
-  if (!window || !SHA.test(config().triggerSha)) return null;
-  const [claims,done] = await Promise.all([read('/git/matching-refs/tags/aws-weekly-release/'),
-    read('/git/matching-refs/tags/aws-weekly-deployed/')]);
-  if (!priorClaimsComplete(claims,done,window)) throw new Error('A previously claimed release needs reconciliation; no merge');
+async function loadLedger() {
+  const sets=await Promise.all(namespaces.weekly.map(p=>read('/git/matching-refs/'+p.slice(5))));
+  if (!sets.every(Array.isArray)) throw new Error('Invalid release ledger');
+  const [claims,done]=sets;
+  const isManualClaim=x=>x?.ref?.startsWith(namespaces.manual[0]);
+  const isManualDone=x=>x?.ref?.startsWith(namespaces.manual[1]);
+  return {weeklyClaims:claims.filter(x=>!isManualClaim(x)),weeklyDone:done.filter(x=>!isManualDone(x)),
+    manualClaims:claims.filter(isManualClaim),manualDone:done.filter(isManualDone)};
+}
+
+async function entryContext() {
+  const c=config();
+  if (c.event !== 'workflow_dispatch') return c;
+  if (!/^[1-9]\d*$/u.test(c.runId) || c.actorId !== c.ownerId || c.ref !== 'refs/heads/master' || c.attempt !== '1') return c;
+  const run=await read('/actions/runs/'+c.runId);
+  if (String(run.id)!==c.runId || run.event!==c.event || run.head_sha!==c.triggerSha ||
+      String(run.actor?.id)!==c.ownerId || run.path!=='.github/workflows/deploy-frontend.yml') return c;
+  let permit;
+  try { permit=JSON.parse(process.env.MANUAL_RECOVERY_ATTESTATION ?? ''); } catch { return c; }
+  return {...c,startedAt:run.created_at,permit};
+}
+
+function checkLedger(ledger,c) {
+  if (!releaseLedgerClear(ledger,c && {...slot(c),head:c.head}) || (c && !claimMatches(ledger,c)))
+    throw new Error('A release claim needs reconciliation; no further changes');
+}
+
+async function inspect(context,own) {
+  context={...context,now:minuteNow()};
+  const intent=manualIntent(context,context.permit);
+  const window=intent?.window || inSchedule(context);
+  if (!window || !SHA.test(context.triggerSha)) return null;
+  const ledger=await loadLedger();
+  checkLedger(ledger,own);
+  if (!intent && !priorClaimsComplete(ledger.weeklyClaims,ledger.weeklyDone,window)) throw new Error('Unexpected weekly claim');
+  if (intent) await checkLiveBytes('/',context.permit.liveIndexSha256);
+  if (!own && !intent && ledger.weeklyClaims.some(x=>x.ref===CLAIM_PREFIX+window)) return null;
   const matches = await read('/pulls?state=open&base=master&head=vincentmango-wen%3Adev&per_page=100');
   if (!Array.isArray(matches) || matches.length !== 1 ||
       !Number.isSafeInteger(matches[0]?.number) || matches[0].number <= 0) return null;
   const p = await read('/pulls/' + matches[0].number);
   const [base,head] = await Promise.all([ref('master'),ref('dev')]);
   if (!releasePull(p) || !SHA.test(base) || base !== config().triggerSha || !SHA.test(head) ||
-      p.base.sha !== base || p.head.sha !== head || !SHA.test(p.merge_commit_sha)) return null;
+      p.base.sha !== base || p.head.sha !== head || !SHA.test(p.merge_commit_sha) ||
+      (intent && (intent.number !== p.number || intent.head !== head)) ||
+      (!own && (ledger.manualClaims.some(x=>x.object.sha===head) ||
+        (intent && ledger.weeklyClaims.some(x=>x.object.sha===head))))) return null;
   const [gitCommit,reviews,compare] = await Promise.all([
     commit(p.merge_commit_sha),read('/pulls/' + p.number + '/reviews?per_page=100'),
     read('/compare/' + base + '...' + p.merge_commit_sha + '?page=1&per_page=1'),
@@ -257,7 +299,7 @@ async function inspect() {
   }
   const [frontOk,aiddOk] = await Promise.all([verifyChecks(frontend.workflow_runs),
     aidd ? verifyChecks(aidd.workflow_runs) : true]);
-  return selectCandidate({context:{...config(),now:minuteNow()},candidates:[p],base,head,gitCommit,files,
+  return selectCandidate({context:{...context,now:minuteNow()},candidates:[p],base,head,gitCommit,files,
     approval:trustsReview(reviews,p,now), checks:frontOk && aiddOk});
 }
 
@@ -266,24 +308,29 @@ const digestFile = () => createHash('sha256').update(readFileSync(process.env.RU
 
 async function run(mode) {
   if (!process.env.GH_TOKEN) throw new Error('Unavailable GitHub token');
+  const context=await entryContext();
+  const getIntent=()=>manualIntent({...context,now:minuteNow()},context.permit);
   if (mode === 'record') {
-    const c=config();
-    if (c.repository !== REPO || c.event !== 'schedule' || c.ref !== 'refs/heads/master' ||
+    const c=context;
+    if (c.repository !== REPO || !['schedule','workflow_dispatch'].includes(c.event) || c.ref !== 'refs/heads/master' ||
         c.attempt !== '1') throw new Error('Untrusted release receipt origin');
     const receipt=JSON.parse(process.env.RELEASE_RECEIPT);
     if (!validCandidate(receipt?.candidate) || receipt.candidate.base !== c.triggerSha ||
+        (c.event==='workflow_dispatch' ? !sameManual(receipt.candidate,manualIntent({...c,now:c.startedAt},c.permit)) : isManual(receipt.candidate)) ||
         !DIGEST.test(receipt.digest) || !SHA.test(receipt.merged) ||
         !sameTree(receipt.candidate,await commit(receipt.merged),receipt.merged) ||
         (await ref('master')) !== receipt.merged) throw new Error('Deployment receipt requires reconciliation');
-    await requestGitHub('/git/refs','POST',{ref:DEPLOYED_PREFIX + receipt.candidate.window,sha:receipt.merged});
+    checkLedger(await loadLedger(),receipt.candidate);
+    const {mode,key}=slot(receipt.candidate);
+    await requestGitHub('/git/refs','POST',{ref:namespaces[mode][1]+key,sha:receipt.merged});
     return report('Recorded deployment for ' + receipt.merged);
   }
-  if (!inSchedule(config()) || process.env.WEEKLY_RELEASE_ENABLED !== 'true') {
+  if ((!inSchedule(context) && !getIntent()) || process.env.WEEKLY_RELEASE_ENABLED !== 'true') {
     if (mode === 'prepare') return report('Weekly release not enabled or outside the allowed window; no merge or deployment.');
     throw new Error('Release execution unavailable; stop');
   }
   if (mode === 'prepare') {
-    const c = await inspect();
+    const c = await inspect(context);
     if (!c) return report('No eligible approved frontend release. No merge or deployment. Reconcile any previously merged unpublished revision separately.');
     emit('candidate',c);
     emit('synthetic',c.synthetic);
@@ -293,9 +340,11 @@ async function run(mode) {
   if (mode === 'merge') {
     const c = JSON.parse(process.env.RELEASE_CANDIDATE);
     const receipt = await mergeApproved(c,{tree:process.env.ARTIFACT_TREE,digest:process.env.ARTIFACT_SHA256},true,{
-      now:minuteNow,inspect,
-      claim:(window,sha) => claimWindow(async (ref,sha) =>
-        (await requestGitHub('/git/refs','POST',{ref,sha})).status,window,sha),
+      now:minuteNow,intent:getIntent,inspect:own=>inspect(context,own),
+      claim:async (_window,sha) => {
+        const {mode,key}=slot(c);
+        return (await requestGitHub('/git/refs','POST',{ref:namespaces[mode][0]+key,sha})).status===201;
+      },
       merge:async (number,sha) => {
         const {data} = await requestGitHub('/pulls/' + number + '/merge','PUT',{sha,merge_method:'merge'});
         if (data.merged === true && SHA.test(data.sha)) {
@@ -315,13 +364,15 @@ async function run(mode) {
   if (mode !== 'check-deploy' && mode !== 'sync') throw new Error('Unknown weekly entry point');
   const receipt = JSON.parse(process.env.RELEASE_RECEIPT);
   if (receipt?.candidate?.base !== config().triggerSha) throw new Error('Control workflow revision changed');
+  checkLedger(await loadLedger(),receipt.candidate);
   const [master,record] = await Promise.all([ref('master'),commit(receipt.merged)]);
-  if (!authorizeDeploy(receipt,record,master,{tree:process.env.ARTIFACT_TREE,digest:digestFile()},minuteNow(),true))
+  if (!authorizeDeploy(receipt,record,master,{tree:process.env.ARTIFACT_TREE,digest:digestFile()},minuteNow(),true,getIntent()))
     throw new Error('Merged revision, artifact, or release window does not match; no S3 write');
   if (mode === 'check-deploy') return report('Artifact and protected merged revision verified for ' + receipt.merged);
   if (!process.env.S3_BUCKET) throw new Error('Missing production target; no S3 sync');
   const args = ['s3','sync',process.env.RUNNER_TEMP + '/weekly-frontend/out/','s3://' + process.env.S3_BUCKET,'--delete'];
-  return syncWithinWindow(receipt.candidate.window,minuteNow,() => execFileSync('aws',args,{stdio:'inherit'}));
+  if (!within(receipt.candidate,minuteNow(),getIntent())) throw new Error('Release write window closed');
+  return execFileSync('aws',args,{stdio:'inherit'});
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
