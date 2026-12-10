@@ -1,0 +1,131 @@
+name: Publish sealed #396 (upload only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-production-frontend
+  cancel-in-progress: false
+
+env:
+  RELEASE_OWNER_ID: ${{ github.repository_owner_id }}
+  UPLOAD_ATTESTATION: ${{ vars.AWS_396_UPLOAD_ONLY_ATTESTATION }}
+  WEEKLY_RELEASE_ENABLED: ${{ vars.AWS_WEEKLY_RELEASE_ENABLED }}
+
+jobs:
+  claim:
+    if: github.ref == 'refs/heads/master' && github.actor_id == github.repository_owner_id && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify owner, release revision and artifact identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/publish-existing-396.mjs preflight
+      - name: Read the exact retained archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/publish-396"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16381445536/zip" > "$RUNNER_TEMP/publish-396/artifact.zip"
+      - name: Validate both digests and content before claiming
+        run: python3 -B scripts/release/publish_existing_396.py verify
+      - name: Claim the one-time upload slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/publish-existing-396.mjs claim
+
+  publish:
+    needs: claim
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    environment: aws-production
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      RELEASE_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      S3_BUCKET: ${{ secrets.S3_BUCKET_NAME }}
+      DISTRIBUTION: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Read the exact retained archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/publish-396"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16381445536/zip" > "$RUNNER_TEMP/publish-396/artifact.zip"
+      - name: Validate both digests and install the pinned upload SDK before credentials
+        run: |
+          python3 -B scripts/release/publish_existing_396.py verify
+          python3 -m venv "$RUNNER_TEMP/publish-396-sdk"
+          "$RUNNER_TEMP/publish-396-sdk/bin/pip" --disable-pip-version-check install --require-hashes --only-binary=:all: -r scripts/release/publish-396-requirements.txt
+      - name: Recheck the owner, protected master, claim, target and live baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/publish-existing-396.mjs ready
+      - name: Configure the dedicated AWS role
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-duration-seconds: 2700
+          role-session-name: publish-396-${{ github.run_id }}
+          disable-retry: true
+          unset-current-credentials: true
+      - name: Verify the origin inventory and PUT the sealed objects
+        run: '"$RUNNER_TEMP/publish-396-sdk/bin/python" -B scripts/release/publish_existing_396.py publish'
+      - name: Invalidate CloudFront after all PUTs are confirmed
+        run: '"$RUNNER_TEMP/publish-396-sdk/bin/python" -B scripts/release/publish_existing_396.py invalidate'
+      - name: Verify direct production route bytes
+        run: node scripts/release/publish-existing-396.mjs verify-live
+      - name: Retain the write and invalidation evidence, including failed attempts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: publish-existing-396-evidence-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/publish-396/intended-new-keys.json
+            ${{ runner.temp }}/publish-396/writes.jsonl
+            ${{ runner.temp }}/publish-396/invalidation-id.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  record:
+    needs: publish
+    if: needs.publish.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Record the verified delivery without AWS access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/publish-existing-396.mjs record

@@ -2,7 +2,7 @@ import { readFileSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { manualIntent, isManual, sameManual, validManual, namespaces, slot, releaseLedgerClear, claimMatches,
+import { manualIntent, isManual, sameManual, validManual, namespaces, slot, releaseLedgerClear, loadLedgerRefs, claimMatches,
   checkLiveBytes, isRecovery, NO_WRITE_ABORT, abortedManualClaim, hasAbortedManualClaim,
   confirmsNoWriteAbort } from './manual-release-policy.mjs';
 
@@ -275,15 +275,7 @@ export function priorClaimsComplete(claims,done,current) {
     [...c].every(day => day <= current && (day === current || d.has(day)));
 }
 
-async function loadLedger() {
-  const sets=await Promise.all(namespaces.weekly.map(p=>read('/git/matching-refs/'+p.slice(5))));
-  if (!sets.every(Array.isArray)) throw new Error('Invalid release ledger');
-  const [claims,done]=sets;
-  const isManualClaim=x=>x?.ref?.startsWith(namespaces.manual[0]);
-  const isManualDone=x=>x?.ref?.startsWith(namespaces.manual[1]);
-  return {weeklyClaims:claims.filter(x=>!isManualClaim(x)),weeklyDone:done.filter(x=>!isManualDone(x)),
-    manualClaims:claims.filter(isManualClaim),manualDone:done.filter(isManualDone)};
-}
+const loadLedger = () => loadLedgerRefs(read);
 
 async function entryContext() {
   const c=config();

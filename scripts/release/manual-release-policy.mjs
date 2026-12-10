@@ -11,6 +11,10 @@ export const NO_WRITE_ABORT = Object.freeze({
   originalBase: '414c5dc70d3e48d6890248edc9890380f2e8689b',
   head: '996688268395b5895185b517f4d2837b145fef2c',
 });
+const publishSeal=JSON.parse(readFileSync(new URL('./publish-existing-396.seal.json',import.meta.url)));
+export const publishKey='publish-existing-'+publishSeal.run+'-'+publishSeal.merged;
+const publishPrefixes=['refs/tags/aws-weekly-release/publish-existing-','refs/tags/aws-weekly-deployed/publish-existing-'];
+export const publishRefs=publishPrefixes.map(p=>p+publishKey.slice('publish-existing-'.length));
 const recoveryKey = 'recovery-'+NO_WRITE_ABORT.runId+'-'+NO_WRITE_ABORT.head;
 const recoveryWindow = 'manual-'+recoveryKey;
 const SHA = /^[a-f0-9]{40}$/u;
@@ -94,7 +98,27 @@ function map(entries,prefix,isKey,expectedSha) {
   return m;
 }
 
+export async function loadLedgerRefs(read) {
+  const [claims,done]=await Promise.all(namespaces.weekly.map(p=>read('/git/matching-refs/'+p.slice(5))));
+  if (![claims,done].every(Array.isArray)) throw new Error('Invalid release ledger');
+  const matches=(entry,prefix)=>entry?.ref?.startsWith(prefix);
+  return {
+    weeklyClaims:claims.filter(x=>!matches(x,namespaces.manual[0]) && !matches(x,publishPrefixes[0])),
+    weeklyDone:done.filter(x=>!matches(x,namespaces.manual[1]) && !matches(x,publishPrefixes[1])),
+    manualClaims:claims.filter(x=>matches(x,namespaces.manual[0])),
+    manualDone:done.filter(x=>matches(x,namespaces.manual[1])),
+    publishClaims:claims.filter(x=>matches(x,publishPrefixes[0])),
+    publishDone:done.filter(x=>matches(x,publishPrefixes[1])),
+  };
+}
+
 export function releaseLedgerClear(ledger,own) {
+  const [publishedClaims,publishedDone]=['publishClaims','publishDone'].map((name,i)=>
+    map(ledger[name] === undefined ? [] : ledger[name],namespaces.weekly[i],
+      key=>key===publishKey,()=>publishSeal.merged));
+  if (!publishedClaims || !publishedDone || publishedClaims.size!==publishedDone.size) return false;
+  const recovered=publishedDone.has(publishKey);
+
   for (const mode of ['weekly','manual']) {
     const [a,b]=namespaces[mode], manual=mode==='manual';
     const isKey=manual ? k=>!!manualSource(k) : k=>DAY.test(k);
@@ -102,9 +126,10 @@ export function releaseLedgerClear(ledger,own) {
     const done=map(ledger[mode+'Done'],b,isKey);
     if (!claims || !done || [...done.keys()].some(key=>!claims.has(key))) return false;
     if (manual && (done.has(NO_WRITE_ABORT.head) ||
-        (claims.has(recoveryKey) && !claims.has(NO_WRITE_ABORT.head)))) return false;
+        (claims.has(recoveryKey) && !claims.has(NO_WRITE_ABORT.head)) ||
+        (recovered && (!claims.has(recoveryKey) || done.has(recoveryKey))))) return false;
     if ([...claims].some(([key,head])=>!done.has(key) &&
-        !(manual && key===NO_WRITE_ABORT.head) &&
+        !(manual && (key===NO_WRITE_ABORT.head || (recovered && key===recoveryKey))) &&
         !(own?.mode===mode && own.key===key && own.head===head))) return false;
   }
   return true;
