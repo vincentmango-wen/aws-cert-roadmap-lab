@@ -26,7 +26,7 @@ It is a reference for consistent terminology across Japanese, English, and Tradi
 
 ## 2. Naming Matrix for Major AWS Services
 
-The following 53 entries match all termId values in `frontend/contents/terms/terms.ja.json`. Follow the workflow in §7 for new additions.
+The following 58 entries match all termId values in `frontend/contents/terms/terms.ja.json`. Follow the workflow in §7 for new additions.
 
 | Abbreviation | Official name (official English) | ja notation | en notation | zh notation |
 |---|---|---|---|---|
@@ -83,6 +83,11 @@ The following 53 entries match all termId values in `frontend/contents/terms/ter
 | VPC | Amazon Virtual Private Cloud | Amazon VPC | Amazon VPC | Amazon VPC |
 | WAF | AWS WAF | AWS WAF | AWS WAF | AWS WAF |
 | X-Ray | AWS X-Ray | AWS X-Ray | AWS X-Ray | AWS X-Ray |
+| NAT Gateway | NAT Gateway | NAT Gateway | NAT Gateway | NAT Gateway |
+| NAT Instance | NAT Instance | NAT Instance | NAT Instance | NAT Instance |
+| VPC Endpoint | VPC Endpoint | VPC Endpoint | VPC Endpoint | VPC Endpoint |
+| Bedrock | Amazon Bedrock | Amazon Bedrock | Amazon Bedrock | Amazon Bedrock |
+| SageMaker AI | Amazon SageMaker AI | Amazon SageMaker AI | Amazon SageMaker AI | Amazon SageMaker AI |
 
 ## 3. Exam Designations
 

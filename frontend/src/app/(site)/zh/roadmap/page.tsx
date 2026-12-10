@@ -200,35 +200,38 @@ const implementationMappings: ImplementationMapping[] = [
 export default function ChineseRoadmapPage() {
   return (
     <div className="space-y-16">
-      <section className="rounded-3xl bg-slate-950 px-6 py-16 text-white shadow-sm sm:px-10 lg:px-16">
-        <div className="mx-auto max-w-5xl space-y-8">
-          <div className="inline-flex rounded-full border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-sm font-bold text-sky-100">
-            AWS 學習路線圖
+      <div className="space-y-6">
+        <section className="rounded-3xl bg-slate-950 px-6 py-16 text-white shadow-sm sm:px-10 lg:px-16">
+          <div className="mx-auto max-w-5xl space-y-8">
+            <div className="inline-flex rounded-full border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-sm font-bold text-sky-100">
+              AWS 學習路線圖
+            </div>
+            <div className="space-y-5">
+              <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+                從 Cloud Practitioner 到 Solutions Architect Associate 的學習順序
+              </h1>
+              <p className="max-w-3xl text-base leading-8 text-slate-300 sm:text-lg">
+                按照實用的順序，從 AWS 基礎開始，逐步學習服務比較、模擬題、架構圖與實作。目標是不只認得考試術語，也能在作品專案中說明所學觀念。
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/zh/questions/clf"
+                className="rounded-full bg-sky-400 px-6 py-3 text-center text-sm font-bold text-slate-950 transition hover:bg-sky-300"
+              >
+                練習 CLF-C02 模擬題
+              </Link>
+              <Link
+                href="/zh/architectures"
+                className="rounded-full border border-white/20 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
+              >
+                瀏覽 AWS 架構
+              </Link>
+            </div>
           </div>
-          <div className="space-y-5">
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-              從 Cloud Practitioner 到 Solutions Architect Associate 的學習順序
-            </h1>
-            <p className="max-w-3xl text-base leading-8 text-slate-300 sm:text-lg">
-              按照實用的順序，從 AWS 基礎開始，逐步學習服務比較、模擬題、架構圖與實作。目標是不只認得考試術語，也能在作品專案中說明所學觀念。
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/zh/questions/clf"
-              className="rounded-full bg-sky-400 px-6 py-3 text-center text-sm font-bold text-slate-950 transition hover:bg-sky-300"
-            >
-              練習 CLF-C02 模擬題
-            </Link>
-            <Link
-              href="/zh/architectures"
-              className="rounded-full border border-white/20 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
-            >
-              瀏覽 AWS 架構
-            </Link>
-          </div>
-        </div>
-      </section>
+        </section>
+        <Link href="/zh/certifications" className="inline-block rounded-xl border border-sky-200 bg-sky-50 px-5 py-3 font-semibold text-sky-800 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-4">查看 AWS 認證總覽與選擇指南 →</Link>
+      </div>
 
       <section className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
         <div className="space-y-3">

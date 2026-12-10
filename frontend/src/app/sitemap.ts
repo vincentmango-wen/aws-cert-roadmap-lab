@@ -72,6 +72,11 @@ function getStaticRoutes(): SitemapRouteInput[] {
       changeFrequency: "monthly",
     },
     {
+      pathname: "/certifications",
+      priority: 0.8,
+      changeFrequency: "monthly",
+    },
+    {
       pathname: "/terms",
       priority: 0.9,
       changeFrequency: "weekly",

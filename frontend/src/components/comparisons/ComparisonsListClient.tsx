@@ -43,6 +43,7 @@ function formatServiceName(service: string): string {
     cloudwatch: "CloudWatch",
     cloudtrail: "CloudTrail",
     config: "AWS Config",
+    "aws-config": "AWS Config",
     lambda: "Lambda",
     "api-gateway": "API Gateway",
     cloudfront: "CloudFront",
