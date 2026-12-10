@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 
 function fakeServices() {
   const manual=process.env.GITHUB_EVENT_NAME==='workflow_dispatch';
+  const recovery=process.env.RECOVERY_FIXTURE==='yes';
+  const prior='48491804475';
+  const pr=recovery ? 396 : 393;
   const now=manual ? '2026-12-08T04:00:00Z' : '2026-12-06T14:00:00Z';
   const NativeDate=Date;
   globalThis.Date=class extends NativeDate {
@@ -16,16 +19,18 @@ function fakeServices() {
     static now() { return NativeDate.parse(now); }
   };
   const repo='vincentmango-wen/aws-cert-roadmap-lab';
-  const [base,head,synthetic,tree,merged]=['a','b','c','d','e'].map(x=>x.repeat(40));
+  const [base,ordinaryHead,synthetic,tree,merged]=['a','b','c','d','e'].map(x=>x.repeat(40));
+  const head=recovery ? '996688268395b5895185b517f4d2837b145fef2c' : ordinaryHead;
   const master=['deploy','record'].includes(process.env.PHASE) ? merged : base;
   let mergedHere=false, claimed=false;
   const fault=process.env.MERGE_FIXTURE_FAILURE;
   const trace=event=>{ if (fault) console.log('fixture:'+event); };
-  const claimName=manual ? 'aws-weekly-release/manual-'+head : 'aws-weekly-release/2026-12-06';
-  const doneName=manual ? 'aws-weekly-deployed/manual-'+head : 'aws-weekly-deployed/2026-12-06';
+  const slot=manual ? 'manual-'+(recovery ? 'recovery-'+prior+'-' : '')+head : '2026-12-06';
+  const claimName='aws-weekly-release/'+slot;
+  const doneName='aws-weekly-deployed/'+slot;
   const claimsPresent=()=>claimed || ['deploy','record'].includes(process.env.PHASE);
   const tag=(name,sha)=>({ref:'refs/tags/'+name,object:{type:'commit',sha}});
-  const pull={number:393,state:'open',draft:false,mergeable:true,merge_commit_sha:synthetic,
+  const pull={number:pr,state:'open',draft:false,mergeable:true,merge_commit_sha:synthetic,
     created_at:'2026-12-05T00:00:00Z',user:{login:'author'},
     head:{sha:head,ref:'dev',repo:{full_name:repo}},base:{sha:base,ref:'master',repo:{full_name:repo}}};
   const pack=(data,status=200)=>new Response(JSON.stringify(data),{status});
@@ -43,7 +48,7 @@ function fakeServices() {
       trace('claim-created');
       return pack({},201);
     }
-    if(req.method==='PUT'&&path==='/pulls/393/merge') {
+    if(req.method==='PUT'&&path==='/pulls/'+pr+'/merge') {
       assertBody(req.body,{sha:head,merge_method:'merge'});
       if(mergedHere) throw Error('Unexpected repeated merge');
       trace('merge-called');
@@ -59,6 +64,10 @@ function fakeServices() {
     if(req.method!=='GET') throw Error('Unexpected mutation');
     if(path.startsWith('/git/matching-refs/tags/')) {
       const names=[];
+      if (recovery && path.endsWith('/aws-weekly-release/')) {
+        if (process.env.RECOVERY_PRIOR!=='missing-claim') names.push(tag('aws-weekly-release/manual-'+head,head));
+        if (process.env.RECOVERY_PRIOR==='claimed-recovery') names.push(tag(claimName,head));
+      }
       if (claimed && fault==='claim-read-http' && path.endsWith('/aws-weekly-release/'))
         return new Response('private server response marker',{status:503,
           headers:{'x-github-request-id':'ABC:DEF:456:789:ABCDEF01'}});
@@ -74,15 +83,25 @@ function fakeServices() {
     }
     if(path==='/actions/runs/99') return pack({id:99,event:'workflow_dispatch',head_sha:base,
       actor:{id:123},path:'.github/workflows/deploy-frontend.yml',created_at:'2026-12-08T03:59:00Z'});
-    if(path==='/pulls') return pack([{number:393}]);
-    if(path==='/pulls/393') return pack(mergedHere ? {...pull,merged:true,merge_commit_sha:merged} : pull);
+    if(path==='/actions/runs/'+prior) return pack({id:Number(prior),event:'workflow_dispatch',
+      status:'completed',conclusion:'failure',run_attempt:1,head_branch:'master',
+      head_sha:'414c5dc70d3e48d6890248edc9890380f2e8689b',actor:{id:123},
+      path:'.github/workflows/deploy-frontend.yml'});
+    if(path==='/actions/runs/'+prior+'/jobs') {
+      const outcome=process.env.RECOVERY_PRIOR==='aws-ran' ? 'failure' : 'skipped';
+      return pack({jobs:[{name:'merge',conclusion:'failure',status:'completed'},
+        {name:'deploy-frontend',conclusion:outcome,status:'completed'},
+        {name:'record',conclusion:'skipped',status:'completed'}]});
+    }
+    if(path==='/pulls') return pack([{number:pr}]);
+    if(path==='/pulls/'+pr) return pack(mergedHere ? {...pull,merged:true,merge_commit_sha:merged} : pull);
     if(path==='/git/ref/heads/master') return pack({object:{sha:mergedHere ? merged : master}});
     if(path==='/git/ref/heads/dev') return pack({object:{sha:claimed && fault==='candidate-moved' ? merged : head}});
     if(path==='/git/commits/'+synthetic || path==='/git/commits/'+merged) return pack({
       sha:path.split('/').at(-1),tree:{sha:tree},parents:[
         {sha:process.env.WRONG_PARENT==='yes' && path.endsWith(merged) ? synthetic : base},{sha:head}]});
     if(path==='/compare/'+base+'...'+synthetic) return pack({files:process.env.NO_FILES==='yes'?[]:[{filename:'frontend/src/example.ts'}]});
-    if(path==='/pulls/393/reviews') return pack([{id:1,state:'APPROVED',commit_id:head,
+    if(path==='/pulls/'+pr+'/reviews') return pack([{id:1,state:'APPROVED',commit_id:head,
       submitted_at:'2026-12-05T01:00:00Z',user:{login:'reviewer',type:'User'},author_association:'OWNER'}]);
     if(path==='/actions/workflows/ci.yml/runs') return pack({workflow_runs:[{
       id:11,event:'pull_request',head_sha:head,head_branch:'dev',head_repository:{full_name:repo},
@@ -97,7 +116,8 @@ function fakeServices() {
   }
 }
 
-for (const manual of [false,true]) test('the actual CLI ties '+(manual?'manual':'scheduled')+' preparation, protected merge and sync to the same reviewed tree', () => {
+for (const mode of ['scheduled','manual','recovery']) test('the actual CLI ties '+mode+' preparation, protected merge and sync to the same reviewed tree', () => {
+  const manual=mode!=='scheduled', recovery=mode==='recovery';
   const dir=mkdtempSync(join(tmpdir(),'weekly-cli-'));
   try {
     const base='a'.repeat(40), tree='d'.repeat(40), merged='e'.repeat(40);
@@ -115,11 +135,17 @@ for (const manual of [false,true]) test('the actual CLI ties '+(manual?'manual':
       GITHUB_REPOSITORY:'vincentmango-wen/aws-cert-roadmap-lab',GITHUB_EVENT_NAME:'schedule',
       GITHUB_REF:'refs/heads/master',GITHUB_SHA:base,GITHUB_RUN_ATTEMPT:'1',GH_TOKEN:'offline-fixture',
       WEEKLY_RELEASE_ENABLED:'true',GITHUB_OUTPUT:out,GITHUB_STEP_SUMMARY:summary,RUNNER_TEMP:dir};
-    if(manual) Object.assign(env,{ GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_ACTOR_ID:'123',RELEASE_OWNER_ID:'123',
-      GITHUB_RUN_ID:'99',RELEASE_PR_NUMBER:'393',RELEASE_DEV_SHA:'b'.repeat(40),
-      MANUAL_RECOVERY_ATTESTATION:JSON.stringify({number:393,head:'b'.repeat(40),base,live:'f'.repeat(40),artifact:'offline-fixture',
-        liveIndexSha256:createHash('sha256').update('live baseline').digest('hex'), manifestSha256:'c'.repeat(64),
-        verifiedAt:'2026-12-08T03:55:00Z',expiresAt:'2026-12-08T05:00:00Z'}) });
+    if(manual) {
+      const number=recovery ? 396 : 393;
+      const head=recovery ? '996688268395b5895185b517f4d2837b145fef2c' : 'b'.repeat(40);
+      Object.assign(env,{ GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_ACTOR_ID:'123',RELEASE_OWNER_ID:'123',
+        GITHUB_RUN_ID:'99',RELEASE_PR_NUMBER:String(number),RELEASE_DEV_SHA:head,
+        ...(recovery ? {RECOVERY_FIXTURE:'yes',RELEASE_RECOVERY_RUN_ID:'48491804475'} : {}),
+        MANUAL_RECOVERY_ATTESTATION:JSON.stringify({number,head,base,live:'f'.repeat(40),artifact:'offline-fixture',
+          ...(recovery ? {recoveryRunId:'48491804475'} : {}),
+          liveIndexSha256:createHash('sha256').update('live baseline').digest('hex'), manifestSha256:'c'.repeat(64),
+          verifiedAt:'2026-12-08T03:55:00Z',expiresAt:'2026-12-08T05:00:00Z'}) });
+    }
     const cli=(mode,extra={})=>spawnSync(process.execPath,['--import',preload,entry,mode],
       {env:{...env,...extra},encoding:'utf8',timeout:10_000});
     const outputs=()=>Object.fromEntries(readFileSync(out,'utf8').trim().split('\n').map(s=>[s.split('=',1)[0],s.slice(s.indexOf('=')+1)]));
@@ -134,9 +160,23 @@ for (const manual of [false,true]) test('the actual CLI ties '+(manual?'manual':
       assert.notEqual(cli('prepare',{DRIFT:'yes'}).status,0);
       assert.throws(()=>readFileSync(out));
     }
+    if(recovery) {
+      for (const prior of ['aws-ran','missing-claim']) {
+        const stopped=cli('prepare',{RECOVERY_PRIOR:prior});
+        assert.equal(stopped.status,0,stopped.stderr);
+        assert.throws(()=>readFileSync(out));
+      }
+      const ordinaryPermit=JSON.parse(env.MANUAL_RECOVERY_ATTESTATION);
+      delete ordinaryPermit.recoveryRunId;
+      assert.equal(cli('prepare',{RELEASE_RECOVERY_RUN_ID:'',MANUAL_RECOVERY_ATTESTATION:JSON.stringify(ordinaryPermit)}).status,0);
+      assert.throws(()=>readFileSync(out));
+      assert.notEqual(cli('prepare',{RECOVERY_PRIOR:'claimed-recovery'}).status,0);
+      assert.throws(()=>readFileSync(out));
+    }
     let r=cli('prepare',manual?{}:{PENDING:'manual',DONE:'manual'});
     assert.equal(r.status,0,r.stderr);
     const candidate=outputs().candidate;
+    if(recovery) assert.equal(JSON.parse(candidate).window,'manual-recovery-48491804475-'+env.RELEASE_DEV_SHA);
     const digest=createHash('sha256').update(readFileSync(archive)).digest('hex');
     const mergeInputs={RELEASE_CANDIDATE:candidate,ARTIFACT_TREE:tree,ARTIFACT_SHA256:digest};
     if (manual) for (const [fault, message, mergeCalls] of [

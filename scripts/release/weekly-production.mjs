@@ -2,7 +2,9 @@ import { readFileSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { manualIntent, isManual, sameManual, validManual, namespaces, slot, releaseLedgerClear, claimMatches, checkLiveBytes } from './manual-release-policy.mjs';
+import { manualIntent, isManual, sameManual, validManual, namespaces, slot, releaseLedgerClear, claimMatches,
+  checkLiveBytes, isRecovery, NO_WRITE_ABORT, abortedManualClaim, hasAbortedManualClaim,
+  confirmsNoWriteAbort } from './manual-release-policy.mjs';
 
 const REPO = 'vincentmango-wen/aws-cert-roadmap-lab';
 const SHA = /^[a-f0-9]{40}$/u;
@@ -254,6 +256,7 @@ const minuteNow = () => new Date().toISOString();
 const config = () => ({
   actorId:process.env.GITHUB_ACTOR_ID, ownerId:process.env.RELEASE_OWNER_ID, runId:process.env.GITHUB_RUN_ID,
   number:process.env.RELEASE_PR_NUMBER, head:process.env.RELEASE_DEV_SHA,
+  recoveryRunId:process.env.RELEASE_RECOVERY_RUN_ID,
   repository:process.env.GITHUB_REPOSITORY, event:process.env.GITHUB_EVENT_NAME,
   ref:process.env.GITHUB_REF, attempt:process.env.GITHUB_RUN_ATTEMPT,
   triggerSha:process.env.GITHUB_SHA, now:minuteNow(),
@@ -308,6 +311,16 @@ async function inspect(context,own) {
   if (!window || !SHA.test(context.triggerSha)) return null;
   const ledger=own ? await inReleasePhase('claim-readback',loadLedger) : await loadLedger();
   checkLedger(ledger,own,own ? 'claim-readback' : undefined);
+  const recovery=isRecovery(intent);
+  if (recovery) {
+    if (!hasAbortedManualClaim(ledger)) return null;
+    // Evidence is read before claiming. The historic run is never rerun or edited.
+    if (!own) {
+      const path='/actions/runs/'+NO_WRITE_ABORT.runId;
+      const [run,jobs]=await Promise.all([read(path),read(path+'/jobs?per_page=100')]);
+      if (!confirmsNoWriteAbort(run,jobs.jobs,context.ownerId)) return null;
+    }
+  }
   if (!intent && !priorClaimsComplete(ledger.weeklyClaims,ledger.weeklyDone,window)) throw new Error('Unexpected weekly claim');
   if (intent) await checkLiveBytes('/',context.permit.liveIndexSha256);
   if (!own && !intent && ledger.weeklyClaims.some(x=>x.ref===CLAIM_PREFIX+window)) return null;
@@ -319,7 +332,8 @@ async function inspect(context,own) {
   if (!releasePull(p) || !SHA.test(base) || base !== config().triggerSha || !SHA.test(head) ||
       p.base.sha !== base || p.head.sha !== head || !SHA.test(p.merge_commit_sha) ||
       (intent && (intent.number !== p.number || intent.head !== head)) ||
-      (!own && (ledger.manualClaims.some(x=>x.object.sha===head) ||
+      (head===NO_WRITE_ABORT.head && !recovery) ||
+      (!own && (ledger.manualClaims.some(x=>x.object.sha===head && (!recovery || x.ref!==abortedManualClaim)) ||
         (intent && ledger.weeklyClaims.some(x=>x.object.sha===head))))) return null;
   const [gitCommit,reviews,compare] = await Promise.all([
     commit(p.merge_commit_sha),read('/pulls/' + p.number + '/reviews?per_page=100'),
