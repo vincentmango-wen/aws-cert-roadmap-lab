@@ -19,6 +19,8 @@ function fakeServices() {
   const [base,head,synthetic,tree,merged]=['a','b','c','d','e'].map(x=>x.repeat(40));
   const master=['deploy','record'].includes(process.env.PHASE) ? merged : base;
   let mergedHere=false, claimed=false;
+  const fault=process.env.MERGE_FIXTURE_FAILURE;
+  const trace=event=>{ if (fault) console.log('fixture:'+event); };
   const claimName=manual ? 'aws-weekly-release/manual-'+head : 'aws-weekly-release/2026-12-06';
   const doneName=manual ? 'aws-weekly-deployed/manual-'+head : 'aws-weekly-deployed/2026-12-06';
   const claimsPresent=()=>claimed || ['deploy','record'].includes(process.env.PHASE);
@@ -38,18 +40,30 @@ function fakeServices() {
         {ref:'refs/tags/'+doneName,sha:merged} : {ref:'refs/tags/'+claimName,sha:head});
       if(claimed) throw Error('Repeated claim');
       claimed=true;
+      trace('claim-created');
       return pack({},201);
     }
     if(req.method==='PUT'&&path==='/pulls/393/merge') {
       assertBody(req.body,{sha:head,merge_method:'merge'});
       if(mergedHere) throw Error('Unexpected repeated merge');
+      trace('merge-called');
+      if (fault==='merge-denied' || fault==='unsafe-request-id') {
+        const requestId=fault==='merge-denied' ? 'ABCD:0123:45:6789:12345678' : 'unsafe_header_value';
+        return new Response(JSON.stringify({message:'private server response marker'}),{status:405,
+          headers:{'x-github-request-id':requestId,'x-private-debug':'private header marker'}});
+      }
+      if (fault==='merge-unconfirmed') return pack({merged:false,message:'private server response marker'});
       mergedHere=true;
       return pack({merged:true,sha:merged});
     }
     if(req.method!=='GET') throw Error('Unexpected mutation');
     if(path.startsWith('/git/matching-refs/tags/')) {
       const names=[];
-      if(claimsPresent() && claimName.startsWith(path.split('tags/')[1])) names.push(tag(claimName,head));
+      if (claimed && fault==='claim-read-http' && path.endsWith('/aws-weekly-release/'))
+        return new Response('private server response marker',{status:503,
+          headers:{'x-github-request-id':'ABC:DEF:456:789:ABCDEF01'}});
+      if (claimsPresent() && !(claimed && fault==='claim-not-visible') &&
+          claimName.startsWith(path.split('tags/')[1])) names.push(tag(claimName,head));
       if(process.env.PENDING==='weekly' && path.endsWith('/aws-weekly-release/'))
         names.push(tag('aws-weekly-release/2026-11-29',tree));
       if(process.env.PENDING==='manual' && path.endsWith('/aws-weekly-release/'))
@@ -63,7 +77,7 @@ function fakeServices() {
     if(path==='/pulls') return pack([{number:393}]);
     if(path==='/pulls/393') return pack(mergedHere ? {...pull,merged:true,merge_commit_sha:merged} : pull);
     if(path==='/git/ref/heads/master') return pack({object:{sha:mergedHere ? merged : master}});
-    if(path==='/git/ref/heads/dev') return pack({object:{sha:head}});
+    if(path==='/git/ref/heads/dev') return pack({object:{sha:claimed && fault==='candidate-moved' ? merged : head}});
     if(path==='/git/commits/'+synthetic || path==='/git/commits/'+merged) return pack({
       sha:path.split('/').at(-1),tree:{sha:tree},parents:[
         {sha:process.env.WRONG_PARENT==='yes' && path.endsWith(merged) ? synthetic : base},{sha:head}]});
@@ -124,7 +138,26 @@ for (const manual of [false,true]) test('the actual CLI ties '+(manual?'manual':
     assert.equal(r.status,0,r.stderr);
     const candidate=outputs().candidate;
     const digest=createHash('sha256').update(readFileSync(archive)).digest('hex');
-    r=cli('merge',{RELEASE_CANDIDATE:candidate,ARTIFACT_TREE:tree,ARTIFACT_SHA256:digest});
+    const mergeInputs={RELEASE_CANDIDATE:candidate,ARTIFACT_TREE:tree,ARTIFACT_SHA256:digest};
+    if (manual) for (const [fault, message, mergeCalls] of [
+      ['claim-not-visible',/phase=claim-readback reason=claim-not-confirmed/,0],
+      ['claim-read-http',/phase=claim-readback reason=http-error http=503 request-id=ABC:DEF:456:789:ABCDEF01/,0],
+      ['candidate-moved',/phase=candidate-recheck reason=candidate-changed/,0],
+      ['merge-denied',/phase=merge-api reason=http-error http=405 request-id=ABCD:0123:45:6789:12345678/,1],
+      ['unsafe-request-id',/phase=merge-api reason=http-error http=405(?:\r?\n|$)/,1],
+      ['merge-unconfirmed',/phase=merge-api reason=merge-unconfirmed/,1],
+    ]) {
+      const failure=cli('merge',{...mergeInputs,MERGE_FIXTURE_FAILURE:fault});
+      assert.equal(failure.status,1,fault);
+      assert.match(failure.stderr,message,fault);
+      assert.doesNotMatch(failure.stderr+failure.stdout,
+        /private server response marker|private header marker|unsafe_header_value|offline-fixture/,fault);
+      assert.equal(failure.stdout.match(/fixture:claim-created/g)?.length??0,1,fault);
+      assert.equal(failure.stdout.match(/fixture:merge-called/g)?.length??0,mergeCalls,fault);
+      assert.equal(outputs().observed_merge,undefined,fault);
+      assert.equal(outputs().receipt,undefined,fault);
+    }
+    r=cli('merge',mergeInputs);
     assert.equal(r.status,0,r.stderr);
     const readback=outputs();
     assert.equal(readback.observed_merge,merged);
