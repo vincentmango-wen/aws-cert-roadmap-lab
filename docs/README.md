@@ -6,6 +6,8 @@ Use these documents as the basis for implementation work.
 
 For learning-content changes, follow the [reader-facing correction and editorial provenance policy](seo/content-policy.md#16-reader-facing-corrections-and-editorial-provenance).
 
+Use the [translation quality review checklist](checklist/P5-062-translation-quality-checklist.md) to record terminology, semantic, source and rendering evidence for a specific multilingual candidate.
+
 ---
 
 ## Purpose
