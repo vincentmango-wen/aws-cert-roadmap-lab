@@ -8,7 +8,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 function fakeServices() {
-  const now='2026-12-06T14:00:00Z';
+  const manual=process.env.GITHUB_EVENT_NAME==='workflow_dispatch';
+  const now=manual ? '2026-12-08T04:00:00Z' : '2026-12-06T14:00:00Z';
   const NativeDate=Date;
   globalThis.Date=class extends NativeDate {
     constructor(...args) { super(...(args.length ? args : [now])); }
@@ -17,19 +18,26 @@ function fakeServices() {
   const repo='vincentmango-wen/aws-cert-roadmap-lab';
   const [base,head,synthetic,tree,merged]=['a','b','c','d','e'].map(x=>x.repeat(40));
   const master=['deploy','record'].includes(process.env.PHASE) ? merged : base;
-  let mergedHere=false;
+  let mergedHere=false, claimed=false;
+  const claimName=manual ? 'aws-weekly-release/manual-'+head : 'aws-weekly-release/2026-12-06';
+  const doneName=manual ? 'aws-weekly-deployed/manual-'+head : 'aws-weekly-deployed/2026-12-06';
+  const claimsPresent=()=>claimed || ['deploy','record'].includes(process.env.PHASE);
+  const tag=(name,sha)=>({ref:'refs/tags/'+name,object:{type:'commit',sha}});
   const pull={number:393,state:'open',draft:false,mergeable:true,merge_commit_sha:synthetic,
     created_at:'2026-12-05T00:00:00Z',user:{login:'author'},
     head:{sha:head,ref:'dev',repo:{full_name:repo}},base:{sha:base,ref:'master',repo:{full_name:repo}}};
   const pack=(data,status=200)=>new Response(JSON.stringify(data),{status});
   globalThis.fetch=async (url,req) => {
     const u=new URL(url);
+    if(u.origin==='https://www.aws-cert-roadmap-lab.com' && u.pathname==='/')
+      return new Response(process.env.DRIFT==='yes'?'changed':'live baseline');
     if(u.origin!=='https://api.github.com'||!u.pathname.startsWith('/repos/'+repo+'/')) throw Error('Unexpected route');
     const path=u.pathname.slice(7+repo.length);
     if(req.method==='POST'&&path==='/git/refs') {
       assertBody(req.body,process.env.PHASE==='record' ?
-        {ref:'refs/tags/aws-weekly-deployed/2026-12-06',sha:merged} :
-        {ref:'refs/tags/aws-weekly-release/2026-12-06',sha:head});
+        {ref:'refs/tags/'+doneName,sha:merged} : {ref:'refs/tags/'+claimName,sha:head});
+      if(claimed) throw Error('Repeated claim');
+      claimed=true;
       return pack({},201);
     }
     if(req.method==='PUT'&&path==='/pulls/393/merge') {
@@ -39,7 +47,19 @@ function fakeServices() {
       return pack({merged:true,sha:merged});
     }
     if(req.method!=='GET') throw Error('Unexpected mutation');
-    if(path.startsWith('/git/matching-refs/tags/aws-weekly-')) return pack([]);
+    if(path.startsWith('/git/matching-refs/tags/')) {
+      const names=[];
+      if(claimsPresent() && claimName.startsWith(path.split('tags/')[1])) names.push(tag(claimName,head));
+      if(process.env.PENDING==='weekly' && path.endsWith('/aws-weekly-release/'))
+        names.push(tag('aws-weekly-release/2026-11-29',tree));
+      if(process.env.PENDING==='manual' && path.endsWith('/aws-weekly-release/'))
+        names.push(tag('aws-weekly-release/manual-'+tree,tree));
+      if(process.env.DONE==='manual' && path.endsWith('/aws-weekly-deployed/'))
+        names.push(tag('aws-weekly-deployed/manual-'+tree,merged));
+      return pack(names);
+    }
+    if(path==='/actions/runs/99') return pack({id:99,event:'workflow_dispatch',head_sha:base,
+      actor:{id:123},path:'.github/workflows/deploy-frontend.yml',created_at:'2026-12-08T03:59:00Z'});
     if(path==='/pulls') return pack([{number:393}]);
     if(path==='/pulls/393') return pack(mergedHere ? {...pull,merged:true,merge_commit_sha:merged} : pull);
     if(path==='/git/ref/heads/master') return pack({object:{sha:mergedHere ? merged : master}});
@@ -63,7 +83,7 @@ function fakeServices() {
   }
 }
 
-test('the actual CLI ties scheduled preparation, protected merge and sync to the same reviewed tree', () => {
+for (const manual of [false,true]) test('the actual CLI ties '+(manual?'manual':'scheduled')+' preparation, protected merge and sync to the same reviewed tree', () => {
   const dir=mkdtempSync(join(tmpdir(),'weekly-cli-'));
   try {
     const base='a'.repeat(40), tree='d'.repeat(40), merged='e'.repeat(40);
@@ -81,6 +101,11 @@ test('the actual CLI ties scheduled preparation, protected merge and sync to the
       GITHUB_REPOSITORY:'vincentmango-wen/aws-cert-roadmap-lab',GITHUB_EVENT_NAME:'schedule',
       GITHUB_REF:'refs/heads/master',GITHUB_SHA:base,GITHUB_RUN_ATTEMPT:'1',GH_TOKEN:'offline-fixture',
       WEEKLY_RELEASE_ENABLED:'true',GITHUB_OUTPUT:out,GITHUB_STEP_SUMMARY:summary,RUNNER_TEMP:dir};
+    if(manual) Object.assign(env,{ GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_ACTOR_ID:'123',RELEASE_OWNER_ID:'123',
+      GITHUB_RUN_ID:'99',RELEASE_PR_NUMBER:'393',RELEASE_DEV_SHA:'b'.repeat(40),
+      MANUAL_RECOVERY_ATTESTATION:JSON.stringify({number:393,head:'b'.repeat(40),base,live:'f'.repeat(40),artifact:'offline-fixture',
+        liveIndexSha256:createHash('sha256').update('live baseline').digest('hex'), manifestSha256:'c'.repeat(64),
+        verifiedAt:'2026-12-08T03:55:00Z',expiresAt:'2026-12-08T05:00:00Z'}) });
     const cli=(mode,extra={})=>spawnSync(process.execPath,['--import',preload,entry,mode],
       {env:{...env,...extra},encoding:'utf8',timeout:10_000});
     const outputs=()=>Object.fromEntries(readFileSync(out,'utf8').trim().split('\n').map(s=>[s.split('=',1)[0],s.slice(s.indexOf('=')+1)]));
@@ -88,7 +113,14 @@ test('the actual CLI ties scheduled preparation, protected merge and sync to the
     assert.equal(skipped.status,0,skipped.stderr);
     assert.throws(()=>readFileSync(out));
     assert.match(readFileSync(summary,'utf8'),/previously merged unpublished revision/);
-    let r=cli('prepare');
+    const opposite=manual?'weekly':'manual';
+    assert.notEqual(cli('prepare',{PENDING:opposite}).status,0);
+    assert.throws(()=>readFileSync(out));
+    if(manual) {
+      assert.notEqual(cli('prepare',{DRIFT:'yes'}).status,0);
+      assert.throws(()=>readFileSync(out));
+    }
+    let r=cli('prepare',manual?{}:{PENDING:'manual',DONE:'manual'});
     assert.equal(r.status,0,r.stderr);
     const candidate=outputs().candidate;
     const digest=createHash('sha256').update(readFileSync(archive)).digest('hex');

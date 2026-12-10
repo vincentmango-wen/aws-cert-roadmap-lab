@@ -2,8 +2,18 @@ name: Deploy Frontend
 
 on:
   schedule:
-    # Sunday at 22:00 Asia/Taipei. No catch-up or manual write path.
+    # Sunday at 22:00 Asia/Taipei; deliberate manual releases use the same controller.
     - cron: '0 14 * * 0'
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Approved dev-to-master release PR number
+        required: true
+        type: string
+      dev_sha:
+        description: Full approved dev commit SHA
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -14,6 +24,10 @@ concurrency:
 
 env:
   WEEKLY_RELEASE_ENABLED: ${{ vars.AWS_WEEKLY_RELEASE_ENABLED }}
+  RELEASE_OWNER_ID: ${{ github.repository_owner_id }}
+  RELEASE_PR_NUMBER: ${{ inputs.pr_number }}
+  RELEASE_DEV_SHA: ${{ inputs.dev_sha }}
+  MANUAL_RECOVERY_ATTESTATION: ${{ vars.AWS_MANUAL_RECOVERY_ATTESTATION }}
 
 jobs:
   prepare:
@@ -47,11 +61,20 @@ jobs:
       digest: ${{ steps.package.outputs.digest }}
     defaults:
       run:
-        working-directory: frontend
+        working-directory: candidate/frontend
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ needs.prepare.outputs.synthetic }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the trusted publication policy
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: release-policy
           persist-credentials: false
       - name: Verify the exact reviewed merge tree
         env:
@@ -64,7 +87,17 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: candidate/frontend/package-lock.json
+      - name: Verify manual publication coverage on the exact candidate
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: release-policy/frontend
+        env:
+          BASE: ${{ github.sha }}
+          CANDIDATE: ${{ needs.prepare.outputs.synthetic }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$BASE"
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/check-update-publications.mjs --repo "$GITHUB_WORKSPACE/candidate" --base "$BASE" --candidate "$CANDIDATE" --today "$(TZ=Asia/Taipei date +%F)"
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -78,6 +111,10 @@ jobs:
         name: Seal the reviewed static build
         run: |
           test -s out/index.html
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            test -s out/sitemap.xml
+            test -s out/terms/lambda.html
+          fi
           test -z "$(find out ! -type f ! -type d -print -quit)"
           tar -C out -cf "$RUNNER_TEMP/frontend.tar" .
           digest="$(sha256sum "$RUNNER_TEMP/frontend.tar" | cut -d' ' -f1)"
@@ -124,6 +161,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      actions: read
     env:
       RELEASE_RECEIPT: ${{ needs.merge.outputs.receipt }}
       ARTIFACT_TREE: ${{ needs.prepare.outputs.tree }}
@@ -177,6 +215,16 @@ jobs:
           test -n "$invalidation"
           aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION" --id "$invalidation"
 
+      - name: Verify served frontend against the release artifact
+        if: github.event_name == 'workflow_dispatch'
+        id: verify-live
+        run: |
+          node --input-type=module <<'NODE'
+          import { join } from 'node:path';
+          import { verifyLiveRelease } from './scripts/release/manual-release-policy.mjs';
+          await verifyLiveRelease(join(process.env.RUNNER_TEMP, 'weekly-frontend/out'));
+          NODE
+
   record:
     needs: [merge, deploy-frontend]
     if: needs.deploy-frontend.result == 'success' && needs.merge.outputs.receipt != ''
@@ -184,6 +232,7 @@ jobs:
     timeout-minutes: 3
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
