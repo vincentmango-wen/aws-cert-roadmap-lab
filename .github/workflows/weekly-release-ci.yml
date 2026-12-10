@@ -9,6 +9,8 @@ on:
       - "scripts/release/weekly-production.mjs"
       - "scripts/release/manual-release-policy.mjs"
       - "scripts/release/__tests__/**"
+      - "frontend/scripts/check-update-publications.mjs"
+      - "frontend/src/contents/updates/publication-*.ts"
       - ".github/workflows/ci.yml"
       - ".github/workflows/aidd-ci.yml"
 
@@ -27,5 +29,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22.13.0"
+      - name: Install locked dependencies for the publication checker
+        run: npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
       - name: Test weekly release policy without AWS
         run: node --test scripts/release/__tests__/*.test.mjs

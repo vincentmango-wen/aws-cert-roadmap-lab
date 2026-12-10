@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const REPO = 'vincentmango-wen/aws-cert-roadmap-lab';
 const SHA = /^[a-f0-9]{40}$/u;
@@ -64,8 +66,21 @@ export function claimMatches(ledger,c) {
     !ledger[mode+'Done'].some(x=>x.ref===b+key);
 }
 
+const liveFiles = new Map([
+  ['/', 'index.html'],
+  ['/sitemap.xml', 'sitemap.xml'],
+  ['/terms/lambda', 'terms/lambda.html'],
+]);
+
+export async function verifyLiveRelease(out, request=fetch) {
+  for (const [route, file] of liveFiles) {
+    const expected = createHash('sha256').update(readFileSync(join(out, file))).digest('hex');
+    await checkLiveBytes(route, expected, request);
+  }
+}
+
 export async function checkLiveBytes(path,expected,request=fetch) {
-  if (!['/','/sitemap.xml'].includes(path) || !DIGEST.test(expected)) throw new Error('Invalid live verification input');
+  if (!liveFiles.has(path) || !DIGEST.test(expected)) throw new Error('Invalid live verification input');
   const r=await request('https://www.aws-cert-roadmap-lab.com'+path,{
     redirect:'error', cache:'no-store', signal:AbortSignal.timeout(15_000),
   });
