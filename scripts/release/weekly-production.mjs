@@ -171,16 +171,57 @@ export function successfulCheck(runs,c,opened,now,jobs=[]) {
         j.steps?.some(step => step.name === 'Reviewed base ' + c.base && step.conclusion === 'success'))));
 }
 
+class GitHubHttpError extends Error {
+  constructor(response) {
+    super('GitHub evidence incomplete: HTTP ' + response.status);
+    this.status = response.status;
+    this.requestId = response.headers.get('x-github-request-id');
+  }
+}
+
+class ReleasePhaseError extends Error {
+  constructor(phase,reason,cause) {
+    super('Release stopped during ' + phase);
+    this.phase = phase;
+    this.reason = reason;
+    this.http = cause instanceof GitHubHttpError ? cause : null;
+  }
+}
+
+async function inReleasePhase(phase,work) {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof ReleasePhaseError) throw error;
+    throw new ReleasePhaseError(phase,error instanceof GitHubHttpError ? 'http-error' : 'check-failed',error);
+  }
+}
+
+function logReleasePhase(error) {
+  if (!(error instanceof ReleasePhaseError)) return;
+  const fields = ['Release diagnostic:', 'phase=' + error.phase, 'reason=' + error.reason];
+  // Actions logs can be public. Only log the status and a GitHub-shaped request ID, never a response body.
+  const {status,requestId} = error.http ?? {};
+  if (Number.isInteger(status) && status >= 400 && status <= 599) fields.push('http=' + status);
+  if (typeof requestId === 'string' && requestId.length <= 64 &&
+      /^[0-9A-F]{1,12}(?::[0-9A-F]{1,12}){2,5}$/iu.test(requestId)) fields.push('request-id=' + requestId);
+  console.error(fields.join(' '));
+}
+
 export async function mergeApproved(c,artifact,enabled,ports) {
   const current = () => enabled === true && validCandidate(c) &&
     artifact?.tree === c.tree && DIGEST.test(artifact?.digest) && within(c,ports.now(),ports.intent?.());
   if (!current() || !sameCandidate(c,await ports.inspect())) throw new Error('Candidate or activation did not match; no merge');
-  if (!current() || !await ports.claim(c.window,c.head)) throw new Error('Weekly claim unavailable; no merge');
-  if (!current() || !sameCandidate(c,await ports.inspect(c)) || !current()) throw new Error('Candidate changed after claim; no merge');
-  const merged = await ports.merge(c.number,c.head);
-  if (merged?.merged !== true || !SHA.test(merged.sha)) throw new Error('Merge unconfirmed; do not retry or deploy');
-  const verified = await ports.reconcile(merged.sha);
-  if (!sameTree(c,verified,merged.sha)) throw new Error('Merge requires reconciliation; no AWS writes');
+  if (!current() || !await inReleasePhase('claim-create',()=>ports.claim(c.window,c.head)))
+    throw new ReleasePhaseError('claim-create','claim-unavailable');
+  if (!current()) throw new ReleasePhaseError('candidate-recheck','release-window-closed');
+  if (!sameCandidate(c,await inReleasePhase('candidate-recheck',()=>ports.inspect(c))))
+    throw new ReleasePhaseError('candidate-recheck','candidate-changed');
+  if (!current()) throw new ReleasePhaseError('candidate-recheck','release-window-closed');
+  const merged = await inReleasePhase('merge-api',()=>ports.merge(c.number,c.head));
+  if (merged?.merged !== true || !SHA.test(merged.sha)) throw new ReleasePhaseError('merge-api','merge-unconfirmed');
+  const verified = await inReleasePhase('merge-reconcile',()=>ports.reconcile(merged.sha));
+  if (!sameTree(c,verified,merged.sha)) throw new ReleasePhaseError('merge-reconcile','tree-unconfirmed');
   return {candidate:c, merged:merged.sha, digest:artifact.digest};
 }
 
@@ -198,7 +239,9 @@ async function requestGitHub(path,method='GET',body) {
       'content-type':'application/json'},
     body:body && JSON.stringify(body), redirect:'error', signal:AbortSignal.timeout(15_000),
   });
-  if (!r.ok || (!path.startsWith('/compare/') && r.headers.get('link')?.includes('rel="next"'))) throw new Error('GitHub evidence incomplete: HTTP ' + r.status);
+  if (!r.ok) throw new GitHubHttpError(r);
+  if (!path.startsWith('/compare/') && r.headers.get('link')?.includes('rel="next"'))
+    throw new Error('GitHub evidence incomplete: HTTP ' + r.status);
   return {status:r.status,data:await r.json()};
 }
 const read = async path => (await requestGitHub(path)).data;
@@ -251,9 +294,11 @@ async function entryContext() {
   return {...c,startedAt:run.created_at,permit};
 }
 
-function checkLedger(ledger,c) {
-  if (!releaseLedgerClear(ledger,c && {...slot(c),head:c.head}) || (c && !claimMatches(ledger,c)))
+function checkLedger(ledger,c,phase) {
+  if (!releaseLedgerClear(ledger,c && {...slot(c),head:c.head}) || (c && !claimMatches(ledger,c))) {
+    if (phase) throw new ReleasePhaseError(phase,'claim-not-confirmed');
     throw new Error('A release claim needs reconciliation; no further changes');
+  }
 }
 
 async function inspect(context,own) {
@@ -261,8 +306,8 @@ async function inspect(context,own) {
   const intent=manualIntent(context,context.permit);
   const window=intent?.window || inSchedule(context);
   if (!window || !SHA.test(context.triggerSha)) return null;
-  const ledger=await loadLedger();
-  checkLedger(ledger,own);
+  const ledger=own ? await inReleasePhase('claim-readback',loadLedger) : await loadLedger();
+  checkLedger(ledger,own,own ? 'claim-readback' : undefined);
   if (!intent && !priorClaimsComplete(ledger.weeklyClaims,ledger.weeklyDone,window)) throw new Error('Unexpected weekly claim');
   if (intent) await checkLiveBytes('/',context.permit.liveIndexSha256);
   if (!own && !intent && ledger.weeklyClaims.some(x=>x.ref===CLAIM_PREFIX+window)) return null;
@@ -376,7 +421,8 @@ async function run(mode) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  run(process.argv[2]).catch(() => {
+  run(process.argv[2]).catch(error => {
+    logReleasePhase(error);
     console.error('Weekly release stopped. Inspect the job and verify the PR and exact deployment receipt before any recovery; do not retry automatically.');
     process.exitCode = 1;
   });
