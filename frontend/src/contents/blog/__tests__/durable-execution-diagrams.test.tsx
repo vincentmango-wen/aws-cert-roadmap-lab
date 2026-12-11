@@ -9,11 +9,11 @@ import {
 import { BlogPostContent } from "@/components/blog/BlogPostContent";
 
 const slug = "lambda-durable-execution-pause-resume";
-const diagrams = ["scenario", "pause-states", "checkpoint-replay", "operator-decisions"];
+const illustrations = ["scenario", "pause-states", "checkpoint-replay", "operator-decisions"];
 const locales = ["zh", "en", "ja"] as const;
 
-describe("durable execution article diagrams", () => {
-  it.each(locales)("%s publishes all four localized diagrams with text alternatives", (locale) => {
+describe("durable execution article illustrations", () => {
+  it.each(locales)("%s publishes all four localized responsive JPEG illustrations with text alternatives", (locale) => {
     const post = getBlogPostBySlug(locale, slug);
     expect(post).not.toBeNull();
     const html = renderToStaticMarkup(
@@ -21,17 +21,19 @@ describe("durable execution article diagrams", () => {
     );
     const figures = [...html.matchAll(/<figure[^>]*>[\s\S]*?<\/figure>/g)].map(([figure]) => figure);
     expect(figures).toHaveLength(4);
-    const suffix = locale === "ja" ? "" : "." + locale;
-    for (const [index, diagram] of diagrams.entries()) {
-      const src = `/images/blog/${slug}/${diagram}${suffix}.svg`;
-      expect(figures[index]).toContain(`src="${src}"`);
-      expect(figures[index]).toMatch(/alt="[^"]{12,}"/);
-      expect(figures[index]).toContain("w-full");
-      const svg = fs.readFileSync(path.join(process.cwd(), "public", src), "utf8");
-      expect(svg).toContain(`xml:lang="${locale === "zh" ? "zh-Hant" : locale}"`);
-      expect(svg).toMatch(/viewBox="0 0 320 \d+"/);
-      expect(svg).toMatch(/<desc id="desc">[^<]+<\/desc>/);
-      expect(svg.match(/<text\b/g)?.length).toBeGreaterThanOrEqual(8);
+    for (const [index, illustration] of illustrations.entries()) {
+      const src = `/images/blog/${slug}/${illustration}.${locale}`;
+      const figure = figures[index];
+      expect(figure).toContain("<picture");
+      expect(figure).toMatch(/alt="[^"]{12,}"/);
+      expect(figure).toContain(`media="(min-width: 680px)" srcSet="${src}-560.jpg 2x"`);
+      expect(figure).toContain(`media="(min-width: 360px)" srcSet="${src}-288.jpg 2x"`);
+      expect(figure).toContain(`src="${src}-240.jpg"`);
+      expect(figure).toContain("w-[240px] min-[360px]:w-[288px] min-[680px]:w-[560px]");
+      for (const width of [240, 288, 560]) {
+        const jpeg = fs.readFileSync(path.join(process.cwd(), "public", `${src}-${width}.jpg`));
+        expect(jpeg.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+      }
     }
   });
 
@@ -42,12 +44,12 @@ describe("durable execution article diagrams", () => {
     const html = renderToStaticMarkup(
       <BlogPostContent
         locale={locale}
-        post={{ ...post!, content: post!.content + "\n\n![Remote image](https://example.com/chart.svg)" }}
+        post={{ ...post!, content: post!.content + "\n\n![Remote image](https://example.com/chart.en.jpg)\n\n![Unlisted image](/images/elsewhere/chart.en.jpg)" }}
         labels={blogDetailLabelsByLocale[locale]}
       />,
     );
-    expect(html).toContain('href="https://example.com/chart.svg"');
+    expect(html).toContain('href="https://example.com/chart.en.jpg"');
     expect(html).not.toContain("<figure");
-    expect(html).not.toContain('src="https://example.com/chart.svg"');
+    expect(html).not.toContain('src="https://example.com/chart.en.jpg"');
   });
 });

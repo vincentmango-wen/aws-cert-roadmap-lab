@@ -22,7 +22,7 @@ updatedAt: "2026-12-11"
 
 A batch job has prepared its data and is about to send report `REPORT-1042` to an external provider when the provider starts returning errors. Letting retries continue can exhaust the retry budget, and resending blindly can duplicate a report the provider accepted without acknowledging it. This walkthrough shows how to tell when a pause takes effect, resume without blindly resending, and decide whether to keep waiting, stop, or delete. The example is fictional and requires no AWS resources.
 
-![Scenario: the batch prepares REPORT-1042, the provider errors, and the operator pauses only this execution. Other executions can still start.](/images/blog/lambda-durable-execution-pause-resume/scenario.en.svg)
+![Scenario: the batch prepares REPORT-1042, the provider errors, and the operator pauses only this execution. Other executions can still start.](/images/blog/lambda-durable-execution-pause-resume/scenario.en-240.jpg)
 
 Scope: AWS announced pause, resume, and delete capabilities on November 17, 2026. They apply only in AWS Regions where Lambda durable functions are available. This article reflects the documentation checked on December 11, 2026, and does not apply to ordinary Lambda invocations. [AWS feature announcement](https://aws.amazon.com/about-aws/whats-new/2026/11/lambda-durable-pause-delete/)
 
@@ -32,7 +32,7 @@ A workflow can use `wait` or a callback to wait for time to pass or for an exter
 
 ## 2. Two timelines: When does it actually pause?
 
-![States: a running invocation enters PAUSING and reaches PAUSED at the next checkpoint. An idle execution can pause directly. Then resume or stop.](/images/blog/lambda-durable-execution-pause-resume/pause-states.en.svg)
+![States: a running invocation enters PAUSING and reaches PAUSED at the next checkpoint. An idle execution can pause directly. Then resume or stop.](/images/blog/lambda-durable-execution-pause-resume/pause-states.en-240.jpg)
 
 - **The report step is running.** The execution moves from `RUNNING` to `PAUSING` after the Pause request is processed. The current step can run until the next checkpoint, at which point that invocation ends and the execution becomes `PAUSED`. If the invocation returns a result or an error before reaching the next checkpoint, the execution succeeds or fails as usual, without becoming `PAUSED`. `PAUSING` can last until the function timeout for that invocation, and the overall execution timeout keeps running during this period.
 - **The execution is waiting for the provider callback and no invocation is running.** It can move directly from `RUNNING` to `PAUSED`. A successful request does not itself confirm a state change. Check the execution status.
@@ -41,7 +41,7 @@ A request that was already sent is not rolled back. While the execution is `PAUS
 
 ## 3. The provider recovers: Replay checkpoints, not a new execution
 
-![Replay: the same execution and version start at the handler beginning, reuse saved results, and use the same idempotency key to check or deduplicate an unrecorded send.](/images/blog/lambda-durable-execution-pause-resume/checkpoint-replay.en.svg)
+![Replay: the same execution and version start at the handler beginning, reuse saved results, and use the same idempotency key to check or deduplicate an unrecorded send.](/images/blog/lambda-durable-execution-pause-resume/checkpoint-replay.en-240.jpg)
 
 Once the dependency has recovered and you have checked the execution status, send a Resume request for the same execution. It uses the same function version. When another invocation is needed, the handler runs from the beginning and the SDK replays the checkpoint log. It returns stored results without repeating completed, checkpointed steps. Operations with no checkpoint run when reached. Execution does not jump back into the last line of code. [Checkpoints and replay](https://docs.aws.amazon.com/durable-execution/getting-started/key-concepts/)
 
@@ -49,7 +49,7 @@ Back to `REPORT-1042`: if the provider accepted the report but the connection br
 
 ## 4. The provider is still down: Stay paused, stop, or delete?
 
-![Decision: resume the same execution if the provider recovers. Otherwise stay paused or stop. Consider deletion only in a terminal state if records are no longer needed.](/images/blog/lambda-durable-execution-pause-resume/operator-decisions.en.svg)
+![Decision: resume the same execution if the provider recovers. Otherwise stay paused or stop. Consider deletion only in a terminal state if records are no longer needed.](/images/blog/lambda-durable-execution-pause-resume/operator-decisions.en-240.jpg)
 
 Use `GetDurableExecution` to check the status and expected timeout. If needed, inspect the execution history for the actual pause or resume time. For a group of executions, use Amazon CloudWatch metrics and Amazon EventBridge status events to track a growing backlog of paused executions. [Monitoring durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-monitoring.html)
 
