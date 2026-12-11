@@ -61,8 +61,8 @@ it.each(locales)("exposes the approved %s comparison and two updates only in the
   const raw = structuredClone(getComparisons(locale));
   const rawAnnouncements = structuredClone(announcements);
   const rawArticles = readArticleCandidates();
-  const publishedBefore = raw.filter((value) => value.published).map((value) => value.slug);
-  expect(getPublishedComparisons(locale).map((value) => value.slug)).toEqual([...publishedBefore, slug]);
+  const expected = raw.filter((value) => value.published || value.slug === slug).map((value) => value.slug);
+  expect(getPublishedComparisons(locale).map((value) => value.slug)).toEqual(expected);
   expect(getComparisonBySlug(locale, slug)?.content).toContain("A1 → A2");
   expect(getComparisonStaticParams(locale)).toContainEqual({ comparisonSlug: slug });
   const items = getUpdatesInventory().itemsByLocale[locale];

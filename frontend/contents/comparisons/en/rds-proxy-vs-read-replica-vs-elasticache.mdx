@@ -1,0 +1,68 @@
+# RDS Proxy, read replicas, and ElastiCache: find the read bottleneck first
+
+## Selection at a glance
+
+During a sale, the same product catalogue might struggle to connect to its database, overload the primary with queries, or read the same product descriptions repeatedly. Each can look like a slow site, but they call for different first steps.
+
+Amazon RDS Proxy lets applications share database connections to Amazon Relational Database Service (RDS). RDS read replicas take on reads that can tolerate seeing updates later. Amazon ElastiCache can let repeated reads avoid the database entirely. Measure connection pressure, query pressure, and repeated reads separately, then work out how stale the data on each path may be.
+
+## Comparison table
+
+| Measured signal | First choice | Freshness requirement |
+|---|---|---|
+| Connection spikes; DB has headroom | **RDS Proxy** | Read new writes on the primary. |
+| Varied reads strain the primary | **RDS read replica**: `ReplicaLag` | Reports can lag 30 seconds. |
+| Hot descriptions get repeated reads | **ElastiCache** | Descriptions can be 60 seconds old. |
+
+The 30- and 60-second budgets are business requirements for this example, not AWS performance or consistency guarantees or suggested defaults.
+
+## Beginner context
+
+- **RDS Proxy shares connections, not query results.** Connections can be reused between transactions. Certain operations that depend on session state bind the session to one database connection until the session ends. This is session pinning, and it limits connection reuse. What triggers it depends on the engine.
+- **An RDS read replica takes on queries.** This example refers to read replicas of RDS DB instances. Primary updates are replicated asynchronously, so a replica might not have the latest write. The application must choose the correct read endpoint.
+- **ElastiCache reuses data.** In a cache-aside design with Valkey or Redis OSS, the application returns a cached value on a hit. On a miss or expiry, it reads from the database and fills the cache. The database remains the source of truth.
+
+## Exam guide and decision cues
+
+As a design exercise for SAA-C03, look for the requirement that distinguishes the choices: a burst of new connections, reads that can tolerate replication lag, or repeated requests for the same result. If the requirement is high availability or automatic failover, check the deployment configuration first. A read replica is not the same as a Multi-AZ standby instance.
+
+## How to choose in practice
+
+### The sale exhausts connections, but SQL has not slowed down
+
+Compare application connection setup latency, errors, and database load during and outside the spike. After introducing RDS Proxy, monitor `DatabaseConnections`, `DatabaseConnectionsBorrowLatency`, and `DatabaseConnectionsCurrentlySessionPinned`. Many pinned sessions leave less scope for connection reuse. If the pool cannot serve demand, new connections can still wait or be refused. Check support for the chosen engine version and Region first. [AWS: monitoring RDS Proxy](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.monitoring.html)
+
+### Product searches and reports strain the primary
+
+Start with the queries using the most CPU and I/O. Check indexes and the queries themselves. Send reports and searches that can tolerate lag to a read replica; measure `ReplicaLag`, the observed time until updates appear in the application, and whether primary load drops. If the report exceeds its freshness budget, say that current results are temporarily unavailable. Reserve fallback to the primary for reads that genuinely need current data, so a surge does not flood the primary again. Checkout prices, stock checks, and immediate reads after writes stay on the primary. [AWS: monitoring replication lag](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Monitoring.html)
+
+### Popular products keep returning the same descriptions
+
+First confirm that traffic is concentrated on a small set of cacheable keys. After a successful update to the primary, invalidate the corresponding cache key and set a TTL to limit how long a cached entry can live. Measure observed staleness too, since a refill may still load an old value. Watch `CacheHits`, `CacheMisses`, application latency, and database query volume. Test whether the database can handle a cold cache or many keys expiring together. Caching is usually a poor first step for mostly distinct keys, frequent changes, or data that must be current. Frequently changing inventory and checkout prices do not use this cache path. [AWS: caching and invalidation design](https://docs.aws.amazon.com/wellarchitected/latest/framework/perf03-bp05.html)
+
+### Combine options only when measurements show two bottlenecks
+
+For example, cache product descriptions and use RDS Proxy to reach the primary for brief checkout connections. On a cache miss, choose the database endpoint based on the read's freshness requirement. With ordinary RDS DB instance replication, the proxy is associated with the writer, not a read replica. A supported Multi-AZ DB cluster can have a separately configured read-only proxy endpoint, but the application still chooses the endpoint. Do not expect the proxy to split reads and writes by inspecting SQL. [AWS: proxy endpoints and limitations](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-endpoints.html)
+
+## Common misconceptions
+
+- **"A proxy makes every SQL query faster."** A proxy manages connections. When slow queries or writes strain the database itself, investigate the queries and workload.
+- **"A read replica provides automatic failover and always has current data."** Neither follows from having a read replica. Replication can lag. If you promote a replica to a standalone DB instance for recovery, plan for promotion and traffic redirection.
+- **"A 60-second TTL guarantees data will never be more than 60 seconds old."** A TTL limits the lifetime of a cached entry. It does not establish how current the source was at refill time or guarantee read-after-write consistency.
+
+## Summary
+
+If connections wait, investigate connection pooling. If a broad read workload strains the primary, offload reads that tolerate lag. If the application repeats reads for the same data, consider caching. Measure again to confirm that the measured bottleneck has eased without exceeding the business freshness budget.
+
+## Official AWS references
+
+- [How RDS Proxy shares connections and its limitations](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html) · [Session pinning by engine](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-pinning.html) · [RDS Proxy CloudWatch metrics](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.monitoring.html)
+- [Read-only and read/write RDS Proxy endpoints](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-endpoints.html) · [Supported engine versions and Regions](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.RDS_Fea_Regions_DB-eng.Feature.RDSProxy.html)
+- [RDS DB instance read replicas](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html) · [Monitoring replication lag](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Monitoring.html) · [Promoting a replica to a standalone DB instance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html)
+- [Cache-aside and expiration strategies](https://aws.amazon.com/caching/best-practices/) · [Cache freshness and invalidation strategy](https://docs.aws.amazon.com/wellarchitected/latest/framework/perf03-bp05.html) · [Cache metrics for Valkey and Redis OSS](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/CacheMetrics.Redis.html)
+
+## Related terms
+
+- [Amazon RDS](/terms/rds)
+- [Amazon ElastiCache](/terms/elasticache)
+- Further comparison: [RDS Multi-AZ and read replicas](/comparisons/multi-az-vs-read-replica)

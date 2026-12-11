@@ -1,0 +1,84 @@
+---
+comparisonId: "cmp-017"
+slug: "rds-proxy-vs-read-replica-vs-elasticache"
+title: "RDS Proxy・リードレプリカ・ElastiCache：読み取りのボトルネックから選ぶ"
+description: "商品カタログを例に、接続の急増、多様な読み取りクエリ、同じ商品の繰り返し参照を計測し、データの鮮度に合わせて対策を選びます。"
+category: "Database"
+level: "intermediate"
+examScopes: ["SAA-C03"]
+services: ["rds", "elasticache"]
+tags: ["database", "rds", "elasticache", "comparison", "saa"]
+priority: "medium"
+published: true
+publishedAt: "2026-12-11"
+locale: "ja"
+---
+
+# RDS Proxy・リードレプリカ・ElastiCache：読み取りのボトルネックから選ぶ
+
+## 選択のポイント
+
+同じECサイトの商品カタログでも、セール中にデータベースへ接続できなくなる場合、クエリがプライマリに集中する場合、同じ商品説明が繰り返し読み取られる場合があります。どれもサイトが遅く見えますが、最初に検討する対策は異なります。
+
+Amazon RDS Proxy は、アプリケーションが Amazon Relational Database Service (RDS) への接続を共有できるようにします。RDS リードレプリカは、更新の反映が遅れてもよい読み取りを受け持ちます。Amazon ElastiCache を使うと、同じデータを繰り返し読むときにデータベースへの問い合わせを減らせます。接続、クエリ、読み取りの繰り返しを別々に計測し、各経路で許容できるデータの遅れを確認しましょう。
+
+## 比較表
+
+| 計測で分かったこと | 最初に検討する対策 | 鮮度の要件 |
+|---|---|---|
+| 短時間の接続が急増し、DBには余裕 | **RDS Proxy** | 書き込み直後の読み取りはプライマリへ。 |
+| 多様な読み取りでプライマリが逼迫 | **RDS リードレプリカ**：`ReplicaLag` | レポートは30秒の遅れを許容。 |
+| 人気商品の説明を繰り返し読む | **ElastiCache** | 商品説明は60秒の古さを許容。 |
+
+30秒と60秒はこの例の業務上の要件です。AWS が保証する性能や整合性でも、推奨される初期値でもありません。
+
+## 初学者向け説明
+
+- **RDS Proxy が共有するのは接続で、クエリ結果ではありません。** トランザクション間で接続を再利用できます。ただし、セッション状態に依存する特定の操作を行うと、セッション終了まで同じ DB 接続が割り当てられます。これがセッションのピン留めです。接続を再利用しにくくなり、発生の条件はエンジンによって異なります。
+- **RDS リードレプリカはクエリを受け持ちます。** ここでは RDS DB インスタンスのリードレプリカを指します。プライマリの更新は非同期で複製されるため、レプリカでは最新の更新をまだ読めないことがあります。アプリケーションが適切な読み取りエンドポイントを選びます。
+- **ElastiCache はデータを再利用します。** Valkey または Redis OSS のキャッシュアサイド方式では、ヒットするとキャッシュの値を返します。ミス、または有効期限切れの場合は、アプリケーションが DB から取得してキャッシュに補充します。正となるデータは DB にあります。
+
+## 試験ガイドと判断のポイント
+
+SAA-C03 の設計を学ぶときは、要件の違いに注目します。大量の接続確立が一時に集中するのか、複製の遅れを許容できる読み取りを分散したいのか、同じ結果を繰り返し取得したいのかを見分けます。高可用性や自動フェイルオーバーが要件なら、先にデプロイ構成を確認します。リードレプリカは Multi-AZ のスタンバイインスタンスと同じではありません。
+
+## 実務での使い分け
+
+### セールで接続が枯渇する一方、SQL は遅くなっていない
+
+ピーク時と通常時で、アプリケーションの接続確立時間、エラー、DB 負荷を比較します。RDS Proxy の導入後は、`DatabaseConnections`、`DatabaseConnectionsBorrowLatency`、`DatabaseConnectionsCurrentlySessionPinned` を監視します。ピン留めの多いワークロードでは接続を共有しづらくなります。プールが需要を処理できない場合、新しい接続が待たされたり、拒否されたりすることもあります。使用するエンジンのバージョンとリージョンが対応していることも確認します。[AWS：RDS Proxy の監視](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.monitoring.html)
+
+### 商品検索とレポートがプライマリに負荷をかける
+
+まず CPU や I/O を多く使うクエリを調べ、インデックスやクエリ自体に問題がないか確認します。反映の遅れを許容できるレポートや検索をレプリカに送り、`ReplicaLag`、アプリケーションで更新を確認できるまでの時間、プライマリの負荷を計測します。許容する遅れを超えたら、最新の結果を一時的に提供できないことを示せます。最新値が必要な読み取りだけをプライマリに送り、負荷が一気に戻るのを防ぎます。決済時の価格や在庫、書き込み直後の確認は引き続きプライマリで読みます。[AWS：レプリケーションラグの監視](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Monitoring.html)
+
+### 人気商品の説明が何度も読み取られる
+
+まずキャッシュ可能な少数のキーにリクエストが集中するかを確認します。プライマリでの更新が成功したら、アプリケーションが該当するキャッシュキーを無効化します。TTL でキャッシュ項目の保持期間を制限しますが、補充時に古い値を取得する場合があるため、実際のデータの古さも測ります。`CacheHits`、`CacheMisses`、アプリケーションの応答時間、DB クエリ数を監視し、キャッシュが空のときや大量のキーが同時に期限切れになるときに DB が負荷に耐えられるか確認します。毎回キーが異なる、更新が多い、または古い値を許容できない場合は、キャッシュを最初の対策にしません。変動の多い在庫や決済時の価格は、このキャッシュ経路を使いません。[AWS：キャッシュと無効化の設計](https://docs.aws.amazon.com/wellarchitected/latest/framework/perf03-bp05.html)
+
+### 二つのボトルネックを計測できたときに組み合わせる
+
+例えば、商品説明はキャッシュを使い、決済時に多数発生する短時間の接続は RDS Proxy を経由してプライマリへ送ります。キャッシュミス時は、必要なデータの鮮度に応じて DB エンドポイントを選びます。一般的な RDS DB インスタンスのレプリケーション構成では、Proxy は書き込み側に関連付け、リードレプリカには直接関連付けられません。対応する Multi-AZ DB クラスターでは読み取り専用の Proxy エンドポイントを別途設定できますが、アプリケーションが使い分けます。Proxy が SQL を見て読み取りと書き込みを自動で振り分けるわけではありません。[AWS：Proxy エンドポイントと制約](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-endpoints.html)
+
+## よくある誤解
+
+- **「Proxy を追加すれば、どの SQL も速くなる。」** Proxy が扱うのは接続です。遅いクエリや書き込みで DB が逼迫しているなら、クエリや負荷を調べます。
+- **「リードレプリカがあれば自動で切り替わり、常に最新値が読める。」** どちらもリードレプリカがあるだけでは保証されません。複製には遅れがあり、復旧用に独立した DB インスタンスへ昇格させる場合は、昇格とアプリケーションのトラフィック切り替えを計画します。
+- **「TTL を60秒にすれば、データが60秒より古くなることはない。」** TTL が制限するのはキャッシュ項目の保持期間です。補充時の参照元の鮮度や、書き込み直後に新しい値が読めることは保証しません。
+
+## まとめ
+
+接続待ちが長ければ、接続プールを調べます。多様な読み取りでプライマリが逼迫していれば、遅れを許容できる読み取りを分散します。同じデータを何度も読むなら、キャッシュを検討します。対策後も計測を続け、ボトルネックが緩和され、業務で必要なデータの鮮度が保たれていることを確認します。
+
+## AWS公式リファレンス
+
+- [RDS Proxy の接続共有と制約](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html) · [エンジンごとのセッションのピン留め](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-pinning.html) · [RDS Proxy の CloudWatch メトリクス](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.monitoring.html)
+- [RDS Proxy の読み取り専用・読み書きエンドポイント](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-endpoints.html) · [対応するエンジンバージョンとリージョン](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.RDS_Fea_Regions_DB-eng.Feature.RDSProxy.html)
+- [RDS DB インスタンスのリードレプリカ](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html) · [レプリケーションラグの監視](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Monitoring.html) · [独立した DB インスタンスへの昇格](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html)
+- [キャッシュアサイドと有効期限の戦略](https://aws.amazon.com/caching/best-practices/) · [キャッシュの鮮度と無効化の戦略](https://docs.aws.amazon.com/wellarchitected/latest/framework/perf03-bp05.html) · [Valkey と Redis OSS のキャッシュメトリクス](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/CacheMetrics.Redis.html)
+
+## 関連用語
+
+- [Amazon RDS](/terms/rds)
+- [Amazon ElastiCache](/terms/elasticache)
+- 関連する比較：[RDS Multi-AZ とリードレプリカ](/comparisons/multi-az-vs-read-replica)
