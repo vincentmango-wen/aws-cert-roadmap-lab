@@ -12,6 +12,7 @@ import {
 } from "@/i18n/locales";
 import type { Locale } from "@/i18n/locales";
 import { LOCALIZED_ROUTES_PUBLISHED } from "@/i18n/release-gate";
+import styles from "./SiteLayout.module.css";
 
 type NavItem = {
   label: Record<Locale, string>;
@@ -133,6 +134,10 @@ function isActivePath(pathname: string, href: string): boolean {
 
 type DisclosureState = "closed" | "hover" | "pinned";
 
+// Keep this focus-handoff boundary aligned with the CSS layout boundary.
+const desktopNavigationQuery = "(min-width: 1200px) and (min-height: 320px)";
+const usesDesktopNavigation = (): boolean => window.matchMedia(desktopNavigationQuery).matches;
+
 export function Header({ blogLocales }: { blogLocales: Record<string, readonly Locale[]> }): ReactElement {
   const currentPathname = usePathname() ?? "/";
   const currentLocale = getLocaleFromPathname(currentPathname);
@@ -141,6 +146,7 @@ export function Header({ blogLocales }: { blogLocales: Record<string, readonly L
   const disclosureRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const primaryNavigationRef = useRef<HTMLElement>(null);
   const isOpen = disclosure !== "closed";
 
   const dismiss = useCallback((returnFocus = false): void => {
@@ -153,7 +159,7 @@ export function Header({ blogLocales }: { blogLocales: Record<string, readonly L
   const revealFocusedItem = useCallback((): void => {
     const panel = panelRef.current;
     const focused = document.activeElement;
-    if (!panel || !focused || !panel.contains(focused) || panel.hidden) return;
+    if (!panel || !focused || !panel.contains(focused) || panel.dataset.expanded !== "true" || usesDesktopNavigation()) return;
 
     const item = focused.getBoundingClientRect();
     const region = panel.getBoundingClientRect();
@@ -171,17 +177,36 @@ export function Header({ blogLocales }: { blogLocales: Record<string, readonly L
   }, [dismiss]);
 
   useEffect(() => {
+    const media = window.matchMedia(desktopNavigationQuery);
+    const handleLayoutChange = (): void => {
+      const focused = document.activeElement;
+      const trigger = triggerRef.current;
+      if (media.matches && focused === trigger) {
+        const primary = primaryNavigationRef.current;
+        const destination = primary?.querySelector<HTMLAnchorElement>('a[aria-current="page"]')
+          ?? primary?.querySelector<HTMLAnchorElement>("a");
+        destination?.focus({ preventScroll: true });
+      } else if (!media.matches && panelRef.current?.contains(focused)) {
+        trigger?.focus({ preventScroll: true });
+      }
+      dismiss();
+    };
+    media.addEventListener("change", handleLayoutChange);
+    return () => media.removeEventListener("change", handleLayoutChange);
+  }, [dismiss]);
+
+  useEffect(() => {
     const panel = panelRef.current;
-    if (!isOpen || !panel) return;
+    if (!isOpen || !panel || usesDesktopNavigation()) return;
 
     const handleEscape = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.key !== "Escape" || event.defaultPrevented || usesDesktopNavigation()) return;
       const restoreFocus = disclosureRef.current?.contains(document.activeElement) ?? false;
       if (restoreFocus) event.preventDefault();
       dismiss(restoreFocus);
     };
     const handleOutsideClick = (event: MouseEvent): void => {
-      if (event.target instanceof Node && !disclosureRef.current?.contains(event.target)) {
+      if (!usesDesktopNavigation() && event.target instanceof Node && !disclosureRef.current?.contains(event.target)) {
         dismiss(panel.contains(document.activeElement));
       }
     };
@@ -198,11 +223,11 @@ export function Header({ blogLocales }: { blogLocales: Record<string, readonly L
   }, [dismiss, isOpen, revealFocusedItem]);
 
   const closeAfterNavigation = (): void => {
-    dismiss(panelRef.current?.contains(document.activeElement));
+    if (!usesDesktopNavigation()) dismiss(panelRef.current?.contains(document.activeElement));
   };
 
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className={`${styles.header} border-b border-slate-200 bg-white`}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -210,7 +235,7 @@ export function Header({ blogLocales }: { blogLocales: Record<string, readonly L
         {text.skipLink}
       </a>
 
-      <div className="mx-auto flex min-h-[3.75rem] w-full max-w-7xl items-center py-3 pl-4 pr-28 sm:pl-6 lg:pl-8">
+      <div className={`${styles.headerRow} mx-auto flex min-h-[3.75rem] w-full max-w-7xl items-center py-3 pl-4 pr-28 sm:pl-6 lg:pl-8`}>
         <Link
           href={createLocalizedPath(currentLocale, "/")}
           onClick={closeAfterNavigation}
@@ -222,83 +247,83 @@ export function Header({ blogLocales }: { blogLocales: Record<string, readonly L
           </span>
           <span className="hidden text-xs text-slate-500 sm:inline">{text.tagline}</span>
         </Link>
-      </div>
-
-      <div
-        ref={disclosureRef}
-        className="pointer-events-none fixed right-[max(0.5rem,env(safe-area-inset-right))] top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex flex-col items-end"
-        onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") {
-            setDisclosure((current) => current === "closed" ? "hover" : current);
-          }
-        }}
-        onPointerLeave={(event) => {
-          if (!event.currentTarget.contains(document.activeElement)) {
-            setDisclosure((current) => current === "hover" ? "closed" : current);
-          }
-        }}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) dismiss();
-        }}
-      >
-        <button
-          ref={triggerRef}
-          type="button"
-          className="pointer-events-auto inline-flex h-11 min-w-11 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900"
-          aria-controls="site-navigation"
-          aria-expanded={isOpen}
-          onClick={(event) => {
-            const keyboardOrAssistiveClick = event.detail === 0;
-            // A pointer click should pin a hover preview rather than immediately close it.
-            setDisclosure((current) =>
-              current === "pinned" || (current === "hover" && keyboardOrAssistiveClick)
-                ? "closed"
-                : "pinned"
-            );
+        <div
+          ref={disclosureRef}
+          className={`${styles.disclosure} pointer-events-none fixed right-[max(0.5rem,env(safe-area-inset-right))] top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex flex-col items-end`}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse" && !usesDesktopNavigation()) {
+              setDisclosure((current) => current === "closed" ? "hover" : current);
+            }
+          }}
+          onPointerLeave={(event) => {
+            if (!usesDesktopNavigation() && !event.currentTarget.contains(document.activeElement)) {
+              setDisclosure((current) => current === "hover" ? "closed" : current);
+            }
+          }}
+          onBlur={(event) => {
+            if (!usesDesktopNavigation() && !event.currentTarget.contains(event.relatedTarget)) dismiss();
           }}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path d="M2 4h12M2 8h12M2 12h12" />
-          </svg>
-          {text.menuLabel}
-        </button>
-
-        <div
-          ref={panelRef}
-          id="site-navigation"
-          hidden={!isOpen}
-          onFocus={revealFocusedItem}
-          className="pointer-events-auto max-h-[max(0px,calc(100dvh-max(0.5rem,env(safe-area-inset-top))-2.75rem-max(0.5rem,env(safe-area-inset-bottom))))] w-[min(17rem,calc(100vw-1rem-env(safe-area-inset-left)-env(safe-area-inset-right)))] overflow-y-auto overscroll-contain rounded-md border border-slate-200 bg-white p-2 shadow-lg"
-        >
-          <nav className="grid gap-1" aria-label={text.mainNavigationAriaLabel}>
-            {navItems.map((item) => {
-              const active = isActivePath(currentPathname, item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  href={createLocalizedPath(currentLocale, item.href)}
-                  onClick={closeAfterNavigation}
-                  className={[
-                    "flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2",
-                    active
-                      ? "bg-slate-900 text-white focus-visible:outline-white"
-                      : "text-slate-700 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-slate-900",
-                  ].join(" ")}
-                  aria-current={active ? "page" : undefined}
-                >
-                  {item.label[currentLocale]}
-                </Link>
+          <button
+            ref={triggerRef}
+            type="button"
+            className={`${styles.trigger} pointer-events-auto inline-flex h-11 min-w-11 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900`}
+            aria-controls="site-navigation"
+            aria-expanded={isOpen}
+            onClick={(event) => {
+              if (usesDesktopNavigation()) return;
+              const keyboardOrAssistiveClick = event.detail === 0;
+              // A pointer click should pin a hover preview rather than immediately close it.
+              setDisclosure((current) =>
+                current === "pinned" || (current === "hover" && keyboardOrAssistiveClick)
+                  ? "closed"
+                  : "pinned"
               );
-            })}
-          </nav>
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M2 4h12M2 8h12M2 12h12" />
+            </svg>
+            {text.menuLabel}
+          </button>
 
-          {/* ACR-012 (#322): no internal links from Japanese pages to en/zh while sealed. */}
-          {LOCALIZED_ROUTES_PUBLISHED ? (
-            <div className="mt-2 border-t border-slate-200 pt-2">
-              <LanguageSwitcher blogLocales={blogLocales} onNavigate={closeAfterNavigation} />
-            </div>
-          ) : null}
+          <div
+            ref={panelRef}
+            id="site-navigation"
+            data-expanded={isOpen}
+            onFocus={revealFocusedItem}
+            className={`${styles.panel} pointer-events-auto max-h-[max(0px,calc(100dvh-max(0.5rem,env(safe-area-inset-top))-2.75rem-max(0.5rem,env(safe-area-inset-bottom))))] w-[min(17rem,calc(100vw-1rem-env(safe-area-inset-left)-env(safe-area-inset-right)))] overflow-y-auto overscroll-contain rounded-md border border-slate-200 bg-white p-2 shadow-lg`}
+          >
+            <nav ref={primaryNavigationRef} className={`${styles.primaryNavigation} grid gap-1`} aria-label={text.mainNavigationAriaLabel}>
+              {navItems.map((item) => {
+                const active = isActivePath(currentPathname, item.href);
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={createLocalizedPath(currentLocale, item.href)}
+                    onClick={closeAfterNavigation}
+                    className={[
+                      `${styles.primaryLink} flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2`,
+                      active
+                        ? "bg-slate-900 text-white focus-visible:outline-white"
+                        : "text-slate-700 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-slate-900",
+                    ].join(" ")}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {item.label[currentLocale]}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* ACR-012 (#322): no internal links from Japanese pages to en/zh while sealed. */}
+            {LOCALIZED_ROUTES_PUBLISHED ? (
+              <div className={`${styles.languageSwitcher} mt-2 border-t border-slate-200 pt-2`}>
+                <LanguageSwitcher blogLocales={blogLocales} onNavigate={closeAfterNavigation} />
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </header>

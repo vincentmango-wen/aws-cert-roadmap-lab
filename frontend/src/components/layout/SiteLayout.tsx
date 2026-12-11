@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { getBlogPublishedLocaleMap } from "@/app/(site)/blog/blog-detail-data";
+import styles from "./SiteLayout.module.css";
 
 type SiteLayoutProps = {
   children: ReactNode;
@@ -9,7 +10,7 @@ type SiteLayoutProps = {
 
 export function SiteLayout({ children }: SiteLayoutProps): ReactElement {
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-slate-50 text-slate-950">
+    <div className={`${styles.siteLayout} flex min-h-dvh flex-col overflow-x-hidden bg-slate-50 text-slate-950`}>
       <Header blogLocales={getBlogPublishedLocaleMap()} />
 
       <main id="main-content" tabIndex={-1} className="flex-1">

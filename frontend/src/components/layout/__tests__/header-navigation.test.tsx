@@ -19,8 +19,8 @@ beforeEach(() => {
   context.localizedRoutesPublished = true;
 });
 
-describe("compact site navigation", () => {
-  it("renders one collapsed button whose controlled region is hidden from keyboard access", () => {
+describe("responsive site navigation", () => {
+  it("renders a collapsed compact button and one shared region with an initial collapsed state", () => {
     const html = renderHeader();
     const toggles = [...html.matchAll(/<button\b[^>]*\baria-controls="([^"]+)"[^>]*>/g)];
     expect(toggles).toHaveLength(1);
@@ -29,7 +29,9 @@ describe("compact site navigation", () => {
     const panel = [...html.matchAll(/<[^/!][^>]*>/g)]
       .map(([tag]) => tag)
       .find((tag) => tag.includes(` id="${panelId}"`));
-    expect(panel).toMatch(/\shidden(?:=""|(?=\s|>))/);
+    expect(panel).toContain('data-expanded="false"');
+    // At wide viewports the same region must be visible even before hydration.
+    expect(panel).not.toMatch(/\shidden(?:=""|(?=\s|>))/);
   });
 
   it.each([
