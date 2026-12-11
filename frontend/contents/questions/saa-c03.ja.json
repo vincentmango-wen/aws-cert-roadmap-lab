@@ -2988,7 +2988,7 @@
     "category": "High-Performing Architectures",
     "domain": "Design High-Performing Architectures",
     "difficulty": "normal",
-    "question": "EC2上で稼働する商用データベースが、常時30,000 IOPS前後を要求し、レイテンシーのばらつきを小さく抑える必要があります。単一のEBSボリュームでこの要件を満たす構成として、最も適したものはどれですか？",
+    "question": "ある企業が、AWS Outposts ではない AWS リージョンで、Nitro ベースの Amazon EC2 インスタンス上に重要なトランザクションデータベースを稼働させています。\n\nデータベースは単一のアベイラビリティーゾーン内にある1つの Amazon EBS ボリュームを使用し、主に16 KiBのランダム I/O を処理します。継続的に約30,000 IOPSを必要としますが、必要な容量とインスタンスの持続的な EBS 性能は確保できるものとします。さらに、平均レイテンシーが500マイクロ秒未満となるように設計され、汎用 SSD よりも高レイテンシーの I/O が発生しにくいボリュームが必要です。\n\n次のうち、これらの条件に最も適したものはどれですか。",
     "choices": [
       {
         "choiceId": "A",
@@ -3008,12 +3008,12 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "汎用SSD（gp2 / gp3）のIOPS上限は1ボリュームあたり16,000 IOPSです。30,000 IOPSを単一ボリュームで安定して出すには、プロビジョンドIOPS SSDであるio2（またはio2 Block Express）を選ぶ必要があります。io2は一貫した低レイテンシーと高い耐久性を提供します。",
+    "explanation": "B が最も適しています。Nitro ベースのインスタンスに接続した io2 Block Express は、16 KiBの I/O で平均レイテンシーが500マイクロ秒未満となるように設計されており、汎用 SSD よりも高レイテンシーの I/O が発生しにくくなります。これは設計上の目標であり、レイテンシーの保証ではありません。容量とインスタンス側の性能が十分なら gp3 でも30,000 IOPSをプロビジョニングできるため、IOPS の値だけで A を除外することはできません。",
     "choiceExplanations": {
-      "A": "gp3はIOPSとスループットを容量と独立にプロビジョニングできますが、1ボリュームあたりの上限は16,000 IOPSです。30,000 IOPSは指定できません。",
-      "B": "正解です。io2はIOPSをプロビジョニングでき、単一ボリュームで16,000 IOPSを大きく超える性能と一貫した低レイテンシーを提供します。",
-      "C": "st1はHDDベースで、大きなブロックのシーケンシャルな読み書きに最適化されています。データベースのようなランダムI/Oが多いワークロードには適していません。",
-      "D": "gp2のIOPSは容量1 GiBあたり3 IOPSで増えますが、上限は16,000 IOPSです。容量を増やしても30,000 IOPSには到達せず、IOPSを容量と独立に指定することもできません。"
+      "A": "AWS リージョンで160 GiBの gp3 に30,000 IOPSと500 MiB/sをプロビジョニングできます。16 KiBの I/O を毎秒30,000回処理するのに必要な約469 MiB/sをカバーしますが、インスタンスに持続的に処理できる性能も必要です。gp3 には問題で求める低レイテンシーの設計目標が示されていません。",
+      "B": "正解です。io2 Block Express は必要な IOPS をプロビジョニングでき、指定された16 KiBの I/O の平均レイテンシーの設計目標を満たすように設計されています。高レイテンシーの I/O の発生頻度も抑えます。",
+      "C": "st1 はスループット最適化 HDD であり、大きなブロックのシーケンシャルな読み書き向けです。小さなランダム I/O が多く低レイテンシーを重視するこのデータベースには適しません。",
+      "D": "gp2 のベースライン IOPS は1 GiBあたり3 IOPSで容量とともに増えますが、1ボリュームあたりの上限は16,000 IOPSです。容量を増やしても30,000 IOPSには達しません。"
     },
     "relatedServices": [
       "ebs",
@@ -3035,20 +3035,24 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
-    "practicalNote": "Amazon EBS のボリュームタイプは、SSD 系と HDD 系に大別される。SSD 系はランダム I/O（IOPS）が重要なワークロード向けで、汎用 SSD の gp2 / gp3 と、プロビジョンド IOPS SSD の io1 / io2 / io2 Block Express がある。HDD 系はシーケンシャルなスループットが重要なワークロード向けで、スループット最適化 HDD の st1 と、コールド HDD の sc1 がある。データベースやトランザクション処理は SSD 系、ビッグデータ処理やログ処理は HDD 系という大枠で判断する。\n\ngp2 と gp3 の違いは性能の決まり方にある。gp2 は容量 1 GiB あたり 3 IOPS というベースライン性能が容量に連動し、小容量ではバーストバケットに依存する。gp3 は 3,000 IOPS / 125 MiB/s をベースラインとして持ち、IOPS とスループットを容量とは独立に追加プロビジョニングできるため、「性能のために容量を無駄に大きくする」必要がなくなり、同容量なら gp2 より安価になる。ただし gp2 / gp3 とも 1 ボリュームあたりの IOPS 上限は 16,000 で、これを超える要求には io2 系を使う。io2 はプロビジョンド IOPS に対応し、耐久性も汎用 SSD より高く、io2 Block Express ではさらに高い IOPS とスループットに対応する。なお、EBS の性能はボリューム側だけでなく EC2 インスタンス側の EBS 帯域にも制限されるため、EBS 最適化インスタンスと適切なインスタンスサイズの選択が前提になる。\n\nSAA-C03 では、要求 IOPS の数値を提示したうえで適切なボリュームタイプを選ばせる出題が定番である。16,000 IOPS という汎用 SSD の上限を境界に gp3 か io2 かを切り分けるのが基本の判断軸で、「一貫した低レイテンシー」「ミッションクリティカルなデータベース」という語が付くと io2 が選ばれやすい。逆に「大量のシーケンシャルスループット」「ログ処理」「コスト重視」なら st1 / sc1 が正解になる。",
+    "updatedAt": "2026-12-11",
+    "practicalNote": "ストレージを選ぶときは、1秒あたりの I/O 回数、1回の I/O サイズ、スループット、平均レイテンシーとテールレイテンシーを分けて考えます。同じ IOPS を指定できても、一部の I/O が遅くなると、書き込みの完了を待つトランザクションが遅れることがあります。導入前には採用予定のインスタンスで、実運用を想定した読み書き比率、キュー深度、負荷を使って計測し、平均値だけでなくレイテンシーの分布を確認します。\n\n通常の AWS リージョンで gp3 は最大80,000 IOPSをプロビジョニングできます。追加 IOPS は1 GiBあたり500 IOPSの制約があり、上限まで設定するには160 GiB以上が必要です。Outposts 上の gp3 の上限は16,000 IOPSであり、通常のリージョンの gp3 や gp2 と混同しないようにします。io2 Block Express もボリュームサイズと EC2 インスタンス側の EBS 制約を受けます。Nitro ベースであっても、短時間のピーク値ではなく、機種ごとの持続的な IOPS とスループットを確認します。\n\n訂正内容（2026-12-11）：従来の解説では16,000 IOPSを通常の gp3 の上限としていました。問題文と解説を訂正し、Nitro 上の16 KiB I/O における平均レイテンシーと高レイテンシーの発生頻度で io2 Block Express を選ぶ条件を示しました。選択肢と正解 B に変更はありません。根拠は下記の AWS 公式資料を参照してください。",
     "officialDocs": [
       {
-        "label": "Amazon EBS（AWS公式）",
-        "url": "https://aws.amazon.com/jp/ebs/"
+        "label": "Amazon EBS 汎用 SSD（gp3 と gp2）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
       },
       {
-        "label": "Amazon EBS ボリュームの種類（Amazon EBS ユーザーガイド）",
-        "url": "https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volume-types.html"
+        "label": "Amazon EBS プロビジョンド IOPS SSD（io2 Block Express）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
       },
       {
-        "label": "Amazon EC2（AWS公式）",
-        "url": "https://aws.amazon.com/jp/ec2/"
+        "label": "Amazon EC2 の EBS 最適化インスタンス",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ebs-optimized.html"
+      },
+      {
+        "label": "Amazon EBS スループット最適化 HDD（st1）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
       }
     ]
   },

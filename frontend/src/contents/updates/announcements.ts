@@ -337,4 +337,154 @@ export const announcements: Announcement[] = [{
     },
   },
   links: [{ path: "/terms", labels: { zh: "查看詞彙表", ja: "用語集を見る", en: "View the glossary" } }],
+}, {
+  "id": "saa-045-gp3-performance-correction",
+  "eventKind": "update",
+  "category": "question-bank",
+  "date": "2026-12-11",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "更正 SAA-045 的 gp3 效能前提",
+      "summary": "更正一般 gp3 的 IOPS 上限，並釐清為何該交易資料庫以 io2 Block Express 為最佳選項。四個選項與答案 B 不變。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "更正說明（2026-12-11）：合適的區域內 gp3 可支援題目的 30,000 IOPS；16,000 IOPS 是 gp2 和 Outposts gp3 的上限，不是一般 gp3 的上限。改以 Nitro 上 16 KiB I/O 的平均與高延遲表現辨識 io2 Block Express，不將設計目標寫成保證。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS 通用型 SSD（gp3 與 gp2）"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS 佈建 IOPS SSD（io2 Block Express）"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "SAA-045 の gp3 性能に関する前提を訂正",
+      "summary": "通常の gp3 の IOPS 上限を訂正し、このトランザクションデータベースに io2 Block Express を選ぶ理由を明確にしました。選択肢と正解 B に変更はありません。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "訂正内容（2026-12-11）：通常のリージョンでは適切な構成の gp3 で30,000 IOPSを利用できます。16,000 IOPSは gp2 と Outposts 上の gp3 の上限です。Nitro 上での16 KiB I/O の平均レイテンシーと高レイテンシーの発生頻度を io2 Block Express の判断基準とし、設計目標を保証とはしていません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS 汎用 SSD（gp3 と gp2）"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS プロビジョンド IOPS SSD（io2 Block Express）"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "en": {
+      "title": "Corrected the gp3 performance premise in SAA-045",
+      "summary": "Corrected the standard gp3 IOPS limit and clarified why io2 Block Express is the best fit for this transactional database. The four choices and correct answer B are unchanged.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Correction (2026-12-11): Properly provisioned gp3 in an AWS Region can support the question’s 30,000 IOPS. The 16,000 IOPS limit applies to gp2 and gp3 on Outposts, not regional gp3 generally. The revised question distinguishes io2 Block Express by average and outlier latency with 16 KiB I/O on Nitro, as a design target rather than a guarantee."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS General Purpose SSD (gp3 and gp2)"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS Provisioned IOPS SSD (io2 Block Express)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/questions/saa",
+      "labels": {
+        "zh": "查看 SAA-C03 練習題",
+        "ja": "SAA-C03 の練習問題を見る",
+        "en": "View SAA-C03 practice questions"
+      }
+    }
+  ]
 }];
