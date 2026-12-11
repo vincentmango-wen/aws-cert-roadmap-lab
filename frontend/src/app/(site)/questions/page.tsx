@@ -1,3 +1,4 @@
+import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import { AifQuestionCard } from "./aif-page-data";
 import { getPublishedAifQuestionsByLocale } from "./question-detail-data";
 import type { Metadata } from "next";
@@ -63,6 +64,8 @@ export default function QuestionsPage() {
           </Link>
         </div>
       </section>
+
+      <SectionUpdates section="questions" locale="ja" />
 
       <section className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

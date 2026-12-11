@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 export type TermsListLocale = "ja" | "en" | "zh";
 
@@ -32,6 +32,7 @@ export type TermSummary = {
 };
 
 type TermsListClientProps = {
+  recentUpdates?: ReactNode;
   terms: TermSummary[];
   locale?: TermsListLocale;
 };
@@ -231,6 +232,7 @@ function resolvePriorityLabel(term: TermSummary, labels: TermsListLabels) {
 }
 
 export function TermsListClient({
+  recentUpdates,
   terms,
   locale = "ja",
 }: TermsListClientProps) {
@@ -312,6 +314,8 @@ export function TermsListClient({
           </div>
         </div>
       </section>
+
+      {recentUpdates}
 
       <section className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
