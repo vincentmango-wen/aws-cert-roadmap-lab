@@ -796,7 +796,7 @@
       "CLF-C02",
       "SAA-C03"
     ],
-    "summary": "A service that records the history of API operations within an AWS account. Lets you track who changed what and when.",
+    "summary": "AWS CloudTrail records supported API and non-API activity so you can trace who did what and when. Coverage depends on the event type and logging configuration.",
     "oneLine": "An audit log service that records operation history on AWS.",
     "useCases": [
       "Tracking changes to IAM settings",
@@ -804,7 +804,7 @@
       "Audit response"
     ],
     "examPoints": [
-      "Records API operation history of users and services",
+      "Records supported API and non-API activity in an AWS account, depending on event type and configuration",
       "Used for security auditing",
       "Has a different purpose from CloudWatch"
     ],
@@ -835,9 +835,9 @@
       "Restrict permissions to delete trail logs",
       "Verify that it is enabled on important accounts"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-11",
     "locale": "en",
-    "practicalNote": "AWS CloudTrail is an audit log service that records all API calls within an AWS account. It captures who (IAM principal), what service was called, when (timestamp), where from (source IP), and what operation (API name, request parameters, response) was executed. This data is used in post-incident security investigations, compliance audits, and operational troubleshooting. Enabling it across all regions is a security baseline, and combining it with AWS Organizations allows centralized management of events across multiple accounts.\n\nCloudTrail events are roughly divided into three types. Management events (control plane operations such as EC2 instance launches and IAM policy changes) are by default viewable in the \"Event history\" for the last 90 days. Data events such as S3 object GET/PUT operations are disabled by default; enabling them increases cost. By configuring a Trail, events can be stored long-term in an S3 bucket, exported to CloudWatch Logs, or analyzed via Amazon Athena.\n\nCLF-C02 frequently asks about CloudTrail as a service for \"recording AWS API operations\" or \"investigating who modified resources\". Because CloudWatch (metrics, alarms) and AWS Config (recording resource configuration changes and rule compliance) are easy to confuse, clearly distinguishing the roles of these three services is important.",
+    "practicalNote": "AWS CloudTrail audits supported API and non-API activity. Which events it collects depends on the event type and configuration. Events can provide the identity, time, source, and operation for security investigations, compliance audits, and troubleshooting. You can use AWS Organizations with an organization trail to centralize events across accounts.\n\nManagement events cover control-plane operations, such as launching an Amazon EC2 instance or changing an IAM policy. CloudTrail Event history shows management events for the past 90 days in each AWS Region and does not include data events. Trails do not log data events by default. To log S3 object operations such as GetObject and PutObject, enable logging for the applicable data events. Only events matching the settings are logged, and additional charges apply. A trail can deliver events to an S3 bucket for long-term retention; with the appropriate setup you can send them to Amazon CloudWatch Logs or analyze them with Amazon Athena.\n\nAmazon S3 example: AWS documents that starting on 2026-12-21, trails that already log applicable AWS::S3::Object data events will receive two new types: S3 Lifecycle events and S3 authentication failure events. This applies to object data events for general purpose buckets, subject to the selected resources and event selectors. Standard CloudTrail data event rates apply. The change does not enable this data-event logging on trails where it was not configured.\n\nFor CLF-C02 study, distinguish CloudTrail for account activity auditing, Amazon CloudWatch for metrics and alarms, and AWS Config for resource configuration and compliance.\n\nCorrection (2026-12-11): Clarified which activity CloudTrail supports, what Event history contains, and which data events are optional. Added the S3 data-event example effective 2026-12-21. See the AWS references for event types, Event history, S3 data events, and pricing below.",
     "officialDocs": [
       {
         "label": "AWS CloudTrail (AWS Official)",
@@ -850,6 +850,22 @@
       {
         "label": "How CloudTrail Works (AWS Official Documentation)",
         "url": "https://docs.aws.amazon.com/ja_jp/awscloudtrail/latest/userguide/how-cloudtrail-works.html"
+      },
+      {
+        "label": "CloudTrail event types",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-events.html"
+      },
+      {
+        "label": "CloudTrail Event history",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html"
+      },
+      {
+        "label": "CloudTrail S3 data events: scope and effective date",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html"
+      },
+      {
+        "label": "AWS CloudTrail pricing",
+        "url": "https://aws.amazon.com/cloudtrail/pricing/"
       }
     ]
   },

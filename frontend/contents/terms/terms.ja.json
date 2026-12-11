@@ -796,7 +796,7 @@
       "CLF-C02",
       "SAA-C03"
     ],
-    "summary": "AWSアカウント内のAPI操作履歴を記録するサービス。誰がいつ何を変更したかを追跡できる。",
+    "summary": "AWS CloudTrail は、サポート対象の API 操作と API 以外のアクティビティを記録し、誰がいつ何をしたかを追跡するサービスです。記録範囲はイベントの種類と設定によって異なります。",
     "oneLine": "AWS上の操作履歴を記録する監査ログサービス。",
     "useCases": [
       "IAM設定変更の追跡",
@@ -804,7 +804,7 @@
       "監査対応"
     ],
     "examPoints": [
-      "ユーザーやサービスのAPI操作履歴を記録する",
+      "対象となるイベントの種類と設定に応じて、AWS アカウントの API 操作と API 以外のアクティビティを記録する",
       "セキュリティ監査に使う",
       "CloudWatchとは目的が違う"
     ],
@@ -835,9 +835,9 @@
       "証跡ログの削除権限を制限する",
       "重要アカウントでは有効化状態を確認する"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-11",
     "locale": "ja",
-    "practicalNote": "AWS CloudTrail は、AWS アカウント内のすべての API 呼び出しを記録する監査ログ\nサービスである。誰が（IAM プリンシパル）、どのサービスに対して、いつ（日時）、\nどこから（ソース IP）、どのような操作（API 名・リクエストパラメータ・レスポンス）\nを実行したかを記録し、セキュリティインシデントの事後調査、コンプライアンス監査、\n運用トラブルシュートに活用される。すべてのリージョンで有効化しておくことが\nセキュリティ上の基本であり、AWS Organizations と組み合わせることで複数アカウントの\nイベントを一元管理できる。\n\nCloudTrail のイベントは大きく 3 種類に分かれる。管理イベント（マネジメントイベント）\nは EC2 インスタンス起動・IAM ポリシー変更などのコントロールプレーン操作で、デフォルト\nで 90 日分が「イベント履歴」として閲覧可能。S3 オブジェクトの GET/PUT などの\nデータイベントはデフォルト無効で、有効化するとコストが増加する。証跡（Trail）を\n設定することで長期的に S3 バケットへ保存でき、CloudWatch Logs へのエクスポートや\nAmazon Athena による分析にも連携できる。\n\nCLF-C02 では「AWS API 操作を記録するサービスは何か」「誰がリソースを変更したか\n調査するサービスは何か」という形で問われる頻出サービスである。CloudWatch（メトリクス・\nアラーム）、AWS Config（リソース構成変更の記録・ルール準拠チェック）と混同しやすい\nため、3 サービスの役割を明確に区別しておくことが重要である。",
+    "practicalNote": "AWS CloudTrail は、サポート対象の API 操作と API 以外のアクティビティを記録する監査サービスです。収集するイベントは種類と設定によって異なります。イベントには実行した主体、時刻、発生元、操作などの情報が含まれ、セキュリティ調査、コンプライアンス監査、トラブルシューティングに役立ちます。AWS Organizations と組織の証跡を使うと、複数のアカウントのイベントをまとめて記録できます。\n\n管理イベントは、Amazon EC2 インスタンスの起動や IAM ポリシーの変更など、コントロールプレーンの操作です。CloudTrail のイベント履歴（Event history）では AWS リージョンごとに過去 90 日の管理イベントを確認できますが、データイベントは含まれません。証跡は既定ではデータイベントを記録しません。GetObject や PutObject などの S3 オブジェクト操作を記録するには、対象のデータイベントを有効にする必要があり、設定に一致するイベントが記録され、追加料金がかかります。証跡ではイベントを S3 バケットに配信して長期保存でき、設定に応じて Amazon CloudWatch Logs に連携したり、Amazon Athena で分析したりできます。\n\nAmazon S3 の例：AWS のドキュメントによると、2026-12-21 から、AWS::S3::Object のデータイベントをすでに記録している証跡に、S3 ライフサイクルイベントと S3 認証失敗イベントが新たに配信されます。対象は汎用バケットのオブジェクトのデータイベントで、選択したリソースとイベントセレクターの設定に従います。CloudTrail の標準のデータイベント料金が適用されます。未設定の証跡でこの種のデータイベントが自動で有効になるわけではありません。\n\nCLF-C02 の学習では、CloudTrail（アカウントの操作監査）、Amazon CloudWatch（メトリクスとアラーム）、AWS Config（リソース構成とコンプライアンス）の違いを押さえておきましょう。\n\n訂正内容（2026-12-11）：CloudTrail の対象アクティビティと、イベント履歴および任意で記録するデータイベントの範囲を明確にしました。2026-12-21 に適用される S3 データイベントの例も追記しました。根拠は以下の AWS のイベント、イベント履歴、S3 データイベント、料金の説明です。",
     "officialDocs": [
       {
         "label": "AWS CloudTrail（AWS公式）",
@@ -850,6 +850,22 @@
       {
         "label": "CloudTrail の仕組み（AWS公式ドキュメント）",
         "url": "https://docs.aws.amazon.com/ja_jp/awscloudtrail/latest/userguide/how-cloudtrail-works.html"
+      },
+      {
+        "label": "CloudTrail イベントの種類",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-events.html"
+      },
+      {
+        "label": "CloudTrail のイベント履歴",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html"
+      },
+      {
+        "label": "CloudTrail の S3 データイベント：対象と適用日",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html"
+      },
+      {
+        "label": "AWS CloudTrail の料金",
+        "url": "https://aws.amazon.com/cloudtrail/pricing/"
       }
     ]
   },
