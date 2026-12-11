@@ -165,6 +165,25 @@ function MarkdownContent({ content }: { content: string }): ReactElement {
           );
         }
 
+        const imageMatch = block.match(
+          /^!\[([^\]\r\n]+)\]\((\/images\/blog\/[a-z0-9-]+\/[a-z0-9-]+(?:\.(?:en|zh))?\.svg)\)$/,
+        );
+
+        if (imageMatch?.[1].trim()) {
+          return (
+            <figure key={`image-${blockIndex}`} className="-mx-4 my-7 sm:mx-auto">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imageMatch[2]}
+                alt={imageMatch[1]}
+                loading="lazy"
+                decoding="async"
+                className="mx-auto block h-auto w-full max-w-xs"
+              />
+            </figure>
+          );
+        }
+
         const headingMatch = block.match(/^(#{1,4})\s+(.+)$/);
 
         if (headingMatch && lines.length === 1) {
