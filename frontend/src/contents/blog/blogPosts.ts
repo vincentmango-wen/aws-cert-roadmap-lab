@@ -493,4 +493,21 @@ export const blogPosts: BlogPostMeta[] = [
     publishedAt: "2026-11-20",
     updatedAt: "2026-11-20",
   },
+  {
+    postId: "blog-028",
+    slug: "lambda-durable-execution-pause-resume",
+    title: "AWS Lambda durable functions：一時停止・再開とチェックポイント",
+    description:
+      "レポート送信先の障害を例に、一時停止の境界、同じバージョンでのリプレイ、外部への副作用、停止と削除の違いを解説します。",
+    category: "Serverless",
+    tags: ["AWS Lambda", "耐久実行", "一時停止と再開", "冪等性"],
+    targetKeywords: [
+      "Lambda durable execution 一時停止と再開",
+      "AWS Lambda チェックポイント リプレイ 冪等性",
+    ],
+    author: "AWS Cert Roadmap Lab",
+    published: true,
+    publishedAt: "2026-12-11",
+    updatedAt: "2026-12-11",
+  },
 ];

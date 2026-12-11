@@ -57,15 +57,24 @@ describe.each(["en", "zh", "ja"] as const)("%s approved blog indexing", (locale)
   });
 });
 
-it("retains 78 existing and three new unique localized blog URLs and restrictions on other content", () => {
+it("retains 81 existing and three new unique localized blog URLs and restrictions on other content", () => {
   const entries = sitemap().filter((entry) => new URL(entry.url).pathname.includes("/blog/"));
-  const slug = "agentcore-guardrails-vs-tool-authorization";
-  const newPaths = [`/blog/${slug}`, `/en/blog/${slug}`, `/zh/blog/${slug}`];
+  const priorSlug = "agentcore-guardrails-vs-tool-authorization";
+  const priorPaths = [`/blog/${priorSlug}`, `/en/blog/${priorSlug}`, `/zh/blog/${priorSlug}`];
+  const slug = "lambda-durable-execution-pause-resume";
+  const newPaths = [
+    "/blog/lambda-durable-execution-pause-resume",
+    "/en/blog/lambda-durable-execution-pause-resume",
+    "/zh/blog/lambda-durable-execution-pause-resume",
+  ];
   const paths = entries.map((entry) => new URL(entry.url).pathname);
+  const existingPaths = paths.filter((pathname) => !newPaths.includes(pathname));
+  expect(existingPaths.filter((pathname) => pathname.endsWith(`/${priorSlug}`)).sort()).toEqual(priorPaths.sort());
+  expect(existingPaths.filter((pathname) => !priorPaths.includes(pathname))).toHaveLength(78);
+  expect(existingPaths).toHaveLength(81);
   expect(paths.filter((pathname) => pathname.endsWith(`/${slug}`)).sort()).toEqual(newPaths.sort());
-  expect(paths.filter((pathname) => !newPaths.includes(pathname))).toHaveLength(78);
-  expect(entries).toHaveLength(81);
-  expect(new Set(entries.map((entry) => entry.url)).size).toBe(81);
+  expect(entries).toHaveLength(84);
+  expect(new Set(entries.map((entry) => entry.url)).size).toBe(84);
   expect(createPageMetadata({ title: "Private", description: "Private", path: "/en/private", noIndex: true }).robots)
     .toMatchObject({ index: false, follow: true });
   expect(createPageMetadata(createBlogDetailMetadataInput("zh", "not-a-real-article")).robots)

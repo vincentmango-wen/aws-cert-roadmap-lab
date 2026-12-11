@@ -1,0 +1,52 @@
+---
+postId: "blog-028"
+slug: "lambda-durable-execution-pause-resume"
+title: "AWS Lambda durable functions: Pause, resume, and understand checkpoints"
+description: "Use a report provider outage to learn when a durable execution pauses, how same-version replay handles progress, and how stopping differs from deletion."
+category: "Serverless"
+tags:
+  - "AWS Lambda"
+  - "Durable executions"
+  - "Pause and resume"
+  - "Idempotency"
+targetKeywords:
+  - "how to pause and resume a Lambda durable execution"
+  - "AWS Lambda checkpoint replay and idempotency"
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-11"
+updatedAt: "2026-12-11"
+---
+
+# AWS Lambda durable functions: Pause, resume, and understand checkpoints
+
+A batch has prepared its data and is about to submit report `REPORT-1042` to an external provider, but the provider starts returning errors. The on-call operator wants to preserve the progress and continue once the provider recovers. This walkthrough uses a fictional workflow and requires no AWS resources.
+
+Scope: AWS announced pause, resume, and delete capabilities on November 17, 2026. They apply only in AWS Regions where Lambda durable functions are available. This article reflects the documentation checked on December 11, 2026, and does not apply to ordinary Lambda invocations. [AWS feature announcement](https://aws.amazon.com/about-aws/whats-new/2026/11/lambda-durable-pause-delete/)
+
+## 1. A workflow wait is not an operator pause
+
+A workflow can use `wait` or a callback to wait for time to pass or for an external response. An operator Pause request targets a particular durable execution and prevents it from continuing temporarily. Other executions can still start. Pausing an invocation in progress also requires a minimum AWS Durable Execution SDK version for the language in use. See the [official prerequisites](https://docs.aws.amazon.com/lambda/latest/dg/durable-pause-resume.html).
+
+## 2. Two timelines: When does it actually pause?
+
+- **The report step is running.** The execution moves from `RUNNING` to `PAUSING` after the Pause request is processed. The current step can run until the next checkpoint, at which point that invocation ends and the execution becomes `PAUSED`. If the invocation returns a result or an error before reaching the next checkpoint, the execution succeeds or fails as usual, without becoming `PAUSED`. `PAUSING` can last until the function timeout for that invocation, and the overall execution timeout keeps running during this period.
+- **The execution is waiting for the provider callback and no invocation is running.** It can move directly from `RUNNING` to `PAUSED`. A successful request does not itself confirm a state change. Check the execution status.
+
+A request that was already sent is not rolled back. While the execution is `PAUSED`, wait durations can elapse, external callbacks can complete or time out, and child executions can keep running. The pause prevents subsequent invocations for this execution, not all activity in the system. [Pause states and operations that continue](https://docs.aws.amazon.com/lambda/latest/dg/durable-pause-resume.html)
+
+## 3. The provider recovers: Replay checkpoints, not a new execution
+
+Once the dependency has recovered and you have checked the execution status, send a Resume request for the same execution. It uses the same function version. When another invocation is needed, the handler runs from the beginning and the SDK replays the checkpoint log. It returns stored results without repeating completed, checkpointed steps. Operations with no checkpoint run when reached. Execution does not jump back into the last line of code. [Checkpoints and replay](https://docs.aws.amazon.com/durable-execution/getting-started/key-concepts/)
+
+Back to `REPORT-1042`: if the provider accepted the report but the connection broke before the checkpoint was recorded, Lambda cannot tell from replay alone whether the report was delivered. Query the provider's records using the same business idempotency key, or let a provider with idempotency support deduplicate the request. If neither is available, check manually rather than sending it again blindly. Checkpoints restore saved progress but do not guarantee exactly-once external effects.
+
+## 4. The provider is still down: Stay paused, stop, or delete?
+
+Use `GetDurableExecution` to check the status and expected timeout. If needed, inspect the execution history for the actual pause or resume time. For a group of executions, use Amazon CloudWatch metrics and Amazon EventBridge status events to track a growing backlog of paused executions. [Monitoring durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-monitoring.html)
+
+- **Stay paused.** By default, the execution timeout clock stops once the execution is `PAUSED`; you can opt to keep it running. Even with the clock paused, the execution has a 366-day limit from its start. A paused execution still counts toward the running durable execution quota and incurs charges for execution data stored by Lambda. No new function invocation occurs, so there are no invocation charges for that execution while paused. [Timeouts, quotas, and charges](https://docs.aws.amazon.com/lambda/latest/dg/durable-pause-resume.html)
+- **Stop.** If you no longer want to wait for the provider, end the execution without resuming it. Stopping is not deletion and does not undo external effects.
+- **Delete.** Only an execution in a terminal state (`SUCCEEDED`, `FAILED`, `STOPPED`, or `TIMED_OUT`) can have its history, checkpoints, inputs, and outputs removed permanently. Data held by external services and function logs in Amazon CloudWatch Logs are not deleted with it. [AWS deletion documentation](https://docs.aws.amazon.com/lambda/latest/dg/durable-delete.html)
+
+Further reading: [Lambda for beginners](/en/blog/lambda-beginner-serverless) and [Lambda with SQS: Safe retries and idempotency](/en/blog/lambda-sqs-safe-retries-idempotency). The retry models differ, but in both cases retries alone cannot deduplicate external effects.

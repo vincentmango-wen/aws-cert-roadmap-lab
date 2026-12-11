@@ -1,0 +1,52 @@
+---
+postId: "blog-028"
+slug: "lambda-durable-execution-pause-resume"
+title: "AWS Lambda durable functions：一時停止・再開とチェックポイント"
+description: "レポート送信先の障害を例に、一時停止の境界、同じバージョンでのリプレイ、外部への副作用、停止と削除の違いを解説します。"
+category: "Serverless"
+tags:
+  - "AWS Lambda"
+  - "耐久実行"
+  - "一時停止と再開"
+  - "冪等性"
+targetKeywords:
+  - "Lambda durable execution 一時停止と再開"
+  - "AWS Lambda チェックポイント リプレイ 冪等性"
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-11"
+updatedAt: "2026-12-11"
+---
+
+# AWS Lambda durable functions：一時停止・再開とチェックポイント
+
+バッチがデータの整形を終え、外部のサービスにレポート `REPORT-1042` を送ろうとしたところ、送信先がエラーを返し始めました。運用担当者は、ここまでの進捗を残し、送信先の復旧後に処理を続けたいと考えています。架空のワークフローを使うため、AWS リソースの作成は不要です。
+
+対象は、AWS が 2026 年 11 月 17 日に発表した一時停止・再開・削除の機能です。Lambda durable functions が利用可能な AWS リージョンに限られます。2026 年 12 月 11 日時点で確認した資料に基づいており、通常の Lambda 呼び出しには当てはまりません。[AWS の機能発表](https://aws.amazon.com/about-aws/whats-new/2026/11/lambda-durable-pause-delete/)
+
+## 1. ワークフローの待機と運用による一時停止は別
+
+ワークフローでは `wait` やコールバックを使い、所定の時間が経過するか、外部から応答が来るまで待つことができます。一方、運用担当者が Pause を要求すると、指定した一つの durable execution の進行を一時的に止めます。ほかの実行が新たに始まることは妨げません。呼び出しの実行中に一時停止するには、言語ごとに AWS Durable Execution SDK の最低バージョンを満たす必要があります。[公式の前提条件](https://docs.aws.amazon.com/lambda/latest/dg/durable-pause-resume.html)を確認してください。
+
+## 2. 二つのタイムライン：実際に止まるのはいつか
+
+- **レポートのステップを処理中**：Pause が処理されると、実行の状態は `RUNNING` から `PAUSING` に移ります。次のチェックポイントまでは現在の処理が続く場合があり、チェックポイントが保存されるとその呼び出しを終了し、実行は `PAUSED` になります。次のチェックポイントより前に呼び出しが結果やエラーを返すと、実行は通常どおり成功または失敗し、`PAUSED` にはなりません。`PAUSING` はその呼び出しの関数タイムアウトまで続くことがあり、この間も実行全体のタイムアウトは進みます。
+- **送信先のコールバックを待っており、呼び出しは動いていない**：`RUNNING` から直接 `PAUSED` になる場合があります。要求の成功だけでは状態の変化は確定しないため、実行の状態を確認します。
+
+送信済みの要求は取り消されません。`PAUSED` 中も待機時間は経過し、外部コールバックは完了またはタイムアウトし、子実行は動き続ける場合があります。止まるのはこの実行の以降の呼び出しであり、システム全体ではありません。[一時停止時の状態と継続する処理](https://docs.aws.amazon.com/lambda/latest/dg/durable-pause-resume.html)
+
+## 3. 送信先が復旧したら：新しい実行ではなくリプレイ
+
+依存先の復旧と実行の状態を確認した後、同じ実行に対して Resume を要求します。関数のバージョンも変わりません。再び呼び出しが必要になった場合、ハンドラーは先頭から実行され、SDK はチェックポイントをリプレイします。完了結果が記録済みのステップは再処理せず、保存済みの結果を返します。チェックポイントがない処理まで到達すると、その処理が実行されます。中断時のコード行に直接戻る仕組みではありません。[チェックポイントとリプレイ](https://docs.aws.amazon.com/durable-execution/getting-started/key-concepts/)
+
+`REPORT-1042` が送信先で受理された後、チェックポイントの保存前に接続が切れた場合を考えます。Lambda はリプレイだけではレポートが届いたかを判定できません。同じ業務上の冪等キーで送信先の記録を照会するか、冪等性に対応した送信先に重複を処理してもらいます。どちらもできない場合は、むやみに再送せず人が確認します。チェックポイントで戻せるのは記録済みの進捗であり、外部での処理がちょうど一度になることは保証しません。
+
+## 4. 復旧しない場合：一時停止を続けるか、停止または削除するか
+
+`GetDurableExecution` で状態とタイムアウトの予定を確認し、必要に応じて実行履歴から実際に一時停止・再開した時刻を調べます。複数の実行を監視する場合は、Amazon CloudWatch のメトリクスや Amazon EventBridge の状態変更イベントで、一時停止した実行の滞留を把握できます。[durable functions の監視](https://docs.aws.amazon.com/lambda/latest/dg/durable-monitoring.html)
+
+- **一時停止を続ける**：既定では `PAUSED` になった時点で実行全体のタイムアウトの計時が止まります。計時を続ける設定も選べます。計時を止めても、実行開始から 366 日の上限は残ります。一時停止中も実行中の durable execution のクォータを消費し、Lambda が保持する実行データには料金がかかります。この実行で新たな関数呼び出しは行われないため、一時停止中の呼び出し料金は発生しません。[タイムアウト、クォータと料金](https://docs.aws.amazon.com/lambda/latest/dg/durable-pause-resume.html)
+- **停止（Stop）**：復旧を待たない場合は、再開せずに実行を終了できます。停止は削除ではなく、すでに外部で発生した処理を取り消しません。
+- **削除（Delete）**：`SUCCEEDED`、`FAILED`、`STOPPED`、`TIMED_OUT` の終端状態に達した実行のみが対象で、履歴、チェックポイント、入出力を完全に削除します。外部サービスに保存したデータや Amazon CloudWatch Logs にある関数ログは一緒に削除されません。[AWS の削除に関する説明](https://docs.aws.amazon.com/lambda/latest/dg/durable-delete.html)
+
+関連：[Lambda 入門](/blog/lambda-beginner-serverless)｜[Lambda と SQS：安全な再試行と業務の冪等性](/blog/lambda-sqs-safe-retries-idempotency)。再試行の仕組みは異なりますが、再試行だけで外部処理の重複は防げません。
