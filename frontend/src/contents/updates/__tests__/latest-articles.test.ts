@@ -1,3 +1,4 @@
+import { beforeIssue443Corrections } from "./fixtures/article-dates-before-issue-443";
 import { beforeIssue365Corrections } from "./fixtures/blog-dates-before-issue-365";
 import { beforeIssue348Corrections } from "./fixtures/architecture-dates-before-issue-348";
 import { expect, it } from "vitest";
@@ -21,7 +22,7 @@ it("filters blogs before taking three, sorts dates and stable ties, and never mu
 });
 
 function readNovemberArticleCandidates() {
-  const articles = beforeIssue348Corrections(beforeIssue365Corrections(readArticleCandidates()));
+  const articles = beforeIssue348Corrections(beforeIssue365Corrections(beforeIssue443Corrections(readArticleCandidates())));
   // Restore cmp-001's June metadata so the fixed November inventory keeps its original entries.
   const cmp001 = articles.find(({ kind, id, slug }) => kind === "comparison" && id === "cmp-001" && slug === "s3-vs-ebs-vs-efs");
   for (const translation of Object.values(cmp001?.translations ?? {})) {

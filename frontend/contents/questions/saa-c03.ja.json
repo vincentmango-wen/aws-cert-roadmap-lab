@@ -2033,7 +2033,7 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
+    "updatedAt": "2026-11-29",
     "practicalNote": "AWS WAF は HTTP / HTTPS リクエストをレイヤー 7 で検査する Web アプリケーションファイアウォールで、Web ACL という単位でルールをまとめ、CloudFront ディストリビューション・Application Load Balancer・API Gateway・AppSync・Cognito ユーザープールなどに関連付けて利用する。ルールには、送信元 IP セット、レートベース（一定時間内のリクエスト数によるブロック）、文字列一致や正規表現一致、そして AWS やマーケットプレイスのベンダーが提供するマネージドルールグループがある。マネージドルールグループは AWS 側で継続的に更新されるため、自前でシグネチャを保守する運用が不要になる。\n\n設計上の注意点として、まず「どこに関連付けるか」で防御位置が変わる。CloudFront に関連付ければエッジロケーションで攻撃を落とせるが、ALB に関連付けた場合はリクエストがリージョンまで到達してから評価される。また、マネージドルールを本番へ適用する際は、いきなり Block アクションにすると正規のリクエストまで落ちる可能性があるため、まず Count モードで一定期間動かし、CloudWatch メトリクスやサンプルリクエストで誤検知を確認してから Block に切り替えるのが定石である。2027-01-31 までの利用には、現行の Web ACL・ルール・リクエスト課金が適用される。2027-02-01 以降の利用では、保護対象リソース料金、基本リクエスト料金、プレミアムリクエスト料金に移行する。リソース料金はリソースと Web ACL の関連付け時間に基づく。基本リクエスト料金は WAF が検査したリクエストに適用されるが、AWS WAF の DDoS 保護マネージドルールグループがブロックしたリクエストは課金されない。プレミアム料金は高度な保護が実際に検査したリクエストだけに基本料金へ加算され、複数の高度な保護で検査されても同じリクエストには一度だけ課金される。先行ルールで許可・ブロックされたリクエストや scope-down statement で除外されたリクエストには、この追加料金はかからない。新料金では Web ACL・ルール・ルールグループの個別料金はなくなるが、AWS Marketplace の販売者によるルールグループには別途販売者の料金が発生する場合がある。Shield Advanced で保護されたリソースに限り、現行料金と既存の WAF 利用枠が維持される。Shield Advanced の契約だけで、保護対象外のリソースにこの例外が適用されるわけではない。利用枠には上限があり、すべての WAF 機能が無料になるわけではない。高度な保護のリクエストには引き続き料金が発生する場合があるため、AWS 料金ページの適用条件を確認する。 CloudFront の定額料金プランは今回の変更の影響を受けない。\n\nSAA-C03 では「SQL インジェクション」「クロスサイトスクリプティング」「OWASP Top 10」「特定 IP からの大量リクエスト」といった語が出たら AWS WAF が正解になる。誤答にはセキュリティグループ（レイヤー 3/4・拒否ルールなし）、ネットワーク ACL（ステートレスな IP / ポートフィルタ）、AWS Shield（DDoS 緩和）が並ぶ。Shield と WAF の役割分担、および WAF を CloudFront に付けるか ALB に付けるかの判断も問われやすい。\n\n訂正内容（2026-11-28）：WAF 料金の適用期間を追記し、すべてのマネージドルールに追加料金がかかるという一括した説明を訂正した。AWS は 2026-11-23 に新料金を発表し、2026-11-25 の公式記事で切り替え日を明確化した。2027-01-31 までの利用は現行料金、2027-02-01 以降は新料金となる。発表日を新規顧客だけの課金開始日とは扱わない。これは教材の訂正であり、当サイトの請求額の変更を示すものではない。根拠は以下の AWS 料金ページと公式説明を参照。\n\n訂正内容（2026-11-29）：上記の 2027-02-01 の料金移行に、Shield Advanced の例外を追記した。保護対象リソースのみ現行料金と既存の WAF 利用枠が維持され、高度な保護などには引き続き料金が発生する場合がある。根拠は下記の AWS WAF 料金ページと簡素化料金の公式説明。正式な告知日は変更しない。",
     "officialDocs": [
       {
@@ -3353,12 +3353,12 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "AWS Compute Optimizerは、CloudWatchの使用率メトリクスを機械学習で分析し、EC2インスタンス・Auto Scalingグループ・EBSボリューム・Lambda関数などに対して具体的な推奨リソース構成と推定削減額、パフォーマンスリスクを提示します。移行先候補まで示す点が要件に一致します。",
+    "explanation": "AWS Compute Optimizer は実際の使用率メトリクスを分析し、EC2 インスタンスタイプを推奨します。対象のインスタンスの詳細ページでは、現在の構成と最大 3 つの候補を、使用率の予測、料金、パフォーマンスリスクとともに比較できます。移行先の候補を比較したいという要件に合います。",
     "choiceExplanations": {
       "A": "メトリクスの可視化は現状把握には役立ちますが、適切なインスタンスタイプを判断・提示する機能はありません。",
-      "B": "正解です。無料で有効化でき、推奨と現状の比較、推定コスト削減額まで確認できます。",
+      "B": "正解。Compute Optimizer は使用率データに基づいてインスタンスタイプを推奨し、現在の構成と各候補の推定削減額やパフォーマンスリスクを比較できます。",
       "C": "AWS Budgetsは予算のしきい値超過を通知するサービスで、どのインスタンスが過剰かの分析や移行先の提案は行いません。",
-      "D": "Trusted Advisorのコスト最適化チェックは低使用率のインスタンスを「検出」してくれますが、利用にはビジネス以上のサポートプランが必要で、使用率分析にもとづく具体的な移行先インスタンスタイプの推奨まではCompute Optimizerの領分です。"
+      "D": "不正解。この選択肢で指定された低使用率のチェックは使用率の低いインスタンスを示すもので、移行先候補は提示しません。別の EC2 コスト最適化チェックでは、AWS Cost Optimization Hub と Compute Optimizer の両方にオプトインすると、Hub によるリソースごとの上位 1 件の推奨アクションが表示されます。"
     },
     "relatedServices": [
       "ec2",
@@ -3379,8 +3379,8 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
-    "practicalNote": "AWS Compute Optimizer は、CloudWatch が収集したリソース使用率メトリクスを機械学習で分析し、EC2 インスタンス、EC2 Auto Scaling グループ、EBS ボリューム、Lambda 関数、ECS on Fargate サービス、商用ソフトウェアライセンスなどについて「現在の構成が過剰か不足か」と「推奨される移行先」を提示するサービスである。推奨には推定コスト削減額と、変更した場合のパフォーマンスリスクが併記されるため、単に安いタイプへ寄せるのではなく、性能を落とさない範囲での適正化（ライトサイジング）を判断できる。有効化自体は無料で、EC2 についてはメモリ使用率などの追加メトリクスを CloudWatch エージェント経由で送ると推奨の精度が上がる。\n\nコスト最適化に関わるサービスは役割が細かく分かれており、混同しやすい。AWS Cost Explorer はコストと使用量の推移を可視化・分析するダッシュボードで、Savings Plans や RI の購入推奨、ライトサイジング推奨も提供する。AWS Budgets は予算のしきい値に対する超過・予測超過を通知する仕組み。AWS Trusted Advisor はコスト最適化・パフォーマンス・セキュリティ・耐障害性・サービスクォータの 5 分野でベストプラクティスをチェックし、「低使用率の Amazon EC2 インスタンス」のような検出項目を持つが、コスト最適化系のチェックをフルに利用するにはビジネス以上のサポートプランが必要になる。Cost Anomaly Detection は普段と異なる支出パターンを機械学習で検出する。\n\nSAA-C03 では「使用率にもとづいて適切なインスタンスタイプを推奨してほしい」「ライトサイジングしたい」という要件で Compute Optimizer が正解になる。誤答には Budgets（通知のみ）、CloudWatch（可視化のみ）、Trusted Advisor（検出はするが推奨タイプの提示は行わない）が並ぶ。「検出」「可視化」「通知」「推奨」のどれを求められているかを問題文から読み分けるのが、この領域の判断軸になる。",
+    "updatedAt": "2026-12-12",
+    "practicalNote": "使用率が低いことの把握だけでなく、適切なサイズ、推定削減額、パフォーマンスリスクを比較するには AWS Compute Optimizer を使います。対象の EC2 インスタンスでは、現在の構成と最大 3 つの候補を比較できます。Amazon CloudWatch は使用率のメトリクスを提供し、AWS Budgets はしきい値を超えたときに通知します。これらの操作だけではインスタンスタイプは推奨されません。\n\nTrusted Advisor で利用できるチェックはサポートプランによって異なります。選択肢 D の低使用率チェックは EC2 コスト最適化推奨チェックとは別です。後者は Cost Optimization Hub と Compute Optimizer の両方へのオプトインが必要で、Hub のリソースごとの上位 1 件のアクションを表示します。複数の構成候補を比較するには Compute Optimizer の詳細ページを直接確認します。",
     "officialDocs": [
       {
         "label": "AWS Compute Optimizer（AWS公式）",
@@ -3393,6 +3393,22 @@
       {
         "label": "AWS Cost Explorer（AWS公式）",
         "url": "https://aws.amazon.com/jp/aws-cost-management/aws-cost-explorer/"
+      },
+      {
+        "label": "Trusted Advisor のチェックとサポートプラン",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html"
+      },
+      {
+        "label": "Trusted Advisor の EC2 コスト最適化推奨",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances"
+      },
+      {
+        "label": "Compute Optimizer の EC2 詳細",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html"
+      },
+      {
+        "label": "Trusted Advisor の低使用率チェック",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances"
       }
     ]
   },

@@ -805,4 +805,358 @@ export const announcements: Announcement[] = [{
     en: { title: "Ten new original SAA-C03 scenario questions", summary: "Added SAA-C03 practice questions on secure, resilient, high-performing, and cost-optimized architectures. All three languages include four choices, explanations for every choice, and official AWS references." },
   },
   links: [{ path: "/questions/saa", labels: { zh: "查看 SAA-C03 題庫", ja: "SAA-C03 の問題を見る", en: "View SAA-C03 questions" } }],
+},
+{
+  "id": "app-runner-saa-050-correction-2026-12-12",
+  "eventKind": "update",
+  "category": "question-bank",
+  "date": "2026-12-12",
+  "published": true,
+  "translations": {
+    "en": {
+      "title": "Correct App Runner availability and SAA-050 EC2 guidance",
+      "summary": "Clarifies that App Runner is closed to new customers and explains which EC2 recommendations Trusted Advisor and Compute Optimizer show.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-12 correction: The App Runner glossary now distinguishes the 2026-04-30 cutoff for new customers from continued use and resource creation for existing customers. It also points to Amazon ECS Express Mode for suitable workloads."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "SAA-050 now distinguishes Trusted Advisor’s low-utilization check and its top EC2 action from the multiple candidate configurations and performance risks available in Compute Optimizer. The question, choices, and correct answer are unchanged."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "App Runner availability and migration"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/modern-apps-strategy-on-aws-how-to-choose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS modern applications decision guide"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor access by support plan"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor EC2 cost optimization recommendations"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Compute Optimizer EC2 details"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor low-utilization check"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "zh": {
+      "title": "更正 App Runner 可用性與 SAA-050 的 EC2 建議說明",
+      "summary": "說明 App Runner 不再接受新客戶，並區分 Trusted Advisor 與 Compute Optimizer 顯示的 EC2 建議。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-12 更正：App Runner 詞彙條目區分 2026-04-30 起不接受新客戶，以及既有客戶仍可使用服務與建立資源。適合的工作負載也可考慮 Amazon ECS Express Mode。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "SAA-050 說明 Trusted Advisor 的低使用率檢查及 EC2 首選建議，並區分 Compute Optimizer 可比較的多種候選組態與效能風險。題幹、選項及正解均未變更。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "App Runner 可用性與遷移"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/modern-apps-strategy-on-aws-how-to-choose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS 現代化應用程式決策指南"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor 檢查與支援方案"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor EC2 成本最佳化建議"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Compute Optimizer 的 EC2 詳細頁"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor 低使用率檢查"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "App Runner の利用条件と SAA-050 の EC2 推奨を訂正",
+      "summary": "App Runner の新規受け付け停止と、Trusted Advisor と Compute Optimizer が表示する EC2 推奨の違いを説明します。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-12 訂正：App Runner 用語集で 2026-04-30 からの新規受け付け停止と、既存のお客様による利用・リソース作成の継続を区別しました。適したワークロードには Amazon ECS Express Mode も案内しています。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "SAA-050 で、Trusted Advisor の低使用率チェックおよび EC2 の上位推奨と、Compute Optimizer が表示する複数の構成候補・パフォーマンスリスクの違いを説明しました。問題文、選択肢、正解は変更していません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "App Runner の利用条件と移行"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/modern-apps-strategy-on-aws-how-to-choose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS モダンアプリケーション意思決定ガイド"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor のチェックとサポートプラン"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor の EC2 コスト最適化推奨"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Compute Optimizer の EC2 詳細"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor の低使用率チェック"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/terms",
+      "labels": {
+        "en": "View the AWS glossary",
+        "zh": "查看 AWS 用語集",
+        "ja": "AWS 用語集を見る"
+      }
+    },
+    {
+      "path": "/questions/saa",
+      "labels": {
+        "en": "View SAA-C03 questions",
+        "zh": "查看 SAA-C03 題庫",
+        "ja": "SAA-C03 の問題を見る"
+      }
+    }
+  ]
 }];
