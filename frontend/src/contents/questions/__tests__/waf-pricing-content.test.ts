@@ -33,7 +33,7 @@ it("publishes the approved WAF announcement using the PR date", () => {
   expect(entries[0]).toMatchObject({ eventKind: "update", category: "question-bank", published: true, date: "2026-12-04" });
   const result = aggregateUpdates({ articles: [], announcements, today: "2026-12-10", isPublicPath: isPublicUpdatesPath });
   for (const locale of locales) expect(result.itemsByLocale[locale].filter((entry) => entry.id === `announcement:${id}`)).toHaveLength(1);
-  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }]);
+  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }, { code: "future-date", id: "announcement:practice-random-question-436" }]);
 });
 
 it("publishes exactly one localized WAF correction with a later synthetic announcement date", () => {
@@ -56,7 +56,7 @@ it("publishes exactly one localized WAF correction with a later synthetic announ
     expect(result.itemsByLocale[locale][0].id).toBe(`announcement:${id}`);
     expect(result.itemsByLocale[locale].some((value) => value.id === "announcement:lambda-event-functions-timeout-correction")).toBe(true);
   }
-  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }]);
+  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }, { code: "future-date", id: "announcement:practice-random-question-436" }]);
 });
 
 const shieldScope = {

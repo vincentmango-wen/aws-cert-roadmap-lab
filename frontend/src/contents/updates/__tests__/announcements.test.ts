@@ -75,6 +75,29 @@ it.each(["ja", "en", "zh"] as const)("publishes the SAA-045 correction once and 
   expect(question.practicalNote).toContain(date);
 });
 
+it.each([
+  ["ja", "練習問題に「ランダムに出題」を追加", "/questions"],
+  ["en", "Random question navigation for practice", "/en/questions"],
+  ["zh", "練習題新增「隨機出題」", "/zh/questions"],
+] as const)("shows random question navigation once on the announcement date in %s", (locale, title, href) => {
+  const id = "practice-random-question-436";
+  const date = "2026-12-12";
+  const list = announcements.filter(value => value.id === id);
+  expect(list).toHaveLength(1);
+  expect(list[0]).toMatchObject({ category: "feature", eventKind: "new", date, published: true });
+  const get = (today: string) => aggregateUpdates({
+    articles: [], announcements, today, isPublicPath: isPublicUpdatesPath,
+  }).itemsByLocale[locale].filter(item => item.id === `announcement:${id}`);
+  expect(get("2026-12-11")).toEqual([]);
+  const items = get(date);
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({ title, eventKind: "new", date, dateLabel: "announced", changeNotes: { status: "not-applicable" } });
+  expect(items[0].summary).toBe(list[0].translations[locale].summary);
+  expect(items[0].summary.trim().length).toBeGreaterThan(0);
+  expect(items[0].links.map(link => link.href)).toEqual([href]);
+  expect(items[0].links[0].label.trim().length).toBeGreaterThan(0);
+});
+
 it("uses explicit announcement events and complete localized update notes", () => {
   expect(run(announcements).itemsByLocale.zh[0]).toMatchObject({ eventKind: "new", changeNotes: { status: "not-applicable" } });
   expect(run([make()]).itemsByLocale.en[0]).toMatchObject({ eventKind: "update", changeNotes: { status: "available", entry: { date: "2026-11-09", blocks: [{ type: "paragraph", children: [{ type: "text", value: "Complete update" }] }] } } });
@@ -96,7 +119,7 @@ it("requires a correcting announcement to be explicitly Update", () => {
 });
 
 it("contains the exact approved question-bank and feature announcements", () => {
-  expect(announcements.map((value) => value.id).sort()).toEqual(["aif-c01-001-030", "aws-budgets-alerts-not-spending-cap", "aws-certification-overview", "glossary-comparison-destinations-397", "lambda-event-functions-timeout-correction", "latest-articles-and-updates", "saa-045-gp3-performance-correction", "saa-c03-051-060", "saa-c03-061-068-clf-c02-051-052", "waf-pricing-correction"]);
+  expect(announcements.map((value) => value.id).sort()).toEqual(["aif-c01-001-030", "aws-budgets-alerts-not-spending-cap", "aws-certification-overview", "glossary-comparison-destinations-397", "lambda-event-functions-timeout-correction", "latest-articles-and-updates", "practice-random-question-436", "saa-045-gp3-performance-correction", "saa-c03-051-060", "saa-c03-061-068-clf-c02-051-052", "waf-pricing-correction"]);
   expect(announcements.find((value) => value.id === "saa-c03-061-068-clf-c02-051-052")).toMatchObject({
     category: "question-bank", eventKind: "new", date: "2026-11-20", published: true,
     links: [{ path: "/questions/saa" }, { path: "/questions/clf" }],
@@ -207,7 +230,7 @@ it.each(["ja", "en", "zh"] as const)("publishes the complete approved feature an
   const destinations = { ja: ["/", "/updates"], en: ["/en", "/en/updates"], zh: ["/zh", "/zh/updates"] };
   expect(value).toMatchObject({ eventKind: "new", date: "2026-11-13", dateLabel: "announced", changeNotes: { status: "not-applicable" }, title: approved.title, summary: approved.summary });
   expect(value?.links.map((link) => link.href)).toEqual(destinations[locale]);
-  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-c03-061-068-clf-c02-051-052" }, { code: "future-date", id: "announcement:aif-c01-001-030" }, { code: "future-date", id: "announcement:lambda-event-functions-timeout-correction" }, { code: "future-date", id: "announcement:waf-pricing-correction" }, { code: "future-date", id: "announcement:aws-certification-overview" }, { code: "future-date", id: "announcement:glossary-comparison-destinations-397" }, { code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }]);
+  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-c03-061-068-clf-c02-051-052" }, { code: "future-date", id: "announcement:aif-c01-001-030" }, { code: "future-date", id: "announcement:lambda-event-functions-timeout-correction" }, { code: "future-date", id: "announcement:waf-pricing-correction" }, { code: "future-date", id: "announcement:aws-certification-overview" }, { code: "future-date", id: "announcement:glossary-comparison-destinations-397" }, { code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }, { code: "future-date", id: "announcement:practice-random-question-436" }]);
 });
 
 it.each(["unpublished", "missing-title", "missing-summary", "empty-label", "sealed-destination"] as const)("omits the feature consistently across locales when %s", (failure) => {
