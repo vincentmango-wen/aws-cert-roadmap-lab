@@ -39,11 +39,11 @@ function regionIds(region: string) {
   return [...region.matchAll(/data-section-update-id="([^"]+)"/g)].map((match) => match[1]);
 }
 
-// The fixed 2026-12-11 inventory includes the now-merged #427, #430 and #431.
+// The fixed 2026-12-11 inventory includes the now-merged #427, #428, #430 and #431.
 const expected = [
   ["comparison", ["comparison:cmp-017", "comparison:cmp-016"], ["/comparisons/rds-proxy-vs-read-replica-vs-elasticache", "/comparisons/sqs-standard-vs-fifo"]],
   ["architecture", ["architecture:arc-013", "architecture:arc-012"], ["/architectures/ebs-multi-az-volume-failover", "/architectures/aws-backup-cross-account-ebs-restore"]],
-  ["glossary", ["announcement:glossary-comparison-destinations-397", "announcement:waf-pricing-correction"], ["/updates#announcement:glossary-comparison-destinations-397", "/updates#announcement:waf-pricing-correction"]],
+  ["glossary", ["announcement:aws-budgets-alerts-not-spending-cap", "announcement:glossary-comparison-destinations-397"], ["/updates#announcement:aws-budgets-alerts-not-spending-cap", "/updates#announcement:glossary-comparison-destinations-397"]],
   ["questions", ["announcement:saa-045-gp3-performance-correction", "announcement:waf-pricing-correction"], ["/updates#announcement:saa-045-gp3-performance-correction", "/updates#announcement:waf-pricing-correction"]],
 ] as const;
 
