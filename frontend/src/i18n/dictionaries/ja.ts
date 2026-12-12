@@ -288,7 +288,7 @@ export const jaDictionary: UiDictionary = {
       },
       portfolio: {
         title: "ポートフォリオ",
-        linkKeys: ["github", "note", "x"],
+        linkKeys: ["github"],
       },
     },
   },
