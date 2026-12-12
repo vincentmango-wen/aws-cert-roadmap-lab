@@ -69,7 +69,7 @@ export const enDictionary: UiDictionary = {
       },
       portfolio: {
         title: "Portfolio",
-        linkKeys: ["github", "note", "x"],
+        linkKeys: ["github"],
       },
     },
   },
