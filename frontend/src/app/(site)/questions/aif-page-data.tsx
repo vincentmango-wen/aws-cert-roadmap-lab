@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { QuestionDomainCountTiles } from "@/components/questions/QuestionDomainCountTiles";
 import { QuestionListClient } from "@/components/questions/QuestionListClient";
 import { getDictionary } from "@/i18n/dictionaries";
-import { AIF_QUESTION_CATEGORIES } from "@/lib/questions";
+import { AIF_QUESTION_CATEGORIES, getQuestionCategorySummaries } from "@/lib/questions";
 import { createPageMetadata } from "@/lib/seo";
 import {
   createAifQuestionsListPath,
@@ -48,6 +49,12 @@ export function AifQuestionsPage({ locale }: { locale: QuestionDetailLocale }) {
   const copy = text[locale];
   const labels = getDictionary(locale).questions;
   const questions = getPublishedAifQuestionsByLocale(locale);
+  const summaries = getQuestionCategorySummaries(questions);
+  const categorySummaries = AIF_QUESTION_CATEGORIES.flatMap((category) => {
+    const summary = summaries.find((entry) => entry.category === category);
+    return summary ? [{ category, label: labels.categoryLabels[category], count: summary.count }] : [];
+  });
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 md:px-6 md:py-14">
       <nav className="text-sm text-slate-600" aria-label={labels.breadcrumbQuestions}>
@@ -63,6 +70,9 @@ export function AifQuestionsPage({ locale }: { locale: QuestionDetailLocale }) {
         <p className="text-sm font-semibold text-violet-700">{copy.badge}</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-950 md:text-4xl">{copy.title}</h1>
         <p className="mt-4 max-w-3xl leading-7 text-slate-700">{copy.description}</p>
+        {categorySummaries.length > 0 && (
+          <QuestionDomainCountTiles summaries={categorySummaries} variant="aif" unit={copy.unit} />
+        )}
       </header>
       <QuestionListClient locale={locale} questions={questions} categories={AIF_QUESTION_CATEGORIES} />
     </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { QuestionDomainCountTiles } from "@/components/questions/QuestionDomainCountTiles";
 import { QuestionListClient } from "@/components/questions/QuestionListClient";
 import { getPublishedSaaQuestionsByLocale } from "../question-detail-data";
 import {
@@ -53,24 +54,7 @@ export default function SaaQuestionsPage() {
           観点からアーキテクチャ選定の理解を確認します。
         </p>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {categorySummaries.map((summary) => (
-            <div
-              key={summary.category}
-              className="rounded-2xl border border-white/10 bg-white/5 p-4"
-            >
-              <p className="text-sm font-semibold text-emerald-200">
-                {summary.label}
-              </p>
-              <p className="mt-2 text-3xl font-bold">
-                {summary.count}
-                <span className="ml-1 text-base font-semibold text-slate-300">
-                  問
-                </span>
-              </p>
-            </div>
-          ))}
-        </div>
+        <QuestionDomainCountTiles summaries={categorySummaries} variant="saa" unit="問" />
       </section>
 
       <section className="mt-10">
