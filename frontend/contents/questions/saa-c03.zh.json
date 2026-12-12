@@ -2988,7 +2988,7 @@
     "category": "High-Performing Architectures",
     "domain": "Design High-Performing Architectures",
     "difficulty": "normal",
-    "question": "在 EC2 上運作的商用資料庫,常態需求約 30,000 IOPS,並須將延遲的變動抑制在小幅範圍內。作為以單一 EBS 磁碟區滿足此需求的架構,下列哪項最為合適?",
+    "question": "某公司在 AWS 區域（非 AWS Outposts）的 Nitro 架構 Amazon EC2 執行個體上，執行一套關鍵交易資料庫。\n\n資料庫使用單一可用區域內的一個 Amazon EBS 磁碟區，主要處理 16 KiB 隨機 I/O，持續需要約 30,000 IOPS。容量與執行個體的持續 EBS 效能均足以支援需求。團隊還要求磁碟區以平均延遲低於 500 微秒為設計目標，且比通用型 SSD 更少出現高延遲的 I/O。\n\n下列哪項最符合這些條件？",
     "choices": [
       {
         "choiceId": "A",
@@ -3008,12 +3008,12 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "通用型 SSD(gp2 / gp3)的 IOPS 上限為每個磁碟區 16,000 IOPS。若要以單一磁碟區穩定發揮 30,000 IOPS,則必須選擇屬於佈建 IOPS SSD 的 io2(或 io2 Block Express)。io2 可提供一致的低延遲與較高的耐久性。",
+    "explanation": "B 最符合條件。在 Nitro 架構的執行個體上，io2 Block Express 對 16 KiB I/O 的設計目標是平均延遲低於 500 微秒，且比通用型 SSD 更少出現高延遲的 I/O。這是磁碟區的設計目標，不是延遲保證。容量與執行個體效能都足夠時，gp3 也能佈建 30,000 IOPS，因此不能單憑 IOPS 排除 A。",
     "choiceExplanations": {
-      "A": "gp3 雖可將 IOPS 與輸送量獨立於容量之外佈建,但每個磁碟區的上限為 16,000 IOPS,無法指定 30,000 IOPS。",
-      "B": "正解。io2 可佈建 IOPS,並以單一磁碟區提供大幅超過 16,000 IOPS 的效能與一致的低延遲。",
-      "C": "st1 以 HDD 為基礎,針對大區塊的循序讀寫最佳化,不適合資料庫這類隨機 I/O 較多的工作負載。",
-      "D": "gp2 的 IOPS 會以每 1 GiB 容量 3 IOPS 的比例增加,但上限為 16,000 IOPS。即使增加容量也無法達到 30,000 IOPS,亦無法將 IOPS 與容量獨立指定。"
+      "A": "在 AWS 區域內，160 GiB 的 gp3 可佈建 30,000 IOPS 與 500 MiB/s，足以涵蓋每秒 30,000 次 16 KiB I/O 所需的約 469 MiB/s，執行個體也必須能持續支援。gp3 的文件沒有題目要求的低延遲設計目標。",
+      "B": "正解。io2 Block Express 可佈建所需的 IOPS，也符合題目指定的 16 KiB I/O 平均延遲設計目標，並降低高延遲 I/O 出現的頻率。",
+      "C": "st1 是輸送量最佳化 HDD，適合大區塊循序讀寫，不適合這個以小區塊隨機 I/O 與低延遲為重的交易資料庫。",
+      "D": "gp2 的基準 IOPS 隨容量增加，每 GiB 為 3 IOPS，但單一磁碟區最多 16,000 IOPS。即使加大容量也無法達到 30,000 IOPS。"
     },
     "relatedServices": [
       "ebs",
@@ -3035,20 +3035,24 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
-    "practicalNote": "Amazon EBS 的磁碟區類型大致分為 SSD 系與 HDD 系。SSD 系適用於重視隨機 I/O(IOPS)的工作負載,包含通用型 SSD 的 gp2 / gp3,以及佈建 IOPS SSD 的 io1 / io2 / io2 Block Express。HDD 系適用於重視循序輸送量的工作負載,包含輸送量最佳化 HDD 的 st1 與冷 HDD 的 sc1。資料庫與交易處理選 SSD 系、巨量資料處理與日誌處理選 HDD 系,即為大方向的判斷。\n\ngp2 與 gp3 的差異在於效能的決定方式。gp2 的基準效能為每 1 GiB 容量 3 IOPS,與容量連動,小容量時則依賴爆量額度。gp3 則以 3,000 IOPS / 125 MiB/s 作為基準,並可將 IOPS 與輸送量獨立於容量之外額外佈建,因此不再需要「為了效能而無謂地加大容量」,同容量下也比 gp2 便宜。不過 gp2 / gp3 的每個磁碟區 IOPS 上限皆為 16,000,超過此需求時則使用 io2 系列。io2 支援佈建 IOPS,耐久性也高於通用型 SSD,io2 Block Express 更可支援更高的 IOPS 與輸送量。另外,EBS 的效能不僅受磁碟區端限制,也受 EC2 執行個體端的 EBS 頻寬限制,因此選擇 EBS 最佳化執行個體與適當的執行個體大小為前提。\n\nSAA-C03 中,提示所需 IOPS 數值後要求選出適當磁碟區類型的出題相當常見。以通用型 SSD 的 16,000 IOPS 上限作為分界來區分 gp3 或 io2 為基本判斷軸,若附帶「一致的低延遲」「關鍵任務資料庫」等字眼,則傾向選擇 io2。反之,若為「大量的循序輸送量」「日誌處理」「重視成本」,則 st1 / sc1 為正解。",
+    "updatedAt": "2026-12-11",
+    "practicalNote": "選擇磁碟區時，先分開評估每秒 I/O 次數、每次 I/O 大小、輸送量，以及平均與尾端延遲。即使兩種磁碟區都能佈建同樣的 IOPS，少數較慢的 I/O 仍可能拖慢等待寫入完成的交易。若需求是選定的延遲目標，應在實際使用的執行個體上，以代表性的讀寫比例、佇列深度與負載量做壓力測試，再查看整體延遲分布。\n\n一般 AWS 區域的 gp3 可佈建最多 80,000 IOPS，額外 IOPS 受每 GiB 500 IOPS 的容量比例限制；要佈建 80,000 IOPS，磁碟區至少要有 160 GiB。Outposts 的 gp3 上限另為 16,000 IOPS，不要與一般區域的 gp3 或 gp2 混淆。io2 Block Express 的效能同樣受磁碟區大小與 EC2 的 EBS 限制影響；即使機型採用 Nitro，也要核對該規格的持續 IOPS 與輸送量，而不是只看可短暫達到的峰值。\n\n更正說明（2026-12-11）：原解析將 16,000 IOPS 誤當成一般 gp3 的上限。已修正題幹與解析，改以 Nitro 上 16 KiB I/O 的平均與高延遲表現辨識 io2 Block Express。選項與答案 B 不變；依據見下方 AWS 官方文件。",
     "officialDocs": [
       {
-        "label": "Amazon EBS(AWS 官方)",
-        "url": "https://aws.amazon.com/ebs/"
+        "label": "Amazon EBS 通用型 SSD（gp3 與 gp2）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
       },
       {
-        "label": "Amazon EBS volume types(Amazon EBS User Guide / English)",
-        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+        "label": "Amazon EBS 佈建 IOPS SSD（io2 Block Express）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
       },
       {
-        "label": "Amazon EC2(AWS 官方)",
-        "url": "https://aws.amazon.com/ec2/"
+        "label": "Amazon EC2 的 EBS 最佳化執行個體",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ebs-optimized.html"
+      },
+      {
+        "label": "Amazon EBS 輸送量最佳化 HDD（st1）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
       }
     ]
   },
