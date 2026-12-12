@@ -67,6 +67,12 @@ it.each([
 ] as const)("renders the complete feature announcement on home and full updates in %s", (locale, Page, Home, homePath, updatesPath, title) => {
   vi.stubEnv("UPDATES_BUILD_DATE", "2026-11-13");
   const historical = beforeIssue348Corrections(beforeIssue365Corrections(articleSources.readArticleCandidates()));
+  // Restore cmp-001's June metadata so the fixed November inventory keeps its original entries.
+  const cmp001 = historical.find(({ kind, id, slug }) => kind === "comparison" && id === "cmp-001" && slug === "s3-vs-ebs-vs-efs");
+  for (const translation of Object.values(cmp001?.translations ?? {})) {
+    translation.updatedAt = "2026-06-21";
+    translation.correctionNotes = { entries: [], errors: [] };
+  }
   vi.spyOn(articleSources, "readArticleCandidates").mockReturnValue(historical);
   const feature = announcements.find((value) => value.id === "latest-articles-and-updates");
   expect(feature).toBeDefined();

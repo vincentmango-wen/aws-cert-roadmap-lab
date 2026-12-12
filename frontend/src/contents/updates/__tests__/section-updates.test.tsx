@@ -41,9 +41,9 @@ function regionIds(region: string) {
 
 // The fixed 2026-12-11 inventory includes the now-merged #427, #428, #430 and #431.
 const expected = [
-  ["comparison", ["comparison:cmp-017", "comparison:cmp-016"], ["/comparisons/rds-proxy-vs-read-replica-vs-elasticache", "/comparisons/sqs-standard-vs-fifo"]],
+  ["comparison", ["comparison:cmp-001", "comparison:cmp-017"], ["/comparisons/s3-vs-ebs-vs-efs", "/comparisons/rds-proxy-vs-read-replica-vs-elasticache"]],
   ["architecture", ["architecture:arc-013", "architecture:arc-012"], ["/architectures/ebs-multi-az-volume-failover", "/architectures/aws-backup-cross-account-ebs-restore"]],
-  ["glossary", ["announcement:aws-budgets-alerts-not-spending-cap", "announcement:glossary-comparison-destinations-397"], ["/updates#announcement:aws-budgets-alerts-not-spending-cap", "/updates#announcement:glossary-comparison-destinations-397"]],
+  ["glossary", ["announcement:aws-budgets-alerts-not-spending-cap", "announcement:ebs-az-guidance-correction-415"], ["/updates#announcement:aws-budgets-alerts-not-spending-cap", "/updates#announcement:ebs-az-guidance-correction-415"]],
   ["questions", ["announcement:saa-045-gp3-performance-correction", "announcement:waf-pricing-correction"], ["/updates#announcement:saa-045-gp3-performance-correction", "/updates#announcement:waf-pricing-correction"]],
 ] as const;
 
