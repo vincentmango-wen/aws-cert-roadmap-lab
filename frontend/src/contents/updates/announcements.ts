@@ -637,4 +637,12 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
+}, {
+  id: "practice-random-question-436", eventKind: "new", category: "feature", date: "2026-12-12", published: true,
+  translations: {
+    zh: { title: "練習題新增「隨機出題」", summary: "在練習題詳細頁選擇「隨機出題」，就能從同一考試的題庫跳到另一道已公開的題目，不會抽到目前這題，也不會切換語言。沒有其他可抽的題目時，按鈕不會顯示。" },
+    en: { title: "Random question navigation for practice", summary: "Select Random question on a practice question page to jump to a different published question for the same exam, without changing languages. The button is hidden when there is no other eligible question." },
+    ja: { title: "練習問題に「ランダムに出題」を追加", summary: "練習問題の詳細ページで「ランダムに出題」を選ぶと、同じ試験の別の公開済み問題に移動します。現在の問題は抽選対象外で、表示言語は変わりません。ほかに出題できる問題がない場合は、ボタンは表示されません。" },
+  },
+  links: [{ path: "/questions", labels: { zh: "前往練習題庫", en: "Browse practice questions", ja: "練習問題一覧を見る" } }],
 }];

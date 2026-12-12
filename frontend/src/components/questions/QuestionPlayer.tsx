@@ -37,6 +37,7 @@ type QuestionPlayerProps = {
   categoryLabel?: string;
   previousQuestionId?: string;
   nextQuestionId?: string;
+  randomQuestionCandidateIds?: readonly string[];
   // The questions/[questionId]/page.tsx server component must resolve and pass every resolved* property.
   // These properties are required at the type level so the server enforces the invariant against linking to nonexistent related IDs.
   resolvedServices: ResolvedLink[];
@@ -90,6 +91,7 @@ export function QuestionPlayer({
   categoryLabel,
   previousQuestionId,
   nextQuestionId,
+  randomQuestionCandidateIds = [],
   resolvedServices,
   resolvedTerms,
   resolvedComparisons,
@@ -142,6 +144,13 @@ export function QuestionPlayer({
   const handleRetry = () => {
     setSelectedChoiceId(null);
     setIsSubmitted(false);
+  };
+
+  const handleRandomQuestion = () => {
+    const candidateId =
+      randomQuestionCandidateIds[Math.floor(Math.random() * randomQuestionCandidateIds.length)];
+    if (!candidateId) return;
+    window.location.assign(localizePath(locale, `/questions/${candidateId}`));
   };
 
   const getChoiceClassName = (choiceId: ChoiceId): string => {
@@ -507,6 +516,16 @@ export function QuestionPlayer({
         >
           {resolvedLabels.backToListLabel}
         </Link>
+
+        {randomQuestionCandidateIds.length > 0 ? (
+          <button
+            type="button"
+            onClick={handleRandomQuestion}
+            className="inline-flex cursor-pointer justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600"
+          >
+            {resolvedLabels.randomQuestionLabel}
+          </button>
+        ) : null}
 
         <div>
           {nextQuestionId ? (
