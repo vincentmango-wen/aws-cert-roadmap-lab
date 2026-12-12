@@ -487,4 +487,154 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
+}, {
+  "id": "aws-budgets-alerts-not-spending-cap",
+  "eventKind": "update",
+  "category": "glossary",
+  "date": "2026-12-11",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "釐清 AWS Budgets 通知不是花費上限",
+      "summary": "已更正 AWS Budgets 詞條：低額預算可提早提醒，但不會停止計費；Budget Actions 需另外設定。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "更正說明（2026-12-11）：一般預算通知只是提醒，不是花費上限，不會停止資源或計費。用量入帳與通知可能有時間差，收到通知前後仍可能持續產生費用。Budget Actions 需另外設定，可依門檻自動執行或經人工核准，只作用於設定的動作與目標，不是整個帳戶的支出上限。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS Budgets 費用管理"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "設定 Budget Actions（AWS 官方文件）"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "AWS Budgets の通知は支出上限ではないことを明記",
+      "summary": "AWS Budgets の用語を訂正しました。少額予算は早めの通知に役立ちますが、課金を停止しません。Budget Actions は別途設定が必要です。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "訂正内容（2026-12-11）：通常の予算通知は注意喚起であり、支出の上限ではありません。リソースや課金を停止することはありません。利用状況の請求への反映と通知には時間差があり、通知の前後に費用が増え続けることがあります。Budget Actions は別途設定が必要です。しきい値に応じて自動実行するか、手動承認後に実行でき、設定したアクションと対象にのみ作用します。アカウント全体の支出上限にはなりません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS Budgets による費用管理"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Budget Actions の設定（AWS 公式資料）"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "en": {
+      "title": "Clarified that AWS Budgets alerts are not spending caps",
+      "summary": "Corrected the AWS Budgets glossary entry: a small budget can warn you early but cannot stop billing. Budget Actions require separate configuration.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Correction (2026-12-11): Ordinary budget alerts are informational, not spending caps: they do not stop resources or billing. Usage may take time to appear in billing and alerts may be delayed, so charges can continue before and after an alert. Budget Actions require separate configuration. They can run automatically at a configured threshold or after manual approval, and only affect the specified actions and targets, not total account spending."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Managing costs with AWS Budgets"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Configuring Budget Actions (AWS official documentation)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/terms",
+      "labels": {
+        "zh": "查看 AWS 術語集",
+        "ja": "AWS 用語集を見る",
+        "en": "View the AWS glossary"
+      }
+    }
+  ]
 }];
