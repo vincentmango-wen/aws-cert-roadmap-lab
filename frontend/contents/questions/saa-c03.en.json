@@ -2988,7 +2988,7 @@
     "category": "High-Performing Architectures",
     "domain": "Design High-Performing Architectures",
     "difficulty": "normal",
-    "question": "A commercial database running on EC2 constantly demands around 30,000 IOPS and needs to keep latency variation small. Which configuration is the most appropriate for meeting this requirement with a single EBS volume?",
+    "question": "A company runs a business-critical transactional database on a Nitro-based Amazon EC2 instance in an AWS Region, not on AWS Outposts.\n\nThe database uses one Amazon EBS volume in a single Availability Zone. Its workload consists mainly of 16 KiB random I/O and requires about 30,000 sustained IOPS. Volume capacity and the instance’s sustained EBS performance are sufficient. The team also requires a volume designed for average latency under 500 microseconds and fewer high-latency I/O operations than General Purpose SSD.\n\nWhich option best meets these requirements?",
     "choices": [
       {
         "choiceId": "A",
@@ -3008,26 +3008,30 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "The IOPS limit for general purpose SSD (gp2 / gp3) is 16,000 IOPS per volume. To sustain 30,000 IOPS on a single volume, you need io2 (or io2 Block Express), which is Provisioned IOPS SSD. io2 provides consistent low latency and high durability.",
+    "explanation": "B is the best fit. When attached to a Nitro-based instance, io2 Block Express is designed for average latency under 500 microseconds with 16 KiB I/O and for fewer high-latency I/O operations than General Purpose SSD. This is a volume design target, not a latency guarantee. With sufficient capacity and instance performance, gp3 can also be provisioned for 30,000 IOPS, so IOPS alone do not rule out A.",
     "choiceExplanations": {
-      "A": "Incorrect. gp3 lets you provision IOPS and throughput independently of capacity, but the limit is 16,000 IOPS per volume. You cannot specify 30,000 IOPS.",
-      "B": "Correct. io2 lets you provision IOPS and delivers performance well above 16,000 IOPS on a single volume with consistent low latency.",
-      "C": "Incorrect. st1 is HDD-based and optimized for large-block sequential reads and writes. It is not suited to workloads with heavy random I/O such as databases.",
-      "D": "Incorrect. gp2 IOPS grow at 3 IOPS per GiB of capacity, but the maximum is 16,000 IOPS. Increasing capacity never reaches 30,000 IOPS, and you cannot specify IOPS independently of capacity."
+      "A": "In an AWS Region, a 160 GiB gp3 volume can be provisioned for 30,000 IOPS and 500 MiB/s, enough for the roughly 469 MiB/s needed for 30,000 16 KiB I/O operations per second. The instance must also sustain that load. AWS does not document gp3 with the latency design target in the question.",
+      "B": "Correct. io2 Block Express supports the required provisioned IOPS and is designed for the stated average latency with 16 KiB I/O, with fewer high-latency operations.",
+      "C": "st1 is a throughput-optimized HDD designed for large-block sequential reads and writes. It is not suited to this database’s small random I/O and low-latency requirement.",
+      "D": "The gp2 baseline scales at 3 IOPS per GiB, but one volume tops out at 16,000 IOPS. Adding capacity cannot bring it to 30,000 IOPS."
     },
-    "practicalNote": "Amazon EBS volume types divide broadly into SSD-based and HDD-based. SSD types are for workloads where random I/O (IOPS) matters and include general purpose SSD gp2 / gp3 and Provisioned IOPS SSD io1 / io2 / io2 Block Express. HDD types are for workloads where sequential throughput matters and include Throughput Optimized HDD st1 and Cold HDD sc1. As a broad rule, databases and transaction processing use SSD types, while big data processing and log processing use HDD types.\n\nThe difference between gp2 and gp3 is how performance is determined. gp2 ties its baseline of 3 IOPS per GiB to capacity and depends on a burst bucket at small sizes. gp3 has a baseline of 3,000 IOPS / 125 MiB/s and lets you provision additional IOPS and throughput independently of capacity, so you no longer need to inflate capacity just for performance, and it is cheaper than gp2 at the same capacity. However, both gp2 and gp3 have a per-volume IOPS limit of 16,000, and requirements above that call for the io2 family. io2 supports Provisioned IOPS and offers higher durability than general purpose SSD, and io2 Block Express supports even higher IOPS and throughput. Note that EBS performance is also limited by the EC2 instance's EBS bandwidth, not just by the volume, so EBS-optimized instances and an appropriate instance size are prerequisites.\n\nOn SAA-C03, questions that present a required IOPS number and ask you to select the appropriate volume type are a staple. The basic axis is to split between gp3 and io2 at the general purpose SSD limit of 16,000 IOPS, and phrases such as \"consistent low latency\" or \"mission-critical database\" make io2 more likely. Conversely, \"large sequential throughput,\" \"log processing,\" or \"cost focused\" make st1 / sc1 the correct answer.",
+    "practicalNote": "Evaluate the I/O rate, request size, throughput, and both average and tail latency separately. Two volumes provisioned for the same IOPS can behave differently: a small share of slow I/O can delay transactions waiting for a write to complete. Before rollout, test on the intended instance with a representative read/write mix, queue depth, and load, then examine the latency distribution rather than only the average.\n\nIn standard AWS Regions, gp3 supports up to 80,000 provisioned IOPS. Additional IOPS are subject to a 500 IOPS per GiB capacity ratio, so provisioning that maximum requires at least 160 GiB. On Outposts, gp3 has a separate 16,000 IOPS limit. Do not confuse that limit, or the 16,000 IOPS limit of gp2, with regional gp3. io2 Block Express also depends on volume size and instance EBS limits. Even on Nitro, check the instance size’s sustained IOPS and throughput, not just its burst maximum.\n\nCorrection (2026-12-11): The previous explanation incorrectly treated 16,000 IOPS as the general gp3 limit. The stem and reasoning now distinguish io2 Block Express by its average and outlier latency with 16 KiB I/O on Nitro. The choices and correct answer B are unchanged. See the AWS references below.",
     "officialDocs": [
       {
-        "label": "Amazon EBS (AWS official)",
-        "url": "https://aws.amazon.com/ebs/"
+        "label": "Amazon EBS General Purpose SSD (gp3 and gp2)",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
       },
       {
-        "label": "Amazon EBS volume types (Amazon EBS User Guide)",
-        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+        "label": "Amazon EBS Provisioned IOPS SSD (io2 Block Express)",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
       },
       {
-        "label": "Amazon EC2 (AWS official)",
-        "url": "https://aws.amazon.com/ec2/"
+        "label": "Amazon EC2 EBS-optimized instance types",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ebs-optimized.html"
+      },
+      {
+        "label": "Amazon EBS Throughput Optimized HDD (st1)",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
       }
     ],
     "relatedServices": [
@@ -3050,7 +3054,7 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31"
+    "updatedAt": "2026-12-11"
   },
   {
     "questionId": "saa-046",

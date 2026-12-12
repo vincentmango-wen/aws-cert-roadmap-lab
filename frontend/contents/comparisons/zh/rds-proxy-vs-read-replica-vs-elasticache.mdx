@@ -1,0 +1,68 @@
+# RDS Proxy、讀取副本與 ElastiCache：先找出讀取瓶頸
+
+## 選擇重點
+
+同一個電商商品目錄，促銷時可能是連不上資料庫、查詢擠滿主庫，或反覆讀取同一批商品描述。三種狀況看起來都是「頁面變慢」，適合的第一步卻不同。
+
+Amazon RDS Proxy 讓應用程式共用 Amazon Relational Database Service (RDS) 的資料庫連線。RDS 讀取副本分擔可以延後看到更新的讀取工作。Amazon ElastiCache 則讓重複讀取有機會不必查資料庫。先分開量測連線、查詢和重複讀取，再確認每條路徑允許資料落後多久。
+
+## 比較表
+
+| 量到的狀況 | 先評估 | 新鮮度條件 |
+|---|---|---|
+| 短連線暴增，DB 仍有餘裕 | **RDS Proxy** | 寫後立即讀走主庫。 |
+| 分散的讀查詢拖累主庫 | **RDS 讀取副本**：`ReplicaLag` | 報表可落後 30 秒。 |
+| 反覆讀少數熱門商品描述 | **ElastiCache** | 描述可接受舊值 60 秒。 |
+
+30 秒與 60 秒是這個例子的業務需求，不是 AWS 的效能或一致性保證，也不是建議的預設值。
+
+## 入門說明
+
+- **RDS Proxy 共用的是連線，不是查詢結果。** 可在交易之間重用資料庫連線；某些依賴工作階段狀態的操作會讓工作階段綁定同一條資料庫連線，直到工作階段結束。這稱為 session pinning，會降低共用效果；觸發條件依引擎而異。
+- **RDS 讀取副本分擔的是查詢。** 這裡指 RDS DB 執行個體的讀取副本。主庫的更新以非同步方式複寫，因此副本可能還沒看到最新寫入。應用程式要選對讀取端點。
+- **ElastiCache 重用的是資料。** 以 Valkey 或 Redis OSS 的 cache-aside 為例：快取命中就取回快取值；未命中或已到期時，應用程式才查資料庫，並回填快取。資料庫仍是準據。
+
+## 考綱與判斷重點
+
+作為 SAA-C03 的設計練習，可先辨認需求裡的線索：短時間建立大量連線、分攤可接受複寫落後的讀取，或減少相同結果的重複查詢。若需求是高可用性或自動容錯移轉，先看部署型態；不要把讀取副本當成 Multi-AZ 待命執行個體。
+
+## 實務選型
+
+### 促銷把連線打滿，但 SQL 沒變慢
+
+先比較尖峰和平常的應用程式連線建立延遲、錯誤及資料庫負載。導入 RDS Proxy 後，再看 `DatabaseConnections`、`DatabaseConnectionsBorrowLatency` 和 `DatabaseConnectionsCurrentlySessionPinned`。尖峰時如果大量工作階段都被綁定，連線可重用的空間就小；集區不夠用仍可能等待或拒絕新連線。先確認所用的引擎版本與 Region 支援。[AWS：Proxy 監控](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.monitoring.html)
+
+### 商品搜尋和報表讓主庫忙不過來
+
+先看哪些查詢消耗 CPU 和 I/O，確認索引及查詢本身沒有明顯問題。把可容許落後的報表與搜尋導向讀取副本，並同時量測 `ReplicaLag`、應用看到資料更新的延遲、以及主庫負載是否下降。超過報表約定的新鮮度時，可以標明暫時無法提供最新結果；只有確實要新資料的請求才回主庫，避免把整波讀取流量倒回主庫。結帳的價格、庫存與寫後立即讀仍用主庫。[AWS：監控複寫延遲](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Monitoring.html)
+
+### 熱門商品一直讀到相同描述
+
+先確認流量集中在少數可共用的鍵值。商品描述在主庫成功更新後，讓應用程式失效對應的快取鍵，再用 TTL 限制快取項目的壽命；也要量測實際陳舊時間，因為重新填入時仍可能取到舊資料。看 `CacheHits`、`CacheMisses`、應用延遲和主庫查詢量，並測試冷快取或大量同時過期時資料庫能否承受。鍵值分散、更新頻繁或不能接受舊值時，通常不先用快取。頻繁變動的庫存和結帳價格不使用這條快取路徑。[AWS：快取設計與失效](https://docs.aws.amazon.com/wellarchitected/latest/framework/perf03-bp05.html)
+
+### 量到兩種瓶頸時再組合
+
+例如商品描述用快取、結帳短連線透過 RDS Proxy 接到主庫；快取未命中時依資料新鮮度要求選擇資料庫端點。一般 RDS DB 執行個體的複寫配置中，Proxy 關聯寫入端，不能直接掛到讀取副本。受支援的 Multi-AZ DB 叢集可以另外設定 Proxy 唯讀端點，但應用仍要明確選端點，不能期待 Proxy 自動拆分 SQL 的讀寫。[AWS：Proxy 的端點與限制](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-endpoints.html)
+
+## 常見誤解
+
+- **「加 Proxy 就會加速每一條 SQL。」** Proxy 管的是連線；若資料庫正在被慢查詢或寫入拖累，回到查詢和負載找原因。
+- **「讀取副本已是自動容錯，也一定有最新資料。」** 不能這樣推論。複寫有延遲；若為復原而升級成獨立 DB 執行個體，還要處理升級與應用流量切換。
+- **「TTL 設了 60 秒，就保證資料最多只舊 60 秒。」** TTL 限制這個快取項目存活多久，不保證回填時的來源新鮮，也不是寫後讀一致性保證。
+
+## 總結
+
+連線等太久，先查連線池；分散的讀取壓垮主庫，才分流可容許落後的讀取；相同資料讀太多次，才考慮快取。每一步都回頭量測，確認真正的瓶頸下降，資料仍符合業務的新鮮度要求。
+
+## AWS 官方參考
+
+- [RDS Proxy 的連線共用與限制](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html) · [依引擎判斷 session pinning](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-pinning.html) · [RDS Proxy 的 CloudWatch 指標](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.monitoring.html)
+- [RDS Proxy 的唯讀與讀寫端點](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-endpoints.html) · [各引擎版本與 Region 的支援](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.RDS_Fea_Regions_DB-eng.Feature.RDSProxy.html)
+- [RDS DB 執行個體讀取副本](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html) · [監控讀取副本的複寫延遲](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Monitoring.html) · [將讀取副本升級為獨立 DB 執行個體](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html)
+- [Cache-aside 與到期策略](https://aws.amazon.com/caching/best-practices/) · [快取新鮮度與失效策略](https://docs.aws.amazon.com/wellarchitected/latest/framework/perf03-bp05.html) · [Valkey 與 Redis OSS 的快取指標](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/CacheMetrics.Redis.html)
+
+## 相關用語
+
+- [Amazon RDS](/terms/rds)
+- [Amazon ElastiCache](/terms/elasticache)
+- 延伸比較：[RDS Multi-AZ 與讀取副本](/comparisons/multi-az-vs-read-replica)

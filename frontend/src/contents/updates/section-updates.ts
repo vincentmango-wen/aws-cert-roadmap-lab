@@ -3,6 +3,7 @@ import type { UpdateItem } from "./types";
 
 const articlePaths = {
   architecture: "/architectures",
+  blog: "/blog",
   comparison: "/comparisons",
 } as const;
 
@@ -12,7 +13,7 @@ export type SectionUpdatesKind = keyof typeof articlePaths | "glossary" | "quest
 export type SectionUpdate = Pick<UpdateItem, "id" | "title" | "date" | "dateLabel" | "eventKind"> & { href: string };
 
 function getDestination(item: UpdateItem, section: SectionUpdatesKind, locale: Locale): string | undefined {
-  if (section === "architecture" || section === "comparison") {
+  if (section === "architecture" || section === "blog" || section === "comparison") {
     if (item.category !== section) return undefined;
     const prefix = `${createLocalizedPath(locale, articlePaths[section])}/`;
     return item.links.find(({ href }) => href.startsWith(prefix) && /^[a-z0-9-]+$/.test(href.slice(prefix.length)))?.href;

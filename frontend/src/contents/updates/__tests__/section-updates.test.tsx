@@ -13,9 +13,13 @@ import ZhTerms from "@/app/(site)/zh/terms/page";
 import JaQuestions from "@/app/(site)/questions/page";
 import EnQuestions from "@/app/(site)/en/questions/page";
 import ZhQuestions from "@/app/(site)/zh/questions/page";
+import JaBlog from "@/app/(site)/blog/page";
+import EnBlog from "@/app/(site)/en/blog/page";
+import ZhBlog from "@/app/(site)/zh/blog/page";
 import JaUpdates from "@/app/(site)/updates/page";
 import EnUpdates from "@/app/(site)/en/updates/page";
 import ZhUpdates from "@/app/(site)/zh/updates/page";
+import { getDictionary } from "@/i18n/dictionaries";
 import { aggregateUpdates } from "../aggregate";
 import { selectSectionUpdates } from "../section-updates";
 import type { ArticleCandidate, ArticleTranslation, UpdateItem } from "../types";
@@ -35,11 +39,12 @@ function regionIds(region: string) {
   return [...region.matchAll(/data-section-update-id="([^"]+)"/g)].map((match) => match[1]);
 }
 
+// The fixed 2026-12-11 inventory includes the now-merged #427, #430 and #431.
 const expected = [
-  ["comparison", ["comparison:cmp-016", "comparison:cmp-015"], ["/comparisons/sqs-standard-vs-fifo", "/comparisons/aws-compute-ec2-lambda-ecs"]],
-  ["architecture", ["architecture:arc-012", "architecture:arc-001"], ["/architectures/aws-backup-cross-account-ebs-restore", "/architectures/static-site-s3-cloudfront"]],
+  ["comparison", ["comparison:cmp-017", "comparison:cmp-016"], ["/comparisons/rds-proxy-vs-read-replica-vs-elasticache", "/comparisons/sqs-standard-vs-fifo"]],
+  ["architecture", ["architecture:arc-013", "architecture:arc-012"], ["/architectures/ebs-multi-az-volume-failover", "/architectures/aws-backup-cross-account-ebs-restore"]],
   ["glossary", ["announcement:glossary-comparison-destinations-397", "announcement:waf-pricing-correction"], ["/updates#announcement:glossary-comparison-destinations-397", "/updates#announcement:waf-pricing-correction"]],
-  ["questions", ["announcement:waf-pricing-correction", "announcement:lambda-event-functions-timeout-correction"], ["/updates#announcement:waf-pricing-correction", "/updates#announcement:lambda-event-functions-timeout-correction"]],
+  ["questions", ["announcement:saa-045-gp3-performance-correction", "announcement:waf-pricing-correction"], ["/updates#announcement:saa-045-gp3-performance-correction", "/updates#announcement:waf-pricing-correction"]],
 ] as const;
 
 const localizedPages = [
@@ -65,6 +70,7 @@ describe.each(localizedPages)("%s landing section updates", (prefix, heading, pa
   it("links announcements to exact IDs already rendered by standalone Updates", () => {
     const html = renderToStaticMarkup(createElement(Updates));
     for (const id of [
+      "announcement:saa-045-gp3-performance-correction",
       "announcement:glossary-comparison-destinations-397",
       "announcement:waf-pricing-correction",
       "announcement:lambda-event-functions-timeout-correction",
@@ -162,4 +168,63 @@ it("keeps the aggregator's same-day ID ordering and never recovers draft, future
     articles, announcements: [], today: "2026-12-11", isPublicPath: (_, locale) => locale === "ja",
   });
   expect(selectSectionUpdates(sealed.itemsByLocale.ja, "comparison", "ja")).toEqual([]);
+});
+
+const blogPages = [
+  ["ja", "", "このセクションの最新情報", "最新記事", JaBlog],
+  ["en", "/en", "Recent updates in this section", "Latest articles", EnBlog],
+  ["zh", "/zh", "本區最新更新", "最新文章", ZhBlog],
+] as const;
+
+it.each(blogPages)("renders the two localized %s blog updates between the hero and full list", (locale, prefix, heading, listHeading, Page) => {
+  const html = renderToStaticMarkup(createElement(Page));
+  const region = sectionMarkup(html);
+  const dates = getDictionary(locale).updates.dates;
+  expect(regionIds(region)).toEqual(["blog:blog-028", "blog:blog-009"]);
+  expect(region).toContain('data-section-updates="blog"');
+  expect(region).toContain(heading);
+  expect([...region.matchAll(/href="([^"]+)"/g)].map(([, href]) => href)).toEqual([
+    prefix + "/blog/lambda-durable-execution-pause-resume",
+    prefix + "/blog/clf-iam-basics",
+  ]);
+  expect(region).toContain(`>${dates.published}</span><time dateTime="2026-12-11">2026-12-11</time>`);
+  expect(region).toContain(`>${dates.updated}</span><time dateTime="2026-11-21">2026-11-21</time>`);
+  expect(html.indexOf("</section>")).toBeLessThan(html.indexOf(region));
+  expect(html.indexOf(region)).toBeLessThan(html.indexOf(`>${listHeading}</h2>`));
+});
+
+it("renders no blog update heading or container before there are any dated records", () => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2000-01-01");
+  const html = renderToStaticMarkup(createElement(ZhBlog));
+  expect(sectionMarkup(html)).toBe("");
+  expect(html).not.toContain("本區最新更新");
+  expect(html).toContain("最新文章");
+});
+
+it("uses the shared effective date, tie order and update labels for blog entries", () => {
+  const article = (id: string, publishedAt: string, updatedAt?: string): ArticleCandidate => {
+    const translation = {
+      id, slug: id, title: id, summary: "Summary", publishedAt, updatedAt,
+      published: true, noIndex: false, bodyPresent: true,
+    };
+    return { kind: "blog", id, slug: id, translations: { ja: translation, en: translation, zh: translation } };
+  };
+  const articles = [
+    article("blog-b", "2026-12-10", "2026-12-11"),
+    article("blog-a", "2026-12-11"),
+    article("blog-c", "2026-12-10"),
+    article("blog-future", "2026-12-12"),
+  ];
+  const inventoryAt = (today: string) => aggregateUpdates({
+    articles, announcements: [], today, isPublicPath: () => true,
+  }).itemsByLocale.en;
+
+  expect(selectSectionUpdates(inventoryAt("2026-12-11"), "blog", "en")).toMatchObject([
+    { id: "blog:blog-a", date: "2026-12-11", dateLabel: "published", href: "/en/blog/blog-a" },
+    { id: "blog:blog-b", date: "2026-12-11", dateLabel: "updated", href: "/en/blog/blog-b" },
+  ]);
+  expect(selectSectionUpdates(inventoryAt("2026-12-10"), "blog", "en")).toMatchObject([
+    { id: "blog:blog-c", date: "2026-12-10", dateLabel: "published", href: "/en/blog/blog-c" },
+  ]);
+  expect(selectSectionUpdates(inventoryAt("2026-12-09"), "blog", "en")).toEqual([]);
 });
