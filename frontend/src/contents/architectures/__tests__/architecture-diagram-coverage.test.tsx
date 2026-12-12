@@ -54,6 +54,12 @@ describe("batch 1 architecture diagrams", () => {
 it.each(["ja", "en", "zh"] as const)("%s publishes the three dated corrections without changing Blog recommendations", (locale) => {
   vi.stubEnv("UPDATES_BUILD_DATE", "2026-11-17");
   const historical = beforeIssue348Batch2Corrections(beforeIssue348Batch3Corrections(beforeIssue365Corrections(articleSources.readArticleCandidates())));
+  // Restore cmp-001's June metadata so the fixed November inventory keeps its original entries.
+  const cmp001 = historical.find(({ kind, id, slug }) => kind === "comparison" && id === "cmp-001" && slug === "s3-vs-ebs-vs-efs");
+  for (const translation of Object.values(cmp001?.translations ?? {})) {
+    translation.updatedAt = "2026-06-21";
+    translation.correctionNotes = { entries: [], errors: [] };
+  }
   vi.spyOn(articleSources, "readArticleCandidates").mockReturnValue(historical);
   const inventory = getUpdatesInventory();
   const values = inventory.itemsByLocale[locale];

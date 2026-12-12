@@ -1285,12 +1285,13 @@
     "examPoints": [
       "Block storage attached to EC2",
       "Backups are taken with snapshots",
-      "Tied to an Availability Zone"
+      "An ordinary single-AZ EBS volume attaches only to an EC2 instance in its own Availability Zone"
     ],
     "saaPoints": [
       "Choose volume type based on performance requirements",
       "Snapshots are stored in S3 but users do not access them directly",
-      "Consider enabling encryption"
+      "Consider enabling encryption",
+      "Distinguish EBS Multi-AZ active/standby storage, same-AZ Multi-Attach, and Regional EFS shared file access"
     ],
     "relatedServices": [
       "s3",
@@ -1316,9 +1317,9 @@
       "Enable EBS encryption",
       "Check the sharing scope of snapshots"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-11",
     "locale": "en",
-    "practicalNote": "Amazon EBS (Elastic Block Store) is a **block storage** service that is attached to an EC2 instance. From the OS perspective, it is recognized as an ordinary disk drive, and data can be read and written by mounting a file system on it. EBS volumes must be located in the same Availability Zone (AZ) as the EC2 instance, and **cannot be attached across AZs**.\n\n**The differences from object storage (S3) and file storage (EFS)** are frequently asked about. EBS is suited for high-speed I/O scenarios where it is attached to a single EC2 instance as a block device. S3 is accessed per object via HTTP API, so it cannot be used as a disk from EC2. EFS is a shared file system that can be mounted simultaneously from multiple EC2 instances.\n\n**Volume types** are selected according to the workload. General purpose SSD gp3 is the most common choice and offers good cost efficiency. Provisioned IOPS SSD io2 is used for database workloads that require high IOPS. Throughput-optimized HDD (st1) suits large-volume sequential read/write workloads (logs, big data processing), and Cold HDD (sc1) is a low-cost option for infrequently accessed large volumes of data.\n\n**Snapshots** are a feature that stores point-in-time copies of EBS volumes in S3. Users can perform the operation without being aware of the underlying S3 bucket. Snapshots use an incremental backup approach: after the initial full snapshot, only the changed differences are stored, making the process efficient. You can restore a new EBS volume from a snapshot or copy it to another region for DR purposes.\n\nAn important note: **even if you stop the EC2 instance, the attached EBS volume continues to incur charges**. Unused volumes will continue to generate costs unless they are explicitly deleted.\n\nCLF-C02 asks questions such as \"which storage is used as the disk for EC2?\" and \"which is a block storage tied to an AZ?\". SAA-C03 asks about the criteria for selecting volume types, Multi-Attach (a limited feature of io1/io2), encryption (integration with KMS), and snapshot lifecycle management.",
+    "practicalNote": "Amazon Elastic Block Store (Amazon EBS) provides **block storage** for Amazon EC2. The operating system sees an attached volume as a disk and can mount its file system. An ordinary single-AZ EBS volume can attach only to an EC2 instance in the same Availability Zone (AZ).\n\n**Amazon EBS Multi-AZ volumes** use one volume ID and synchronously replicate between an active and a standby replica in two AZs within the same AWS Region. This optional configuration is available for gp3 and io2 volumes in supported Regions on eligible Nitro-based EC2 instances. You can attach the volume to a standby EC2 instance in advance. The instance can see the device, but it cannot read or write data on the standby replica or mount its file system before promotion.\n\nThe operator initiates failover and confirms the AZ roles have switched. If the volume is already attached to the standby instance, it does not need reattachment. If it was not pre-attached, attach it in the newly active AZ. Then follow the operating system procedure to rescan the disk if needed and mount the file system. Start and verify the application and redirect traffic separately; EBS does not do this automatically.\n\n**Object, block, and file storage** serve different purposes. S3 stores objects accessed through APIs; EBS provides a block device to EC2. EBS Multi-Attach is a separate feature for enabled io1 and io2 volumes on eligible instances in the same AZ and is not supported on Multi-AZ volumes. Choose Regional EFS when multiple EC2 instances across AZs need concurrent access to the same files.\n\n**Volume types** are selected according to the workload. General purpose SSD gp3 is the most common choice and offers good cost efficiency. Provisioned IOPS SSD io2 is used for database workloads that require high IOPS. Throughput-optimized HDD (st1) suits large-volume sequential read/write workloads (logs, big data processing), and Cold HDD (sc1) is a low-cost option for infrequently accessed large volumes of data.\n\n**EBS snapshots** are incremental, point-in-time backups stored in S3 without direct access to the underlying buckets. To recover in another AZ within the same Region, create a new EBS volume from the regional snapshot in that AZ and attach it to EC2 there. No snapshot copy between AZs is needed. This is point-in-time restore, not synchronous replication or promotion of the original volume. Copying a snapshot to another Region is a separate disaster recovery option.\n\nAn important note: **even if you stop the EC2 instance, the attached EBS volume continues to incur charges**. Unused volumes will continue to generate costs unless they are explicitly deleted.\n\nFor CLF-C02 study, distinguish EC2 block storage, its ordinary single-AZ attachment constraint, and snapshot backups. For SAA-C03 study, separate same-AZ Multi-Attach, Multi-AZ active/standby storage, and Regional EFS file sharing; also consider volume type, KMS encryption, and snapshot lifecycle management.",
     "officialDocs": [
       {
         "label": "Amazon EBS (AWS Official)",
@@ -1331,6 +1332,26 @@
       {
         "label": "Amazon EBS Volume Types (AWS Official Documentation)",
         "url": "https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volume-types.html"
+      },
+      {
+        "label": "EBS Multi-AZ volumes and limitations",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
+      },
+      {
+        "label": "EBS snapshot restore across Availability Zones",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html"
+      },
+      {
+        "label": "EBS Multi-Attach and same-AZ scope",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
+      },
+      {
+        "label": "Regional EFS file sharing",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html"
+      },
+      {
+        "label": "AWS failover walkthrough and disk rescan",
+        "url": "https://aws.amazon.com/blogs/storage/building-resilient-workloads-with-amazon-ebs-multi-az-volumes/"
       }
     ]
   },

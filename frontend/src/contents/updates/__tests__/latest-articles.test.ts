@@ -20,8 +20,19 @@ it("filters blogs before taking three, sorts dates and stable ties, and never mu
   expect(selectLatestArticles([input[0]])).toEqual([input[0]]);
 });
 
-it("selects 002/008/015 with full current notes from the same 53-item three-locale inventory", () => {
+function readNovemberArticleCandidates() {
   const articles = beforeIssue348Corrections(beforeIssue365Corrections(readArticleCandidates()));
+  // Restore cmp-001's June metadata so the fixed November inventory keeps its original entries.
+  const cmp001 = articles.find(({ kind, id, slug }) => kind === "comparison" && id === "cmp-001" && slug === "s3-vs-ebs-vs-efs");
+  for (const translation of Object.values(cmp001?.translations ?? {})) {
+    translation.updatedAt = "2026-06-21";
+    translation.correctionNotes = { entries: [], errors: [] };
+  }
+  return articles;
+}
+
+it("selects 002/008/015 with full current notes from the same 53-item three-locale inventory", () => {
+  const articles = readNovemberArticleCandidates();
   const result = aggregateUpdates({ articles, announcements, today: "2026-11-13", isPublicPath: (target, locale) => isPublicUpdatesPath(target, locale, articles) });
   for (const locale of ["ja", "en", "zh"] as const) {
     const values = result.itemsByLocale[locale];
@@ -43,7 +54,7 @@ it("selects 002/008/015 with full current notes from the same 53-item three-loca
 });
 
 it("adds only the feature at its creation date and preserves the complete historical inventory", () => {
-  const articles = beforeIssue348Corrections(beforeIssue365Corrections(readArticleCandidates()));
+  const articles = readNovemberArticleCandidates();
   const inventory = (today: string) => aggregateUpdates({ articles, announcements, today, isPublicPath: (target, locale) => isPublicUpdatesPath(target, locale, articles) });
   const historical = inventory("2026-11-12"), created = inventory("2026-11-13"), later = inventory("2026-11-14");
   for (const locale of ["ja", "en", "zh"] as const) {
