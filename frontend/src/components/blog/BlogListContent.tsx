@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
+import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import type { BlogPostMeta } from "@/types/blog";
 import type { Locale } from "@/i18n/locales";
 import { createLocalizedPath } from "@/i18n/locales";
@@ -79,8 +80,9 @@ export function BlogListContent({
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        <section>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8">
+        <SectionUpdates section="blog" locale={locale} />
+        <section className="pt-10">
           <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-2xl font-bold text-slate-950">

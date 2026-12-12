@@ -3,6 +3,7 @@
  * needed, and the layout matches the static Japanese list.
  */
 import Link from "next/link";
+import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import {
   type ComparisonCategory,
   comparisonDetailLabelsByLocale,
@@ -188,6 +189,8 @@ export function ComparisonsListClient({
           </Link>
         </div>
       </section>
+
+      <SectionUpdates section="comparison" locale={locale} />
 
       <section className="mt-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

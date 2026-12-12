@@ -1,3 +1,4 @@
+import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import type { Metadata } from "next";
 import { createPageMetadata } from "@/lib/seo";
 import { TermsListClient } from "../../terms/TermsListClient";
@@ -11,5 +12,5 @@ export const metadata: Metadata = createPageMetadata(
 );
 
 export default function ChineseTermsPage() {
-  return <TermsListClient {...getTermsPageData("zh")} />;
+  return <TermsListClient {...getTermsPageData("zh")} recentUpdates={<SectionUpdates section="glossary" locale="zh" />} />;
 }

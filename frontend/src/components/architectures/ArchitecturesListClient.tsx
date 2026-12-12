@@ -3,6 +3,7 @@
  * needed, and the layout matches the static Japanese list. Mirrors ComparisonsListClient.
  */
 import Link from "next/link";
+import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import {
   createArchitecturePath,
   createLocalizedPath,
@@ -172,6 +173,8 @@ export function ArchitecturesListClient({
           </div>
         </div>
       </section>
+
+      <SectionUpdates section="architecture" locale={locale} />
 
       <section className="mt-8">
         <h2 className="text-xl font-bold text-slate-950">
