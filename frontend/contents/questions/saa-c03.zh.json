@@ -2033,7 +2033,7 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
+    "updatedAt": "2026-11-29",
     "practicalNote": "AWS WAF 為於第 7 層檢查 HTTP / HTTPS 請求的 Web 應用程式防火牆,以 Web ACL 為單位彙整規則,並關聯至 CloudFront 分發、Application Load Balancer、API Gateway、AppSync、Cognito 使用者集區等加以運用。規則包含來源 IP 集合、速率型(依一定時間內的請求數封鎖)、字串比對與正規表示式比對,以及由 AWS 或 Marketplace 供應商提供的受管規則群組。受管規則群組由 AWS 端持續更新,因此不再需要自行維護特徵碼的營運作業。\n\n設計時的注意事項為,首先「關聯於何處」會改變防禦位置。若關聯至 CloudFront,可於邊緣站點攔下攻擊;若關聯至 ALB,則請求會抵達區域後才進行評估。此外,將受管規則套用至正式環境時,若一開始就採用 Block 動作,可能連正常請求也一併攔下,因此慣例做法是先以 Count 模式運作一段期間,透過 CloudWatch 指標與取樣請求確認誤判後再切換為 Block。截至 2027-01-31 的用量仍適用現行 Web ACL、規則與請求計費。自 2027-02-01 的用量起，簡化計費改由受保護資源費、基本請求費及進階請求費構成。資源費依資源與 Web ACL 關聯的時間計算；基本請求費適用於 WAF 檢查的請求，AWS WAF DDoS 防護受管規則群組阻擋的請求不計費。進階請求費只針對進階防護實際檢查的請求，加在基本請求費上；同一請求即使經過多個進階防護，也只收一次進階費。較前面的規則已允許或阻擋、或由 scope-down statement 排除的請求，不會產生該進階費。新制不再另收 Web ACL、規則或規則群組費；AWS Marketplace 賣方的規則群組仍可能另有賣方費用。僅限 Shield Advanced 保護的資源維持現行計費與既有 WAF 包含範圍；訂閱 Shield Advanced 不會讓未受其保護的資源自動適用此例外。包含範圍有使用額度限制，不代表所有 WAF 功能免費；進階防護請求仍可能另計費，應核對 AWS 定價頁的適用條件。 CloudFront 固定費率方案不受此次變更影響。\n\nSAA-C03 中,若出現「SQL 注入」「跨站腳本攻擊」「OWASP Top 10」「來自特定 IP 的大量請求」等字眼,AWS WAF 即為正解。誤答則排列出安全群組(第 3/4 層、無拒絕規則)、網路 ACL(無狀態的 IP / 連接埠篩選)、AWS Shield(DDoS 緩解)等。Shield 與 WAF 的職責分工,以及要將 WAF 掛在 CloudFront 或 ALB 的判斷,也很容易出題。\n\n更正說明（2026-11-28）：補充 WAF 計費的適用期間，並更正將所有託管規則概括為另收費的說明。AWS 於 2026-11-23 公告新制，2026-11-25 的官方文章澄清計費轉換日期：截至 2027-01-31（含當日）的用量沿用現制，2027-02-01 起適用新制；公告日不是新客戶另行開始計費的日期。此為教材更正，不代表本站帳單變動。依據見下方 AWS 定價頁與官方說明。\n\n更正說明（2026-11-29）：補充前述 2027-02-01 新制的 Shield Advanced 例外：限其保護的資源沿用現行計費及既有 WAF 使用額度，進階防護等仍可能另計費。依據為下方 AWS WAF 定價頁與簡化計費官方說明；此修訂不變更正式公告日期。",
     "officialDocs": [
       {
@@ -3353,12 +3353,12 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "AWS Compute Optimizer 會以機器學習分析 CloudWatch 的使用率指標,並針對 EC2 執行個體、Auto Scaling 群組、EBS 磁碟區、Lambda 函式等提示具體的建議資源組態、預估節省金額與效能風險。連移轉目標候選也一併提示這點即符合需求。",
+    "explanation": "AWS Compute Optimizer 根據實際使用率指標推薦 EC2 執行個體類型。符合條件的執行個體可在詳細頁比較目前組態與最多三種候選組態，包括預估使用率、價格及效能風險，符合題目要比較移轉選項的需求。",
     "choiceExplanations": {
       "A": "指標的視覺化雖有助於掌握現況,但不具備判斷並提示適當執行個體類型的功能。",
-      "B": "正解。可免費啟用,並可確認建議與現況的比較,以及預估的成本節省金額。",
+      "B": "正確。Compute Optimizer 根據使用率資料推薦執行個體類型，並可與目前組態比較，查看預估節省金額與效能風險。",
       "C": "AWS Budgets 為通知預算門檻超支的服務,並不進行哪台執行個體過剩的分析或移轉目標的建議。",
-      "D": "Trusted Advisor 的成本最佳化檢查雖會「偵測」低使用率的執行個體,但使用上需要商業級以上的支援方案,且依使用率分析提出具體移轉目標執行個體類型的建議仍屬於 Compute Optimizer 的職掌。"
+      "D": "不正確。此選項指定的低使用率執行個體檢查只標示低使用率，不列出替代類型。另一項 Trusted Advisor 的 EC2 成本最佳化檢查可在同時啟用 AWS Cost Optimization Hub 和 Compute Optimizer 時，顯示 Hub 為各資源提供的首選建議。"
     },
     "relatedServices": [
       "ec2",
@@ -3379,8 +3379,8 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
-    "practicalNote": "AWS Compute Optimizer 為以機器學習分析 CloudWatch 所收集的資源使用率指標,並針對 EC2 執行個體、EC2 Auto Scaling 群組、EBS 磁碟區、Lambda 函式、ECS on Fargate 服務、商用軟體授權等,提示「目前組態為過剩或不足」與「建議的移轉目標」的服務。建議中會併記預估的成本節省金額,以及變更後的效能風險,因此可判斷在不降低效能的範圍內進行適正化(適當調整規模),而非單純往便宜的類型靠攏。啟用本身免費,關於 EC2 若透過 CloudWatch 代理程式傳送記憶體使用率等額外指標,建議的精確度會提升。\n\n與成本最佳化相關的服務職責劃分細緻,容易混淆。AWS Cost Explorer 為視覺化與分析成本及使用量變化的儀表板,亦提供 Savings Plans 或 RI 的購買建議與適當調整規模的建議。AWS Budgets 為對預算門檻的超支、預測超支進行通知的機制。AWS Trusted Advisor 會於成本最佳化、效能、安全性、容錯性、服務配額 5 個領域檢查最佳實務,並具有「低使用率 Amazon EC2 執行個體」這類偵測項目,但若要完整運用成本最佳化系列的檢查則需要商業級以上的支援方案。Cost Anomaly Detection 則以機器學習偵測與平常不同的支出模式。\n\nSAA-C03 中,「希望依使用率建議適當的執行個體類型」「希望進行適當調整規模」等需求下,Compute Optimizer 即為正解。誤答則排列出 Budgets(僅通知)、CloudWatch(僅視覺化)、Trusted Advisor(雖會偵測但不提示建議類型)等。從題目文句判讀所要求的是「偵測」「視覺化」「通知」「建議」之中的哪一項,即為此領域的判斷軸。",
+    "updatedAt": "2026-12-12",
+    "practicalNote": "若目標不只找出使用率偏低的資源，還要比較適當規格、預估節省金額與效能風險，請用 AWS Compute Optimizer。符合條件的 EC2 執行個體，可把目前組態與最多三種候選類型比較。Amazon CloudWatch 提供使用率指標；AWS Budgets 提供門檻通知。這兩個操作都不會產生執行個體類型建議。\n\nTrusted Advisor 的可用檢查取決於支援方案。選項 D 的低使用率檢查與 EC2 成本最佳化建議是不同的檢查。後者需同時啟用 Cost Optimization Hub 和 Compute Optimizer，並只顯示 Hub 對每項資源的首選建議。要比較多種候選組態，直接查看 Compute Optimizer 詳細頁。",
     "officialDocs": [
       {
         "label": "AWS Compute Optimizer(AWS 官方)",
@@ -3393,6 +3393,22 @@
       {
         "label": "AWS Cost Explorer(AWS 官方)",
         "url": "https://aws.amazon.com/aws-cost-management/aws-cost-explorer/"
+      },
+      {
+        "label": "Trusted Advisor 檢查與支援方案",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html"
+      },
+      {
+        "label": "Trusted Advisor EC2 成本最佳化建議",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances"
+      },
+      {
+        "label": "Compute Optimizer 的 EC2 詳細頁",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html"
+      },
+      {
+        "label": "Trusted Advisor 低使用率檢查",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances"
       }
     ]
   },

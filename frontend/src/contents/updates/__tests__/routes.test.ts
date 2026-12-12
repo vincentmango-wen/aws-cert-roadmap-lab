@@ -1,3 +1,4 @@
+import { beforeIssue443Corrections } from "./fixtures/article-dates-before-issue-443";
 import { beforeIssue365Corrections } from "./fixtures/blog-dates-before-issue-365";
 import * as articleSources from "../article-sources";
 import { beforeIssue348Corrections } from "./fixtures/architecture-dates-before-issue-348";
@@ -66,7 +67,7 @@ it.each([
   ["zh", ZhUpdates, ZhHome, "/zh", "/zh/updates", "新增「最新文章」與「最新內容與公告」"],
 ] as const)("renders the complete feature announcement on home and full updates in %s", (locale, Page, Home, homePath, updatesPath, title) => {
   vi.stubEnv("UPDATES_BUILD_DATE", "2026-11-13");
-  const historical = beforeIssue348Corrections(beforeIssue365Corrections(articleSources.readArticleCandidates()));
+  const historical = beforeIssue348Corrections(beforeIssue365Corrections(beforeIssue443Corrections(articleSources.readArticleCandidates())));
   // Restore cmp-001's June metadata so the fixed November inventory keeps its original entries.
   const cmp001 = historical.find(({ kind, id, slug }) => kind === "comparison" && id === "cmp-001" && slug === "s3-vs-ebs-vs-efs");
   for (const translation of Object.values(cmp001?.translations ?? {})) {
