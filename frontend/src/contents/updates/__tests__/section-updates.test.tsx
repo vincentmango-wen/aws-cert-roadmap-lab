@@ -44,7 +44,7 @@ const expected = [
   ["comparison", ["comparison:cmp-001", "comparison:cmp-017"], ["/comparisons/s3-vs-ebs-vs-efs", "/comparisons/rds-proxy-vs-read-replica-vs-elasticache"]],
   ["architecture", ["architecture:arc-013", "architecture:arc-012"], ["/architectures/ebs-multi-az-volume-failover", "/architectures/aws-backup-cross-account-ebs-restore"]],
   ["glossary", ["announcement:aws-budgets-alerts-not-spending-cap", "announcement:ebs-az-guidance-correction-415"], ["/updates#announcement:aws-budgets-alerts-not-spending-cap", "/updates#announcement:ebs-az-guidance-correction-415"]],
-  ["questions", ["announcement:saa-045-gp3-performance-correction", "announcement:waf-pricing-correction"], ["/updates#announcement:saa-045-gp3-performance-correction", "/updates#announcement:waf-pricing-correction"]],
+  ["questions", ["announcement:saa-045-gp3-performance-correction", "announcement:saa-c03-069-078"], ["/updates#announcement:saa-045-gp3-performance-correction", "/updates#announcement:saa-c03-069-078"]],
 ] as const;
 
 const localizedPages = [

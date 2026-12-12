@@ -796,5 +796,13 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
-}
-];
+},
+{
+  id: "saa-c03-069-078", eventKind: "new", category: "question-bank", date: "2026-12-11", published: true,
+  translations: {
+    zh: { title: "新增 10 道 SAA-C03 原創情境題", summary: "新增安全、彈性、效能與成本最佳化架構的 SAA-C03 練習題。三語版本均有四個選項、逐項解析及 AWS 官方參考資料。" },
+    ja: { title: "SAA-C03 のオリジナルシナリオ問題を 10 問追加", summary: "セキュリティ、耐障害性、性能、コスト最適化の設計を扱う SAA-C03 の練習問題を追加しました。3 言語とも 4 つの選択肢、各選択肢の解説、AWS 公式資料を掲載しています。" },
+    en: { title: "Ten new original SAA-C03 scenario questions", summary: "Added SAA-C03 practice questions on secure, resilient, high-performing, and cost-optimized architectures. All three languages include four choices, explanations for every choice, and official AWS references." },
+  },
+  links: [{ path: "/questions/saa", labels: { zh: "查看 SAA-C03 題庫", ja: "SAA-C03 の問題を見る", en: "View SAA-C03 questions" } }],
+}];
