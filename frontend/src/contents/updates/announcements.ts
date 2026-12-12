@@ -645,4 +645,156 @@ export const announcements: Announcement[] = [{
     ja: { title: "練習問題に「ランダムに出題」を追加", summary: "練習問題の詳細ページで「ランダムに出題」を選ぶと、同じ試験の別の公開済み問題に移動します。現在の問題は抽選対象外で、表示言語は変わりません。ほかに出題できる問題がない場合は、ボタンは表示されません。" },
   },
   links: [{ path: "/questions", labels: { zh: "前往練習題庫", en: "Browse practice questions", ja: "練習問題一覧を見る" } }],
-}];
+},
+{
+  "id": "ebs-az-guidance-correction-415",
+  "eventKind": "update",
+  "category": "glossary",
+  "date": "2026-12-11",
+  "published": true,
+  "translations": {
+    "en": {
+      "title": "Correction: EBS volume and Availability Zone guidance",
+      "summary": "Clarifies ordinary single-AZ EBS attachment, the optional Multi-AZ active/standby configuration, and when to choose Regional EFS for shared files.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-11 correction: The EBS glossary now distinguishes ordinary same-AZ attachment, the supported Multi-AZ option AWS announced on November 30, 2026, and same-AZ Multi-Attach. An optional pre-attached standby does not serve data I/O until promotion. No answers to this site's practice questions changed."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "EBS Multi-AZ volumes and limitations"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes/",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS launch announcement"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "EBS ボリュームと AZ の説明を訂正",
+      "summary": "通常の単一 AZ のアタッチ、任意の Multi-AZ 構成、Regional EFS によるファイル共有の違いを明確にしました。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-11 訂正：EBS の用語集で、通常の同じ AZ 内のアタッチ、AWS が2026年11月30日に発表した対応環境での Multi-AZ 構成、同じ AZ 内の Multi-Attach を区別しました。スタンバイ側を事前にアタッチしても、昇格まではデータ I/O ができません。当サイトの練習問題の正解に変更はありません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "EBS Multi-AZ ボリュームと制約"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes/",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS の発表"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "zh": {
+      "title": "更正 EBS 磁碟區與可用區說明",
+      "summary": "說明一般單一 AZ 的掛接規則、選用的 Multi-AZ 主備架構，以及 Regional EFS 的檔案共用用途。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-11 更正：EBS 用語集已區分一般的同一 AZ 掛接、AWS 於 2026 年 11 月 30 日發布且僅適用於符合條件環境的 Multi-AZ 架構，以及同一 AZ 的 Multi-Attach。備用端即使預先掛接，也要等升為作用中複本才可處理資料 I/O。本站練習題的答案沒有變更。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "EBS Multi-AZ 磁碟區及限制"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes/",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS 發布公告"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/terms",
+      "labels": {
+        "en": "View the AWS glossary",
+        "ja": "AWS用語集を見る",
+        "zh": "查看 AWS 用語集"
+      }
+    }
+  ]
+}
+];

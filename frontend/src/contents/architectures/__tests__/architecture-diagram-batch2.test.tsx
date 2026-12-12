@@ -56,6 +56,12 @@ for (const locale of ["ja", "en", "zh"] as const) {
   it(`${locale} exposes both current corrections without losing history or Blog recommendations`, () => {
     vi.stubEnv("UPDATES_BUILD_DATE", "2026-11-18");
     const articles = beforeIssue348Batch3Corrections(beforeIssue365Corrections(articleSources.readArticleCandidates()));
+    // Restore cmp-001's June metadata so the fixed November inventory keeps its original entries.
+    const cmp001 = articles.find(({ kind, id, slug }) => kind === "comparison" && id === "cmp-001" && slug === "s3-vs-ebs-vs-efs");
+    for (const translation of Object.values(cmp001?.translations ?? {})) {
+      translation.updatedAt = "2026-06-21";
+      translation.correctionNotes = { entries: [], errors: [] };
+    }
     vi.spyOn(articleSources, "readArticleCandidates").mockReturnValue(articles);
     const inventory = getUpdatesInventory();
     const values = inventory.itemsByLocale[locale];
