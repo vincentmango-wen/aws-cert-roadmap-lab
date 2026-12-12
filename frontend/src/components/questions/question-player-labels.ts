@@ -52,6 +52,7 @@ export type QuestionPlayerLabels = {
   nextQuestionLabel: string;
   noNextQuestionLabel: string;
   backToListLabel: string;
+  randomQuestionLabel: string;
 };
 
 export const questionPlayerLabelsByLocale: Record<
@@ -99,6 +100,7 @@ export const questionPlayerLabelsByLocale: Record<
     nextQuestionLabel: "次の問題へ",
     noNextQuestionLabel: "次の問題なし",
     backToListLabel: "一覧に戻る",
+    randomQuestionLabel: "ランダムに出題",
   },
   en: {
     breadcrumbLabel: "Breadcrumb",
@@ -141,6 +143,7 @@ export const questionPlayerLabelsByLocale: Record<
     nextQuestionLabel: "Next question",
     noNextQuestionLabel: "No next question",
     backToListLabel: "Back to list",
+    randomQuestionLabel: "Random question",
   },
   zh: {
     breadcrumbLabel: "麵包屑",
@@ -182,5 +185,6 @@ export const questionPlayerLabelsByLocale: Record<
     nextQuestionLabel: "下一題",
     noNextQuestionLabel: "沒有下一題",
     backToListLabel: "返回列表",
+    randomQuestionLabel: "隨機出題",
   },
 };
