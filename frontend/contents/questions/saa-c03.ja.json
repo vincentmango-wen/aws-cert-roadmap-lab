@@ -4448,5 +4448,539 @@
     "published": true,
     "createdAt": "2026-11-20",
     "updatedAt": "2026-11-20"
+  },
+  {
+    "questionId": "saa-069",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "監査チームは、対応する Amazon S3 バケットのリソースポリシーが外部アカウントやパブリックに許可を与えているかを、利用実績がなくても特定したい。どの方法が適切か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Amazon GuardDuty の脅威検出結果を確認する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "AWS CloudTrail の S3 データイベントを照会する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "組織を信頼ゾーンとする IAM Access Analyzer 外部アクセスアナライザーを使用する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "IAM Access Analyzer の未使用アクセスアナライザーを使用する。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "対応リソースのポリシーで信頼ゾーン外に付与されたアクセスを特定できる。",
+    "choiceExplanations": {
+      "A": "不正解。ポリシーで付与されたアクセスの一覧ではない。",
+      "B": "不正解。発生したリクエストの記録である。",
+      "C": "正解。対応リソースのポリシーで信頼ゾーン外に付与されたアクセスを特定できる。",
+      "D": "不正解。未使用のアイデンティティアクセスを確認するもので、リソースの外部共有は対象ではない。"
+    },
+    "practicalNote": "リソースを共有する前に、組織を信頼ゾーンとして選び、検出結果を承認済みの共有先一覧と照合する。取引先が承認済みなら、外部と判定されたことだけを理由に許可を削除しない。予期しない許可を見つけた場合は、どのポリシーが許可を与えているかと業務上の必要性をリソースの担当者と確認する。\n\n検出結果はポリシー上のアクセス可能性であり、実際のリクエストではない。アクセス実績の調査には、対象に対して有効にしていた CloudTrail データイベントを別途確認する。レビュー記録には両者を区別し、信頼ゾーンの範囲も明記すれば、組織内共有を外部開示と取り違えにくい。",
+    "officialDocs": [
+      {
+        "label": "IAM Access Analyzer の外部アクセス分析",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "iam-access-analyzer",
+      "external-access"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-070",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "将来追加されるアカウントも含む全メンバーの複数リージョンの管理イベントを、単一の Amazon S3 バケットに継続配信したい。各アカウントで設定を行わない。どの設計が適切か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "管理イベント用に AWS CloudTrail のマルチリージョン組織の証跡を作成する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "管理アカウントの CloudTrail イベント履歴だけを使用する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "AWS Config アグリゲーターを使用する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "管理アカウントだけでマルチリージョンのアカウント証跡を有効化する。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "メンバーとリージョンを対象にし、指定した S3 に配信できる。",
+    "choiceExplanations": {
+      "A": "正解。メンバーとリージョンを対象にし、指定した S3 に配信できる。",
+      "B": "不正解。メンバーのイベントを S3 に継続配信しない。",
+      "C": "不正解。設定とコンプライアンスの履歴は管理イベントログではない。",
+      "D": "不正解。マルチリージョンだけでは他のアカウントは含まれない。"
+    },
+    "practicalNote": "組織の証跡を管理するアカウント、集中配信先、管理イベントのセレクターを最初に確認する。各メンバーに別々の設定を任せるよりも、複数リージョンの組織の証跡で一貫した配信を実現できる。新しいアカウントを追加した際は、代表的な管理 API 操作が集中ログに到達することも確認するとよい。\n\n操作イベントとリソース設定の履歴は分けて扱う。AWS Config で構成の前後差分を確認できても、必要な管理イベント記録の代替にはならない。後で S3 オブジェクト単位の操作も必要になった場合は、データイベントの選択を別に確認する。複数リージョンや組織全体の指定は、全イベント種別を選ぶ設定ではない。",
+    "officialDocs": [
+      {
+        "label": "AWS CloudTrail の組織の証跡",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudtrail"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudtrail",
+      "organizations"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-071",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "アカウント A は AWS KMS のカスタマーマネージド対称キーで暗号化した。暗号文を取得済みの B の指定ロールがキーのリージョンで直接復号する。ロール切替、再暗号化、グラントは使用しない。許可も明示的拒否も未設定である。最小権限の構成はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "B のロールの IAM ポリシーだけで対象キーへの kms:Decrypt を許可する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "A のキーポリシーだけで B のロールに kms:Decrypt を許可する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "kms:DescribeKey だけを許可する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "A のキーポリシーで B の指定ロールに kms:Decrypt を許可し、B のロールの IAM ポリシーで対象キー ARN への kms:Decrypt を許可する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "両側で必要なロール、キー、操作に絞って許可する。",
+    "choiceExplanations": {
+      "A": "不正解。A のキーポリシーの許可も必要である。",
+      "B": "不正解。B の呼び出し元にも IAM の許可が必要である。",
+      "C": "不正解。キー情報を確認する権限では復号できない。",
+      "D": "正解。両側で必要なロール、キー、操作に絞って許可する。"
+    },
+    "practicalNote": "クロスアカウント設定では、実際に KMS を呼ぶロールと対象キーを先に確認する。キーの所有側では指定の外部ロールと操作だけを許可する。呼び出し側では対象キー ARN に対する Decrypt に限定する。暗号文をすでに取得しており、キーの管理を必要としない場合に対応する分担である。\n\n問題調査では両方のポリシーを個別に確認する。片側だけに許可を足したり、復号の要件をキー管理の操作に広げたりしない。リージョンも合わせる。DescribeKey の成功は復号の許可を証明しない。暗号化コンテキストなど条件がある場合は、実際の暗号化手順に照らして別に確認する。",
+    "officialDocs": [
+      {
+        "label": "AWS KMS キーのクロスアカウント利用",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "cross-account"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-072",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "同じ返品申請の状態イベントは投入順で処理し、別の申請は並行処理する。コンシューマーはグループ内を受信順に処理できる。どの構成が適切か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Amazon SQS 標準キューで返品申請をグループにする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Amazon SQS FIFO で返品申請 ID を MessageGroupId にする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "Amazon SQS FIFO で全イベントに同じ MessageGroupId を使う。"
+      },
+      {
+        "choiceId": "D",
+        "text": "Amazon SQS FIFO でイベントごとに異なる MessageGroupId を使う。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "グループ内は順序を維持し、別グループは独立して処理できる。",
+    "choiceExplanations": {
+      "A": "不正解。公平なキューではグループごとの厳密な順序は保証されない。",
+      "B": "正解。グループ内は順序を維持し、別グループは独立して処理できる。",
+      "C": "不正解。全体が一つのグループとなり、別の申請を並行処理できない。",
+      "D": "不正解。同一申請のイベントが順序を共有するグループに入らない。"
+    },
+    "practicalNote": "順序が必要な業務単位に合わせてグループ化する。たとえば返品ラベルの発行と検品完了が同じ返品申請に属するなら、別々のグループには分けない。別の返品申請には別 ID を使い、コンシューマーが複数の申請を並行処理できるようにする。全体を単一グループにして全件の順序を固定する必要はない。\n\n同一グループのバッチを受け取った場合は、受信順だけでなくアプリケーションが変更を適用する順序も維持する。グループ ID と重複排除 ID は別である。また、FIFO はデータベースや外部サービスへの副作用が一度だけ起きる保証ではない。必要な重複対策は処理側で設計し検証する。",
+    "officialDocs": [
+      {
+        "label": "Amazon SQS FIFO のメッセージグループ ID",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "fifo",
+      "message-group"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-073",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "AWS Backup で Amazon EBS を保護している。対応する復旧ポイントを毎月テスト復元し、結果と所要時間を記録してテスト用リソースを削除したい。どのマネージド機能を使うか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "AWS Backup の復元テストプランを作成し、対応リソースを選択する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "AWS Backup のバックアップジョブ成功だけを確認する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "バックアップ頻度だけを上げる。"
+      },
+      {
+        "choiceId": "D",
+        "text": "復旧ポイントを別のバックアップボールトにコピーする。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "定期テストを実施して結果を記録し、リソースの削除を開始できる。",
+    "choiceExplanations": {
+      "A": "正解。定期テストを実施して結果を記録し、リソースの削除を開始できる。",
+      "B": "不正解。バックアップの成功だけでは復元可能か分からない。",
+      "C": "不正解。復旧ポイントを増やしても復元結果は得られない。",
+      "D": "不正解。コピーでは復元のテストやテスト用リソースの管理は行われない。"
+    },
+    "practicalNote": "対応リソースの種類と復旧ポイントを確認し、スケジュール、対象、検証期間を復元テストプランに設定する。実際に復元できたかと所要時間を記録する。この記録は有用だが、アプリケーション全体が復旧目標を満たしたことを直接示すものではない。\n\nファイルの読み取りや依存サービスの動作には別途アプリケーション検証を定義する。マネージド復元テストがすべての業務条件を確認するわけではない。検証の終了または期間の満了後にクリーンアップが開始されるが、実際の削除完了時刻はリソースの種類によって異なる。",
+    "officialDocs": [
+      {
+        "label": "AWS Backup の復元テスト",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-backup"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "aws-backup",
+      "restore-testing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-074",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "予約サービスは、アプリケーション層の起動を待たず少量のトラフィックを処理できる完全な構成を別リージョンで稼働させたい。通常、本番トラフィックはプライマリだけに送り、切替後に待機側を本番規模に拡張する。どの方式か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "バックアップと復元。"
+      },
+      {
+        "choiceId": "B",
+        "text": "パイロットライト。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ウォームスタンバイ。"
+      },
+      {
+        "choiceId": "D",
+        "text": "マルチサイトのアクティブ／アクティブ。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "縮小した完全な環境が稼働しており、切替後に拡張する。",
+    "choiceExplanations": {
+      "A": "不正解。先にバックアップからの復元が必要である。",
+      "B": "不正解。中核を維持するだけでは、完全なアプリケーションは処理を開始できない。",
+      "C": "正解。縮小した完全な環境が稼働しており、切替後に拡張する。",
+      "D": "不正解。通常時から両リージョンが本番トラフィックを処理する。"
+    },
+    "practicalNote": "ウォームスタンバイの判定では、切替前に別リージョンの環境全体が処理可能であることを確認する。複製データがあるだけでは足りない。通常は縮小した容量で稼働させ、必要に応じて一部負荷で検証し、障害切替後に本番規模へ広げる。平常時から両方で本番負荷を処理する方式とは異なる。\n\n縮小した構成で処理できる範囲、切替後の拡張時間、許容できるデータの遅延を演習で確認する。方式名だけで具体的な復旧時間や復旧時点が保証されるわけではなく、ワークロード、複製、外部依存を含む構成に対して繰り返し測定する。",
+    "officialDocs": [
+      {
+        "label": "AWS の災害復旧：ウォームスタンバイ",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "disaster-recovery",
+      "warm-standby"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-075",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "hard",
+    "question": "クラスターモード有効なノードベースの Amazon ElastiCache for Valkey は 1 シャードで、書き込みによってプライマリが飽和している。クライアントはクラスター対応で、キーは均等に分散できる。ノードタイプを変えずに書き込み容量を水平拡張するにはどうするか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "同じシャードにリードレプリカを追加する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "プライマリをより大きなノードタイプにする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "キャッシュの TTL だけを延長する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "オンラインでシャードを追加し、ハッシュスロットを再配分する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "追加したプライマリにもキーの書き込みを分散できる。",
+    "choiceExplanations": {
+      "A": "不正解。読み取りは分散できるが、プライマリへの書き込みは分散できない。",
+      "B": "不正解。垂直拡張でノードタイプも変更する。",
+      "C": "不正解。書き込みを担当するシャードは増えない。",
+      "D": "正解。追加したプライマリにもキーの書き込みを分散できる。"
+    },
+    "practicalNote": "拡張前に、プライマリが書き込みで飽和しているか、レプリカに移せる読み取りが主因かを確認する。このケースではクラスターモードが有効なため、シャードを追加してスロットを再配分すると、書き込みを担当するプライマリを増やせる。読み取り用レプリカの追加とは異なる対処である。\n\n再配分の前後で、シャード別の書き込み量とクライアントの挙動を確認する。シャード数を増やしても性能が一定の割合で向上するとは限らない。大半の更新が単一キーに集中する場合は分割できないため、キー設計や負荷の偏りを先に評価する。",
+    "officialDocs": [
+      {
+        "label": "Amazon ElastiCache のシャードの拡張",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/scaling-redis-cluster-mode-enabled.html"
+      },
+      {
+        "label": "ElastiCache のクラスター対応クライアント",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/BestPractices.Clients.Redis.Discovery.html"
+      }
+    ],
+    "relatedServices": [
+      "elasticache"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "elasticache",
+      "valkey",
+      "sharding"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-076",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "Amazon DynamoDB の基表は注文 ID のみをパーティションキーに使う。既存の GetItem を維持しつつ、加盟店 ID と期間で検索したい。結果整合性は許容され、不均衡な負荷はない。全表スキャンやアプリケーションによる別テーブル同期は不可。どの設計が適切か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "基表を Scan して加盟店と期間で絞り込む。"
+      },
+      {
+        "choiceId": "B",
+        "text": "加盟店 ID をパーティションキー、注文時刻をソートキーとする GSI を追加し、必要な属性を射影して Query する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "加盟店 ID をパーティションキーにする LSI を追加する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "アプリケーションで加盟店をキーとする第 2 テーブルにも書き込む。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "既存のキーのまま、加盟店と期間で照会できる。",
+    "choiceExplanations": {
+      "A": "不正解。フィルターを適用しても Scan は必要である。",
+      "B": "正解。既存のキーのまま、加盟店と期間で照会できる。",
+      "C": "不正解。LSI では異なるパーティションキーを使えない。",
+      "D": "不正解。要件で除外されているアプリケーション側の同期が必要になる。"
+    },
+    "practicalNote": "既存の注文 ID による単件取得と、新しい加盟店・期間の照会を分けて考える。既存は基表のまま維持し、新しい照会では GSI のパーティションキーとソートキーを使う。画面に必要な属性を射影する。GSI の Query が未射影属性を基表から自動取得するとは限らない。\n\nGSI は DynamoDB により非同期で更新されるため、書き込んだ直後に一覧へ反映される保証はない。許容できる遅延だけでなく、インデックスの書き込みやストレージのコスト、特定加盟店への負荷集中も評価する。前提が異なる場合は設計を再検討する。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB のグローバルセカンダリインデックス",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "gsi",
+      "query"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-077",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "Amazon S3 の取り込みプレフィックスに未完了のマルチパートアップロードのパートがたまっている。開始 7 日後も未完了のアップロードを自動で削除し、完了済みオブジェクトは残す。何を設定するか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "S3 ライフサイクルのプレフィックスルールで AbortIncompleteMultipartUpload を 7 日に設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "S3 ライフサイクルで対象プレフィックスのオブジェクトを 7 日後に失効させる。"
+      },
+      {
+        "choiceId": "C",
+        "text": "非現行バージョンの保存期間を短縮する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "完了済みオブジェクトをアーカイブ用ストレージクラスへ移行する。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "未完了アップロードだけを中止し、パートを削除する。",
+    "choiceExplanations": {
+      "A": "正解。未完了アップロードだけを中止し、パートを削除する。",
+      "B": "不正解。完了済みオブジェクトも削除され得る。",
+      "C": "不正解。未完了パートは非現行のオブジェクトバージョンではない。",
+      "D": "不正解。移行では未完了パートは削除されない。"
+    },
+    "practicalNote": "課金対象が未完了パートか、完了済みオブジェクトかを最初に区別する。未完了のマルチパートアップロードを中止するアクションは前者に適用する。プレフィックスを絞り、通常でも長いアップロード時間が必要な別の業務を巻き込まない。日数はアップロードの開始を基準にする。\n\n完了済みオブジェクトの失効やストレージクラスの移行は別の判断であり、未完了パートの清掃を代替しない。この設問では完了済みのデータを維持するため、同じルールに失効を付け加えない。正当な大容量転送が完了できる期間も考慮する。短ければ常に適切というわけではない。",
+    "officialDocs": [
+      {
+        "label": "Amazon S3 の未完了マルチパートアップロードの中止",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "multipart",
+      "lifecycle"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-078",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "十分な請求履歴と季節変動がある AWS サービスで、支出が想定パターンから外れた場合に自動通知したい。請求処理の遅延は許容され、固定の月次予算を異常判定の基準にせず、利用停止も不要である。どの方法が適切か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "AWS Budgets に月次コストしきい値だけを設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "毎月 AWS Cost Explorer を手動確認する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "AWS Organizations の SCP で対象サービスを禁止する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "AWS Cost Anomaly Detection のサービスモニターと通知サブスクリプションを設定する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "過去のパターンから異常支出を検出して通知し、支出は自動で停止しない。",
+    "choiceExplanations": {
+      "A": "不正解。固定のしきい値では想定パターンからのずれを検出しない。",
+      "B": "不正解。分析はできるが、自動通知は行われない。",
+      "C": "不正解。API 権限を制限するもので、支出異常を検出しない。",
+      "D": "正解。過去のパターンから異常支出を検出して通知し、支出は自動で停止しない。"
+    },
+    "practicalNote": "想定外の支出と、月次予算に対する進捗を区別する。サービス別モニターと通知サブスクリプションを設定した後に、受信した異常が想定内の季節変動、設定変更、利用量の変化のどれに当たるかを調べる。固定予算の通知も別の目的には有用だが、この設問で求める検出方式とは異なる。\n\n異常検出は処理済みコストデータに依存し、基準には履歴が必要となる。リアルタイム通知を約束せず、通知を受けたことを利用停止と解釈しない。操作の制限や利用量の削減が必要なら、異常検出の自動停止に依存せず、別途技術的な対策と対応手順を検討する。",
+    "officialDocs": [
+      {
+        "label": "AWS Cost Anomaly Detection による異常支出の検出",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "cost-anomaly-detection",
+      "billing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
   }
 ]

@@ -4448,5 +4448,539 @@
     "published": true,
     "createdAt": "2026-11-20",
     "updatedAt": "2026-11-20"
+  },
+  {
+    "questionId": "saa-069",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "An audit team must identify supported Amazon S3 buckets whose resource policies grant access to accounts outside its organization or to the public, even if nobody has exercised the access. Which approach meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Review Amazon GuardDuty threat findings."
+      },
+      {
+        "choiceId": "B",
+        "text": "Query AWS CloudTrail S3 data events."
+      },
+      {
+        "choiceId": "C",
+        "text": "Create an IAM Access Analyzer external access analyzer with the organization as its zone of trust."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use an IAM Access Analyzer unused access analyzer."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "It identifies access granted outside the trust zone for supported resources.",
+    "choiceExplanations": {
+      "A": "Incorrect. Threat findings do not inventory policy grants.",
+      "B": "Incorrect. These log requests that occurred.",
+      "C": "Correct. It identifies access granted outside the trust zone for supported resources.",
+      "D": "Incorrect. It checks unused identity access, not external sharing by resources."
+    },
+    "practicalNote": "Use an organization trust zone and compare findings with an approved sharing inventory. An approved partner is still external, so consult the resource owner before removing a grant.\n\nA finding shows potential access, not actual requests. Investigate access separately using relevant enabled CloudTrail data events and keep policy evidence and request evidence separate.",
+    "officialDocs": [
+      {
+        "label": "IAM Access Analyzer external access",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "iam-access-analyzer",
+      "external-access"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-070",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "An organization must continuously deliver management events from current and future member accounts in multiple AWS Regions to one Amazon S3 bucket without configuring each account separately. Which design fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create a multi-Region AWS CloudTrail organization trail for management events."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use only CloudTrail Event history in the management account."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use an AWS Config aggregator."
+      },
+      {
+        "choiceId": "D",
+        "text": "Enable a multi-Region account trail only in the management account."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "It covers member accounts and Regions and delivers to the configured S3 destination.",
+    "choiceExplanations": {
+      "A": "Correct. It covers member accounts and Regions and delivers to the configured S3 destination.",
+      "B": "Incorrect. It does not continuously deliver member-account events to S3.",
+      "C": "Incorrect. Configuration and compliance history are not management-event logs.",
+      "D": "Incorrect. Multi-Region coverage alone does not include other accounts."
+    },
+    "practicalNote": "Identify the organization trail administrator, central destination, and management-event selectors. Verify a representative API management event for a newly enrolled member reaches the central log.\n\nKeep request events separate from configuration history. If object-level S3 operations are needed later, explicitly review data event selection; multi-Region and organization coverage do not select every event type.",
+    "officialDocs": [
+      {
+        "label": "AWS CloudTrail organization trails",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudtrail"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudtrail",
+      "organizations"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-071",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "Account A encrypted data with an AWS KMS customer managed symmetric key. A named role in account B already has the ciphertext and must decrypt it directly in the key's Region. No role switching, re-encryption, or grants can be used. No permissions or explicit denies exist. Which policy setup grants least privilege?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Allow kms:Decrypt on the key only in the role's IAM policy in B."
+      },
+      {
+        "choiceId": "B",
+        "text": "Allow kms:Decrypt for the role only in A's key policy."
+      },
+      {
+        "choiceId": "C",
+        "text": "Grant only kms:DescribeKey."
+      },
+      {
+        "choiceId": "D",
+        "text": "Allow the named role to use kms:Decrypt in A's key policy and allow kms:Decrypt on that key ARN in the role's IAM policy in B."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "Both sides authorize only the relevant role, key, and operation.",
+    "choiceExplanations": {
+      "A": "Incorrect. A's key policy must also authorize access.",
+      "B": "Incorrect. The caller still needs IAM authorization in B.",
+      "C": "Incorrect. Reading key metadata does not enable decryption.",
+      "D": "Correct. Both sides authorize only the relevant role, key, and operation."
+    },
+    "practicalNote": "Identify which role calls KMS and which key it uses. The key owner allows the named role and operation; the caller side scopes Decrypt to that key ARN.\n\nCheck both sides of the authorization when troubleshooting. Do not add administrative permissions for a decryption requirement, and do not treat a successful DescribeKey call as proof of authorization to decrypt.",
+    "officialDocs": [
+      {
+        "label": "Cross-account AWS KMS key access",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "cross-account"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-072",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "Status events for each return request must be processed in enqueue order, while different returns can proceed in parallel. Consumers can process each group sequentially in received order. Which queue design fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use Amazon SQS Standard with the return request as a group."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use Amazon SQS FIFO with the return request ID as MessageGroupId."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use Amazon SQS FIFO with one shared MessageGroupId."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use Amazon SQS FIFO with a distinct MessageGroupId for every event."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Groups preserve ordering internally and can proceed independently.",
+    "choiceExplanations": {
+      "A": "Incorrect. Fair queues do not guarantee strict per-group ordering on Standard.",
+      "B": "Correct. Groups preserve ordering internally and can proceed independently.",
+      "C": "Incorrect. A single global group prevents parallel processing across returns.",
+      "D": "Incorrect. Events for the same return no longer share an ordering group."
+    },
+    "practicalNote": "Group events by the business identifier that needs ordered updates, such as a return ID. Different identifiers let workers handle different returns concurrently.\n\nA consumer receiving a batch still has to apply same-group changes in order. Group IDs are not deduplication IDs, and FIFO is not a guarantee that external application side effects occur only once.",
+    "officialDocs": [
+      {
+        "label": "Amazon SQS FIFO message group IDs",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "fifo",
+      "message-group"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-073",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A team already protects Amazon EBS with AWS Backup. It needs monthly tests that restore supported recovery points, record the result and duration, and clean up test resources. Which managed feature should it use?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create an AWS Backup restore testing plan and select supported resources."
+      },
+      {
+        "choiceId": "B",
+        "text": "Check only whether AWS Backup backup jobs succeed."
+      },
+      {
+        "choiceId": "C",
+        "text": "Only increase backup frequency."
+      },
+      {
+        "choiceId": "D",
+        "text": "Copy recovery points to a different backup vault."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "This schedules restore tests, records results and starts cleanup.",
+    "choiceExplanations": {
+      "A": "Correct. This schedules restore tests, records results and starts cleanup.",
+      "B": "Incorrect. Backup success does not establish restore success.",
+      "C": "Incorrect. More recovery points do not produce restore results.",
+      "D": "Incorrect. Copying does not test restoration or manage test resources."
+    },
+    "practicalNote": "Select supported resources and recovery points and configure a schedule and validation window. Track restore completion and elapsed time separately from application recovery objectives.\n\nApplication behavior needs separate validation. AWS Backup begins cleaning up test resources when validation finishes or the window closes; cleanup is not necessarily immediate.",
+    "officialDocs": [
+      {
+        "label": "AWS Backup restore testing",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-backup"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "aws-backup",
+      "restore-testing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-074",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "A scheduling platform needs a fully functional stack in a second Region that can handle reduced traffic without starting an application tier. Normally only the primary takes production traffic; the second Region scales to full capacity after failover. Which pattern fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Backup and restore."
+      },
+      {
+        "choiceId": "B",
+        "text": "Pilot light."
+      },
+      {
+        "choiceId": "C",
+        "text": "Warm standby."
+      },
+      {
+        "choiceId": "D",
+        "text": "Multi-site active/active."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "A scaled-down fully functional environment runs before failover and scales afterward.",
+    "choiceExplanations": {
+      "A": "Incorrect. The workload first needs to be restored from backup.",
+      "B": "Incorrect. Keeping core components ready does not keep the full stack ready to serve.",
+      "C": "Correct. A scaled-down fully functional environment runs before failover and scales afterward.",
+      "D": "Incorrect. Both Regions normally serve production traffic."
+    },
+    "practicalNote": "Warm standby means the full stack already works in the secondary Region, at reduced capacity. Replicated data alone does not qualify, and the secondary does not normally serve production traffic.\n\nTest what reduced capacity can handle, how fast it scales, and what data lag is acceptable. The pattern's name does not guarantee a recovery time or recovery point.",
+    "officialDocs": [
+      {
+        "label": "AWS disaster recovery: warm standby",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "disaster-recovery",
+      "warm-standby"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-075",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "hard",
+    "question": "A node-based Amazon ElastiCache for Valkey cluster has cluster mode enabled and one shard with a saturated primary due to writes. Clients are cluster aware and keys can be distributed evenly. How can it scale write capacity horizontally without changing node type?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Add read replicas to the same shard."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use a larger primary node type."
+      },
+      {
+        "choiceId": "C",
+        "text": "Only increase the cache TTL."
+      },
+      {
+        "choiceId": "D",
+        "text": "Add shards and rebalance hash slots online."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "Additional primaries can handle writes for the redistributed keys.",
+    "choiceExplanations": {
+      "A": "Incorrect. They offload reads, not writes to its primary.",
+      "B": "Incorrect. This scales vertically and changes the node type.",
+      "C": "Incorrect. This does not add shards that handle writes.",
+      "D": "Correct. Additional primaries can handle writes for the redistributed keys."
+    },
+    "practicalNote": "Confirm the primary is write-saturated rather than merely serving reads that replicas could offload. Adding shards and redistributing slots gives more primaries responsibility for writes.\n\nMonitor per-shard writes and client behavior during and after resharding. A single hot key remains a single key; extra shards are not a guarantee of linear throughput.",
+    "officialDocs": [
+      {
+        "label": "Amazon ElastiCache shard scaling",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/scaling-redis-cluster-mode-enabled.html"
+      },
+      {
+        "label": "ElastiCache cluster-aware clients",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/BestPractices.Clients.Redis.Discovery.html"
+      }
+    ],
+    "relatedServices": [
+      "elasticache"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "elasticache",
+      "valkey",
+      "sharding"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-076",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "An Amazon DynamoDB table uses order ID as its sole partition key. A dashboard must retrieve orders by merchant ID and a time range while keeping existing GetItem calls. Eventually consistent reads are acceptable, no merchant generates disproportionate load, and scans or application-managed table copies are not allowed. What design fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Scan the base table and filter by merchant and time."
+      },
+      {
+        "choiceId": "B",
+        "text": "Add a GSI with merchant ID as partition key and order time as sort key, project the required attributes, and Query the index."
+      },
+      {
+        "choiceId": "C",
+        "text": "Add an LSI with merchant ID as its partition key."
+      },
+      {
+        "choiceId": "D",
+        "text": "Have the application mirror writes to a second merchant-keyed table."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "This retains the original key while supporting merchant/time lookups.",
+    "choiceExplanations": {
+      "A": "Incorrect. Filtering does not eliminate the scan.",
+      "B": "Correct. This retains the original key while supporting merchant/time lookups.",
+      "C": "Incorrect. An LSI cannot use a different partition key.",
+      "D": "Incorrect. This requires the disallowed application-managed synchronization."
+    },
+    "practicalNote": "Separate the existing order-ID lookup from the new merchant/time query. Project fields the dashboard actually needs; a GSI Query does not fetch missing attributes from the base table.\n\nGSIs are maintained asynchronously. Allow for visibility lag and assess index write/storage overhead and potential hot merchants.",
+    "officialDocs": [
+      {
+        "label": "DynamoDB global secondary indexes",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "gsi",
+      "query"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-077",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "An Amazon S3 import prefix has accumulated parts of abandoned multipart uploads. Uploads still incomplete seven days after initiation must be removed automatically, without deleting completed objects. What should be configured?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use an S3 Lifecycle prefix rule with AbortIncompleteMultipartUpload after seven days."
+      },
+      {
+        "choiceId": "B",
+        "text": "Expire objects under the prefix after seven days using S3 Lifecycle."
+      },
+      {
+        "choiceId": "C",
+        "text": "Shorten retention of noncurrent versions."
+      },
+      {
+        "choiceId": "D",
+        "text": "Transition completed objects under the prefix to an archival storage class."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "This aborts incomplete uploads and removes their parts only.",
+    "choiceExplanations": {
+      "A": "Correct. This aborts incomplete uploads and removes their parts only.",
+      "B": "Incorrect. This can delete completed objects.",
+      "C": "Incorrect. Incomplete parts are not noncurrent object versions.",
+      "D": "Incorrect. Transitions do not remove incomplete parts."
+    },
+    "practicalNote": "Identify whether charged bytes are unfinished parts or completed objects. Scope the abort rule to the prefix and choose a window relative to upload initiation that also accommodates legitimate uploads.\n\nExpiry and transitions of completed objects are separate decisions. Do not add expiration to a cleanup rule for unfinished uploads when completed objects must be retained.",
+    "officialDocs": [
+      {
+        "label": "Abort incomplete Amazon S3 multipart uploads",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "multipart",
+      "lifecycle"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-078",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "An AWS service has established and seasonal spend history. The team needs automatic notification when spend deviates from expected patterns and can tolerate billing-data processing delays. It does not want a fixed monthly budget as the anomaly baseline or need to block usage. Which approach fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Set only a monthly cost threshold in AWS Budgets."
+      },
+      {
+        "choiceId": "B",
+        "text": "Inspect AWS Cost Explorer manually each month."
+      },
+      {
+        "choiceId": "C",
+        "text": "Prohibit the service using an AWS Organizations SCP."
+      },
+      {
+        "choiceId": "D",
+        "text": "Configure an AWS Cost Anomaly Detection service monitor and alert subscription."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "It detects and notifies on unusual spend using historical patterns without automatically blocking spending.",
+    "choiceExplanations": {
+      "A": "Incorrect. A fixed threshold does not detect deviations from expected patterns.",
+      "B": "Incorrect. It supports analysis but does not automatically notify the team.",
+      "C": "Incorrect. This restricts API access rather than detecting unusual spending.",
+      "D": "Correct. It detects and notifies on unusual spend using historical patterns without automatically blocking spending."
+    },
+    "practicalNote": "Separate unexpected-spend monitoring from monthly budget tracking. A service monitor and subscription can flag anomalies that the team then investigates; a budget can still serve a different purpose.\n\nDetection relies on processed cost data and sufficient history. It provides no real-time or shutdown guarantee; usage controls need an independent design.",
+    "officialDocs": [
+      {
+        "label": "Detect unusual spend with AWS Cost Anomaly Detection",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "cost-anomaly-detection",
+      "billing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
   }
 ]
