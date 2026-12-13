@@ -6,13 +6,18 @@ on:
     - cron: '0 22 * * 0'
   workflow_dispatch:
     inputs:
+      verify_aws_read_only:
+        description: Verify the AWS OIDC role and origin without releasing
+        required: false
+        default: false
+        type: boolean
       pr_number:
-        description: Approved dev-to-master release PR number
-        required: true
+        description: Approved dev-to-master release PR number (required for release, not verification)
+        required: false
         type: string
       dev_sha:
-        description: Full approved dev commit SHA
-        required: true
+        description: Full approved dev commit SHA (required for release, not verification)
+        required: false
         type: string
       recovery_run_id:
         description: Reviewed no-write run ID, only for a separately authorized recovery
@@ -35,7 +40,57 @@ env:
   MANUAL_RECOVERY_ATTESTATION: ${{ vars.AWS_MANUAL_RECOVERY_ATTESTATION }}
 
 jobs:
+  verify-aws-readiness:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_aws_read_only && github.repository == 'vincentmango-wen/aws-cert-roadmap-lab' && github.ref == 'refs/heads/master' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: aws-production
+    permissions:
+      id-token: write
+    steps:
+      - name: Require the configured production role and origin
+        shell: bash
+        env:
+          PRODUCTION_ROLE: ${{ secrets.AWS_ROLE_ARN }}
+          PRODUCTION_BUCKET: ${{ secrets.S3_BUCKET_NAME }}
+        run: |
+          [[ "$PRODUCTION_ROLE" =~ ^arn:aws:iam::[0-9]{12}:role/aws376-weekly-production$ ]]
+          [[ "$PRODUCTION_BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]]
+      - name: Assume the production role with writes explicitly denied
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-duration-seconds: 900
+          role-session-name: aws376-verify-${{ github.run_id }}
+          mask-aws-account-id: true
+          inline-session-policy: >-
+            {
+              "Version": "2012-10-17",
+              "Statement": [
+                {"Effect":"Deny","NotAction":["sts:GetCallerIdentity","s3:GetBucketLocation"],"Resource":"*"},
+                {"Effect":"Allow","Action":"s3:GetBucketLocation","Resource":"arn:aws:s3:::${{ secrets.S3_BUCKET_NAME }}"}
+              ]
+            }
+      - name: Read back role and target without writes
+        shell: bash
+        env:
+          PRODUCTION_ROLE: ${{ secrets.AWS_ROLE_ARN }}
+          PRODUCTION_BUCKET: ${{ secrets.S3_BUCKET_NAME }}
+          EXPECTED_REGION: ${{ vars.AWS_REGION }}
+          AWS_PAGER: ''
+        run: |
+          [[ "$PRODUCTION_ROLE" =~ ^arn:aws:iam::([0-9]{12}):role/aws376-weekly-production$ ]]
+          account="${BASH_REMATCH[1]}"
+          expected="arn:aws:sts::${account}:assumed-role/aws376-weekly-production/aws376-verify-${GITHUB_RUN_ID}"
+          actual="$(aws sts get-caller-identity --query Arn --output text)"
+          test "$actual" = "$expected"
+          region="$(aws s3api get-bucket-location --bucket "$PRODUCTION_BUCKET" --expected-bucket-owner "$account" --query LocationConstraint --output text)"
+          test "$region" = "$EXPECTED_REGION"
+          printf 'AWS_OIDC_READ_ONLY_OK run=%s; no merge or deployment.\n' "$GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+
   prepare:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.verify_aws_read_only) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -250,7 +305,7 @@ jobs:
         run: node scripts/release/weekly-production.mjs record
 
   result:
-    if: always()
+    if: ${{ always() && !(github.event_name == 'workflow_dispatch' && inputs.verify_aws_read_only) }}
     needs: [prepare, build, merge, deploy-frontend, record]
     runs-on: ubuntu-latest
     timeout-minutes: 3
