@@ -19,7 +19,7 @@ export function releaseWindow(value) {
   const instant = new Date(value);
   if (!Number.isFinite(+instant) || instant.toISOString() !== value.replace(/(\d{2}:\d{2}:\d{2})Z$/u, '$1.000Z')) return null;
   const p = Object.fromEntries(format.formatToParts(instant).map(x => [x.type, x.value]));
-  return p.weekday === 'Sun' && p.hour === '22' && Number(p.minute) < 30 ? [p.year, p.month, p.day].join('-') : null;
+  return p.weekday === 'Mon' && p.hour === '06' && Number(p.minute) < 30 ? [p.year, p.month, p.day].join('-') : null;
 }
 
 function identity({ event, repository, ref, sha, now, attempt }) {

@@ -12,7 +12,7 @@ function fakeServices() {
   const recovery=process.env.RECOVERY_FIXTURE==='yes';
   const prior='48491804475';
   const pr=recovery ? 396 : 393;
-  const now=manual ? '2026-12-08T04:00:00Z' : '2026-12-06T14:00:00Z';
+  const now=manual ? '2026-12-08T04:00:00Z' : '2026-12-06T22:00:00Z';
   const NativeDate=Date;
   globalThis.Date=class extends NativeDate {
     constructor(...args) { super(...(args.length ? args : [now])); }
@@ -25,7 +25,7 @@ function fakeServices() {
   let mergedHere=false, claimed=false;
   const fault=process.env.MERGE_FIXTURE_FAILURE;
   const trace=event=>{ if (fault) console.log('fixture:'+event); };
-  const slot=manual ? 'manual-'+(recovery ? 'recovery-'+prior+'-' : '')+head : '2026-12-06';
+  const slot=manual ? 'manual-'+(recovery ? 'recovery-'+prior+'-' : '')+head : '2026-12-07';
   const claimName='aws-weekly-release/'+slot;
   const doneName='aws-weekly-deployed/'+slot;
   const claimsPresent=()=>claimed || ['deploy','record'].includes(process.env.PHASE);
@@ -176,6 +176,7 @@ for (const mode of ['scheduled','manual','recovery']) test('the actual CLI ties 
     let r=cli('prepare',manual?{}:{PENDING:'manual',DONE:'manual'});
     assert.equal(r.status,0,r.stderr);
     const candidate=outputs().candidate;
+    if(!manual) assert.equal(JSON.parse(candidate).window,'2026-12-07');
     if(recovery) assert.equal(JSON.parse(candidate).window,'manual-recovery-48491804475-'+env.RELEASE_DEV_SHA);
     const digest=createHash('sha256').update(readFileSync(archive)).digest('hex');
     const mergeInputs={RELEASE_CANDIDATE:candidate,ARTIFACT_TREE:tree,ARTIFACT_SHA256:digest};
