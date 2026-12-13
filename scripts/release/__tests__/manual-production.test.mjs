@@ -40,12 +40,12 @@ test('unresolved claims cross-block; only this run’s verified claim may be re-
   assert.equal(policy.releaseLedgerClear({...ledger,weeklyDone:[weeklyDone],manualDone:[manualDone]},null),false);
 });
 
-test('production workflow has a bounded form, retains Sunday and cannot mark success before verification', () => {
+test('production workflow has a bounded form, retains the weekly trigger and cannot mark success before verification', () => {
   const yaml = readFileSync(new URL('../../../.github/workflows/deploy-frontend.yml',import.meta.url),'utf8');
   assert.match(yaml,/workflow_dispatch:/);
   assert.match(yaml,/pr_number:/);
   assert.match(yaml,/dev_sha:/);
-  assert.match(yaml,/cron: '0 14 \* \* 0'/);
+  assert.match(yaml,/cron: '0 22 \* \* 0'/);
   assert.match(yaml,/group: aws-production-frontend\s+cancel-in-progress: false/);
   assert.match(yaml,/verify-live[\s\S]+\n  record:/);
 });

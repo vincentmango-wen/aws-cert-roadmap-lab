@@ -5,8 +5,8 @@ import { selectCandidate, sameCandidate, mergeApproved, authorizeDeploy, priorCl
 const repo = 'vincentmango-wen/aws-cert-roadmap-lab';
 const [base, head, synthetic, tree, merged, other] = ['a','b','c','d','e','f'].map(c => c.repeat(40));
 const digest = '9'.repeat(64);
-const now = '2026-12-06T14:00:00Z';
-const window = '2026-12-06';
+const now = '2026-12-06T22:00:00Z';
+const window = '2026-12-07';
 const context = { repository: repo, event: 'schedule', ref: 'refs/heads/master', attempt: '1', triggerSha:base, now };
 const pr = { number: 393, state: 'open', draft: false, mergeable: true, merge_commit_sha: synthetic,
   created_at: '2026-12-04T00:00:00Z', user: { login: 'author' },
@@ -29,10 +29,10 @@ const run = { id: 3, event: 'pull_request', head_branch: 'dev', head_sha: head,
 test('only the trusted, in-window, unretried schedule selects one exact candidate', () => {
   assert.deepEqual(selectCandidate(ready), candidate);
   for (const c of [{event:'pull_request'},{ref:'refs/heads/dev'},{attempt:'2'},
-    {repository:'other/repo'},{triggerSha:other},{now:'2026-12-06T14:30:00Z'}])
+    {repository:'other/repo'},{triggerSha:other},{now:'2026-12-06T22:30:00Z'}])
     assert.equal(selectCandidate({...ready,context:{...context,...c}}), null);
-  assert.equal(releaseWindow('2026-12-06T14:29:59Z'), window);
-  assert.equal(releaseWindow('2026-12-06T13:59:59Z'), null);
+  assert.equal(releaseWindow('2026-12-06T22:29:59Z'), window);
+  assert.equal(releaseWindow('2026-12-06T21:59:59Z'), null);
 });
 
 test('empty, ambiguous, unreviewed, red, stale, conflict and capped comparisons skip', () => {
@@ -49,7 +49,7 @@ test('independent human approval must cover the exact head, with blocking review
   assert.equal(trustsReview([review],pr,now),true);
   for (const item of [{...review,commit_id:other}, {...review,user:{login:'author',type:'User'}},
     {...review,user:{login:'robot',type:'Bot'}},{...review,author_association:'NONE'},
-    {...review,submitted_at:'2026-12-06T14:00:01Z'}]) assert.equal(trustsReview([item],pr,now),false);
+    {...review,submitted_at:'2026-12-06T22:00:01Z'}]) assert.equal(trustsReview([item],pr,now),false);
   const blocker={...review,id:2,user:{login:'second',type:'User'},state:'CHANGES_REQUESTED'};
   assert.equal(trustsReview([review,blocker],pr,now),false);
   assert.equal(trustsReview([review,{...review,id:2,state:'DISMISSED'}],pr,now),false);
@@ -58,7 +58,7 @@ test('independent human approval must cover the exact head, with blocking review
 test('CI must be a completed success for the same PR, base and head, not an older run or a push', () => {
   assert.equal(successfulCheck([run],candidate,pr.created_at,now),true);
   for (const item of [{...run,event:'push'},{...run,pull_requests:[]},{...run,
-    pull_requests:[{number:393,base:{sha:other},head:{sha:head}}]}, {...run,updated_at:'2026-12-06T14:00:01Z'}])
+    pull_requests:[{number:393,base:{sha:other},head:{sha:head}}]}, {...run,updated_at:'2026-12-06T22:00:01Z'}])
     assert.equal(successfulCheck([item],candidate,pr.created_at,now),false);
   assert.equal(successfulCheck([run,{...run,id:4,status:'in_progress'}],candidate,pr.created_at,now),false);
 });
@@ -84,7 +84,7 @@ test('one scheduled merge yields the confirmed SHA, not the schedule SHA, for on
 });
 
 test('a duplicate, clock expiry, disabled control or stale candidate never calls merge', async () => {
-  for(const opt of [{claim:false},{now:'2026-12-06T14:30:00Z'},{candidate:{...candidate,base:other}},{disabled:true}]) {
+  for(const opt of [{claim:false},{now:'2026-12-06T22:30:00Z'},{candidate:{...candidate,base:other}},{disabled:true}]) {
     const f=fake(opt);
     await assert.rejects(mergeApproved(candidate,artifact,!opt.disabled,f.ports));
     assert.ok(!f.events.includes('merge'));
@@ -97,7 +97,7 @@ test('wrong parents, ambiguous merge or wrong artifact never authorize AWS', asy
     assert.equal(f.events.filter(x=>x==='merge').length,1);
   }
   assert.equal(authorizeDeploy(receipt,actual,merged,{...artifact,digest:'8'.repeat(64)},now,true),false);
-  assert.equal(authorizeDeploy(receipt,actual,merged,artifact,'2026-12-06T14:30:00Z',true),false);
+  assert.equal(authorizeDeploy(receipt,actual,merged,artifact,'2026-12-06T22:30:00Z',true),false);
   assert.equal(authorizeDeploy(receipt,actual,merged,artifact,now,false),false);
 });
 

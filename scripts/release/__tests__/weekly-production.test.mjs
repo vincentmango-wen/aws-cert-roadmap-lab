@@ -5,7 +5,7 @@ import { releaseWindow, qualify, claimWindow, newestSuccess, isApproved } from '
 
 const repo = 'vincentmango-wen/aws-cert-roadmap-lab';
 const merged = 'a'.repeat(40), head = 'b'.repeat(40), previous = 'c'.repeat(40);
-const date = '2026-11-29T14:00:00Z';
+const date = '2026-11-29T22:00:00Z';
 const event = { action: 'closed', number: 42, pull_request: { merged: true, merged_at: date,
   merge_commit_sha: merged, head: { ref: 'dev', repo: { full_name: repo }, sha: head },
   base: { ref: 'master', repo: { full_name: repo } } } };
@@ -13,19 +13,21 @@ const candidate = { event, repository: repo, ref: 'refs/heads/master', sha: merg
   parents: [previous, head], master: merged, paths: ['frontend/contents/example.mdx'],
   approval: true, checks: true, attempt: '1' };
 
-test('Sunday 22:00–22:29 Taipei only, including date rollover', () => {
-  assert.equal(releaseWindow(date), '2026-11-29');
-  assert.equal(releaseWindow('2026-11-29T14:29:59Z'), '2026-11-29');
-  for (const t of ['2026-11-29T13:59:59Z','2026-11-29T14:30:00Z','2026-11-27T14:00:00Z','invalid','2026-02-30T14:00:00Z']) assert.equal(releaseWindow(t), null);
-  assert.equal(releaseWindow('2027-01-03T14:00:00Z'), '2027-01-03');
+test('Monday 06:00–06:29:59 Taipei only, using the local calendar date', () => {
+  assert.equal(releaseWindow('2026-12-13T22:00:00Z'), '2026-12-14');
+  assert.equal(releaseWindow('2026-12-13T22:29:59.999Z'), '2026-12-14');
+  for (const t of ['2026-12-13T21:59:59.999Z','2026-12-13T22:30:00Z',
+    '2026-12-13T14:00:00Z','2026-12-14T22:00:00Z','2026-12-15T22:00:00Z',
+    'invalid','2026-02-30T22:00:00Z']) assert.equal(releaseWindow(t), null);
+  assert.equal(releaseWindow('2027-01-31T22:00:00Z'), '2027-02-01');
 });
 
 test('only a current, reviewed, green, same-repo dev release with real frontend changes qualifies', () => {
-  assert.equal(qualify(candidate)?.window, '2026-11-29');
+  assert.equal(qualify(candidate)?.window, '2026-11-30');
   for (const override of [{ repository: 'fork/repo' }, { ref: 'refs/heads/dev' }, { sha: previous },
     { master: previous }, { parents: [previous] }, { parents: [previous, merged] },
     { approval: false }, { checks: false }, { paths: [] }, { paths: ['docs/a.md'] },
-    { now: '2026-12-06T14:00:00Z' }, { attempt: '2' }, { event: { ...event, action: 'synchronize' } },
+    { now: '2026-12-06T22:00:00Z' }, { attempt: '2' }, { event: { ...event, action: 'synchronize' } },
     { event: { ...event, pull_request: { ...event.pull_request, merged: false } } },
     { event: { ...event, pull_request: { ...event.pull_request, head: { ...event.pull_request.head, ref: 'fix/376' } } } },
     { event: { ...event, pull_request: { ...event.pull_request, head: { ...event.pull_request.head, repo: { full_name: 'other/repo' } } } } }]) {
@@ -43,7 +45,7 @@ test('only the latest same-repo dev PR CI for the reviewed SHA and time interval
   assert.equal(pass([ok, { ...ok, id: 6, status: 'in_progress', conclusion: null }]), false);
   for (const override of [{ conclusion: 'failure' }, { event: 'push' }, { head_branch: 'feature' },
     { head_repository: { full_name: 'other/repo' } }, { pull_requests: [{ number: 43 }] },
-    { updated_at: '2026-11-29T14:01:00Z' }, { created_at: '2026-11-29T11:59:59Z' }]) {
+    { updated_at: '2026-11-29T22:00:01Z' }, { created_at: '2026-11-29T11:59:59Z' }]) {
     assert.equal(pass([{ ...ok, ...override }]), false);
   }
   assert.equal(pass([ok], merged), false);
@@ -55,7 +57,7 @@ test('the merger must have approved the exact head before merge without unresolv
   const approve = reviews => isApproved(reviews, head, 'contributor', 'maintainer', date);
   assert.equal(approve([review]), true);
   for (const override of [{ commit_id: merged }, { state: 'DISMISSED' }, { author_association: 'NONE' },
-    { submitted_at: '2026-11-29T14:01:00Z' }, { user: { login: 'contributor' } }]) {
+    { submitted_at: '2026-11-29T22:00:01Z' }, { user: { login: 'contributor' } }]) {
     assert.equal(approve([{ ...review, ...override }]), false);
   }
   assert.equal(approve([review, { ...review, id: 13, state: 'CHANGES_REQUESTED', user: { login: 'other' } }]), false);
@@ -72,7 +74,7 @@ test('same calendar window and another candidate compete for one atomic claim; u
 
 test('only the schedule and owner-gated dispatch enter the same-run merge and deploy chain', () => {
   const y = readFileSync(new URL('../../../.github/workflows/deploy-frontend.yml', import.meta.url), 'utf8');
-  assert.match(y, /cron: '0 14 \* \* 0'/);
+  assert.match(y, /cron: '0 22 \* \* 0'/);
   assert.doesNotMatch(y, /^  (push|pull_request|pull_request_target|workflow_run|workflow_call):/m);
   assert.match(y, /workflow_dispatch:/);
   assert.match(y, /MANUAL_RECOVERY_ATTESTATION/);
@@ -107,11 +109,13 @@ test('the post-credential upload gate starts sync only inside the claimed window
   const { syncWithinWindow } = await import('../weekly-production.mjs');
   const calls = [];
   const launch = () => calls.push('fake aws s3 sync');
-  assert.equal(releaseWindow('2026-11-29T14:29:30Z'), '2026-11-29');
-  syncWithinWindow('2026-11-29', () => '2026-11-29T14:29:59Z', launch);
+  assert.equal(releaseWindow('2026-11-29T22:29:30Z'), '2026-11-30');
+  syncWithinWindow('2026-11-30', () => '2026-11-29T22:29:59Z', launch);
   for (const [claimed, now] of [
-    ['2026-11-29', '2026-11-29T14:30:00Z'],
-    ['2026-11-29', '2026-12-06T14:00:00Z'],
+    ['2026-11-30', '2026-11-29T22:30:00Z'],
+    ['2026-11-30', '2026-11-29T14:00:00Z'],
+    ['2026-11-29', '2026-11-29T22:00:00Z'],
+    ['2026-11-30', '2026-12-06T22:00:00Z'],
     ['', date],
   ]) assert.throws(() => syncWithinWindow(claimed, () => now, launch), /no S3 sync/);
   assert.deepEqual(calls, ['fake aws s3 sync']);
