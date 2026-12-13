@@ -60,7 +60,7 @@ test('a different pull request merge parent cannot pass the Master PR Gate', () 
 
 test('diagnostic schedule is independent, first-attempt only, and never has repository or AWS writes', () => {
   const yaml = workflow('release-schedule-probe');
-  assert.match(yaml, /cron: '7 14 14 12 \*'/);
+  assert.match(yaml, /cron: '30 15 13 12 \*'/);
   assert.match(yaml, /cron: '7 14 20 12 \*'/);
   assert.match(yaml, /^permissions: \{\}$/m);
   assert.match(yaml, /github\.repository == 'vincentmango-wen\/aws-cert-roadmap-lab'/);
@@ -83,12 +83,15 @@ test('scheduler receipt only appears for the matching UTC date and window', () =
       assert.equal(out.status, 0, out.stderr);
       return out.stdout;
     };
-    assert.match(run('7 14 14 12 *', '2026-12-14T14:07:00Z'), /SCHEDULE_PROBE_OK .*run=42/);
+    assert.match(run('30 15 13 12 *', '2026-12-13T15:30:00Z'), /SCHEDULE_PROBE_OK .*run=42/);
+    assert.match(run('30 15 13 12 *', '2026-12-13T15:59:59Z'), /SCHEDULE_PROBE_OK/);
     assert.match(run('7 14 20 12 *', '2026-12-20T14:29:59Z'), /SCHEDULE_PROBE_OK/);
     for (const [cron, utc] of [
+      ['30 15 13 12 *', '2026-12-13T15:29:59Z'],
+      ['30 15 13 12 *', '2026-12-13T16:00:00Z'],
       ['7 14 20 12 *', '2026-12-20T14:06:59Z'],
       ['7 14 20 12 *', '2026-12-20T14:30:00Z'],
-      ['7 14 14 12 *', '2026-12-20T14:07:00Z'],
+      ['30 15 13 12 *', '2026-12-20T14:07:00Z'],
       ['7 14 20 12 *', '2027-12-20T14:07:00Z'],
       ['0 14 * * 0', '2026-12-20T14:07:00Z'],
     ]) assert.doesNotMatch(run(cron, utc), /SCHEDULE_PROBE_OK/);

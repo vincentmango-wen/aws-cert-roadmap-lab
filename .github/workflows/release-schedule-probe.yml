@@ -2,8 +2,9 @@ name: Read-only weekly scheduler probe
 
 on:
   schedule:
-    # 22:07 Asia/Taipei (14:07 UTC), off the hour. The script rejects other years.
-    - cron: '7 14 14 12 *'
+    # December 13 at 23:30 Taipei, with the December 20 22:07 fallback.
+    # The script rejects dates outside these two observations.
+    - cron: '30 15 13 12 *'
     - cron: '7 14 20 12 *'
 
 permissions: {}
@@ -20,12 +21,12 @@ jobs:
           PROBE_CRON: ${{ github.event.schedule }}
         run: |
           case "$PROBE_CRON" in
-            '7 14 14 12 *') expected_date=2026-12-14 ;;
-            '7 14 20 12 *') expected_date=2026-12-20 ;;
+            '30 15 13 12 *') expected_window='^2026-12-13T15:[3-5][0-9]:[0-5][0-9]Z$' ;;
+            '7 14 20 12 *') expected_window='^2026-12-20T14:(0[7-9]|[12][0-9]):[0-5][0-9]Z$' ;;
             *) echo 'Unexpected probe schedule; no receipt.'; exit 0 ;;
           esac
           utc_now=$(date -u +%FT%TZ)
-          if [[ ! "$utc_now" =~ ^${expected_date}T14:(0[7-9]|[12][0-9]):[0-5][0-9]Z$ ]]; then
+          if [[ ! "$utc_now" =~ $expected_window ]]; then
             echo 'Probe outside its observation window; no receipt.'
             exit 0
           fi
