@@ -1310,5 +1310,156 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
+},
+{
+  "id": "clf-013-cloudtrail-coverage-450",
+  "eventKind": "update",
+  "category": "question-bank",
+  "date": "2026-12-14",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "更正 CLF-013：CloudTrail 的事件記錄範圍",
+      "summary": "釐清事件歷史記錄的範圍和 S3 資料事件的預設設定，正解 C 不變。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "更正：CloudTrail 記錄哪些活動，取決於 AWS 支援的事件類型及記錄設定。事件歷史記錄只顯示目前 AWS 區域最近 90 天的管理事件，不含資料事件。Amazon S3 物件層級的資料事件預設不會記錄。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events-console.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail 事件歷史記錄"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-cloudtrail-logging-for-s3.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "為 Amazon S3 啟用 CloudTrail 事件記錄"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "en": {
+      "title": "CLF-013 correction: CloudTrail event coverage",
+      "summary": "Clarifies the scope of Event history and the default for S3 data events. The correct answer remains C.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Correction: The activity CloudTrail records depends on the event types AWS supports and the logging configuration. Event history shows only the last 90 days of management events for the current AWS Region; it does not show data events. Amazon S3 object-level data events are not logged by default."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events-console.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail Event history"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-cloudtrail-logging-for-s3.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Enabling CloudTrail event logging for Amazon S3"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "CLF-013 の訂正：CloudTrail のイベント記録範囲",
+      "summary": "イベント履歴の範囲と S3 データイベントのデフォルト設定を明確にしました。正解 C は変更していません。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "訂正：CloudTrail が記録するアクティビティは、AWS がサポートするイベントの種類と記録設定によって異なります。イベント履歴に表示されるのは、現在の AWS リージョンにおける過去 90 日間の管理イベントのみで、データイベントは含まれません。Amazon S3 のオブジェクトレベルのデータイベントはデフォルトでは記録されません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events-console.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail のイベント履歴"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-cloudtrail-logging-for-s3.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon S3 の CloudTrail イベントログの有効化"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/questions/clf",
+      "labels": {
+        "zh": "查看 CLF-C02 練習題",
+        "en": "View CLF-C02 practice questions",
+        "ja": "CLF-C02 の練習問題を見る"
+      }
+    }
+  ]
 }
 ];
