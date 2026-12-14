@@ -1,3 +1,4 @@
+import { BlogComments } from "./BlogComments";
 import { Fragment, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
 import type { Locale } from "@/i18n/locales";
@@ -379,6 +380,8 @@ export function BlogPostContent({
         <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-8">
           <MarkdownContent content={post.content} />
         </section>
+
+        {post.commentsEligible ? <BlogComments locale={locale} postId={post.postId} /> : null}
 
         <section className="mt-8 rounded-3xl bg-slate-950 p-8 text-white">
           <h2 className="text-xl font-bold">{labels.nextSectionTitle}</h2>

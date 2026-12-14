@@ -210,7 +210,7 @@ export function removeLeadingH1(content: string, title: string): string {
 export function loadBlogContent(
   locale: Locale,
   slug: string,
-): { frontmatter: BlogPostFrontmatter; content: string } | null {
+): { frontmatter: BlogPostFrontmatter; content: string; confirmedForComments: boolean } | null {
   if (!/^[a-z0-9-]+$/.test(slug)) {
     return null;
   }
@@ -243,6 +243,8 @@ export function loadBlogContent(
   const content = removeLeadingH1(rawContent, title);
 
   return {
+    confirmedForComments: frontmatter.published === true && typeof frontmatter.postId === "string"
+      && frontmatter.slug === slug,
     frontmatter: {
       postId: getString(frontmatter.postId, slugValue),
       slug: slugValue,

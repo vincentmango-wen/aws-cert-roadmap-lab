@@ -8,6 +8,8 @@
  */
 import type { PageMetadataInput } from "@/lib/seo";
 import type { BlogPostMeta } from "@/types/blog";
+import { isPublishedLocale } from "@/i18n/release-gate";
+import { isCommentableBlogTranslation } from "@/lib/blog-comment-eligibility";
 import { blogPosts } from "@/contents/blog/blogPosts";
 import {
   createLocalizedPath,
@@ -19,6 +21,7 @@ import { loadBlogContent } from "./blog-content-loader";
 
 export type BlogPost = BlogPostMeta & {
   content: string;
+  commentsEligible?: boolean;
 };
 
 export type BlogStaticParams = {
@@ -169,7 +172,23 @@ export function getBlogPostBySlug(
   return {
     ...meta,
     content: fallback?.content ?? "",
+    commentsEligible: isCommentableBlogTranslation(isPublishedLocale(locale), meta, loaded),
   };
+}
+
+/** This ID-only catalog uses the same publication rule as the server-rendered panel. */
+export function getBlogCommentCatalog(): Record<Locale, string[]> {
+  const catalog: Record<Locale, string[]> = { ja: [], en: [], zh: [] };
+  for (const locale of locales) {
+    if (!isPublishedLocale(locale)) continue;
+    for (const post of blogPosts) {
+      if (isCommentableBlogTranslation(true, post, loadBlogContent(locale, post.slug))) {
+        catalog[locale].push(post.postId);
+      }
+    }
+    catalog[locale].sort();
+  }
+  return catalog;
 }
 
 export function getBlogStaticParams(locale: Locale): BlogStaticParams[] {
