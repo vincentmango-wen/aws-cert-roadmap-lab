@@ -1,0 +1,31 @@
+# Amazon EBS Multi-AZ volumes: How to fail over safely
+
+Normally the application reads and writes data only in Availability Zone A. If Zone A fails, seeing a disk device on the standby host in Zone B is not enough to mount it. This example separates three questions: Has the EBS volume failed over? Has the application recovered? Is a backup available?
+
+## Figure in words: normal operation and recovery
+
+**Normal operation.** A standard single-AZ Amazon Elastic Block Store (Amazon EBS) volume attaches to an Amazon EC2 instance in the same Availability Zone (AZ). This example opts in to Multi-AZ on a gp3 or io2 data volume and uses supported AWS Nitro EC2 instances. Its two replicas share one volume ID in two AZs of one supported AWS Region. Amazon EBS replicates synchronously at the storage layer, and only the active replica in Zone A serves I/O. You can preattach the same volume to a standby EC2 instance in Zone B. The OS can see the device but cannot read, write, or mount it before failover. EBS replication does not need a standby EC2 instance.
+
+1. **Check that the standby can take over.** Confirm that failover readiness is `ready` and replication is `in-sync`. If the volume is already attached to the standby, check the target EC2-to-volume connection. If it is not attached, confirm that an eligible instance can be started or launched in the target AZ. The old primary might be unreachable; its connection health is not a failover prerequisite.
+2. **Stop if not ready.** If readiness is unclear, the standby is not in sync, or the request is rejected, do not promote the standby or mount the standby device. Investigate, wait, or escalate. Once the standby can take over, fence the old application where possible: stop it, unmount its filesystem, and prevent it from serving traffic or writing. The operator then initiates failover. EBS checks readiness when it executes `FailoverVolumes`; `DryRun` checks authorization only.
+3. **Confirm the storage role swap before mounting.** Use `DescribeVolumes` to confirm that the active and standby AZs swapped and that Zone B is active. If the volume was already attached, do not reattach it; rescan the device if the operating system requires it. Otherwise, start or launch EC2 in the new active AZ, attach the same volume and verify its connection, then mount the filesystem.
+4. **Validate before redirecting traffic.** Check that the new primary can read expected data and that the filesystem and application pass health checks. Only then redirect traffic. If the role swap has not been confirmed or the application is unhealthy, do not declare recovery or blindly resubmit the failover request.
+
+## Recovery objectives to measure separately
+
+- **Storage RPO:** With healthy synchronization, EBS acknowledges a write after both replicas store it. Zero storage RPO at failover applies to EBS-acknowledged writes, not writes still in flight or data only in application memory. Do not assume this when the standby is out of sync.
+- **Application RTO:** Include detection, operator checks, failover, any EC2 startup, mounting, health checks, and traffic redirection. This example makes no fixed RTO promise, and EBS does not automatically fail over to the standby AZ.
+- **Backup:** A synchronized standby is not a historical backup or cross-Region replication. To rebuild an independent volume from an earlier recovery point, consider the separate [AWS Backup cross-account backup and restore pattern](/architectures/aws-backup-cross-account-ebs-restore).
+
+## Check applicability before choosing the design
+
+Synchronous writes wait for a cross-AZ round trip, increasing write latency compared with an equivalent single-AZ volume. Check the AWS guide for supported Regions, Nitro instances, and gp3/io2 restrictions; not every Nitro instance family is supported. This Multi-AZ feature is not simultaneous mounting, same-AZ Multi-Attach, or Amazon EFS shared file access. This example uses a data volume; it is not the only possible architecture.
+
+- **CLF-C02 learning point:** EBS is block storage; standard single-AZ volumes and optional Multi-AZ volumes are distinct.
+- **SAA-C03 design point:** Choose based on latency, recovery objectives, standby compute, and backup requirements. Validate storage failover and application recovery separately.
+
+## Official references
+
+- [Amazon EBS Multi-AZ volume launch (November 30, 2026)](https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes/)
+- [Amazon EBS user guide: operation, performance, failover, and limitations](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html)
+- [AWS Storage Blog: readiness, failover, and validation (December 7, 2026)](https://aws.amazon.com/blogs/storage/building-resilient-workloads-with-amazon-ebs-multi-az-volumes/)

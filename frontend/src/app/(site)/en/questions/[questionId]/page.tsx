@@ -11,6 +11,7 @@ import {
   getPublishedQuestionByIdLocale,
   getQuestionStaticParams,
   getQuestionCategoryDisplayLabel,
+  getRandomQuestionCandidateIds,
 } from "../../../questions/question-detail-data";
 
 type PageProps = {
@@ -67,6 +68,7 @@ export default async function EnglishQuestionDetailPage({
       categoryLabel={getQuestionCategoryDisplayLabel(LOCALE, question)}
       previousQuestionId={previousQuestionId ?? undefined}
       nextQuestionId={nextQuestionId ?? undefined}
+      randomQuestionCandidateIds={getRandomQuestionCandidateIds(LOCALE, questionId)}
       resolvedServices={resolvedServices}
       resolvedTerms={resolvedTerms}
       resolvedComparisons={resolvedComparisons}

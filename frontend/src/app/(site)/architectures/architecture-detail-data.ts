@@ -331,9 +331,9 @@ export function createArchitectureDetailMetadataInput(
 }
 
 /**
- * Return a localized SVG path. Starting from meta.diagramPath (the unsuffixed Japanese path, e.g.
+ * Return a localized SVG or JPEG path. Starting from meta.diagramPath (the unsuffixed Japanese path, e.g.
  * /images/architectures/foo.svg), insert .en or .zh before the extension. Return undefined when
- * diagramPath is absent, hiding the SVG section. This function is the single source of truth for design
+ * diagramPath is absent, hiding the diagram section. This function is the single source of truth for design
  * section 6-3.
  */
 const DIAGRAM_SUFFIX_BY_LOCALE: Record<ArchitectureLocale, string> = {
@@ -349,5 +349,5 @@ export function resolveDiagramPath(
   if (!meta.diagramPath) return undefined;
   const suffix = DIAGRAM_SUFFIX_BY_LOCALE[locale];
   if (suffix === "") return meta.diagramPath;
-  return meta.diagramPath.replace(/\.svg$/, `${suffix}.svg`);
+  return meta.diagramPath.replace(/\.(svg|jpg)$/, `${suffix}.$1`);
 }

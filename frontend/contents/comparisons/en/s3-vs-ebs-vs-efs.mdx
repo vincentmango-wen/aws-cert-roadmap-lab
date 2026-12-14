@@ -27,9 +27,9 @@ When in doubt, use the following rules of thumb.
 | Main use cases | File storage, static sites, backups, log storage | A disk for EC2 | A shared file system between multiple EC2 instances |
 | What it connects to | Apps, browsers, AWS services | An EC2 instance in principle | Multiple EC2 instances |
 | Access methods | HTTP API, SDK, CLI, console | Recognized by the OS as a disk | Mounted via NFS |
-| Multi-server sharing | Possible, but not a file system | Generally attached to a single EC2 instance | Possible |
+| Multi-server sharing | Possible, but not a file system | Block storage, not a shared file system | Possible |
 | Capacity expansion | Effectively automatic | Volume size is specified | Automatic |
-| Availability | Highly durable across multiple AZs | A volume within a single AZ | Accessible from multiple AZs |
+| Availability | Highly durable across multiple AZs | Single-AZ by default; optional active/standby across two AZs in one Region for supported gp3 and io2 volumes | Accessible from multiple AZs |
 | Representative exam keywords | Object, bucket, durability, storage class | EC2, block, volume, snapshot | NFS, shared files, multiple EC2 |
 | Use in this project | Storing static site files | Not used in MVP | Not used in MVP |
 
@@ -50,6 +50,12 @@ EBS is a disk that you attach to an EC2 instance for use.
 It is similar to the "built-in SSD" or "external disk" of a local PC.
 
 When running applications on EC2, EBS is used to store the OS and the application files.
+
+For an ordinary single-AZ EBS volume, attach it only to EC2 in its own AZ. A regional snapshot can restore a **new** volume in another AZ in the same Region; no snapshot copy between AZs is needed. That restore is different from synchronous Multi-AZ replication.
+
+**Amazon EBS Multi-AZ volumes** use one volume ID and synchronously replicate between an active and a standby replica in two AZs within the same AWS Region. This optional configuration is available for gp3 and io2 volumes in supported Regions on eligible Nitro-based EC2 instances. You can attach the volume to a standby EC2 instance in advance. The instance can see the device, but it cannot read or write data on the standby replica or mount its file system before promotion.
+
+The operator initiates failover and confirms the AZ roles have switched. If the volume is already attached to the standby instance, it does not need reattachment. If it was not pre-attached, attach it in the newly active AZ. Then follow the operating system procedure to rescan the disk if needed and mount the file system. Start and verify the application and redirect traffic separately; EBS does not do this automatically.
 
 ### Amazon EFS
 
@@ -76,7 +82,7 @@ Unlike S3, EFS can be mounted and used as a file system, which is its defining f
 - Use EBS for persistent disks on EC2
 - Consider EFS when handling shared files from EC2 instances across multiple AZs
 - Use different S3 storage classes for frequent access, infrequent access, and archive
-- EBS is tied to an AZ, so it cannot be attached as-is to an EC2 instance in a different AZ
+- For ordinary single-AZ EBS, attach the volume only within its AZ. For cross-AZ recovery, distinguish creating a new volume from a regional snapshot from promoting the standby replica of an EBS Multi-AZ volume.
 - EFS can be accessed from multiple AZs, which makes it suitable for shared use cases
 
 ## How to choose in practice
@@ -118,9 +124,7 @@ When you want the EC2 OS to handle storage directly as a regular disk, use EBS.
 
 ### Mistake 2: Thinking that EBS can be easily shared across multiple EC2 instances
 
-EBS is, in principle, block storage attached to a single EC2 instance.
-
-When you want to share files across multiple EC2 instances, consider EFS.
+EBS Multi-Attach lets eligible EC2 instances in the same AZ access an enabled io1 or io2 block volume. It is not available on EBS Multi-AZ volumes and is not a shared file system. With a Multi-AZ volume, only the active replica serves data I/O, even when a standby attachment already exists. Choose Regional EFS when instances across AZs need to access the same files at the same time.
 
 ### Mistake 3: Using EFS for static website delivery
 
@@ -151,6 +155,8 @@ S3 is for file storage, EBS is the disk for EC2, and EFS is a shared file system
 - Service behavior and design: [S3 objects, buckets and storage classes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html) · [EBS volumes and attachment scope](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html) · [EFS mount targets and shared file systems](https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html)
 - [CLF-C02 exam guide](https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html) · [SAA-C03 exam guide](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html)
 
+- EBS Availability Zone scope: [EBS Multi-AZ volumes and limitations](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html) · [EBS snapshot restore across Availability Zones](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html) · [EBS Multi-Attach and same-AZ scope](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html) · [AWS failover walkthrough and disk rescan](https://aws.amazon.com/blogs/storage/building-resilient-workloads-with-amazon-ebs-multi-az-volumes/)
+
 ## Related terms
 
 - [Amazon S3](/terms/s3)
@@ -162,3 +168,9 @@ S3 is for file storage, EBS is the disk for EC2, and EFS is a shared file system
 ## Related questions
 
 - [CLF Practice Questions](/questions/clf)
+
+## Corrections
+
+### 2026-12-11
+
+Qualified the same-AZ attachment rule for ordinary EBS volumes and documented the supported Multi-AZ alternative, customer-initiated promotion, and standby attachment limits. Distinguished snapshot restore and same-AZ Multi-Attach from Regional EFS file sharing. [EBS Multi-AZ volumes and limitations](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html) · [EBS snapshot restore across Availability Zones](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html)

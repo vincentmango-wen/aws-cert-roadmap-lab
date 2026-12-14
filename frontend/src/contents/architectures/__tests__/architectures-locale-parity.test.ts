@@ -1,7 +1,7 @@
 /**
  * Invariant tests for design P5-042 section 8-2, full-implementation mode. Keep
- * architectures.{ja,en,zh}.json and localized MDX/SVG files synchronized across three locales, detecting
- * missing translations, slug drift, metadata inconsistency, missing MDX and SVG naming errors. Phase 7
+ * architectures.{ja,en,zh}.json and localized MDX and diagram files synchronized across three locales, detecting
+ * missing translations, slug drift, metadata inconsistency, missing MDX and diagram naming errors. Phase 7
  * completed 10 articles in all locales; the scaffold flag remains but all normal invariants now run.
  * Subsequent locale additions, slugs and translations must not update only one language.
  *
@@ -11,7 +11,7 @@
  * 3. Matching services/category/level/examScopes/mermaid/published/publishedAt/updatedAt; exclude
  * translated tags.
  * 4. Every localized MDX file exists.
- * 5. Every SVG exists: <slug>.svg, <slug>.en.svg and <slug>.zh.svg.
+ * 5. Existing SVG naming is unchanged; approved JPEGs are verified separately.
  * 6. JSON diagramPath matches the unsuffixed Japanese path in all locales, and resolveDiagramPath
  * returns the files verified in (5).
  * 7. Leading MDX H1 equals the JSON title or is its prefix, allowing removeLeadingH1 to strip it.
@@ -33,18 +33,25 @@ const jaList = architecturesJa as ArchitectureMeta[];
 const enList = architecturesEn as ArchitectureMeta[];
 const zhList = architecturesZh as ArchitectureMeta[];
 
-// Resolve absolute MDX/SVG paths relative to the frontend directory.
+// Resolve absolute MDX and diagram paths relative to the frontend directory.
 const FRONTEND_ROOT = path.resolve(__dirname, "../../../../");
 const mdxPathFor = (locale: "ja" | "en" | "zh", slug: string): string =>
   path.join(FRONTEND_ROOT, "contents", "architectures", locale, `${slug}.mdx`);
-const svgPathFor = (locale: "ja" | "en" | "zh", slug: string): string => {
+// The #418 exception is explicit. Changing an existing entry to JPG cannot
+// weaken the SVG expectations or turn a missing SVG into a passing fixture.
+const jpegSlug = "ebs-multi-az-volume-failover";
+const diagramPathFor = (
+  locale: "ja" | "en" | "zh",
+  slug: string,
+  format: "svg" | "jpg",
+): string => {
   const suffix = locale === "ja" ? "" : `.${locale}`;
   return path.join(
     FRONTEND_ROOT,
     "public",
     "images",
     "architectures",
-    `${slug}${suffix}.svg`,
+    `${slug}${suffix}.${format}`,
   );
 };
 
@@ -158,8 +165,9 @@ describe("architectures locale parity", () => {
     "(5) every locale-specific SVG file exists on disk",
     () => {
       for (const slug of jaMap.keys()) {
+        if (slug === jpegSlug) continue; // The JPEG triplet is asserted below.
         for (const locale of ["ja", "en", "zh"] as const) {
-          const filePath = svgPathFor(locale, slug);
+          const filePath = diagramPathFor(locale, slug, "svg");
           expect(
             fs.existsSync(filePath),
             `SVG missing: ${path.relative(FRONTEND_ROOT, filePath)}`,
@@ -170,11 +178,11 @@ describe("architectures locale parity", () => {
   );
 
   it(
-    "(6) diagramPath is identical across ja/en/zh per slug, and resolveDiagramPath(locale, meta) resolves to the file existence checked in (5)",
+    "(6) diagramPath is identical across ja/en/zh per slug, and resolveDiagramPath(locale, meta) resolves to the file existence checked by the SVG and JPEG cases",
     () => {
       // CR1-M2: the old test reimplemented resolveDiagramPath, which could hide divergence.
       // Import and test the actual source-of-truth function instead of maintaining a second implementation.
-      // Invariant: resolveDiagramPath(locale, meta) returns the existing file verified in (5).
+      // Invariant: resolveDiagramPath(locale, meta) returns the existing independently checked file.
       for (const slug of jaMap.keys()) {
         const ja = jaMap.get(slug)!;
         const en = enMap.get(slug)!;
@@ -197,7 +205,7 @@ describe("architectures locale parity", () => {
           const resolved = resolveDiagramPath(locale, meta);
           expect(resolved, `resolveDiagramPath undefined slug=${slug} locale=${locale}`).toBeDefined();
 
-          const expectedFsPath = svgPathFor(locale, slug);
+          const expectedFsPath = diagramPathFor(locale, slug, slug === jpegSlug ? "jpg" : "svg");
           // resolved is a URL path such as /images/architectures/foo.en.svg.
           // Prefix it with public/ to convert to a filesystem path, then verify
           // that it points to the same path as (5).
@@ -291,11 +299,12 @@ describe("architectures locale parity", () => {
   );
 
   it(
-    "(11) every slug has all 3 locale SVG files: <slug>.svg / <slug>.en.svg / <slug>.zh.svg",
+    "(11) every SVG slug has all 3 locale files: <slug>.svg / <slug>.en.svg / <slug>.zh.svg",
     () => {
       for (const slug of jaMap.keys()) {
+        if (slug === jpegSlug) continue; // The JPEG triplet is asserted below.
         for (const locale of ["ja", "en", "zh"] as const) {
-          const filePath = svgPathFor(locale, slug);
+          const filePath = diagramPathFor(locale, slug, "svg");
           expect(
             fs.existsSync(filePath),
             `SVG missing: ${path.relative(FRONTEND_ROOT, filePath)}`,
@@ -304,6 +313,14 @@ describe("architectures locale parity", () => {
       }
     },
   );
+
+  it("checks the #418 JPEG triplet without changing any existing slug's SVG contract", () => {
+    expect(jaMap.get(jpegSlug)?.diagramPath).toBe(`/images/architectures/${jpegSlug}.jpg`);
+    for (const locale of ["ja", "en", "zh"] as const) {
+      const filePath = diagramPathFor(locale, jpegSlug, "jpg");
+      expect(fs.readFileSync(filePath).subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+    }
+  });
 
   it(
     "(12) shared metadata fields (category/level/examScopes/services/publishedAt/mermaid) are identical across ja/en/zh per slug",

@@ -2060,7 +2060,7 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31"
+    "updatedAt": "2026-11-29"
   },
   {
     "questionId": "saa-032",
@@ -2988,7 +2988,7 @@
     "category": "High-Performing Architectures",
     "domain": "Design High-Performing Architectures",
     "difficulty": "normal",
-    "question": "A commercial database running on EC2 constantly demands around 30,000 IOPS and needs to keep latency variation small. Which configuration is the most appropriate for meeting this requirement with a single EBS volume?",
+    "question": "A company runs a business-critical transactional database on a Nitro-based Amazon EC2 instance in an AWS Region, not on AWS Outposts.\n\nThe database uses one Amazon EBS volume in a single Availability Zone. Its workload consists mainly of 16 KiB random I/O and requires about 30,000 sustained IOPS. Volume capacity and the instance’s sustained EBS performance are sufficient. The team also requires a volume designed for average latency under 500 microseconds and fewer high-latency I/O operations than General Purpose SSD.\n\nWhich option best meets these requirements?",
     "choices": [
       {
         "choiceId": "A",
@@ -3008,26 +3008,30 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "The IOPS limit for general purpose SSD (gp2 / gp3) is 16,000 IOPS per volume. To sustain 30,000 IOPS on a single volume, you need io2 (or io2 Block Express), which is Provisioned IOPS SSD. io2 provides consistent low latency and high durability.",
+    "explanation": "B is the best fit. When attached to a Nitro-based instance, io2 Block Express is designed for average latency under 500 microseconds with 16 KiB I/O and for fewer high-latency I/O operations than General Purpose SSD. This is a volume design target, not a latency guarantee. With sufficient capacity and instance performance, gp3 can also be provisioned for 30,000 IOPS, so IOPS alone do not rule out A.",
     "choiceExplanations": {
-      "A": "Incorrect. gp3 lets you provision IOPS and throughput independently of capacity, but the limit is 16,000 IOPS per volume. You cannot specify 30,000 IOPS.",
-      "B": "Correct. io2 lets you provision IOPS and delivers performance well above 16,000 IOPS on a single volume with consistent low latency.",
-      "C": "Incorrect. st1 is HDD-based and optimized for large-block sequential reads and writes. It is not suited to workloads with heavy random I/O such as databases.",
-      "D": "Incorrect. gp2 IOPS grow at 3 IOPS per GiB of capacity, but the maximum is 16,000 IOPS. Increasing capacity never reaches 30,000 IOPS, and you cannot specify IOPS independently of capacity."
+      "A": "In an AWS Region, a 160 GiB gp3 volume can be provisioned for 30,000 IOPS and 500 MiB/s, enough for the roughly 469 MiB/s needed for 30,000 16 KiB I/O operations per second. The instance must also sustain that load. AWS does not document gp3 with the latency design target in the question.",
+      "B": "Correct. io2 Block Express supports the required provisioned IOPS and is designed for the stated average latency with 16 KiB I/O, with fewer high-latency operations.",
+      "C": "st1 is a throughput-optimized HDD designed for large-block sequential reads and writes. It is not suited to this database’s small random I/O and low-latency requirement.",
+      "D": "The gp2 baseline scales at 3 IOPS per GiB, but one volume tops out at 16,000 IOPS. Adding capacity cannot bring it to 30,000 IOPS."
     },
-    "practicalNote": "Amazon EBS volume types divide broadly into SSD-based and HDD-based. SSD types are for workloads where random I/O (IOPS) matters and include general purpose SSD gp2 / gp3 and Provisioned IOPS SSD io1 / io2 / io2 Block Express. HDD types are for workloads where sequential throughput matters and include Throughput Optimized HDD st1 and Cold HDD sc1. As a broad rule, databases and transaction processing use SSD types, while big data processing and log processing use HDD types.\n\nThe difference between gp2 and gp3 is how performance is determined. gp2 ties its baseline of 3 IOPS per GiB to capacity and depends on a burst bucket at small sizes. gp3 has a baseline of 3,000 IOPS / 125 MiB/s and lets you provision additional IOPS and throughput independently of capacity, so you no longer need to inflate capacity just for performance, and it is cheaper than gp2 at the same capacity. However, both gp2 and gp3 have a per-volume IOPS limit of 16,000, and requirements above that call for the io2 family. io2 supports Provisioned IOPS and offers higher durability than general purpose SSD, and io2 Block Express supports even higher IOPS and throughput. Note that EBS performance is also limited by the EC2 instance's EBS bandwidth, not just by the volume, so EBS-optimized instances and an appropriate instance size are prerequisites.\n\nOn SAA-C03, questions that present a required IOPS number and ask you to select the appropriate volume type are a staple. The basic axis is to split between gp3 and io2 at the general purpose SSD limit of 16,000 IOPS, and phrases such as \"consistent low latency\" or \"mission-critical database\" make io2 more likely. Conversely, \"large sequential throughput,\" \"log processing,\" or \"cost focused\" make st1 / sc1 the correct answer.",
+    "practicalNote": "Evaluate the I/O rate, request size, throughput, and both average and tail latency separately. Two volumes provisioned for the same IOPS can behave differently: a small share of slow I/O can delay transactions waiting for a write to complete. Before rollout, test on the intended instance with a representative read/write mix, queue depth, and load, then examine the latency distribution rather than only the average.\n\nIn standard AWS Regions, gp3 supports up to 80,000 provisioned IOPS. Additional IOPS are subject to a 500 IOPS per GiB capacity ratio, so provisioning that maximum requires at least 160 GiB. On Outposts, gp3 has a separate 16,000 IOPS limit. Do not confuse that limit, or the 16,000 IOPS limit of gp2, with regional gp3. io2 Block Express also depends on volume size and instance EBS limits. Even on Nitro, check the instance size’s sustained IOPS and throughput, not just its burst maximum.\n\nCorrection (2026-12-11): The previous explanation incorrectly treated 16,000 IOPS as the general gp3 limit. The stem and reasoning now distinguish io2 Block Express by its average and outlier latency with 16 KiB I/O on Nitro. The choices and correct answer B are unchanged. See the AWS references below.",
     "officialDocs": [
       {
-        "label": "Amazon EBS (AWS official)",
-        "url": "https://aws.amazon.com/ebs/"
+        "label": "Amazon EBS General Purpose SSD (gp3 and gp2)",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
       },
       {
-        "label": "Amazon EBS volume types (Amazon EBS User Guide)",
-        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+        "label": "Amazon EBS Provisioned IOPS SSD (io2 Block Express)",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
       },
       {
-        "label": "Amazon EC2 (AWS official)",
-        "url": "https://aws.amazon.com/ec2/"
+        "label": "Amazon EC2 EBS-optimized instance types",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ebs-optimized.html"
+      },
+      {
+        "label": "Amazon EBS Throughput Optimized HDD (st1)",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
       }
     ],
     "relatedServices": [
@@ -3050,7 +3054,7 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31"
+    "updatedAt": "2026-12-11"
   },
   {
     "questionId": "saa-046",
@@ -3349,14 +3353,14 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "AWS Compute Optimizer analyzes CloudWatch utilization metrics with machine learning and presents concrete recommended resource configurations, estimated savings, and performance risk for EC2 instances, Auto Scaling groups, EBS volumes, Lambda functions, and more. Presenting migration candidates is what matches the requirement.",
+    "explanation": "AWS Compute Optimizer analyzes actual utilization metrics to recommend EC2 instance types. For an eligible instance, its details page compares the current configuration with up to three alternatives, including projected utilization, prices, and performance risk. This directly matches the requirement to compare migration candidates.",
     "choiceExplanations": {
       "A": "Incorrect. Visualizing metrics helps you understand the current state, but there is no capability to judge and present appropriate instance types.",
-      "B": "Correct. It can be enabled for free, and you can review the comparison between current and recommended configurations along with estimated cost savings.",
+      "B": "Correct. Compute Optimizer uses utilization data to recommend instance types and lets you compare the options with the current instance, including estimated savings and performance risk.",
       "C": "Incorrect. AWS Budgets notifies you when a budget threshold is exceeded; it does not analyze which instances are oversized or propose migration targets.",
-      "D": "Incorrect. The Trusted Advisor cost optimization checks do detect low-utilization instances, but using them requires a Business or higher support plan, and recommending concrete migration target instance types based on utilization analysis is the domain of Compute Optimizer."
+      "D": "Incorrect for the check named in this choice. The Low Utilization Amazon EC2 Instances check flags low utilization and does not list alternative instance types. A separate Trusted Advisor EC2 cost-optimization check can surface one top action per resource from AWS Cost Optimization Hub when both the Hub and Compute Optimizer are enabled."
     },
-    "practicalNote": "AWS Compute Optimizer analyzes resource utilization metrics collected by CloudWatch with machine learning and presents, for EC2 instances, EC2 Auto Scaling groups, EBS volumes, Lambda functions, ECS on Fargate services, commercial software licenses, and more, both whether the current configuration is over- or under-provisioned and the recommended migration target. Recommendations come with estimated cost savings and the performance risk of making the change, so you can judge right-sizing that does not sacrifice performance rather than simply moving to the cheapest type. Enabling it is free, and for EC2 the accuracy of recommendations improves if you send additional metrics such as memory utilization via the CloudWatch agent.\n\nServices related to cost optimization are divided into fine-grained roles and are easy to confuse. AWS Cost Explorer is a dashboard for visualizing and analyzing cost and usage trends, and it also provides Savings Plans and RI purchase recommendations as well as right-sizing recommendations. AWS Budgets is a mechanism that notifies you of actual or forecasted overruns against a budget threshold. AWS Trusted Advisor checks best practices in five areas — cost optimization, performance, security, fault tolerance, and service quotas — and has detection items such as \"Low Utilization Amazon EC2 Instances,\" but a Business or higher support plan is required to use the cost optimization checks fully. Cost Anomaly Detection uses machine learning to detect spending patterns that differ from the norm.\n\nOn SAA-C03, requirements such as \"recommend appropriate instance types based on utilization\" and \"we want to right-size\" make Compute Optimizer the correct answer. Distractors include Budgets (notification only), CloudWatch (visualization only), and Trusted Advisor (detects but does not present recommended types). Reading from the question which of detection, visualization, notification, or recommendation is being asked for is the key judgment axis in this area.",
+    "practicalNote": "Use AWS Compute Optimizer when you need to compare rightsizing options, estimated savings, and performance risk rather than simply identify low utilization. For eligible EC2 instances, it can compare up to three instance types against the current configuration. Amazon CloudWatch supplies utilization metrics; AWS Budgets issues threshold notifications. Neither of those actions produces instance-type recommendations.\n\nTrusted Advisor check access depends on the support plan. The low-utilization check in choice D is not the same as the EC2 cost-optimization recommendation check: the latter shows the top Cost Optimization Hub action per resource after opt-in to both the Hub and Compute Optimizer. For comparing multiple candidate configurations, use the Compute Optimizer details page directly.",
     "officialDocs": [
       {
         "label": "AWS Compute Optimizer (AWS official)",
@@ -3369,6 +3373,22 @@
       {
         "label": "AWS Cost Explorer (AWS official)",
         "url": "https://aws.amazon.com/aws-cost-management/aws-cost-explorer/"
+      },
+      {
+        "label": "Trusted Advisor access by support plan",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html"
+      },
+      {
+        "label": "Trusted Advisor EC2 cost optimization recommendations",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances"
+      },
+      {
+        "label": "Compute Optimizer EC2 details",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html"
+      },
+      {
+        "label": "Trusted Advisor low-utilization check",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances"
       }
     ],
     "relatedServices": [
@@ -3390,7 +3410,7 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31"
+    "updatedAt": "2026-12-12"
   },
   {
     "questionId": "saa-051",
@@ -4444,5 +4464,539 @@
     "published": true,
     "createdAt": "2026-11-20",
     "updatedAt": "2026-11-20"
+  },
+  {
+    "questionId": "saa-069",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "An audit team must identify supported Amazon S3 buckets whose resource policies grant access to accounts outside its organization or to the public, even if nobody has exercised the access. Which approach meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Review Amazon GuardDuty threat findings."
+      },
+      {
+        "choiceId": "B",
+        "text": "Query AWS CloudTrail S3 data events."
+      },
+      {
+        "choiceId": "C",
+        "text": "Create an IAM Access Analyzer external access analyzer with the organization as its zone of trust."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use an IAM Access Analyzer unused access analyzer."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "It identifies access granted outside the trust zone for supported resources.",
+    "choiceExplanations": {
+      "A": "Incorrect. Threat findings do not inventory policy grants.",
+      "B": "Incorrect. These log requests that occurred.",
+      "C": "Correct. It identifies access granted outside the trust zone for supported resources.",
+      "D": "Incorrect. It checks unused identity access, not external sharing by resources."
+    },
+    "practicalNote": "Use an organization trust zone and compare findings with an approved sharing inventory. An approved partner is still external, so consult the resource owner before removing a grant.\n\nA finding shows potential access, not actual requests. Investigate access separately using relevant enabled CloudTrail data events and keep policy evidence and request evidence separate.",
+    "officialDocs": [
+      {
+        "label": "IAM Access Analyzer external access",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "iam-access-analyzer",
+      "external-access"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-070",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "An organization must continuously deliver management events from current and future member accounts in multiple AWS Regions to one Amazon S3 bucket without configuring each account separately. Which design fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create a multi-Region AWS CloudTrail organization trail for management events."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use only CloudTrail Event history in the management account."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use an AWS Config aggregator."
+      },
+      {
+        "choiceId": "D",
+        "text": "Enable a multi-Region account trail only in the management account."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "It covers member accounts and Regions and delivers to the configured S3 destination.",
+    "choiceExplanations": {
+      "A": "Correct. It covers member accounts and Regions and delivers to the configured S3 destination.",
+      "B": "Incorrect. It does not continuously deliver member-account events to S3.",
+      "C": "Incorrect. Configuration and compliance history are not management-event logs.",
+      "D": "Incorrect. Multi-Region coverage alone does not include other accounts."
+    },
+    "practicalNote": "Identify the organization trail administrator, central destination, and management-event selectors. Verify a representative API management event for a newly enrolled member reaches the central log.\n\nKeep request events separate from configuration history. If object-level S3 operations are needed later, explicitly review data event selection; multi-Region and organization coverage do not select every event type.",
+    "officialDocs": [
+      {
+        "label": "AWS CloudTrail organization trails",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudtrail"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudtrail",
+      "organizations"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-071",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "Account A encrypted data with an AWS KMS customer managed symmetric key. A named role in account B already has the ciphertext and must decrypt it directly in the key's Region. No role switching, re-encryption, or grants can be used. No permissions or explicit denies exist. Which policy setup grants least privilege?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Allow kms:Decrypt on the key only in the role's IAM policy in B."
+      },
+      {
+        "choiceId": "B",
+        "text": "Allow kms:Decrypt for the role only in A's key policy."
+      },
+      {
+        "choiceId": "C",
+        "text": "Grant only kms:DescribeKey."
+      },
+      {
+        "choiceId": "D",
+        "text": "Allow the named role to use kms:Decrypt in A's key policy and allow kms:Decrypt on that key ARN in the role's IAM policy in B."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "Both sides authorize only the relevant role, key, and operation.",
+    "choiceExplanations": {
+      "A": "Incorrect. A's key policy must also authorize access.",
+      "B": "Incorrect. The caller still needs IAM authorization in B.",
+      "C": "Incorrect. Reading key metadata does not enable decryption.",
+      "D": "Correct. Both sides authorize only the relevant role, key, and operation."
+    },
+    "practicalNote": "Identify which role calls KMS and which key it uses. The key owner allows the named role and operation; the caller side scopes Decrypt to that key ARN.\n\nCheck both sides of the authorization when troubleshooting. Do not add administrative permissions for a decryption requirement, and do not treat a successful DescribeKey call as proof of authorization to decrypt.",
+    "officialDocs": [
+      {
+        "label": "Cross-account AWS KMS key access",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "cross-account"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-072",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "Status events for each return request must be processed in enqueue order, while different returns can proceed in parallel. Consumers can process each group sequentially in received order. Which queue design fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use Amazon SQS Standard with the return request as a group."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use Amazon SQS FIFO with the return request ID as MessageGroupId."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use Amazon SQS FIFO with one shared MessageGroupId."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use Amazon SQS FIFO with a distinct MessageGroupId for every event."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Groups preserve ordering internally and can proceed independently.",
+    "choiceExplanations": {
+      "A": "Incorrect. Fair queues do not guarantee strict per-group ordering on Standard.",
+      "B": "Correct. Groups preserve ordering internally and can proceed independently.",
+      "C": "Incorrect. A single global group prevents parallel processing across returns.",
+      "D": "Incorrect. Events for the same return no longer share an ordering group."
+    },
+    "practicalNote": "Group events by the business identifier that needs ordered updates, such as a return ID. Different identifiers let workers handle different returns concurrently.\n\nA consumer receiving a batch still has to apply same-group changes in order. Group IDs are not deduplication IDs, and FIFO is not a guarantee that external application side effects occur only once.",
+    "officialDocs": [
+      {
+        "label": "Amazon SQS FIFO message group IDs",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "fifo",
+      "message-group"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-073",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A team already protects Amazon EBS with AWS Backup. It needs monthly tests that restore supported recovery points, record the result and duration, and clean up test resources. Which managed feature should it use?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create an AWS Backup restore testing plan and select supported resources."
+      },
+      {
+        "choiceId": "B",
+        "text": "Check only whether AWS Backup backup jobs succeed."
+      },
+      {
+        "choiceId": "C",
+        "text": "Only increase backup frequency."
+      },
+      {
+        "choiceId": "D",
+        "text": "Copy recovery points to a different backup vault."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "This schedules restore tests, records results and starts cleanup.",
+    "choiceExplanations": {
+      "A": "Correct. This schedules restore tests, records results and starts cleanup.",
+      "B": "Incorrect. Backup success does not establish restore success.",
+      "C": "Incorrect. More recovery points do not produce restore results.",
+      "D": "Incorrect. Copying does not test restoration or manage test resources."
+    },
+    "practicalNote": "Select supported resources and recovery points and configure a schedule and validation window. Track restore completion and elapsed time separately from application recovery objectives.\n\nApplication behavior needs separate validation. AWS Backup begins cleaning up test resources when validation finishes or the window closes; cleanup is not necessarily immediate.",
+    "officialDocs": [
+      {
+        "label": "AWS Backup restore testing",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-backup"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "aws-backup",
+      "restore-testing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-074",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "A scheduling platform needs a fully functional stack in a second Region that can handle reduced traffic without starting an application tier. Normally only the primary takes production traffic; the second Region scales to full capacity after failover. Which pattern fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Backup and restore."
+      },
+      {
+        "choiceId": "B",
+        "text": "Pilot light."
+      },
+      {
+        "choiceId": "C",
+        "text": "Warm standby."
+      },
+      {
+        "choiceId": "D",
+        "text": "Multi-site active/active."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "A scaled-down fully functional environment runs before failover and scales afterward.",
+    "choiceExplanations": {
+      "A": "Incorrect. The workload first needs to be restored from backup.",
+      "B": "Incorrect. Keeping core components ready does not keep the full stack ready to serve.",
+      "C": "Correct. A scaled-down fully functional environment runs before failover and scales afterward.",
+      "D": "Incorrect. Both Regions normally serve production traffic."
+    },
+    "practicalNote": "Warm standby means the full stack already works in the secondary Region, at reduced capacity. Replicated data alone does not qualify, and the secondary does not normally serve production traffic.\n\nTest what reduced capacity can handle, how fast it scales, and what data lag is acceptable. The pattern's name does not guarantee a recovery time or recovery point.",
+    "officialDocs": [
+      {
+        "label": "AWS disaster recovery: warm standby",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "disaster-recovery",
+      "warm-standby"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-075",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "hard",
+    "question": "A node-based Amazon ElastiCache for Valkey cluster has cluster mode enabled and one shard with a saturated primary due to writes. Clients are cluster aware and keys can be distributed evenly. How can it scale write capacity horizontally without changing node type?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Add read replicas to the same shard."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use a larger primary node type."
+      },
+      {
+        "choiceId": "C",
+        "text": "Only increase the cache TTL."
+      },
+      {
+        "choiceId": "D",
+        "text": "Add shards and rebalance hash slots online."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "Additional primaries can handle writes for the redistributed keys.",
+    "choiceExplanations": {
+      "A": "Incorrect. They offload reads, not writes to its primary.",
+      "B": "Incorrect. This scales vertically and changes the node type.",
+      "C": "Incorrect. This does not add shards that handle writes.",
+      "D": "Correct. Additional primaries can handle writes for the redistributed keys."
+    },
+    "practicalNote": "Confirm the primary is write-saturated rather than merely serving reads that replicas could offload. Adding shards and redistributing slots gives more primaries responsibility for writes.\n\nMonitor per-shard writes and client behavior during and after resharding. A single hot key remains a single key; extra shards are not a guarantee of linear throughput.",
+    "officialDocs": [
+      {
+        "label": "Amazon ElastiCache shard scaling",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/scaling-redis-cluster-mode-enabled.html"
+      },
+      {
+        "label": "ElastiCache cluster-aware clients",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/BestPractices.Clients.Redis.Discovery.html"
+      }
+    ],
+    "relatedServices": [
+      "elasticache"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "elasticache",
+      "valkey",
+      "sharding"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-076",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "An Amazon DynamoDB table uses order ID as its sole partition key. A dashboard must retrieve orders by merchant ID and a time range while keeping existing GetItem calls. Eventually consistent reads are acceptable, no merchant generates disproportionate load, and scans or application-managed table copies are not allowed. What design fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Scan the base table and filter by merchant and time."
+      },
+      {
+        "choiceId": "B",
+        "text": "Add a GSI with merchant ID as partition key and order time as sort key, project the required attributes, and Query the index."
+      },
+      {
+        "choiceId": "C",
+        "text": "Add an LSI with merchant ID as its partition key."
+      },
+      {
+        "choiceId": "D",
+        "text": "Have the application mirror writes to a second merchant-keyed table."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "This retains the original key while supporting merchant/time lookups.",
+    "choiceExplanations": {
+      "A": "Incorrect. Filtering does not eliminate the scan.",
+      "B": "Correct. This retains the original key while supporting merchant/time lookups.",
+      "C": "Incorrect. An LSI cannot use a different partition key.",
+      "D": "Incorrect. This requires the disallowed application-managed synchronization."
+    },
+    "practicalNote": "Separate the existing order-ID lookup from the new merchant/time query. Project fields the dashboard actually needs; a GSI Query does not fetch missing attributes from the base table.\n\nGSIs are maintained asynchronously. Allow for visibility lag and assess index write/storage overhead and potential hot merchants.",
+    "officialDocs": [
+      {
+        "label": "DynamoDB global secondary indexes",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "gsi",
+      "query"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-077",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "An Amazon S3 import prefix has accumulated parts of abandoned multipart uploads. Uploads still incomplete seven days after initiation must be removed automatically, without deleting completed objects. What should be configured?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use an S3 Lifecycle prefix rule with AbortIncompleteMultipartUpload after seven days."
+      },
+      {
+        "choiceId": "B",
+        "text": "Expire objects under the prefix after seven days using S3 Lifecycle."
+      },
+      {
+        "choiceId": "C",
+        "text": "Shorten retention of noncurrent versions."
+      },
+      {
+        "choiceId": "D",
+        "text": "Transition completed objects under the prefix to an archival storage class."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "This aborts incomplete uploads and removes their parts only.",
+    "choiceExplanations": {
+      "A": "Correct. This aborts incomplete uploads and removes their parts only.",
+      "B": "Incorrect. This can delete completed objects.",
+      "C": "Incorrect. Incomplete parts are not noncurrent object versions.",
+      "D": "Incorrect. Transitions do not remove incomplete parts."
+    },
+    "practicalNote": "Identify whether charged bytes are unfinished parts or completed objects. Scope the abort rule to the prefix and choose a window relative to upload initiation that also accommodates legitimate uploads.\n\nExpiry and transitions of completed objects are separate decisions. Do not add expiration to a cleanup rule for unfinished uploads when completed objects must be retained.",
+    "officialDocs": [
+      {
+        "label": "Abort incomplete Amazon S3 multipart uploads",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "multipart",
+      "lifecycle"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-078",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "An AWS service has established and seasonal spend history. The team needs automatic notification when spend deviates from expected patterns and can tolerate billing-data processing delays. It does not want a fixed monthly budget as the anomaly baseline or need to block usage. Which approach fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Set only a monthly cost threshold in AWS Budgets."
+      },
+      {
+        "choiceId": "B",
+        "text": "Inspect AWS Cost Explorer manually each month."
+      },
+      {
+        "choiceId": "C",
+        "text": "Prohibit the service using an AWS Organizations SCP."
+      },
+      {
+        "choiceId": "D",
+        "text": "Configure an AWS Cost Anomaly Detection service monitor and alert subscription."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "It detects and notifies on unusual spend using historical patterns without automatically blocking spending.",
+    "choiceExplanations": {
+      "A": "Incorrect. A fixed threshold does not detect deviations from expected patterns.",
+      "B": "Incorrect. It supports analysis but does not automatically notify the team.",
+      "C": "Incorrect. This restricts API access rather than detecting unusual spending.",
+      "D": "Correct. It detects and notifies on unusual spend using historical patterns without automatically blocking spending."
+    },
+    "practicalNote": "Separate unexpected-spend monitoring from monthly budget tracking. A service monitor and subscription can flag anomalies that the team then investigates; a budget can still serve a different purpose.\n\nDetection relies on processed cost data and sufficient history. It provides no real-time or shutdown guarantee; usage controls need an independent design.",
+    "officialDocs": [
+      {
+        "label": "Detect unusual spend with AWS Cost Anomaly Detection",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "cost-anomaly-detection",
+      "billing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
   }
 ]

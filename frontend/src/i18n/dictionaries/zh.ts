@@ -69,7 +69,7 @@ export const zhDictionary: UiDictionary = {
       },
       portfolio: {
         title: "作品集",
-        linkKeys: ["github", "note", "x"],
+        linkKeys: ["github"],
       },
     },
   },

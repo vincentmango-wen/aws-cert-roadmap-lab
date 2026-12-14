@@ -41,6 +41,7 @@ const horizontalDiagramWidths: Readonly<Record<string, number>> = {
   "private-subnet-vpc-endpoint": 1000,
   "three-tier-vpc": 1000,
   "aws-backup-cross-account-ebs-restore": 1200,
+  "ebs-multi-az-volume-failover": 1000,
 };
 
 function formatServiceName(service: string): string {

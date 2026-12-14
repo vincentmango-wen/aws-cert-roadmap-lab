@@ -24,7 +24,7 @@ tags:
 mermaid: false
 published: true
 publishedAt: "2026-06-08"
-updatedAt: "2026-11-17"
+updatedAt: "2026-12-12"
 ---
 
 # CloudWatch サーバーレス運用監視構成
@@ -108,7 +108,9 @@ CloudWatch Logsにメールアドレス全文や問い合わせ本文全文を�
 
 CloudWatch Logsは保存期間を設定します。
 
-MVPではログを無期限保存にしません。例えば7日または14日に設定し、ログ肥大化による課金を避けます。
+MVP では、必要がなければログを無期限に保持しません。7 日や 14 日は、対象のロググループにアカウントレベルの保持ポリシーが適用されない場合の設定例です。
+
+[アカウントレベルの保持ポリシー](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies)はリージョンごとに設定し、有限の保持期間は最短 30 日です。ロググループ名のプレフィックスで対象を絞れます。`RETROACTIVE` は条件に合う既存グループにも適用でき、`NEW_ONLY` は新規グループだけに適用されます。アカウントレベルのポリシーが重複する場合は最長の期間が優先され、無期限が最長として扱われます。採用されたポリシーは、ロググループ自体の保持期間がより長い場合もその設定を上書きします。ポリシーの作成や変更前に [`dryRun` で影響を確認](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html)し、保持期間が短くなるグループを把握します。
 
 CloudWatch DashboardやSyntheticsは便利ですが、MVPでは必須にしません。
 
@@ -156,6 +158,12 @@ CloudWatchを中心にした運用監視構成は、AWS上で公開したポー�
 SAAでは「ログ」「メトリクス」「アラーム」「課金監視」を分けて理解する必要があります。このプロジェクトでは、まずCloudWatch Logs、CloudWatch Metrics、AWS Budgetsを使って小さく運用監視を始めます。
 
 ## 訂正内容
+
+### 2026-12-12
+
+7 日や 14 日は、該当するアカウントレベルの保持ポリシーがない場合に限るロググループの設定例です。アカウントレベルの最短期間、優先ルール、変更前のプレビューを追記しました。
+
+根拠： [アカウントレベルの保持ポリシー](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies)、[PutAccountPolicy と影響のプレビュー](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html)。
 
 ### 2026-11-17
 

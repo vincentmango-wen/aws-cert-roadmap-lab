@@ -20,7 +20,7 @@ tags:
 priority: "high"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-21"
+updatedAt: "2026-12-11"
 ---
 
 # S3・EBS・EFSの違い
@@ -52,9 +52,9 @@ S3、EBS、EFSはすべてAWSのストレージサービスですが、使う場
 | 主な用途 | ファイル保存、静的サイト、バックアップ、ログ保存 | EC2のディスク | 複数EC2間の共有ファイルシステム |
 | 接続先 | アプリ、ブラウザ、AWSサービス | 原則EC2インスタンス | 複数のEC2インスタンス |
 | アクセス方法 | HTTP API、SDK、CLI、コンソール | OSからディスクとして認識 | NFSでマウント |
-| 複数サーバー共有 | 可能。ただしファイルシステムではない | 基本的に単一EC2に接続 | 可能 |
+| 複数サーバー共有 | 可能。ただしファイルシステムではない | ブロックストレージであり、共有ファイルシステムではない | 可能 |
 | 容量拡張 | 実質的に自動拡張 | ボリュームサイズを指定 | 自動拡張 |
-| 可用性 | 複数AZにまたがって高耐久 | 単一AZ内のボリューム | 複数AZから利用可能 |
+| 可用性 | 複数AZにまたがって高耐久 | 標準は単一 AZ。対応する gp3 と io2 では、同一リージョンの2つの AZ にアクティブ・スタンバイ構成を選択可能 | 複数AZから利用可能 |
 | 代表的な試験キーワード | オブジェクト、バケット、耐久性、ストレージクラス | EC2、ブロック、ボリューム、スナップショット | NFS、共有ファイル、複数EC2 |
 | このプロジェクトでの用途 | 静的サイトファイルの保存 | MVPでは使わない | MVPでは使わない |
 
@@ -75,6 +75,12 @@ EBSは、EC2に接続して使うディスクです。
 ローカルPCでいう「内蔵SSD」や「外付けディスク」に近いイメージです。
 
 EC2でアプリケーションを動かす場合、OSやアプリのファイルを置くためにEBSが使われます。
+
+通常の単一 AZ ボリュームをアタッチできるのは、同じ AZ の EC2 だけです。リージョン内のスナップショットから、同じリージョンの別 AZ に**新しい**ボリュームを復元できます。AZ 間のスナップショットコピーは不要です。この復元と Multi-AZ の同期複製は別の機能です。
+
+**Amazon EBS Multi-AZ volumes** は、1つのボリューム ID を使い、同じ AWS リージョンの2つの AZ にあるアクティブレプリカとスタンバイレプリカの間でデータを同期複製します。対応リージョンで、対応する Nitro ベースの EC2 インスタンスと gp3 または io2 ボリュームを使用する場合に選べる構成です。スタンバイ側の EC2 にボリュームを事前アタッチするとデバイスは見えますが、昇格するまではスタンバイレプリカの読み取り、書き込み、ファイルシステムのマウントはできません。
+
+利用者がフェイルオーバーを開始し、AZ の役割が入れ替わったことを確認します。事前アタッチ済みなら再アタッチは不要です。未アタッチなら新しいアクティブ AZ でアタッチします。その後、OS の手順に沿って必要に応じてディスクを再スキャンし、ファイルシステムをマウントします。アプリケーションの起動、確認、トラフィックの切り替えは別の作業で、EBS はこれらを自動では行いません。
 
 ### Amazon EFS
 
@@ -101,7 +107,7 @@ S3と違い、ファイルシステムとしてマウントして使える点が
 - EC2の永続的なディスクにはEBSを使う
 - 複数AZのEC2から共有ファイルを扱う場合はEFSを検討する
 - 高頻度アクセス、低頻度アクセス、アーカイブなどでS3ストレージクラスを使い分ける
-- EBSはAZに紐づくため、別AZのEC2にそのまま接続できない
+- 通常の単一 AZ の EBS は同じ AZ 内だけでアタッチする。AZ をまたぐ復旧では、スナップショットからの新規ボリューム作成と、EBS Multi-AZ のスタンバイレプリカの昇格を区別する
 - EFSは複数AZからアクセスできるため、共有用途に向いている
 
 ## 実務での使い分け
@@ -143,9 +149,7 @@ EC2のOSから通常のディスクとして直接扱う用途では、EBSを使
 
 ### 間違い2：EBSを複数EC2で簡単に共有できると思う
 
-EBSは基本的にEC2に接続するブロックストレージです。
-
-複数EC2でファイル共有したい場合は、EFSを検討します。
+EBS Multi-Attach は、同じ AZ の対応 EC2 インスタンスから、有効化済みの io1 または io2 のブロックボリュームにアクセスする機能です。Multi-AZ ボリュームでは利用できず、共有ファイルシステムでもありません。Multi-AZ ボリュームはスタンバイ側を事前アタッチしても、データの I/O を処理するのはアクティブレプリカのみです。複数の AZ から同じファイルに同時アクセスする場合は Regional EFS を選びます。
 
 ### 間違い3：EFSを静的サイト配信に使う
 
@@ -176,6 +180,8 @@ S3はファイル保存、EBSはEC2のディスク、EFSは複数EC2の共有フ
 - サービスの動作と設計: [S3 のオブジェクト、バケット、ストレージクラス](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html) · [EBS ボリュームとアタッチ範囲](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html) · [EFS のマウントターゲットと共有ファイルシステム](https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html)
 - [CLF-C02 試験ガイド](https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html) · [SAA-C03 試験ガイド](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html)
 
+- EBS の AZ 制約: [EBS Multi-AZ ボリュームと制約](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html) · [EBS スナップショットと AZ をまたぐ復元](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html) · [EBS Multi-Attach と同じ AZ の制約](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html) · [AWS のフェイルオーバー手順とディスクの再スキャン](https://aws.amazon.com/blogs/storage/building-resilient-workloads-with-amazon-ebs-multi-az-volumes/)
+
 ## 関連用語
 
 - [Amazon S3](/terms/s3)
@@ -187,3 +193,9 @@ S3はファイル保存、EBSはEC2のディスク、EFSは複数EC2の共有フ
 ## 関連問題
 
 - [CLF模擬問題一覧](/questions/clf)
+
+## 訂正内容
+
+### 2026-12-11
+
+通常の EBS ボリュームに適用される同じ AZ 内のアタッチ制約を明確にし、対応する Multi-AZ 構成、利用者が開始する昇格、スタンバイ側のアタッチ制約を補足しました。スナップショットによる復元、同じ AZ 内の Multi-Attach、Regional EFS によるファイル共有を区別しました。 [EBS Multi-AZ ボリュームと制約](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html) · [EBS スナップショットと AZ をまたぐ復元](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html)

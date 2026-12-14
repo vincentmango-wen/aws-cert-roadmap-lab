@@ -93,7 +93,7 @@ The following 58 entries match all termId values in `frontend/contents/terms/ter
 
 - CLF-C02 (Cloud Practitioner)
 - SAA-C03 (Solutions Architect Associate)
-- SAP-C02 (Solutions Architect Professional)
+- SAP-C03 (Solutions Architect Professional)
 
 Do not change these designations on any language page. Write exam codes with a half-width hyphen, as in `SAA-C03`.
 

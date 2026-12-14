@@ -8,6 +8,7 @@ import rawSaaQuestionsJa from "../../../../contents/questions/saa-c03.ja.json";
 import rawSaaQuestionsEn from "../../../../contents/questions/saa-c03.en.json";
 import rawSaaQuestionsZh from "../../../../contents/questions/saa-c03.zh.json";
 import { getDictionary } from "@/i18n/dictionaries";
+import { isPublishedLocale } from "@/i18n/release-gate";
 import type { Question } from "@/types/question";
 import type { PageMetadataInput } from "@/lib/seo";
 import {
@@ -118,6 +119,23 @@ export function getQuestionStaticParams(
   return getPublishedQuestionsByLocale(locale).map((question) => ({
     questionId: question.questionId,
   }));
+}
+
+export function getRandomQuestionCandidateIds(
+  locale: QuestionDetailLocale,
+  questionId: string,
+): string[] {
+  if (!isPublishedLocale(locale)) return [];
+
+  const examsById = new Map(
+    getPublishedQuestionsByLocale(locale).map((question) => [question.questionId, question.exam]),
+  );
+  const currentExam = examsById.get(questionId);
+  if (!currentExam) return [];
+
+  return getQuestionStaticParams(locale)
+    .map(({ questionId }) => questionId)
+    .filter((candidateId) => candidateId !== questionId && examsById.get(candidateId) === currentExam);
 }
 
 export function getAdjacentQuestionIds(

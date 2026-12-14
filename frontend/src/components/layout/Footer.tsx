@@ -20,8 +20,6 @@ const PORTFOLIO_EXTERNAL_LINKS: ExternalFooterLink[] = [
     labelKey: "github",
     href: "https://github.com/vincentmango-wen/aws-cert-roadmap-lab",
   },
-  { labelKey: "note", href: "https://note.com/fumi_ai_202507" },
-  { labelKey: "x", href: "https://x.com/fumikun_gengen" },
 ];
 
 const INTERNAL_SECTION_ORDER: FooterSectionKey[] = [

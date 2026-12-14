@@ -2033,7 +2033,7 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
+    "updatedAt": "2026-11-29",
     "practicalNote": "AWS WAF 為於第 7 層檢查 HTTP / HTTPS 請求的 Web 應用程式防火牆,以 Web ACL 為單位彙整規則,並關聯至 CloudFront 分發、Application Load Balancer、API Gateway、AppSync、Cognito 使用者集區等加以運用。規則包含來源 IP 集合、速率型(依一定時間內的請求數封鎖)、字串比對與正規表示式比對,以及由 AWS 或 Marketplace 供應商提供的受管規則群組。受管規則群組由 AWS 端持續更新,因此不再需要自行維護特徵碼的營運作業。\n\n設計時的注意事項為,首先「關聯於何處」會改變防禦位置。若關聯至 CloudFront,可於邊緣站點攔下攻擊;若關聯至 ALB,則請求會抵達區域後才進行評估。此外,將受管規則套用至正式環境時,若一開始就採用 Block 動作,可能連正常請求也一併攔下,因此慣例做法是先以 Count 模式運作一段期間,透過 CloudWatch 指標與取樣請求確認誤判後再切換為 Block。截至 2027-01-31 的用量仍適用現行 Web ACL、規則與請求計費。自 2027-02-01 的用量起，簡化計費改由受保護資源費、基本請求費及進階請求費構成。資源費依資源與 Web ACL 關聯的時間計算；基本請求費適用於 WAF 檢查的請求，AWS WAF DDoS 防護受管規則群組阻擋的請求不計費。進階請求費只針對進階防護實際檢查的請求，加在基本請求費上；同一請求即使經過多個進階防護，也只收一次進階費。較前面的規則已允許或阻擋、或由 scope-down statement 排除的請求，不會產生該進階費。新制不再另收 Web ACL、規則或規則群組費；AWS Marketplace 賣方的規則群組仍可能另有賣方費用。僅限 Shield Advanced 保護的資源維持現行計費與既有 WAF 包含範圍；訂閱 Shield Advanced 不會讓未受其保護的資源自動適用此例外。包含範圍有使用額度限制，不代表所有 WAF 功能免費；進階防護請求仍可能另計費，應核對 AWS 定價頁的適用條件。 CloudFront 固定費率方案不受此次變更影響。\n\nSAA-C03 中,若出現「SQL 注入」「跨站腳本攻擊」「OWASP Top 10」「來自特定 IP 的大量請求」等字眼,AWS WAF 即為正解。誤答則排列出安全群組(第 3/4 層、無拒絕規則)、網路 ACL(無狀態的 IP / 連接埠篩選)、AWS Shield(DDoS 緩解)等。Shield 與 WAF 的職責分工,以及要將 WAF 掛在 CloudFront 或 ALB 的判斷,也很容易出題。\n\n更正說明（2026-11-28）：補充 WAF 計費的適用期間，並更正將所有託管規則概括為另收費的說明。AWS 於 2026-11-23 公告新制，2026-11-25 的官方文章澄清計費轉換日期：截至 2027-01-31（含當日）的用量沿用現制，2027-02-01 起適用新制；公告日不是新客戶另行開始計費的日期。此為教材更正，不代表本站帳單變動。依據見下方 AWS 定價頁與官方說明。\n\n更正說明（2026-11-29）：補充前述 2027-02-01 新制的 Shield Advanced 例外：限其保護的資源沿用現行計費及既有 WAF 使用額度，進階防護等仍可能另計費。依據為下方 AWS WAF 定價頁與簡化計費官方說明；此修訂不變更正式公告日期。",
     "officialDocs": [
       {
@@ -2988,7 +2988,7 @@
     "category": "High-Performing Architectures",
     "domain": "Design High-Performing Architectures",
     "difficulty": "normal",
-    "question": "在 EC2 上運作的商用資料庫,常態需求約 30,000 IOPS,並須將延遲的變動抑制在小幅範圍內。作為以單一 EBS 磁碟區滿足此需求的架構,下列哪項最為合適?",
+    "question": "某公司在 AWS 區域（非 AWS Outposts）的 Nitro 架構 Amazon EC2 執行個體上，執行一套關鍵交易資料庫。\n\n資料庫使用單一可用區域內的一個 Amazon EBS 磁碟區，主要處理 16 KiB 隨機 I/O，持續需要約 30,000 IOPS。容量與執行個體的持續 EBS 效能均足以支援需求。團隊還要求磁碟區以平均延遲低於 500 微秒為設計目標，且比通用型 SSD 更少出現高延遲的 I/O。\n\n下列哪項最符合這些條件？",
     "choices": [
       {
         "choiceId": "A",
@@ -3008,12 +3008,12 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "通用型 SSD(gp2 / gp3)的 IOPS 上限為每個磁碟區 16,000 IOPS。若要以單一磁碟區穩定發揮 30,000 IOPS,則必須選擇屬於佈建 IOPS SSD 的 io2(或 io2 Block Express)。io2 可提供一致的低延遲與較高的耐久性。",
+    "explanation": "B 最符合條件。在 Nitro 架構的執行個體上，io2 Block Express 對 16 KiB I/O 的設計目標是平均延遲低於 500 微秒，且比通用型 SSD 更少出現高延遲的 I/O。這是磁碟區的設計目標，不是延遲保證。容量與執行個體效能都足夠時，gp3 也能佈建 30,000 IOPS，因此不能單憑 IOPS 排除 A。",
     "choiceExplanations": {
-      "A": "gp3 雖可將 IOPS 與輸送量獨立於容量之外佈建,但每個磁碟區的上限為 16,000 IOPS,無法指定 30,000 IOPS。",
-      "B": "正解。io2 可佈建 IOPS,並以單一磁碟區提供大幅超過 16,000 IOPS 的效能與一致的低延遲。",
-      "C": "st1 以 HDD 為基礎,針對大區塊的循序讀寫最佳化,不適合資料庫這類隨機 I/O 較多的工作負載。",
-      "D": "gp2 的 IOPS 會以每 1 GiB 容量 3 IOPS 的比例增加,但上限為 16,000 IOPS。即使增加容量也無法達到 30,000 IOPS,亦無法將 IOPS 與容量獨立指定。"
+      "A": "在 AWS 區域內，160 GiB 的 gp3 可佈建 30,000 IOPS 與 500 MiB/s，足以涵蓋每秒 30,000 次 16 KiB I/O 所需的約 469 MiB/s，執行個體也必須能持續支援。gp3 的文件沒有題目要求的低延遲設計目標。",
+      "B": "正解。io2 Block Express 可佈建所需的 IOPS，也符合題目指定的 16 KiB I/O 平均延遲設計目標，並降低高延遲 I/O 出現的頻率。",
+      "C": "st1 是輸送量最佳化 HDD，適合大區塊循序讀寫，不適合這個以小區塊隨機 I/O 與低延遲為重的交易資料庫。",
+      "D": "gp2 的基準 IOPS 隨容量增加，每 GiB 為 3 IOPS，但單一磁碟區最多 16,000 IOPS。即使加大容量也無法達到 30,000 IOPS。"
     },
     "relatedServices": [
       "ebs",
@@ -3035,20 +3035,24 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
-    "practicalNote": "Amazon EBS 的磁碟區類型大致分為 SSD 系與 HDD 系。SSD 系適用於重視隨機 I/O(IOPS)的工作負載,包含通用型 SSD 的 gp2 / gp3,以及佈建 IOPS SSD 的 io1 / io2 / io2 Block Express。HDD 系適用於重視循序輸送量的工作負載,包含輸送量最佳化 HDD 的 st1 與冷 HDD 的 sc1。資料庫與交易處理選 SSD 系、巨量資料處理與日誌處理選 HDD 系,即為大方向的判斷。\n\ngp2 與 gp3 的差異在於效能的決定方式。gp2 的基準效能為每 1 GiB 容量 3 IOPS,與容量連動,小容量時則依賴爆量額度。gp3 則以 3,000 IOPS / 125 MiB/s 作為基準,並可將 IOPS 與輸送量獨立於容量之外額外佈建,因此不再需要「為了效能而無謂地加大容量」,同容量下也比 gp2 便宜。不過 gp2 / gp3 的每個磁碟區 IOPS 上限皆為 16,000,超過此需求時則使用 io2 系列。io2 支援佈建 IOPS,耐久性也高於通用型 SSD,io2 Block Express 更可支援更高的 IOPS 與輸送量。另外,EBS 的效能不僅受磁碟區端限制,也受 EC2 執行個體端的 EBS 頻寬限制,因此選擇 EBS 最佳化執行個體與適當的執行個體大小為前提。\n\nSAA-C03 中,提示所需 IOPS 數值後要求選出適當磁碟區類型的出題相當常見。以通用型 SSD 的 16,000 IOPS 上限作為分界來區分 gp3 或 io2 為基本判斷軸,若附帶「一致的低延遲」「關鍵任務資料庫」等字眼,則傾向選擇 io2。反之,若為「大量的循序輸送量」「日誌處理」「重視成本」,則 st1 / sc1 為正解。",
+    "updatedAt": "2026-12-11",
+    "practicalNote": "選擇磁碟區時，先分開評估每秒 I/O 次數、每次 I/O 大小、輸送量，以及平均與尾端延遲。即使兩種磁碟區都能佈建同樣的 IOPS，少數較慢的 I/O 仍可能拖慢等待寫入完成的交易。若需求是選定的延遲目標，應在實際使用的執行個體上，以代表性的讀寫比例、佇列深度與負載量做壓力測試，再查看整體延遲分布。\n\n一般 AWS 區域的 gp3 可佈建最多 80,000 IOPS，額外 IOPS 受每 GiB 500 IOPS 的容量比例限制；要佈建 80,000 IOPS，磁碟區至少要有 160 GiB。Outposts 的 gp3 上限另為 16,000 IOPS，不要與一般區域的 gp3 或 gp2 混淆。io2 Block Express 的效能同樣受磁碟區大小與 EC2 的 EBS 限制影響；即使機型採用 Nitro，也要核對該規格的持續 IOPS 與輸送量，而不是只看可短暫達到的峰值。\n\n更正說明（2026-12-11）：原解析將 16,000 IOPS 誤當成一般 gp3 的上限。已修正題幹與解析，改以 Nitro 上 16 KiB I/O 的平均與高延遲表現辨識 io2 Block Express。選項與答案 B 不變；依據見下方 AWS 官方文件。",
     "officialDocs": [
       {
-        "label": "Amazon EBS(AWS 官方)",
-        "url": "https://aws.amazon.com/ebs/"
+        "label": "Amazon EBS 通用型 SSD（gp3 與 gp2）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
       },
       {
-        "label": "Amazon EBS volume types(Amazon EBS User Guide / English)",
-        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+        "label": "Amazon EBS 佈建 IOPS SSD（io2 Block Express）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
       },
       {
-        "label": "Amazon EC2(AWS 官方)",
-        "url": "https://aws.amazon.com/ec2/"
+        "label": "Amazon EC2 的 EBS 最佳化執行個體",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ebs-optimized.html"
+      },
+      {
+        "label": "Amazon EBS 輸送量最佳化 HDD（st1）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
       }
     ]
   },
@@ -3349,12 +3353,12 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "AWS Compute Optimizer 會以機器學習分析 CloudWatch 的使用率指標,並針對 EC2 執行個體、Auto Scaling 群組、EBS 磁碟區、Lambda 函式等提示具體的建議資源組態、預估節省金額與效能風險。連移轉目標候選也一併提示這點即符合需求。",
+    "explanation": "AWS Compute Optimizer 根據實際使用率指標推薦 EC2 執行個體類型。符合條件的執行個體可在詳細頁比較目前組態與最多三種候選組態，包括預估使用率、價格及效能風險，符合題目要比較移轉選項的需求。",
     "choiceExplanations": {
       "A": "指標的視覺化雖有助於掌握現況,但不具備判斷並提示適當執行個體類型的功能。",
-      "B": "正解。可免費啟用,並可確認建議與現況的比較,以及預估的成本節省金額。",
+      "B": "正確。Compute Optimizer 根據使用率資料推薦執行個體類型，並可與目前組態比較，查看預估節省金額與效能風險。",
       "C": "AWS Budgets 為通知預算門檻超支的服務,並不進行哪台執行個體過剩的分析或移轉目標的建議。",
-      "D": "Trusted Advisor 的成本最佳化檢查雖會「偵測」低使用率的執行個體,但使用上需要商業級以上的支援方案,且依使用率分析提出具體移轉目標執行個體類型的建議仍屬於 Compute Optimizer 的職掌。"
+      "D": "不正確。此選項指定的低使用率執行個體檢查只標示低使用率，不列出替代類型。另一項 Trusted Advisor 的 EC2 成本最佳化檢查可在同時啟用 AWS Cost Optimization Hub 和 Compute Optimizer 時，顯示 Hub 為各資源提供的首選建議。"
     },
     "relatedServices": [
       "ec2",
@@ -3375,8 +3379,8 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
-    "practicalNote": "AWS Compute Optimizer 為以機器學習分析 CloudWatch 所收集的資源使用率指標,並針對 EC2 執行個體、EC2 Auto Scaling 群組、EBS 磁碟區、Lambda 函式、ECS on Fargate 服務、商用軟體授權等,提示「目前組態為過剩或不足」與「建議的移轉目標」的服務。建議中會併記預估的成本節省金額,以及變更後的效能風險,因此可判斷在不降低效能的範圍內進行適正化(適當調整規模),而非單純往便宜的類型靠攏。啟用本身免費,關於 EC2 若透過 CloudWatch 代理程式傳送記憶體使用率等額外指標,建議的精確度會提升。\n\n與成本最佳化相關的服務職責劃分細緻,容易混淆。AWS Cost Explorer 為視覺化與分析成本及使用量變化的儀表板,亦提供 Savings Plans 或 RI 的購買建議與適當調整規模的建議。AWS Budgets 為對預算門檻的超支、預測超支進行通知的機制。AWS Trusted Advisor 會於成本最佳化、效能、安全性、容錯性、服務配額 5 個領域檢查最佳實務,並具有「低使用率 Amazon EC2 執行個體」這類偵測項目,但若要完整運用成本最佳化系列的檢查則需要商業級以上的支援方案。Cost Anomaly Detection 則以機器學習偵測與平常不同的支出模式。\n\nSAA-C03 中,「希望依使用率建議適當的執行個體類型」「希望進行適當調整規模」等需求下,Compute Optimizer 即為正解。誤答則排列出 Budgets(僅通知)、CloudWatch(僅視覺化)、Trusted Advisor(雖會偵測但不提示建議類型)等。從題目文句判讀所要求的是「偵測」「視覺化」「通知」「建議」之中的哪一項,即為此領域的判斷軸。",
+    "updatedAt": "2026-12-12",
+    "practicalNote": "若目標不只找出使用率偏低的資源，還要比較適當規格、預估節省金額與效能風險，請用 AWS Compute Optimizer。符合條件的 EC2 執行個體，可把目前組態與最多三種候選類型比較。Amazon CloudWatch 提供使用率指標；AWS Budgets 提供門檻通知。這兩個操作都不會產生執行個體類型建議。\n\nTrusted Advisor 的可用檢查取決於支援方案。選項 D 的低使用率檢查與 EC2 成本最佳化建議是不同的檢查。後者需同時啟用 Cost Optimization Hub 和 Compute Optimizer，並只顯示 Hub 對每項資源的首選建議。要比較多種候選組態，直接查看 Compute Optimizer 詳細頁。",
     "officialDocs": [
       {
         "label": "AWS Compute Optimizer(AWS 官方)",
@@ -3389,6 +3393,22 @@
       {
         "label": "AWS Cost Explorer(AWS 官方)",
         "url": "https://aws.amazon.com/aws-cost-management/aws-cost-explorer/"
+      },
+      {
+        "label": "Trusted Advisor 檢查與支援方案",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html"
+      },
+      {
+        "label": "Trusted Advisor EC2 成本最佳化建議",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances"
+      },
+      {
+        "label": "Compute Optimizer 的 EC2 詳細頁",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html"
+      },
+      {
+        "label": "Trusted Advisor 低使用率檢查",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances"
       }
     ]
   },
@@ -4444,5 +4464,539 @@
     "published": true,
     "createdAt": "2026-11-20",
     "updatedAt": "2026-11-20"
+  },
+  {
+    "questionId": "saa-069",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "稽核團隊要找出受支援的 Amazon S3 儲存貯體中，哪些因資源政策而授權給組織外帳戶或公眾，即使從未有人使用該權限。應採取哪個做法？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "查看 Amazon GuardDuty 威脅發現結果。"
+      },
+      {
+        "choiceId": "B",
+        "text": "查詢 AWS CloudTrail S3 資料事件。"
+      },
+      {
+        "choiceId": "C",
+        "text": "建立以組織為信任區域的 IAM Access Analyzer 外部存取分析器。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 IAM Access Analyzer 未使用的存取權分析器。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "可找出支援資源政策授予信任區域外的存取。",
+    "choiceExplanations": {
+      "A": "不正確。不是資源政策授權清單。",
+      "B": "不正確。只記錄已發生的請求。",
+      "C": "正確。可找出支援資源政策授予信任區域外的存取。",
+      "D": "不正確。它查找未使用的身分權限，不是資源對外分享。"
+    },
+    "practicalNote": "在跨帳戶共用資源前，可以先以組織做為信任區域，再逐一比對分析結果與核准的共用清單。例如資料交換的合作方可能是預先核准的外部帳戶，此時不能只因它被標為外部就刪除政策。對於新增的匿名或非預期授權，先確認是哪份政策提供權限，並與資源負責人對照業務需求。\n\n分析結果描述政策允許的可能路徑，不能替代實際請求紀錄。若要調查對象是否已存取物件，需另查適用且已啟用的 CloudTrail 資料事件。稽核時可把政策證據與請求證據分開保存，並明確記錄分析器所使用的信任範圍，避免誤把組織內共用當作外部披露。",
+    "officialDocs": [
+      {
+        "label": "IAM Access Analyzer：外部存取分析",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "iam-access-analyzer",
+      "external-access"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-070",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "組織要將所有成員帳戶（包含日後加入者）在多個 AWS 區域的管理事件持續送到單一 Amazon S3 儲存貯體，不逐帳戶建立追蹤。應選哪種設計？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立記錄管理事件的多區域 AWS CloudTrail 組織追蹤。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只使用管理帳戶的 CloudTrail 事件歷程。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用 AWS Config 彙總器。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只在管理帳戶啟用多區域帳戶追蹤。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "組織追蹤涵蓋成員帳戶與多區域，並可送到指定的 S3。",
+    "choiceExplanations": {
+      "A": "正確。組織追蹤涵蓋成員帳戶與多區域，並可送到指定的 S3。",
+      "B": "不正確。不是持續將成員帳戶事件送往 S3 的機制。",
+      "C": "不正確。設定與合規狀態並不是管理事件紀錄。",
+      "D": "不正確。跨區域本身不會納入成員帳戶。"
+    },
+    "practicalNote": "導入時先定位負責管理組織追蹤的帳戶、集中儲存目的地及所需的管理事件選擇器。逐區域保留同一條追蹤，比要求每個新成員帳戶自行建立設定，更符合題目的一致交付需求。也應確認新成員加入後的驗證步驟，使用代表性的管理操作檢查是否出現在集中紀錄。\n\n應把操作事件與資源當前配置分開。即使能透過 AWS Config 看出某個組態前後差異，也不代表它能取代本題要求的管理事件紀錄。若後續要記錄 S3 物件層級動作，需另確認資料事件的選擇範圍；不要把追蹤涵蓋多區域或整個組織誤解成所有事件種類都自動涵蓋。",
+    "officialDocs": [
+      {
+        "label": "AWS CloudTrail：組織追蹤",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudtrail"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudtrail",
+      "organizations"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-071",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "帳戶 A 使用 AWS KMS 客戶受管對稱金鑰加密。帳戶 B 的指定角色已有密文，須在金鑰區域直接解密。不得跨帳戶切換角色、重新加密或使用 grants。尚未授權且沒有顯式拒絕。如何以政策授予最小權限？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只在 B 的角色 IAM 政策允許對該金鑰執行 kms:Decrypt。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只在 A 的金鑰政策允許 B 的角色執行 kms:Decrypt。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只允許角色執行 kms:DescribeKey。"
+      },
+      {
+        "choiceId": "D",
+        "text": "A 的金鑰政策允許 B 的指定角色執行 kms:Decrypt；B 的角色 IAM 政策允許對該金鑰 ARN 執行 kms:Decrypt。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "兩端都將權限限縮至必要角色、金鑰和操作。",
+    "choiceExplanations": {
+      "A": "不正確。A 的金鑰政策仍需授權。",
+      "B": "不正確。B 的呼叫身分仍需 IAM 授權。",
+      "C": "不正確。查看金鑰資訊不能解密。",
+      "D": "正確。兩端都將權限限縮至必要角色、金鑰和操作。"
+    },
+    "practicalNote": "跨帳戶設定權限時，先確認實際呼叫 KMS 的身分與目標金鑰。金鑰擁有者將信任範圍限制在指定外部角色與必要動作；呼叫端則只授權這個角色在指定金鑰 ARN 上執行解密。這種做法適用已有密文、只需要解密而不需要管理金鑰的分工。\n\n疑難排解時分別核對兩端政策，不要只在其中一端增加權限，更不要把解密需求擴充成金鑰管理操作。並確認呼叫者使用金鑰所在區域；查看金鑰資訊成功也不代表解密已授權。如服務需要加密內容或其他條件，應依該實際加密流程另外核對。",
+    "officialDocs": [
+      {
+        "label": "AWS KMS：跨帳戶使用金鑰",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "cross-account"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-072",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "同一張退貨單的狀態事件要依入列順序處理，不同退貨單應能平行處理。消費端可按同一群組的收取順序逐筆執行。如何設計佇列？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用 Amazon SQS 標準佇列，以退貨單為群組。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用 Amazon SQS FIFO，以退貨單 ID 作為 MessageGroupId。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用 Amazon SQS FIFO，所有事件共用一個 MessageGroupId。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 Amazon SQS FIFO，讓每個事件有不同的 MessageGroupId。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "群組內維持順序，不同群組獨立處理。",
+    "choiceExplanations": {
+      "A": "不正確。標準佇列的公平排隊不保證每組嚴格順序。",
+      "B": "正確。群組內維持順序，不同群組獨立處理。",
+      "C": "不正確。全域單組阻礙不同退貨單並行處理。",
+      "D": "不正確。同一退貨單的事件不再共用排序範圍。"
+    },
+    "practicalNote": "依順序互相依存的狀態變更應共用業務識別碼，例如製作退貨標籤與完成驗收屬於同一退貨單，兩者不能因不同群組而被獨立排程。不同退貨單則分配不同識別碼，讓應用可同時處理數張退貨單。不應將所有事件混在同一組來換取全系統順序。\n\n消費者收到同組的批次時，要維持應用實際套用變更的順序，而非僅確保接收順序。群組 ID 不是去重 ID，排序也不代表資料庫或第三方請求只會發生一次；若副作用需要防重複，應在處理設計中另外規劃並驗證。",
+    "officialDocs": [
+      {
+        "label": "Amazon SQS FIFO：訊息群組 ID",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "fifo",
+      "message-group"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-073",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "團隊已使用 AWS Backup 保護 Amazon EBS，希望每月自動測試支援的復原點能否還原，觀察結果與耗時並清理測試資源。應利用哪個受管功能？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立 AWS Backup 還原測試計畫並選取支援的資源。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只檢查 AWS Backup 備份工作是否成功。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只增加備份頻率。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將復原點複製到另一個備份保存庫。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "可定期還原、記錄結果並啟動測試資源清理。",
+    "choiceExplanations": {
+      "A": "正確。可定期還原、記錄結果並啟動測試資源清理。",
+      "B": "不正確。備份成功不表示復原點已成功還原。",
+      "C": "不正確。增加復原點不會產生還原結果。",
+      "D": "不正確。複製並未實際還原或管理測試資源。"
+    },
+    "practicalNote": "先確認要驗證的資源種類與可用的復原點，再配置還原測試計畫的排程、選取範圍和驗證窗口。測試輸出應分辨還原工作成功與否，以及完成還原所需要的時間。這些資料可作為演練紀錄，卻不代表整個應用程式已達成所定義的復原服務目標。\n\n若要確認檔案可讀或相依應用可正常運作，須定義獨立的應用驗證；受管還原本身並不驗證每個業務條件。驗證結束或窗口關閉後，服務會啟動測試資源的清理，實際完成時間仍視資源類型而定。不要把清理啟動當作已立即刪除。",
+    "officialDocs": [
+      {
+        "label": "AWS Backup：還原測試",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-backup"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "aws-backup",
+      "restore-testing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-074",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "預約平台要求備援區域平時保有完整的運作環境，在不用先啟動應用層的情況下可接少量流量。平時正式流量只到主要區域；切換後才將備援擴充到正式容量。符合哪種模式？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Backup and restore。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Pilot light。"
+      },
+      {
+        "choiceId": "C",
+        "text": "Warm standby。"
+      },
+      {
+        "choiceId": "D",
+        "text": "Multi-site active/active。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "縮小但完整可用的環境已就緒，切換後再擴充。",
+    "choiceExplanations": {
+      "A": "不正確。需要先從備份還原。",
+      "B": "不正確。保存核心元件不表示完整應用層已可接流量。",
+      "C": "正確。縮小但完整可用的環境已就緒，切換後再擴充。",
+      "D": "不正確。兩個區域平時都承載正式流量。"
+    },
+    "practicalNote": "暖備援的判斷依據是備援區域在切換前已經是一套可運作的完整環境，而不是單單有複本或有資料同步。平時維持縮小的容量，讓測試能在需要時以部分負載驗證；事故切換後，才擴充到正式需要的容量。與主要和備援平時都接收正式流量的模式不同。\n\n演練應同時檢查備援環境是否能在縮小容量下處理必要請求、擴充後能承受多少流量，以及可接受的資料落差。架構名稱本身不保證特定的復原時間或復原點，仍須依工作負載、複寫與外部相依條件反覆實測。",
+    "officialDocs": [
+      {
+        "label": "AWS 災難復原：Warm standby",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "disaster-recovery",
+      "warm-standby"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-075",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "hard",
+    "question": "節點式 Amazon ElastiCache for Valkey 已啟用叢集模式，僅有一個分片，且主要節點因寫入飽和。用戶端支援叢集模式，鍵可均勻分布。如何保留現有節點類型並水平提高寫入容量？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在同一分片增加唯讀複本。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將主要節點換為更大的類型。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只延長快取 TTL。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在線上新增分片並重新分配鍵槽。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "可讓新增分片的主要節點處理重新分配的鍵。",
+    "choiceExplanations": {
+      "A": "不正確。能分擔讀取，不能使寫入分布於不同主要節點。",
+      "B": "不正確。是垂直擴展且改變節點類型。",
+      "C": "不正確。不會增加可承擔寫入的分片。",
+      "D": "正確。可讓新增分片的主要節點處理重新分配的鍵。"
+    },
+    "practicalNote": "規劃效能擴展時，先判明是主要節點承擔寫入而飽和，還是讀取可以移交給其他節點。本題的分片配置已啟用叢集模式，因此可藉由新增分片和重新分配鍵槽，讓更多主要節點參與寫入。增加讀取複本與增加負責寫入的主要節點是不同的擴展方向。\n\n執行重分片後，觀察各分片的寫入量和用戶端行為，不把分片數量直接視為效能保證。若大部分更新集中在同一鍵，增加分片也不會把同一鍵的寫入自動拆開；此時應先評估鍵的設計與負載分布。這有助於區分整體容量不足與個別鍵熱點。",
+    "officialDocs": [
+      {
+        "label": "Amazon ElastiCache：擴充分片",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/scaling-redis-cluster-mode-enabled.html"
+      },
+      {
+        "label": "ElastiCache：支援叢集的用戶端",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/BestPractices.Clients.Redis.Discovery.html"
+      }
+    ],
+    "relatedServices": [
+      "elasticache"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "elasticache",
+      "valkey",
+      "sharding"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-076",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "Amazon DynamoDB 基礎資料表只以訂單 ID 為分割區索引鍵。商家介面要依商家 ID 與時間範圍查訂單，並保留原本的 GetItem。可接受最終一致性，單一商家沒有過度集中的負載，不允許掃描全表或由應用同步第二張表。如何設計？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "掃描基礎表後篩選商家與時間。"
+      },
+      {
+        "choiceId": "B",
+        "text": "新增 GSI，以商家 ID 為分割區索引鍵、下單時間為排序索引鍵，投影必要欄位後 Query。"
+      },
+      {
+        "choiceId": "C",
+        "text": "新增以商家 ID 為分割區索引鍵的 LSI。"
+      },
+      {
+        "choiceId": "D",
+        "text": "讓應用雙寫至以商家為鍵的第二張表。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "保留舊主鍵，也能查詢指定商家時間範圍。",
+    "choiceExplanations": {
+      "A": "不正確。篩選不能免去掃描。",
+      "B": "正確。保留舊主鍵，也能查詢指定商家時間範圍。",
+      "C": "不正確。LSI 不能使用不同的分割區索引鍵。",
+      "D": "不正確。會增加題目排除的應用同步責任。"
+    },
+    "practicalNote": "先列出既有查詢與新增查詢的存取模式。既有訂單 ID 查單筆資料可繼續使用基礎表；商家與訂單時間範圍則以 GSI 的分割區與排序索引鍵配合 Query。投影畫面需要的欄位即可，不必假定查詢全域次要索引時能自動回基礎表取未投影的欄位。\n\nGSI 的資料會由 DynamoDB 非同步維護，因此不能用來保證剛寫入的訂單會立即出現在商家清單。應評估可接受的延遲、索引寫入與儲存成本，也要檢視單一商家是否成為集中負載；若實務條件不同，本題選擇不必然適用。",
+    "officialDocs": [
+      {
+        "label": "Amazon DynamoDB：全域次要索引",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "gsi",
+      "query"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-077",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "Amazon S3 匯入前綴累積了中斷的分段上傳零件。要自動移除啟動七天後仍未完成的上傳，不刪除任何已完成的物件。如何設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "以 S3 生命週期前綴規則啟用 AbortIncompleteMultipartUpload，設定七天。"
+      },
+      {
+        "choiceId": "B",
+        "text": "以 S3 生命週期規則讓該前綴的物件七天後到期。"
+      },
+      {
+        "choiceId": "C",
+        "text": "縮短非目前版本的保留期。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將該前綴的已完成物件轉移到封存儲存類別。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "僅中止未完成上傳並移除零件。",
+    "choiceExplanations": {
+      "A": "正確。僅中止未完成上傳並移除零件。",
+      "B": "不正確。可能刪除已完成的物件。",
+      "C": "不正確。未完成零件不是非目前的物件版本。",
+      "D": "不正確。轉移動作不會移除未完成的零件。"
+    },
+    "practicalNote": "配置規則前，先確認儲存費是來自尚未完成的分段資料，還是已完成的物件。使用中止未完成分段上傳的動作可針對第一類；按前綴約束規則，避免把其他業務上可能需要較長上傳時間的路徑也一起納入。天數以分段上傳啟動為判斷依據。\n\n將已完成物件到期或轉移儲存類別是另外的決定，不能用來替代未完成零件清理。本題要求保留所有已完成物件，因此不應在相同規則順手增加到期動作。設計天數時也要留出合法大型上傳可完成的時間，而非一律以最短天數節省成本。",
+    "officialDocs": [
+      {
+        "label": "Amazon S3：中止未完成分段上傳",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "multipart",
+      "lifecycle"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-078",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "某 AWS 服務已有足夠帳務歷史且使用量有季節波動。要在支出偏離預期模式時自動通知，並容許帳務資料處理延遲。不使用固定月預算作為異常基準，也不需要阻擋資源使用。採用哪種做法？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只設定 AWS Budgets 的每月成本門檻。"
+      },
+      {
+        "choiceId": "B",
+        "text": "每月手動查看 AWS Cost Explorer。"
+      },
+      {
+        "choiceId": "C",
+        "text": "用 AWS Organizations SCP 禁止該服務。"
+      },
+      {
+        "choiceId": "D",
+        "text": "建立 AWS Cost Anomaly Detection 的服務監控及通知訂閱。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "依支出歷史偵測並通知，不會自動阻擋支出。",
+    "choiceExplanations": {
+      "A": "不正確。固定門檻不是依歷史支出模式偵測異常。",
+      "B": "不正確。支援分析，但不會自動通知。",
+      "C": "不正確。限制 API 權限，並不偵測支出異常。",
+      "D": "正確。依支出歷史偵測並通知，不會自動阻擋支出。"
+    },
+    "practicalNote": "團隊若想找的是「原本不預期的支出」，應先區分異常偵測與每月預算進度。依服務設定監控與通知訂閱之後，團隊仍需檢查事件是否出自預期的季節性變化、資源配置或用量改變。固定預算通知仍可作為並行的財務檢查，但不是本題的主要偵測方式。\n\n異常判定依賴成本資料處理，也需要歷史資料才能建立基準。因此不承諾即時通知，也不要將收到警示解讀成服務已停用。若還需要限制某項操作或減少資源使用，應另外評估技術控制與正式處理流程，而不是依賴異常監控自動阻擋。",
+    "officialDocs": [
+      {
+        "label": "AWS Cost Anomaly Detection：異常支出",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "cost-anomaly-detection",
+      "billing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-11",
+    "updatedAt": "2026-12-11"
   }
 ]

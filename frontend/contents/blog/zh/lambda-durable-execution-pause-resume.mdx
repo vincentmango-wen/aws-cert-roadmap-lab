@@ -1,0 +1,60 @@
+---
+postId: "blog-028"
+slug: "lambda-durable-execution-pause-resume"
+title: "AWS Lambda durable functions：暫停、恢復與 checkpoint"
+description: "以報表供應商故障為例，理解 durable execution 的暫停邊界、同版本重播、外部副作用，以及停止和刪除的差別。"
+category: "Serverless"
+tags:
+  - "AWS Lambda"
+  - "持久執行"
+  - "暫停與恢復"
+  - "冪等性"
+targetKeywords:
+  - "Lambda 持久執行如何暫停與恢復"
+  - "AWS Lambda checkpoint 重播與冪等性"
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-11"
+updatedAt: "2026-12-11"
+---
+
+# AWS Lambda durable functions：暫停、恢復與 checkpoint
+
+批次已整理好資料，正要把報表 `REPORT-1042` 送給外部供應商，對方卻開始回傳錯誤。若任由後續重試，可能耗盡重試次數；若對方已收件卻沒回覆，盲目重送還可能產生重複報表。這篇會帶你確認暫停何時生效、在不重複送出的前提下恢復，並判斷何時該繼續等、停止或刪除。範例是虛構的，不需要建立 AWS 資源。
+
+![情境總覽：批次準備 REPORT-1042，供應商出錯後，值班人員只暫停這筆執行，其他執行仍可啟動。](/images/blog/lambda-durable-execution-pause-resume/scenario.zh-240.jpg)
+
+適用範圍：AWS 於 2026 年 11 月 17 日宣布的暫停、恢復與刪除能力，僅適用於 Lambda durable functions 可用的 Region。本文依 2026 年 12 月 11 日查核的文件撰寫，不適用於一般 Lambda invocation。[AWS 功能公告](https://aws.amazon.com/about-aws/whats-new/2026/11/lambda-durable-pause-delete/)
+
+## 1. 流程等待，不等於值班人員暫停
+
+流程可用 `wait` 或 callback 主動等待時間到或外部回覆。值班人員的 Pause 則是對一個特定的 durable execution 下指令，暫時阻止它繼續。即使一個執行已暫停，別的執行仍可啟動。能在 invocation 進行中暫停，也取決於所用 AWS Durable Execution SDK 是否達到該語言的最低版本，請看[官方前置條件](https://docs.aws.amazon.com/lambda/latest/dg/durable-pause-resume.html)。
+
+## 2. 兩條時間線：什麼時候才真的停下來？
+
+![狀態轉移：執行中收到 Pause 先進入 PAUSING，到下一個 checkpoint 才成為 PAUSED；若正在等待則可直接暫停。之後可恢復或停止。](/images/blog/lambda-durable-execution-pause-resume/pause-states.zh-240.jpg)
+
+- **正在執行報表步驟**：收到 Pause 後，狀態從 `RUNNING` 進入 `PAUSING`。目前的步驟可以跑到下一個 checkpoint，再結束該次 invocation 並進入 `PAUSED`。若在下一個 checkpoint 前已回傳結果或錯誤，執行會照常成功或失敗，不會進入 `PAUSED`。`PAUSING` 最長可持續到該次 invocation 的函式 timeout；這段期間整體的 execution timeout 照常計算。
+- **正在等供應商 callback，沒有 invocation 在跑**：可從 `RUNNING` 直接進入 `PAUSED`。收到暫停請求不等於狀態已變更，要查執行狀態確認。
+
+已送出的請求不會被撤回。進入 `PAUSED` 後，等待時間仍在流逝、外部 callback 仍可完成或逾時，子執行也可能繼續。暫停的是這個執行的後續 invocation，不是整套系統。[暫停狀態與仍在進行的作業](https://docs.aws.amazon.com/lambda/latest/dg/durable-pause-resume.html)
+
+## 3. 供應商恢復：從 checkpoint 重播，不是新執行
+
+![重播：同一執行與版本從 handler 開頭跑，已記錄的結果直接取用；若外部送件結果未記錄，用同一冪等鍵查詢或去重。](/images/blog/lambda-durable-execution-pause-resume/checkpoint-replay.zh-240.jpg)
+
+確認依賴恢復與該執行的狀態後，對同一個執行送出 Resume；使用的仍是原函式版本。需要再進入函式時，handler 從開頭跑，SDK 依 checkpoint 重播並取回已記錄的結果，不重做已完成且已記錄的步驟。到了沒有 checkpoint 的操作才實際執行。不是從上次執行的那一行程式直接往下跑。[Checkpoint 與重播機制](https://docs.aws.amazon.com/durable-execution/getting-started/key-concepts/)
+
+回到 `REPORT-1042`：若供應商已收件，但寫入 checkpoint 前連線中斷，Lambda 不能單靠重播判斷報表是否已送達。用同一個業務冪等鍵查供應商紀錄，或由支援冪等的供應商去重；兩者都做不到就先人工核對，不盲目再送一次。Checkpoint 能補回已儲存的進度，不保證外部操作恰好一次。
+
+## 4. 尚未恢復：繼續暫停、停止，還是刪除？
+
+![值班判斷：依賴已恢復就恢復同一執行，尚未恢復可繼續暫停或 Stop；只有終態且不再需要紀錄才考慮 Delete。](/images/blog/lambda-durable-execution-pause-resume/operator-decisions.zh-240.jpg)
+
+先在 `GetDurableExecution` 確認狀態與預計逾時時間，必要時用執行歷程看實際暫停與恢復的時間。監控多筆執行時，可用 Amazon CloudWatch 指標和 Amazon EventBridge 狀態事件辨識累積的暫停量。[監控 durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-monitoring.html)
+
+- **繼續暫停**：預設在進入 `PAUSED` 後暫停 execution timeout 計時，也可選擇讓計時繼續。就算暫停計時，這筆執行從開始算起仍有 366 天上限。暫停中的執行仍占執行中 durable execution 配額，Lambda 儲存的執行資料照常計費；沒有新的函式 invocation，所以不收該執行在暫停期間的 invocation 費用。[逾時、配額與費用](https://docs.aws.amazon.com/lambda/latest/dg/durable-pause-resume.html)
+- **停止（Stop）**：不再等待供應商時，可結束這筆執行，不必先恢復。停止不是刪資料，也不會撤銷已發生的外部操作。
+- **刪除（Delete）**：只對終態 `SUCCEEDED`、`FAILED`、`STOPPED` 或 `TIMED_OUT` 的執行永久移除其歷程、checkpoint 與輸入輸出；外部服務的資料和 Amazon CloudWatch Logs 的函式日誌不會一併刪除。[AWS 刪除說明](https://docs.aws.amazon.com/lambda/latest/dg/durable-delete.html)
+
+延伸閱讀：[Lambda 入門](/zh/blog/lambda-beginner-serverless)｜[Lambda 與 SQS：安全重試和冪等設計](/zh/blog/lambda-sqs-safe-retries-idempotency)。SQS 的重試模型不同，但外部副作用不能只靠重試來去重，兩者都適用。

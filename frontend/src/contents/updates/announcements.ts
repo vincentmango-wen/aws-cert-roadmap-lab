@@ -337,4 +337,978 @@ export const announcements: Announcement[] = [{
     },
   },
   links: [{ path: "/terms", labels: { zh: "查看詞彙表", ja: "用語集を見る", en: "View the glossary" } }],
-}];
+}, {
+  "id": "saa-045-gp3-performance-correction",
+  "eventKind": "update",
+  "category": "question-bank",
+  "date": "2026-12-11",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "更正 SAA-045 的 gp3 效能前提",
+      "summary": "更正一般 gp3 的 IOPS 上限，並釐清為何該交易資料庫以 io2 Block Express 為最佳選項。四個選項與答案 B 不變。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "更正說明（2026-12-11）：合適的區域內 gp3 可支援題目的 30,000 IOPS；16,000 IOPS 是 gp2 和 Outposts gp3 的上限，不是一般 gp3 的上限。改以 Nitro 上 16 KiB I/O 的平均與高延遲表現辨識 io2 Block Express，不將設計目標寫成保證。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS 通用型 SSD（gp3 與 gp2）"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS 佈建 IOPS SSD（io2 Block Express）"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "SAA-045 の gp3 性能に関する前提を訂正",
+      "summary": "通常の gp3 の IOPS 上限を訂正し、このトランザクションデータベースに io2 Block Express を選ぶ理由を明確にしました。選択肢と正解 B に変更はありません。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "訂正内容（2026-12-11）：通常のリージョンでは適切な構成の gp3 で30,000 IOPSを利用できます。16,000 IOPSは gp2 と Outposts 上の gp3 の上限です。Nitro 上での16 KiB I/O の平均レイテンシーと高レイテンシーの発生頻度を io2 Block Express の判断基準とし、設計目標を保証とはしていません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS 汎用 SSD（gp3 と gp2）"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS プロビジョンド IOPS SSD（io2 Block Express）"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "en": {
+      "title": "Corrected the gp3 performance premise in SAA-045",
+      "summary": "Corrected the standard gp3 IOPS limit and clarified why io2 Block Express is the best fit for this transactional database. The four choices and correct answer B are unchanged.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Correction (2026-12-11): Properly provisioned gp3 in an AWS Region can support the question’s 30,000 IOPS. The 16,000 IOPS limit applies to gp2 and gp3 on Outposts, not regional gp3 generally. The revised question distinguishes io2 Block Express by average and outlier latency with 16 KiB I/O on Nitro, as a design target rather than a guarantee."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS General Purpose SSD (gp3 and gp2)"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon EBS Provisioned IOPS SSD (io2 Block Express)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/questions/saa",
+      "labels": {
+        "zh": "查看 SAA-C03 練習題",
+        "ja": "SAA-C03 の練習問題を見る",
+        "en": "View SAA-C03 practice questions"
+      }
+    }
+  ]
+}, {
+  "id": "aws-budgets-alerts-not-spending-cap",
+  "eventKind": "update",
+  "category": "glossary",
+  "date": "2026-12-11",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "釐清 AWS Budgets 通知不是花費上限",
+      "summary": "已更正 AWS Budgets 詞條：低額預算可提早提醒，但不會停止計費；Budget Actions 需另外設定。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "更正說明（2026-12-11）：一般預算通知只是提醒，不是花費上限，不會停止資源或計費。用量入帳與通知可能有時間差，收到通知前後仍可能持續產生費用。Budget Actions 需另外設定，可依門檻自動執行或經人工核准，只作用於設定的動作與目標，不是整個帳戶的支出上限。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS Budgets 費用管理"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "設定 Budget Actions（AWS 官方文件）"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "AWS Budgets の通知は支出上限ではないことを明記",
+      "summary": "AWS Budgets の用語を訂正しました。少額予算は早めの通知に役立ちますが、課金を停止しません。Budget Actions は別途設定が必要です。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "訂正内容（2026-12-11）：通常の予算通知は注意喚起であり、支出の上限ではありません。リソースや課金を停止することはありません。利用状況の請求への反映と通知には時間差があり、通知の前後に費用が増え続けることがあります。Budget Actions は別途設定が必要です。しきい値に応じて自動実行するか、手動承認後に実行でき、設定したアクションと対象にのみ作用します。アカウント全体の支出上限にはなりません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS Budgets による費用管理"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Budget Actions の設定（AWS 公式資料）"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "en": {
+      "title": "Clarified that AWS Budgets alerts are not spending caps",
+      "summary": "Corrected the AWS Budgets glossary entry: a small budget can warn you early but cannot stop billing. Budget Actions require separate configuration.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Correction (2026-12-11): Ordinary budget alerts are informational, not spending caps: they do not stop resources or billing. Usage may take time to appear in billing and alerts may be delayed, so charges can continue before and after an alert. Budget Actions require separate configuration. They can run automatically at a configured threshold or after manual approval, and only affect the specified actions and targets, not total account spending."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Managing costs with AWS Budgets"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " / "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Configuring Budget Actions (AWS official documentation)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/terms",
+      "labels": {
+        "zh": "查看 AWS 術語集",
+        "ja": "AWS 用語集を見る",
+        "en": "View the AWS glossary"
+      }
+    }
+  ]
+}, {
+  id: "practice-random-question-436", eventKind: "new", category: "feature", date: "2026-12-12", published: true,
+  translations: {
+    zh: { title: "練習題新增「隨機出題」", summary: "在練習題詳細頁選擇「隨機出題」，就能從同一考試的題庫跳到另一道已公開的題目，不會抽到目前這題，也不會切換語言。沒有其他可抽的題目時，按鈕不會顯示。" },
+    en: { title: "Random question navigation for practice", summary: "Select Random question on a practice question page to jump to a different published question for the same exam, without changing languages. The button is hidden when there is no other eligible question." },
+    ja: { title: "練習問題に「ランダムに出題」を追加", summary: "練習問題の詳細ページで「ランダムに出題」を選ぶと、同じ試験の別の公開済み問題に移動します。現在の問題は抽選対象外で、表示言語は変わりません。ほかに出題できる問題がない場合は、ボタンは表示されません。" },
+  },
+  links: [{ path: "/questions", labels: { zh: "前往練習題庫", en: "Browse practice questions", ja: "練習問題一覧を見る" } }],
+},
+{
+  "id": "ebs-az-guidance-correction-415",
+  "eventKind": "update",
+  "category": "glossary",
+  "date": "2026-12-11",
+  "published": true,
+  "translations": {
+    "en": {
+      "title": "Correction: EBS volume and Availability Zone guidance",
+      "summary": "Clarifies ordinary single-AZ EBS attachment, the optional Multi-AZ active/standby configuration, and when to choose Regional EFS for shared files.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-11 correction: The EBS glossary now distinguishes ordinary same-AZ attachment, the supported Multi-AZ option AWS announced on November 30, 2026, and same-AZ Multi-Attach. An optional pre-attached standby does not serve data I/O until promotion. No answers to this site's practice questions changed."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "EBS Multi-AZ volumes and limitations"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes/",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS launch announcement"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "EBS ボリュームと AZ の説明を訂正",
+      "summary": "通常の単一 AZ のアタッチ、任意の Multi-AZ 構成、Regional EFS によるファイル共有の違いを明確にしました。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-11 訂正：EBS の用語集で、通常の同じ AZ 内のアタッチ、AWS が2026年11月30日に発表した対応環境での Multi-AZ 構成、同じ AZ 内の Multi-Attach を区別しました。スタンバイ側を事前にアタッチしても、昇格まではデータ I/O ができません。当サイトの練習問題の正解に変更はありません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "EBS Multi-AZ ボリュームと制約"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes/",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS の発表"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "zh": {
+      "title": "更正 EBS 磁碟區與可用區說明",
+      "summary": "說明一般單一 AZ 的掛接規則、選用的 Multi-AZ 主備架構，以及 Regional EFS 的檔案共用用途。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-11 更正：EBS 用語集已區分一般的同一 AZ 掛接、AWS 於 2026 年 11 月 30 日發布且僅適用於符合條件環境的 Multi-AZ 架構，以及同一 AZ 的 Multi-Attach。備用端即使預先掛接，也要等升為作用中複本才可處理資料 I/O。本站練習題的答案沒有變更。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "EBS Multi-AZ 磁碟區及限制"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes/",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS 發布公告"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/terms",
+      "labels": {
+        "en": "View the AWS glossary",
+        "ja": "AWS用語集を見る",
+        "zh": "查看 AWS 用語集"
+      }
+    }
+  ]
+},
+{
+  id: "saa-c03-069-078", eventKind: "new", category: "question-bank", date: "2026-12-11", published: true,
+  translations: {
+    zh: { title: "新增 10 道 SAA-C03 原創情境題", summary: "新增安全、彈性、效能與成本最佳化架構的 SAA-C03 練習題。三語版本均有四個選項、逐項解析及 AWS 官方參考資料。" },
+    ja: { title: "SAA-C03 のオリジナルシナリオ問題を 10 問追加", summary: "セキュリティ、耐障害性、性能、コスト最適化の設計を扱う SAA-C03 の練習問題を追加しました。3 言語とも 4 つの選択肢、各選択肢の解説、AWS 公式資料を掲載しています。" },
+    en: { title: "Ten new original SAA-C03 scenario questions", summary: "Added SAA-C03 practice questions on secure, resilient, high-performing, and cost-optimized architectures. All three languages include four choices, explanations for every choice, and official AWS references." },
+  },
+  links: [{ path: "/questions/saa", labels: { zh: "查看 SAA-C03 題庫", ja: "SAA-C03 の問題を見る", en: "View SAA-C03 questions" } }],
+},
+{
+  "id": "app-runner-saa-050-correction-2026-12-12",
+  "eventKind": "update",
+  "category": "question-bank",
+  "date": "2026-12-12",
+  "published": true,
+  "translations": {
+    "en": {
+      "title": "Correct App Runner availability and SAA-050 EC2 guidance",
+      "summary": "Clarifies that App Runner is closed to new customers and explains which EC2 recommendations Trusted Advisor and Compute Optimizer show.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-12 correction: The App Runner glossary now distinguishes the 2026-04-30 cutoff for new customers from continued use and resource creation for existing customers. It also points to Amazon ECS Express Mode for suitable workloads."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "SAA-050 now distinguishes Trusted Advisor’s low-utilization check and its top EC2 action from the multiple candidate configurations and performance risks available in Compute Optimizer. The question, choices, and correct answer are unchanged."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "App Runner availability and migration"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/modern-apps-strategy-on-aws-how-to-choose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS modern applications decision guide"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor access by support plan"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor EC2 cost optimization recommendations"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Compute Optimizer EC2 details"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor low-utilization check"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "zh": {
+      "title": "更正 App Runner 可用性與 SAA-050 的 EC2 建議說明",
+      "summary": "說明 App Runner 不再接受新客戶，並區分 Trusted Advisor 與 Compute Optimizer 顯示的 EC2 建議。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-12 更正：App Runner 詞彙條目區分 2026-04-30 起不接受新客戶，以及既有客戶仍可使用服務與建立資源。適合的工作負載也可考慮 Amazon ECS Express Mode。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "SAA-050 說明 Trusted Advisor 的低使用率檢查及 EC2 首選建議，並區分 Compute Optimizer 可比較的多種候選組態與效能風險。題幹、選項及正解均未變更。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "App Runner 可用性與遷移"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/modern-apps-strategy-on-aws-how-to-choose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS 現代化應用程式決策指南"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor 檢查與支援方案"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor EC2 成本最佳化建議"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Compute Optimizer 的 EC2 詳細頁"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor 低使用率檢查"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "App Runner の利用条件と SAA-050 の EC2 推奨を訂正",
+      "summary": "App Runner の新規受け付け停止と、Trusted Advisor と Compute Optimizer が表示する EC2 推奨の違いを説明します。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "2026-12-12 訂正：App Runner 用語集で 2026-04-30 からの新規受け付け停止と、既存のお客様による利用・リソース作成の継続を区別しました。適したワークロードには Amazon ECS Express Mode も案内しています。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "SAA-050 で、Trusted Advisor の低使用率チェックおよび EC2 の上位推奨と、Compute Optimizer が表示する複数の構成候補・パフォーマンスリスクの違いを説明しました。問題文、選択肢、正解は変更していません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "App Runner の利用条件と移行"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/modern-apps-strategy-on-aws-how-to-choose.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "AWS モダンアプリケーション意思決定ガイド"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor のチェックとサポートプラン"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#amazon-ec2-cost-optimization-recommendations-for-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor の EC2 コスト最適化推奨"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Compute Optimizer の EC2 詳細"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html#low-utilization-amazon-ec2-instances",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Trusted Advisor の低使用率チェック"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/terms",
+      "labels": {
+        "en": "View the AWS glossary",
+        "zh": "查看 AWS 用語集",
+        "ja": "AWS 用語集を見る"
+      }
+    },
+    {
+      "path": "/questions/saa",
+      "labels": {
+        "en": "View SAA-C03 questions",
+        "zh": "查看 SAA-C03 題庫",
+        "ja": "SAA-C03 の問題を見る"
+      }
+    }
+  ]
+},
+{
+  "id": "cloudtrail-glossary-coverage-404",
+  "eventKind": "update",
+  "category": "glossary",
+  "date": "2026-12-14",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "CloudTrail 詞彙更正：事件記錄範圍",
+      "summary": "釐清 CloudTrail 並不記錄所有 API 呼叫，並補充 S3 資料事件的適用條件。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "更正：事件歷史記錄只顯示各 AWS 區域最近 90 天的管理事件，不包含資料事件。資料事件預設不記錄。自 2026-12-21 起，已記錄適用 S3 資料事件的追蹤，才會依篩選條件收到一般用途儲存貯體的 S3 生命週期與身分驗證失敗事件，並依標準資料事件費率計費。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail 事件歷史記錄"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "S3 資料事件的適用範圍與費率"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "en": {
+      "title": "Correction: CloudTrail event coverage",
+      "summary": "Clarifies that CloudTrail does not log every API call and explains when the S3 data events apply.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Correction: Event history shows only the last 90 days of management events in each AWS Region, not data events. Data events are not logged by default. Starting 2026-12-21, trails already logging applicable S3 data events can receive S3 Lifecycle and authentication failure events for general purpose buckets when their selectors match. Standard data event rates apply."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail Event history"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "S3 data event scope and charges"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "CloudTrail 用語集の訂正：イベントの記録範囲",
+      "summary": "CloudTrail がすべての API 呼び出しを記録するわけではないことを明確にし、S3 データイベントの適用条件を補足しました。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "訂正：イベント履歴に表示されるのは AWS リージョンごとの過去 90 日間の管理イベントのみで、データイベントは含まれません。データイベントはデフォルトでは記録されません。2026-12-21 から、対象の S3 データイベントをすでに記録している証跡では、セレクターに一致する汎用バケットの S3 ライフサイクルイベントと認証失敗イベントが配信されます。標準のデータイベント料金が適用されます。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail のイベント履歴"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "S3 データイベントの対象範囲と料金"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/terms",
+      "labels": {
+        "zh": "查看 AWS 詞彙表",
+        "en": "View the AWS glossary",
+        "ja": "AWS 用語集を見る"
+      }
+    }
+  ]
+}
+];
