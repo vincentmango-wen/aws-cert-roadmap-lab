@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import ContactForm from "@/components/contact/ContactForm";
+import { getQuestionStaticParams } from "@/app/(site)/questions/question-detail-data";
 import { createAbsoluteUrl, createLocaleAwareRobots } from "@/lib/seo";
 
 const pagePath = "/zh/contact";
@@ -121,7 +122,7 @@ export default function ZhContactPage() {
         ))}
       </section>
 
-      <ContactForm locale="zh" />
+      <ContactForm locale="zh" publishedQuestionIds={getQuestionStaticParams("zh").map((item) => item.questionId)} />
 
       <section className="mt-10 border-t border-slate-200 pt-8">
         <h2 className="text-lg font-bold text-slate-900">相關頁面</h2>

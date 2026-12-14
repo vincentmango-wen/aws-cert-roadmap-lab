@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactElement } from "react";
 import Link from "next/link";
 import ContactForm from "@/components/contact/ContactForm";
+import { getQuestionStaticParams } from "@/app/(site)/questions/question-detail-data";
 import { createPageMetadata, pageSeo } from "@/lib/seo";
 
 export const metadata: Metadata = createPageMetadata(pageSeo.contact);
@@ -151,7 +152,7 @@ export default function ContactPage(): ReactElement {
         </ul>
       </div>
 
-      <ContactForm />
+      <ContactForm locale="ja" publishedQuestionIds={getQuestionStaticParams("ja").map((item) => item.questionId)} />
     </main>
   );
 }

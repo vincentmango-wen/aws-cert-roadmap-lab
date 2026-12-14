@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { QuestionFeedback } from "@/components/questions/QuestionFeedback";
 import { QuestionPlayer } from "@/components/questions/QuestionPlayer";
 import type { ResolvedLink } from "@/components/questions/QuestionPlayer";
 import { questionPlayerLabelsByLocale } from "@/components/questions/question-player-labels";
 import { buildQuestionQuizJsonLd } from "@/lib/questionJsonLd";
+import { isPublishedLocale } from "@/i18n/release-gate";
 import { createPageMetadata } from "@/lib/seo";
 import { isExistingTerm, isExistingComparison } from "@/lib/termGuards";
 import {
@@ -90,6 +92,7 @@ export default async function QuestionDetailPage({
         resolvedTerms={resolvedTerms}
         resolvedComparisons={resolvedComparisons}
       />
+      <QuestionFeedback locale={LOCALE} questionId={questionId} publicLocaleEnabled={isPublishedLocale(LOCALE)} />
     </>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import type { ChangeEvent, FormEvent } from "react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+
+import { selectPublicFeedbackId } from "@/lib/practice-feedback";
 
 import { submitContact } from "@/lib/api/contact";
 import {
@@ -103,7 +105,18 @@ const contactFormTexts = {
 
 type ContactFormProps = {
   locale?: ContactFormLocale;
+  publishedQuestionIds?: readonly string[];
 };
+
+const noServerQuestion = () => null;
+function subscribeToLocation(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+const emptyQuestionIds: readonly string[] = [];
+const feedbackSubjects = {
+  ja: "練習問題へのフィードバック", en: "Practice question feedback", zh: "練習題意見回饋",
+} as const;
 
 function buildFieldErrors(
   errors: { field: ContactFormField; message: string }[],
@@ -130,10 +143,17 @@ function getApiFieldErrors(details: { field?: string; message: string }[]) {
   }, {});
 }
 
-export default function ContactForm({ locale = "ja" }: ContactFormProps) {
+export default function ContactForm({ locale = "ja", publishedQuestionIds = emptyQuestionIds }: ContactFormProps) {
   const text = contactFormTexts[locale];
 
   const [values, setValues] = useState<ContactFormValues>(initialValues);
+  const [subjectEdited, setSubjectEdited] = useState(false);
+  const questionId = useSyncExternalStore(
+    subscribeToLocation,
+    () => selectPublicFeedbackId(window.location.search, publishedQuestionIds),
+    noServerQuestion,
+  );
+  const subject = questionId && !subjectEdited ? feedbackSubjects[locale] + ": " + questionId : values.subject;
   const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [message, setMessage] = useState<string>("");
@@ -159,6 +179,7 @@ export default function ContactForm({ locale = "ja" }: ContactFormProps) {
       return;
     }
 
+    if (name === "subject") setSubjectEdited(true);
     setValues((currentValues) => ({
       ...currentValues,
       [name]: value,
@@ -177,7 +198,7 @@ export default function ContactForm({ locale = "ja" }: ContactFormProps) {
     setMessage("");
     setFieldErrors({});
 
-    const validationErrors = validateContactForm(values, locale);
+    const validationErrors = validateContactForm({ ...values, subject }, locale);
 
     if (validationErrors.length > 0) {
       setFieldErrors(buildFieldErrors(validationErrors));
@@ -193,7 +214,7 @@ export default function ContactForm({ locale = "ja" }: ContactFormProps) {
       const response = await submitContact({
         name: values.name.trim(),
         email: values.email.trim(),
-        subject: values.subject.trim(),
+        subject: subject.trim(),
         message: values.message.trim(),
         sourcePage,
         honeypot: values.honeypot,
@@ -212,6 +233,7 @@ export default function ContactForm({ locale = "ja" }: ContactFormProps) {
 
       setStatus("success");
       setMessage(response.message || text.fallbackSuccessMessage);
+      setSubjectEdited(true);
       setValues(initialValues);
     } catch (error) {
       const errorMessage =
@@ -323,7 +345,7 @@ export default function ContactForm({ locale = "ja" }: ContactFormProps) {
             id="subject"
             name="subject"
             type="text"
-            value={values.subject}
+            value={subject}
             onChange={handleChange}
             className={getInputClassName("subject")}
             maxLength={150}

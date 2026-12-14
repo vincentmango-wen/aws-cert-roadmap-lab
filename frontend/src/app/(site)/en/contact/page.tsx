@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import ContactForm from "@/components/contact/ContactForm";
+import { getQuestionStaticParams } from "@/app/(site)/questions/question-detail-data";
 import { createPageMetadata } from "@/lib/seo";
 
 const pagePath = "/en/contact";
@@ -59,7 +60,7 @@ export default function EnglishContactPage() {
         </p>
       </div>
 
-      <ContactForm locale="en" />
+      <ContactForm locale="en" publishedQuestionIds={getQuestionStaticParams("en").map((item) => item.questionId)} />
     </main>
   );
 }
