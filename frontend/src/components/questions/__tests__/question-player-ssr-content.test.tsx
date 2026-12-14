@@ -92,7 +92,7 @@ const RENDERED: { locale: QuestionPlayerLocale; question: Question; html: string
 describe("QuestionPlayer initial-render HTML (equivalent to SSG output)", () => {
   it("uses the same-language AIF exam path for breadcrumbs and return navigation", () => {
     const aif = RENDERED.filter(({ question }) => question.exam === "AIF-C01");
-    expect(aif).toHaveLength(90);
+    expect(aif).toHaveLength(aifJa.length + aifEn.length + aifZh.length);
     for (const { locale, html } of aif) {
       const path = locale === "ja" ? "/questions/aif" : `/${locale}/questions/aif`;
       expect(html.match(new RegExp(`href="${path}"`, "g"))).toHaveLength(2);

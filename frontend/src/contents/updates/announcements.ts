@@ -1310,5 +1310,36 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
+},
+{
+  "id": "aif-c01-031-060",
+  "eventKind": "new",
+  "category": "question-bank",
+  "date": "2026-12-14",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "新增 30 題 AIF-C01 練習題",
+      "summary": "新增編號 031–060 共 30 道原創情境題，涵蓋五個考試領域。每題提供繁體中文、日文與英文，附逐項解析、實務重點及 AWS 官方參考資料。"
+    },
+    "ja": {
+      "title": "AIF-C01の練習問題30問を追加",
+      "summary": "五つの試験分野を対象とするオリジナルのシナリオ問題を031〜060の計30問追加しました。日本語・英語・繁体字中国語で、選択肢ごとの解説、実務上のポイント、AWS公式資料を確認できます。"
+    },
+    "en": {
+      "title": "30 additional AIF-C01 practice questions",
+      "summary": "Adds 30 original scenario questions, numbered 031–060, across the five exam domains. Each is available in Traditional Chinese, Japanese, and English with per-choice explanations, practical notes, and official AWS references."
+    }
+  },
+  "links": [
+    {
+      "path": "/questions/aif",
+      "labels": {
+        "zh": "查看 AIF-C01 題庫",
+        "ja": "AIF-C01の問題を見る",
+        "en": "View AIF-C01 questions"
+      }
+    }
+  ]
 }
 ];
