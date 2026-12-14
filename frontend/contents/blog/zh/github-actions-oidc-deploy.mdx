@@ -22,29 +22,29 @@ updatedAt: "2026-08-02"
 
 # 使用 GitHub Actions OIDC 安全部署到 AWS
 
-從 GitHub Actions 部署到 AWS 時,有一種做法是把 AWS 存取金鑰存放在 GitHub Secrets。不過,還有一種更安全的設計方式,就是採用 OIDC。
+從 GitHub Actions 部署到 AWS 時，有一種做法是把 AWS 存取金鑰存放在 GitHub Secrets。不過，還有一種更安全的設計方式，就是採用 OIDC。
 
 ## 結論
 
-OIDC 方式讓 GitHub Actions 臨時擔任 AWS IAM Role。因為不必把長期存取金鑰存放在 GitHub,所以可以降低外洩風險。
+OIDC 方式讓 GitHub Actions 臨時擔任 AWS IAM Role。因為不必把長期存取金鑰存放在 GitHub，所以可以降低外洩風險。
 
 ## 問題在哪裡
 
-把 AWS_ACCESS_KEY_ID 和 AWS_SECRET_ACCESS_KEY 存在 GitHub Secrets,雖然運用上很簡單,但長期存取金鑰一旦外洩,造成的風險很大。
+把 AWS_ACCESS_KEY_ID 和 AWS_SECRET_ACCESS_KEY 存在 GitHub Secrets，雖然運用上很簡單，但長期存取金鑰一旦外洩，造成的風險很大。
 
-即使是個人開發,只要打算當作作品集公開,就必須謹慎處理憑證資訊。
+即使是個人開發，只要打算當作作品集公開，就必須謹慎處理憑證資訊。
 
 ## OIDC 方式的運作原理
 
-當 GitHub Actions 執行時,GitHub 會發行 OIDC token。在 AWS IAM 端則設定 GitHub 的 OIDC Provider 與 Trust Policy,讓 IAM Role 只能由特定的 repository、特定的 branch 來擔任。
+當 GitHub Actions 執行時，GitHub 會發行 OIDC token。在 AWS IAM 端則設定 GitHub 的 OIDC Provider 與 Trust Policy，讓 IAM Role 只能由特定的 repository、特定的 branch 來擔任。
 
-在這個專案中,正式環境的 branch 名稱使用 `master`。因此 Trust Policy 的 sub 條件也對應為 `refs/heads/master`。
+在這個專案中，正式環境的 branch 名稱使用 `master`。因此 Trust Policy 的 sub 條件也對應為 `refs/heads/master`。
 
 ## 採用最小權限
 
-給 GitHub Actions 使用的 Role,只授予部署所需的權限:上傳到 S3、刪除 S3 內的檔案、執行 CloudFront Invalidation。
+給 GitHub Actions 使用的 Role，只授予部署所需的權限：上傳到 S3、刪除 S3 內的檔案、執行 CloudFront Invalidation。
 
-至於 IAM 操作、DynamoDB 刪除、EC2 操作等與部署無關的權限,則不予授予。
+至於 IAM 操作、DynamoDB 刪除、EC2 操作等與部署無關的權限，則不予授予。
 
 ## 本專案的流程
 
