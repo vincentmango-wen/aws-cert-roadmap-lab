@@ -68,7 +68,7 @@ test('diagnostic schedule is independent, first-attempt only, and never has repo
   assert.match(yaml, /github\.ref == 'refs\/heads\/master'/);
   assert.match(yaml, /github\.run_attempt == '1'/);
   assert.doesNotMatch(yaml, /(?:uses|environment|id-token|workflow_dispatch):|:\s*write\b|secrets\.|configure-aws/);
-  assert.match(workflow('deploy-frontend'), /cron: '0 22 \* \* 0'/);
+  assert.doesNotMatch(workflow('deploy-frontend'), /^  schedule:/m);
 });
 
 test('scheduler receipt only appears for the matching UTC date and window', () => {
