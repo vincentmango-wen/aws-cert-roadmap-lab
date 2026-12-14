@@ -1159,4 +1159,156 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
-}];
+},
+{
+  "id": "cloudtrail-glossary-coverage-404",
+  "eventKind": "update",
+  "category": "glossary",
+  "date": "2026-12-14",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "CloudTrail 詞彙更正：事件記錄範圍",
+      "summary": "釐清 CloudTrail 並不記錄所有 API 呼叫，並補充 S3 資料事件的適用條件。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "更正：事件歷史記錄只顯示各 AWS 區域最近 90 天的管理事件，不包含資料事件。資料事件預設不記錄。自 2026-12-21 起，已記錄適用 S3 資料事件的追蹤，才會依篩選條件收到一般用途儲存貯體的 S3 生命週期與身分驗證失敗事件，並依標準資料事件費率計費。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail 事件歷史記錄"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "S3 資料事件的適用範圍與費率"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "en": {
+      "title": "Correction: CloudTrail event coverage",
+      "summary": "Clarifies that CloudTrail does not log every API call and explains when the S3 data events apply.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Correction: Event history shows only the last 90 days of management events in each AWS Region, not data events. Data events are not logged by default. Starting 2026-12-21, trails already logging applicable S3 data events can receive S3 Lifecycle and authentication failure events for general purpose buckets when their selectors match. Standard data event rates apply."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail Event history"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "S3 data event scope and charges"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "CloudTrail 用語集の訂正：イベントの記録範囲",
+      "summary": "CloudTrail がすべての API 呼び出しを記録するわけではないことを明確にし、S3 データイベントの適用条件を補足しました。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "訂正：イベント履歴に表示されるのは AWS リージョンごとの過去 90 日間の管理イベントのみで、データイベントは含まれません。データイベントはデフォルトでは記録されません。2026-12-21 から、対象の S3 データイベントをすでに記録している証跡では、セレクターに一致する汎用バケットの S3 ライフサイクルイベントと認証失敗イベントが配信されます。標準のデータイベント料金が適用されます。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail のイベント履歴"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "S3 データイベントの対象範囲と料金"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/terms",
+      "labels": {
+        "zh": "查看 AWS 詞彙表",
+        "en": "View the AWS glossary",
+        "ja": "AWS 用語集を見る"
+      }
+    }
+  ]
+}
+];

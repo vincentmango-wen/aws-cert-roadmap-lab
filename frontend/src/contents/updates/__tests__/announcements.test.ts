@@ -129,6 +129,24 @@ it.each(["ja", "en", "zh"] as const)("publishes the EBS glossary correction and 
   }
 });
 
+it.each(["ja", "en", "zh"] as const)("lists the CloudTrail glossary correction once on its PR date in %s", (locale) => {
+  const id = "cloudtrail-glossary-coverage-404";
+  const date = "2026-12-14";
+  const view = (today: string) => aggregateUpdates({ articles: [], announcements, today, isPublicPath: isPublicUpdatesPath })
+    .itemsByLocale[locale].filter(item => item.id === `announcement:${id}`);
+  expect(view("2026-12-13")).toEqual([]);
+  const items = view(date);
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({
+    category: "glossary", eventKind: "update", date, changeNotes: { status: "available" },
+    links: [{ href: `${locale === "ja" ? "" : `/${locale}`}/terms` }],
+  });
+  const notes = JSON.stringify(items[0].changeNotes);
+  expect(notes).toContain("2026-12-21");
+  expect(notes).toContain("https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html");
+  expect(notes).toContain("https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html");
+});
+
 it("uses explicit announcement events and complete localized update notes", () => {
   expect(run(announcements).itemsByLocale.zh[0]).toMatchObject({ eventKind: "new", changeNotes: { status: "not-applicable" } });
   expect(run([make()]).itemsByLocale.en[0]).toMatchObject({ eventKind: "update", changeNotes: { status: "available", entry: { date: "2026-11-09", blocks: [{ type: "paragraph", children: [{ type: "text", value: "Complete update" }] }] } } });
@@ -150,7 +168,7 @@ it("requires a correcting announcement to be explicitly Update", () => {
 });
 
 it("contains the exact approved question-bank and feature announcements", () => {
-  expect(announcements.map((value) => value.id).sort()).toEqual(["aif-c01-001-030", "app-runner-saa-050-correction-2026-12-12", "aws-budgets-alerts-not-spending-cap", "aws-certification-overview", "ebs-az-guidance-correction-415", "glossary-comparison-destinations-397", "lambda-event-functions-timeout-correction", "latest-articles-and-updates", "practice-random-question-436", "saa-045-gp3-performance-correction", "saa-c03-051-060", "saa-c03-061-068-clf-c02-051-052", "saa-c03-069-078", "waf-pricing-correction"]);
+  expect(announcements.map((value) => value.id).sort()).toEqual(["aif-c01-001-030", "app-runner-saa-050-correction-2026-12-12", "aws-budgets-alerts-not-spending-cap", "aws-certification-overview", "cloudtrail-glossary-coverage-404", "ebs-az-guidance-correction-415", "glossary-comparison-destinations-397", "lambda-event-functions-timeout-correction", "latest-articles-and-updates", "practice-random-question-436", "saa-045-gp3-performance-correction", "saa-c03-051-060", "saa-c03-061-068-clf-c02-051-052", "saa-c03-069-078", "waf-pricing-correction"]);
   expect(announcements.find((value) => value.id === "saa-c03-061-068-clf-c02-051-052")).toMatchObject({
     category: "question-bank", eventKind: "new", date: "2026-11-20", published: true,
     links: [{ path: "/questions/saa" }, { path: "/questions/clf" }],
@@ -261,7 +279,7 @@ it.each(["ja", "en", "zh"] as const)("publishes the complete approved feature an
   const destinations = { ja: ["/", "/updates"], en: ["/en", "/en/updates"], zh: ["/zh", "/zh/updates"] };
   expect(value).toMatchObject({ eventKind: "new", date: "2026-11-13", dateLabel: "announced", changeNotes: { status: "not-applicable" }, title: approved.title, summary: approved.summary });
   expect(value?.links.map((link) => link.href)).toEqual(destinations[locale]);
-  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-c03-061-068-clf-c02-051-052" }, { code: "future-date", id: "announcement:aif-c01-001-030" }, { code: "future-date", id: "announcement:lambda-event-functions-timeout-correction" }, { code: "future-date", id: "announcement:waf-pricing-correction" }, { code: "future-date", id: "announcement:aws-certification-overview" }, { code: "future-date", id: "announcement:glossary-comparison-destinations-397" }, { code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }, { code: "future-date", id: "announcement:practice-random-question-436" }, { code: "future-date", id: "announcement:ebs-az-guidance-correction-415" }, { code: "future-date", id: "announcement:saa-c03-069-078" }, { code: "future-date", id: "announcement:app-runner-saa-050-correction-2026-12-12" }]);
+  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-c03-061-068-clf-c02-051-052" }, { code: "future-date", id: "announcement:aif-c01-001-030" }, { code: "future-date", id: "announcement:lambda-event-functions-timeout-correction" }, { code: "future-date", id: "announcement:waf-pricing-correction" }, { code: "future-date", id: "announcement:aws-certification-overview" }, { code: "future-date", id: "announcement:glossary-comparison-destinations-397" }, { code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }, { code: "future-date", id: "announcement:practice-random-question-436" }, { code: "future-date", id: "announcement:ebs-az-guidance-correction-415" }, { code: "future-date", id: "announcement:saa-c03-069-078" }, { code: "future-date", id: "announcement:app-runner-saa-050-correction-2026-12-12" }, { code: "future-date", id: "announcement:cloudtrail-glossary-coverage-404" }]);
 });
 
 it.each(["unpublished", "missing-title", "missing-summary", "empty-label", "sealed-destination"] as const)("omits the feature consistently across locales when %s", (failure) => {
