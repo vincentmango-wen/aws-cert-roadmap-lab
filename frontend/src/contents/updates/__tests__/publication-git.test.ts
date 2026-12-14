@@ -97,3 +97,34 @@ it("CLI propagates stale-coverage failure", () => {
   expect(bad.stderr).toContain("uncovered");
   expect(bad.stdout).not.toContain("Coverage verified");
 });
+
+it("accepts a fresh independent announcement and record while requiring immutable legacy and per-ID history", () => {
+  git("checkout", "-q", "--detach", candidate);
+  const individual = "frontend/src/contents/updates/by-id/new-release.json";
+  const next = content("now covered in its own file");
+  const changes = changedRecords(snapshotSources(new Map([[file, content("new")]])), snapshotSources(new Map([[file, next]])));
+  const entry = {
+    announcement: { id: "new-release", category: "question-bank", eventKind: "new", date: "", dateSource: "first-deployment", published: true,
+      translations: Object.fromEntries(["ja", "en", "zh"].map(l => [l, { title: l, summary: l }])),
+      links: [{ path: "/questions", labels: { ja: "ja", en: "en", zh: "zh" } }] },
+    record: { id: "new-release", summary: "New question", disposition: "announce", announcementId: "new-release", changes },
+  };
+  for (const prefix of ["", "/en", "/zh"]) put(`frontend/src/app/(site)${prefix}/questions/page.tsx`, "export default function Page() { return null; }");
+  put(file, next);
+  put(individual, JSON.stringify(entry));
+  const prepared = commit();
+  expect(checkGitPublications(root, candidate, prepared, "2026-12-14")).toMatchObject({ announcements: 1, changed: 1 });
+
+  entry.announcement.date = "2026-12-14";
+  put(individual, JSON.stringify(entry));
+  const badDate = commit();
+  expect(() => checkGitPublications(root, prepared, badDate, "2026-12-14")).toThrow(/first.deployment|history/i);
+  git("checkout", "-q", "--detach", prepared);
+  unlinkSync(path.join(root, individual));
+  const missing = commit();
+  expect(() => checkGitPublications(root, prepared, missing, "2026-12-14")).toThrow(/history/);
+  git("checkout", "-q", "--detach", prepared);
+  put(ledger, "[]");
+  const missingLegacy = commit();
+  expect(() => checkGitPublications(root, prepared, missingLegacy, "2026-12-14")).toThrow(/history/);
+});

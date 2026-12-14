@@ -28,14 +28,14 @@ export type ArticleCandidate = {
   translations: Partial<Record<Locale, ArticleTranslation>>;
 };
 export type Announcement = {
-  id: string; category: AnnouncementKind; date: string; published: boolean;
+  id: string; category: AnnouncementKind; date: string; dateSource?: "first-deployment"; published: boolean;
   eventKind: EventKind;
   translations: Record<Locale, { title: string; summary: string; updateNotes?: NoteBlock[] }>;
   links: Array<{ path: string; labels: Record<Locale, string> }>;
   corrects?: string;
 };
 export type UpdateItem = {
-  id: string; category: ArticleKind | AnnouncementKind; date: string; dateLabel: DateLabel;
+  id: string; category: ArticleKind | AnnouncementKind; date: string; dateLabel: DateLabel; dateSource?: "first-deployment";
   title: string; summary: string; links: Array<{ href: string; label: string }>;
   eventKind: EventKind; changeNotes: ChangeNotes;
   publishedAt?: string; updatedAt?: string; blogCategory?: string;

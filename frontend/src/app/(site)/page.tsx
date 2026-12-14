@@ -1,3 +1,4 @@
+import { isPublicationPreview } from "@/contents/updates/publication-preview";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { createPageMetadata, pageSeo } from "@/lib/seo";
@@ -140,7 +141,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <UpdatesSection items={selectHomeUpdates(inventory)} locale="ja" />
+      <UpdatesSection items={selectHomeUpdates(inventory)} showPendingPreview={isPublicationPreview()} locale="ja" />
 
       <section className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
         <div className="space-y-3">

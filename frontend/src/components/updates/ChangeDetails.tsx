@@ -1,5 +1,6 @@
 import type { Locale, NoteBlock, NoteInline, UpdateItem } from "@/contents/updates/types";
 import { isSafeNoteBlocks } from "@/contents/updates/corrections";
+import { PublicationDate } from "./PublicationDate";
 import { getDictionary } from "@/i18n/dictionaries";
 
 type Tone = "article" | "updates";
@@ -22,8 +23,8 @@ function renderBlock(block: NoteBlock, index: number, tone: Tone): React.JSX.Ele
   </List>;
 }
 
-export function ChangeDetails({ item, locale, part = "all", tone = "updates" }: {
-  item: UpdateItem; locale: Locale; part?: "all" | "metadata" | "notes"; tone?: Tone;
+export function ChangeDetails({ item, locale, part = "all", tone = "updates", showPendingPreview = false }: {
+  item: UpdateItem; locale: Locale; part?: "all" | "metadata" | "notes"; tone?: Tone; showPendingPreview?: boolean;
 }) {
   const copy = getDictionary(locale).updates;
   const notes = item.changeNotes;
@@ -31,7 +32,7 @@ export function ChangeDetails({ item, locale, part = "all", tone = "updates" }: 
   return <>
     {part !== "notes" && <div className="mt-3 space-y-1 text-sm leading-6 text-slate-600">
       <span data-event-kind={item.eventKind} aria-label={copy.eventDescriptions[item.eventKind]} className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">{copy.events[item.eventKind]}</span>
-      <p data-date-kind="effective">{copy.dates[item.dateLabel]} <time dateTime={item.date}>{item.date}</time></p>
+      {(item.date || (showPendingPreview && item.dateSource === "first-deployment")) && <p data-date-kind="effective"><PublicationDate locale={locale} date={item.date} label={item.dateLabel} showPendingPreview={showPendingPreview} /></p>}
       {item.eventKind === "update" && item.publishedAt && <p data-date-kind="published">{copy.dates.published} <time dateTime={item.publishedAt}>{item.publishedAt}</time></p>}
     </div>}
     {part !== "metadata" && notes.status !== "not-applicable" && <div data-change-notes={available ? "available" : "missing"} className="mt-4 min-w-0 space-y-2 break-words text-sm leading-7 text-slate-700">

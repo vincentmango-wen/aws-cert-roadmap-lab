@@ -6,6 +6,7 @@ import { createLocalizedPath } from "@/i18n/locales";
 import { readArticleCandidates } from "./article-sources";
 import { aggregateUpdates } from "./aggregate";
 import { announcements } from "./announcements";
+import { perAnnouncementDirectory, readPerAnnouncement } from "./per-announcement";
 import { getUpdatesBuildDate } from "./dates";
 import type { ArticleCandidate, Locale, UpdateItem } from "./types";
 
@@ -24,7 +25,8 @@ export function isPublicUpdatesPath(target: string, locale: Locale, articles?: A
   });
 }
 export function selectHomeUpdates(items: UpdateItem[]): UpdateItem[] {
-  return items.slice(0, 5);
+  const dated = new Set(items.filter(item => item.date).slice(0, 5).map(item => item.id));
+  return items.filter(item => !item.date || dated.has(item.id));
 }
 
 export function selectLatestArticles(items: UpdateItem[]): UpdateItem[] {
@@ -33,8 +35,20 @@ export function selectLatestArticles(items: UpdateItem[]): UpdateItem[] {
     .sort((a, b) => compare(b.date, a.date) || compare(a.id, b.id)).slice(0, 3);
 }
 
+function readIndividualAnnouncements() {
+  const root = fs.existsSync(path.join(process.cwd(), "src", "app")) ? path.resolve("..") : process.cwd();
+  const dir = path.join(root, perAnnouncementDirectory);
+  if (!fs.existsSync(dir)) return [];
+  const files = new Map<string, string>();
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isFile() || entry.isSymbolicLink()) throw new Error("Expected a regular per-ID publication file");
+    files.set(perAnnouncementDirectory + entry.name, fs.readFileSync(path.join(dir, entry.name), "utf8"));
+  }
+  return Array.from(readPerAnnouncement(files).values()).flatMap(entry => entry.announcement ? [entry.announcement] : []);
+}
+
 export function getUpdatesInventory() {
-  const preview = preview386Updates(readArticleCandidates(), announcements);
+  const preview = preview386Updates(readArticleCandidates(), [...announcements, ...readIndividualAnnouncements()]);
   const { articles } = preview;
   return aggregateUpdates({ articles, announcements: preview.announcements, today: getUpdatesBuildDate(), isPublicPath: (target, locale) => isPublicUpdatesPath(target, locale, articles) });
 }
