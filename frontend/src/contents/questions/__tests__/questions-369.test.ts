@@ -20,8 +20,11 @@ const categories = ["Fundamentals of AI and ML", "Fundamentals of GenAI", "Appli
 describe("AIF-C01 batch #369", () => {
   it.each(["ja", "en", "zh"] as const)("registers all 30 original questions, labels and routes in %s", (locale) => {
     const questions = getPublishedAifQuestionsByLocale(locale);
-    expect(questions.map((q) => q.questionId)).toEqual(Array.from({ length: 30 }, (_, index) => `aif-c01-${String(index + 1).padStart(3, "0")}`));
-    expect(categories.map((category) => questions.filter((q) => q.category === category).length)).toEqual(counts);
+    const originalIds = Array.from({ length: 30 }, (_, index) => `aif-c01-${String(index + 1).padStart(3, "0")}`);
+    const originalIdSet = new Set(originalIds);
+    const originalBatch = questions.filter((q) => originalIdSet.has(q.questionId));
+    expect(originalBatch.map((q) => q.questionId)).toEqual(originalIds);
+    expect(categories.map((category) => originalBatch.filter((q) => q.category === category).length)).toEqual(counts);
     expect(questions.every((q) => q.exam === "AIF-C01" && q.choices.length === 4 &&
       q.choices.filter((choice) => choice.choiceId === q.correctChoiceId).length === 1 &&
       Object.keys(q.choiceExplanations ?? {}).length === 4 && (q.officialDocs?.length ?? 0) > 0)).toBe(true);
@@ -73,5 +76,38 @@ describe("AIF-C01 batch #369", () => {
         { href: createAifQuestionsListPath(locale) },
       ]);
     }
+  });
+});
+
+describe("AIF-C01 daily batch #457", () => {
+  const ids = Array.from({ length: 30 }, (_, i) => `aif-c01-${String(31 + i).padStart(3, "0")}`);
+  const idSet = new Set(ids);
+  const newCounts = [6, 7, 8, 4, 5];
+  const noticeId = "aif-c01-031-060";
+  const date = "2026-12-14";
+
+  it.each(["ja", "en", "zh"] as const)("registers the additions, static routes and quiz data in %s", (locale) => {
+    const batch = getPublishedAifQuestionsByLocale(locale).filter((q) => idSet.has(q.questionId));
+    expect(batch.map((q) => q.questionId)).toEqual(ids);
+    expect(categories.map((category) => batch.filter((q) => q.category === category).length)).toEqual(newCounts);
+    const params = new Set(getQuestionStaticParams(locale).map((p) => p.questionId));
+    for (const question of batch) {
+      expect(params.has(question.questionId)).toBe(true);
+      expect(question.choices.map((choice) => choice.choiceId)).toEqual(["A", "B", "C", "D"]);
+      expect(Object.keys(question.choiceExplanations ?? {}).sort()).toEqual(["A", "B", "C", "D"]);
+      expect(buildQuestionQuizJsonLd(question, locale).hasPart).toMatchObject([
+        { acceptedAnswer: { text: question.choices.find((c) => c.choiceId === question.correctChoiceId)?.text } },
+      ]);
+    }
+  });
+
+  it.each(["ja", "en", "zh"] as const)("shows exactly one localized announcement on its date in %s", (locale) => {
+    expect(announcements.filter((entry) => entry.id === noticeId)).toMatchObject([
+      { category: "question-bank", eventKind: "new", published: true, date },
+    ]);
+    const get = (today: string) => aggregateUpdates({ articles: [], announcements, today, isPublicPath: isPublicUpdatesPath })
+      .itemsByLocale[locale].filter((item) => item.id === `announcement:${noticeId}`);
+    expect(get("2026-12-13")).toEqual([]);
+    expect(get(date)).toMatchObject([{ links: [{ href: createAifQuestionsListPath(locale) }] }]);
   });
 });
