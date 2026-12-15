@@ -20,6 +20,8 @@ Follow this order: **design → explicit user approval → implementation plan �
 5. **Testing:** perform overall acceptance and regression verification after implementation; this supplements, rather than replaces, TDD. Use `superpowers:verification-before-completion`. Report actual commands, results, skips and blockers; never substitute older successful results for the current candidate.
 6. **Review:** use `superpowers:requesting-code-review` and, for feedback, `superpowers:receiving-code-review`. Review scope, technical correctness, tests, language consistency and applicable desktop/mobile rendering. Automated or agent review does not replace the user's acceptance.
 
+For any frontend UI design task, the step 1 design includes a mock of the proposed UI (a preview or screenshots, with a short video or GIF for motion) covering the three locales and desktop and mobile widths where relevant. The owner confirms the mock at the design stage, before implementation starts.
+
 Use other applicable Superpowers skills at the relevant stage, without bypassing the user's scope or approval gates. This workflow does not authorize merge, push or deployment by itself.
 
 ## Repair limits and evidence
@@ -62,6 +64,7 @@ Use the checks appropriate to the approved change. Current frontend scripts incl
 
 The consolidation preserves these sources, with the latest explicit user instruction taking precedence:
 
+- The 2026-12-15 owner decision on UI mocks: every frontend UI design task presents a mock to the owner for confirmation at the design stage.
 - The 2026-12-15 owner decision: open PRs directly through the owner's GitHub connection, except the `dev → master` release PR, which stays with the PR Submitter app. PRs opened by the Submitter did not trigger Codex review.
 - The 2026-11-19 owner decision: open new PRs as Ready for review instead of Draft without changing merge or production deployment approval requirements.
 - The user's 2026-11-16 approval of the repair-allowance amendment: independently scoped and authorized PR/issue tasks each receive three attempts prospectively; a PR and its associated issue share one allowance. Existing task histories and one-time exceptions are retained. The comparison-link/Blog task keeps its original 3/3 plus explicitly authorized exceptions 4 and 5, with no additional allowance from this amendment.
