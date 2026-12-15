@@ -15,18 +15,32 @@ const pages = {
 type Locale = keyof typeof pages;
 const locales = ["ja", "en", "zh"] as const;
 
-function expectedHeroText(locale: Locale, count: number) {
-  if (locale === "ja") return `収録問題数 ${count}問`;
-  if (locale === "zh") return `題庫總題數 ${count} 題`;
-  return `${count} ${count === 1 ? "question" : "questions"} in the bank`;
-}
+const copy = {
+  ja: { label: "収録問題数", unit: "問", tagline: "問題は順次追加中" },
+  en: { label: "Question bank", unit: "questions", tagline: "More questions are on the way." },
+  zh: { label: "題庫總題數", unit: "題", tagline: "題庫持續增加中" },
+};
 
-function heroText(html: string) {
+function heroMarkup(html: string) {
   const hero = [...html.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/g)]
     .map(([section]) => section)
     .find((section) => /<h1\b/.test(section));
   expect(hero).toBeDefined();
-  return hero?.replace(/<[^>]+>/g, "").replace(/\s+/g, " ") ?? "";
+  return hero ?? "";
+}
+
+function expectHeroTotal(html: string, locale: Locale, count: number) {
+  const hero = heroMarkup(html);
+  const card = hero.match(/<div\b[^>]*data-question-hero-total=""[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? "";
+  const number = card.match(/<span\b[^>]*data-question-count-static=""[^>]*>(\d+)<\/span>/);
+  expect(number?.[1]).toBe(String(count));
+  expect(card).toMatch(/<span\b(?=[^>]*aria-hidden="true")(?=[^>]*data-question-count-animated="")[^>]*><\/span>/);
+  expect(card).not.toMatch(/<(svg|img)\b/);
+  expect(card.indexOf(copy[locale].label)).toBeGreaterThanOrEqual(0);
+  expect(card.indexOf(copy[locale].label)).toBeLessThan(number?.index ?? 0);
+  expect(card).toContain(locale === "en" && count === 1 ? "question" : copy[locale].unit);
+  expect(hero.indexOf(copy[locale].tagline)).toBeGreaterThan(hero.indexOf(card));
+  expect(hero.indexOf(copy[locale].tagline)).toBeLessThan(hero.indexOf("<a "));
 }
 
 async function renderPage(locale: Locale) {
@@ -40,7 +54,7 @@ describe("practice-question hero totals", () => {
     const count = getQuestionsByLocale(locale).filter(({ published }) => published).length;
     const html = await renderPage(locale);
 
-    expect(heroText(html)).toContain(expectedHeroText(locale, count));
+    expectHeroTotal(html, locale, count);
     if (locale === "ja") expect(html).toContain(`全${count}問`);
   });
 
@@ -66,7 +80,7 @@ describe("practice-question hero totals", () => {
       const html = await Promise.all(locales.map(renderPage));
       for (const [index, locale] of locales.entries()) {
         const expected = baseline[index] + (locale === "ja" ? 1 : 0);
-        expect(heroText(html[index])).toContain(expectedHeroText(locale, expected));
+        expectHeroTotal(html[index], locale, expected);
         if (locale === "ja") expect(html[index]).toContain(`全${expected}問`);
       }
     } finally {

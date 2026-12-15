@@ -1,3 +1,5 @@
+import { QuestionHeroTotal } from "@/components/questions/QuestionHeroTotal";
+import heroStyles from "@/components/questions/QuestionHero.module.css";
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import { AifQuestionCard } from "../../questions/aif-page-data";
 import type { Metadata } from "next";
@@ -33,23 +35,21 @@ const totalQuestions = getPublishedQuestionsByLocale(LOCALE).length;
 export default function EnglishQuestionsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 md:px-6 md:py-14">
-      <section className="rounded-3xl bg-slate-950 px-6 py-10 text-white md:px-10 md:py-14">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-300">
+      <section className={`${heroStyles.layout} rounded-3xl bg-slate-950 px-6 py-10 text-white md:px-10 md:py-14`}>
+        <p className={`${heroStyles.eyebrow} text-sm font-semibold uppercase tracking-[0.2em] text-blue-300`}>
           Practice
         </p>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-5xl">
+        <h1 className={`${heroStyles.title} mt-4 text-3xl font-bold tracking-tight md:text-5xl`}>
           AWS Practice Questions
         </h1>
-        <p className="mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg">
+        <p className={`${heroStyles.intro} mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg`}>
           Practice multiple-choice questions for AWS Cloud Practitioner
           (CLF-C02), Solutions Architect Associate (SAA-C03), and AI Practitioner (AIF-C01).
         </p>
 
-        <p className="mt-4 text-base text-slate-100">
-          <strong className="font-bold">{totalQuestions}</strong> {totalQuestions === 1 ? "question" : "questions"} in the bank
-        </p>
+        <QuestionHeroTotal count={totalQuestions} locale={LOCALE} />
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <div className={`${heroStyles.actions} mt-8 flex flex-col gap-3 sm:flex-row`}>
           <Link
             href="/en/questions/clf"
             className="rounded-full bg-blue-500 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-blue-400"
