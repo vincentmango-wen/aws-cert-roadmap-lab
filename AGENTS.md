@@ -13,14 +13,12 @@ This file is both the Codex discovery entry point and the single canonical proje
 
 Follow this order: **design → explicit user approval → implementation plan → implementation → testing → review**.
 
-1. **Design:** use `superpowers:brainstorming`; inspect current behavior, requirements, alternatives, scope and acceptance criteria. Present the design before implementing.
+1. **Design:** use `superpowers:brainstorming`; inspect current behavior, requirements, alternatives, scope and acceptance criteria. Present the design before implementing. For a frontend UI design task, the design includes a mock of the proposed UI (a preview or screenshots, with a short video or GIF for motion) covering the three locales and desktop and mobile widths where relevant, and the owner confirms the mock before implementation starts.
 2. **Explicit user approval:** wait for the user's clear approval of that design. Silence, a status inquiry or an agent's review is not approval. A material design change must return to this gate.
 3. **Implementation plan:** after approval, use `superpowers:writing-plans` to record concrete steps, scope, validation and stopping conditions. Do not turn unresolved ideas into approved requirements.
 4. **Implementation:** use the applicable execution skill (`superpowers:executing-plans`, or `superpowers:subagent-driven-development` when delegation is authorized and appropriate). Follow `superpowers:test-driven-development` during implementation: demonstrate the relevant failing test, implement the minimum change, then refactor with passing tests. Use `superpowers:systematic-debugging` for failures rather than speculative fixes.
 5. **Testing:** perform overall acceptance and regression verification after implementation; this supplements, rather than replaces, TDD. Use `superpowers:verification-before-completion`. Report actual commands, results, skips and blockers; never substitute older successful results for the current candidate.
 6. **Review:** use `superpowers:requesting-code-review` and, for feedback, `superpowers:receiving-code-review`. Review scope, technical correctness, tests, language consistency and applicable desktop/mobile rendering. Automated or agent review does not replace the user's acceptance.
-
-For any frontend UI design task, the step 1 design includes a mock of the proposed UI (a preview or screenshots, with a short video or GIF for motion) covering the three locales and desktop and mobile widths where relevant. The owner confirms the mock at the design stage, before implementation starts.
 
 Use other applicable Superpowers skills at the relevant stage, without bypassing the user's scope or approval gates. This workflow does not authorize merge, push or deployment by itself.
 
