@@ -255,12 +255,13 @@ export function Header({ blogLocales }: { blogLocales: Record<string, readonly L
               title={searchCopy[currentLocale].title}
               href={createLocalizedPath(currentLocale, "/search")}
               prefetch={false}
-              className="grid size-11 shrink-0 place-items-center rounded-md text-slate-900 hover:bg-slate-100 focus-visible:outline-2"
+              className="inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 md:w-auto md:px-2.5"
             >
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="10.5" cy="10.5" r="6.5" />
                 <path d="m16 16 4 4" strokeLinecap="round" />
               </svg>
+              <span className="hidden whitespace-nowrap md:inline">{searchCopy[currentLocale].title}</span>
             </Link>
           )}
         </div>

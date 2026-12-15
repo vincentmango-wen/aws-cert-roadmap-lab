@@ -66,3 +66,22 @@ describe("responsive site navigation", () => {
     expect(sealed).not.toContain('href="/zh/blog/aws-cert-roadmap"');
   });
 });
+
+describe("search entry", () => {
+  it.each([
+    ["/", "/search", "検索"],
+    ["/en", "/en/search", "Search"],
+    ["/zh", "/zh/search", "搜尋"],
+  ])("renders localized search text and an accessible link on %s", (pathname, destination, label) => {
+    context.pathname = pathname;
+    const link = renderHeader().match(new RegExp(`<a\\b(?=[^>]*href="${destination}")[^>]*>[\\s\\S]*?<\\/a>`))?.[0];
+    expect(link).toContain(`aria-label="${label}"`);
+    expect(link).toContain(`>${label}</span>`);
+  });
+
+  it.each(["/en", "/zh"])("does not expose the search link to sealed %s", (pathname) => {
+    context.pathname = pathname;
+    context.localizedRoutesPublished = false;
+    expect(renderHeader()).not.toContain(`href="${pathname}/search"`);
+  });
+});
