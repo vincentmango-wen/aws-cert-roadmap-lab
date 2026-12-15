@@ -13,6 +13,7 @@ import {
 import type { Locale } from "@/i18n/locales";
 import { LOCALIZED_ROUTES_PUBLISHED } from "@/i18n/release-gate";
 import styles from "./SiteLayout.module.css";
+import { searchCopy } from "@/components/search/copy";
 
 type NavItem = {
   label: Record<Locale, string>;
@@ -236,17 +237,34 @@ export function Header({ blogLocales }: { blogLocales: Record<string, readonly L
       </a>
 
       <div className={`${styles.headerRow} mx-auto flex min-h-[3.75rem] w-full max-w-7xl items-center py-3 pl-4 pr-28 sm:pl-6 lg:pl-8`}>
-        <Link
-          href={createLocalizedPath(currentLocale, "/")}
-          onClick={closeAfterNavigation}
-          className="flex min-w-0 flex-col text-slate-950"
-          aria-label={text.homeAriaLabel}
-        >
-          <span className="truncate text-base font-bold tracking-tight sm:text-lg">
-            {text.siteName}
-          </span>
-          <span className="hidden text-xs text-slate-500 sm:inline">{text.tagline}</span>
-        </Link>
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+          <Link
+            href={createLocalizedPath(currentLocale, "/")}
+            onClick={closeAfterNavigation}
+            className="flex min-w-0 flex-col text-slate-950"
+            aria-label={text.homeAriaLabel}
+          >
+            <span className="truncate text-base font-bold tracking-tight sm:text-lg">
+              {text.siteName}
+            </span>
+            <span className="hidden text-xs text-slate-500 sm:inline">{text.tagline}</span>
+          </Link>
+          {(currentLocale === "ja" || LOCALIZED_ROUTES_PUBLISHED) && (
+            <Link
+              aria-label={searchCopy[currentLocale].title}
+              title={searchCopy[currentLocale].title}
+              href={createLocalizedPath(currentLocale, "/search")}
+              prefetch={false}
+              className="inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 md:w-auto md:px-2.5"
+            >
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 4 4" strokeLinecap="round" />
+              </svg>
+              <span className="hidden whitespace-nowrap md:inline">{searchCopy[currentLocale].title}</span>
+            </Link>
+          )}
+        </div>
         <div
           ref={disclosureRef}
           className={`${styles.disclosure} pointer-events-none fixed right-[max(0.5rem,env(safe-area-inset-right))] top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex flex-col items-end`}
