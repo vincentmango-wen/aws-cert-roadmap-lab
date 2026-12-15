@@ -38,6 +38,7 @@ Use other applicable Superpowers skills at the relevant stage, without bypassing
 
 - Local verification, remote CI, readiness for review, human acceptance, merge authorization and deployment authorization are separate states. Human acceptance remains pending until the user actually accepts.
 - Commit, push and PR creation must be within the current task's authorization. Once ready to submit, open new PRs as Ready for review, not Draft. Before any authorized push/PR, inspect remote, head/base, workflows, branch protection and external integrations. Opening a PR can trigger GitHub Actions and Preview deployments; it does not authorize a merge or production deployment.
+- Open ordinary `dev`-targeted PRs (feature, fix, content and documentation) directly through the owner's GitHub connection, authored as `vincentmango-wen`, so that Codex automated review runs on them. Open the weekly `dev → master` release PR through the AWS Roadmap Lab PR Submitter GitHub App, because an authorized maintainer other than its author must approve it.
 - Do not push to master or another branch that would deploy before the required review. If deployment side effects cannot be established as authorized, stop before the action and report them.
 - Ordinary PR approval does not by itself authorize a merge or deployment. Do not use GitHub's general-purpose auto-merge. The only routine production exception is the separately authorized weekly release workflow below; this file does not activate it or grant AWS access.
 - Target `dev` for ordinary feature, fix, and content PRs. Merge them only with the applicable approval. Merges to `dev` do not publish to AWS. `master` is the protected production branch; never push directly to it. Configuration changes may target `master` only through a separately authorized and independently reviewed PR.
@@ -61,6 +62,7 @@ Use the checks appropriate to the approved change. Current frontend scripts incl
 
 The consolidation preserves these sources, with the latest explicit user instruction taking precedence:
 
+- The 2026-12-15 owner decision: open PRs directly through the owner's GitHub connection, except the `dev → master` release PR, which stays with the PR Submitter app. PRs opened by the Submitter did not trigger Codex review.
 - The 2026-11-19 owner decision: open new PRs as Ready for review instead of Draft without changing merge or production deployment approval requirements.
 - The user's 2026-11-16 approval of the repair-allowance amendment: independently scoped and authorized PR/issue tasks each receive three attempts prospectively; a PR and its associated issue share one allowance. Existing task histories and one-time exceptions are retained. The comparison-link/Blog task keeps its original 3/3 plus explicitly authorized exceptions 4 and 5, with no additional allowance from this amendment.
 - The user's 2026-11-12 restoration/rules request: desktop workspace, safe restoration, required feature stages, renewed approval for material design changes, no resumed updates-center development.
