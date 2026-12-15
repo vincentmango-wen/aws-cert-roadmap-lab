@@ -1492,5 +1492,36 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
-}
+},
+  {
+    "id": "clf-c02-053-082",
+    "eventKind": "new",
+    "category": "question-bank",
+    "date": "2026-12-15",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "新增 30 題 CLF-C02 練習題",
+        "summary": "收錄第 053 至 082 題共 30 道原創情境題，涵蓋四個考試領域。每題提供繁體中文、日文與英文，以及逐項解析、實務重點和 AWS 官方參考資料。"
+      },
+      "ja": {
+        "title": "CLF-C02 の練習問題 30 問を追加",
+        "summary": "四つの試験分野を対象とするオリジナルのシナリオ問題 053〜082 を追加します。日本語・英語・繁体字中国語で、選択肢ごとの解説、実務上のポイント、AWS 公式資料を確認できます。"
+      },
+      "en": {
+        "title": "30 additional CLF-C02 practice questions",
+        "summary": "Adds 30 original scenarios, numbered 053 through 082, across all four exam domains. Each is available in Traditional Chinese, Japanese, and English, with per-choice explanations, practical notes, and official AWS references."
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/clf",
+        "labels": {
+          "zh": "查看 CLF-C02 題庫",
+          "ja": "CLF-C02 の問題を見る",
+          "en": "View CLF-C02 questions"
+        }
+      }
+    ]
+  }
 ];
