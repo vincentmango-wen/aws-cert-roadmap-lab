@@ -1,3 +1,4 @@
+import { isPublicationPreview } from "@/contents/updates/publication-preview";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createAbsoluteUrl, createLocaleAwareRobots, siteConfig } from "@/lib/seo";
@@ -184,7 +185,7 @@ export default function ChineseHomePage(): React.JSX.Element {
         </div>
       </section>
 
-      <UpdatesSection items={selectHomeUpdates(inventory)} locale="zh" />
+      <UpdatesSection items={selectHomeUpdates(inventory)} showPendingPreview={isPublicationPreview()} locale="zh" />
 
       <section className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
         <div className="space-y-3">
