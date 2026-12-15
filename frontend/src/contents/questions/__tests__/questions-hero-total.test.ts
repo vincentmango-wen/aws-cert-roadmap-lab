@@ -58,6 +58,21 @@ describe("practice-question hero totals", () => {
     if (locale === "ja") expect(html).toContain(`全${count}問`);
   });
 
+  it.each(locales)("keeps only the terminology link in the %s hero and retains exam card links", async (locale) => {
+    const html = await renderPage(locale);
+    const prefix = locale === "ja" ? "" : `/${locale}`;
+    const hrefs = (markup: string) => [...markup.matchAll(/<a\b[^>]*href="([^"]+)"/g)]
+      .map(([, href]) => href);
+
+    expect(hrefs(heroMarkup(html))).toEqual([`${prefix}/terms`]);
+
+    const examLinks = hrefs([...html.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)]
+      .map(([article]) => article).join(""));
+    expect(examLinks).toContain(`${prefix}/questions/clf`);
+    expect(examLinks).toContain(locale === "ja" ? "/questions/saa-001" : `${prefix}/questions/saa`);
+    expect(examLinks).toContain(`${prefix}/questions/aif`);
+  });
+
   it("increases only the locale with an extra published question after reloading the pages", async () => {
     const { getQuestionsByLocale } = await import("@/app/(site)/questions/question-detail-data");
     const baseline = locales.map((locale) =>

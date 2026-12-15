@@ -49,18 +49,6 @@ export default function QuestionsPage() {
 
         <div className={`${heroStyles.actions} mt-8 flex flex-col gap-3 sm:flex-row`}>
           <Link
-            href="/questions/clf"
-            className="rounded-full bg-blue-500 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-blue-400"
-          >
-            CLF-C02問題を見る
-          </Link>
-          <Link
-            href={saaQuestions[0] ? `/questions/${saaQuestions[0].questionId}` : "/questions"}
-            className="rounded-full border border-white/30 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
-          >
-            SAA-C03問題を解く
-          </Link>
-          <Link
             href="/terms"
             className="rounded-full border border-white/30 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
           >
