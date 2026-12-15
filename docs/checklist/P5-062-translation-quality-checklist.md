@@ -44,6 +44,8 @@ Use one evidence row per criterion and locale, or an explicitly enumerated cross
 
 For the three-group demonstration, observe each group in `ja`, `en`, and `zh` at **390×844** and **1440×900**: 18 group/locale/viewport observations. Missing mobile evidence leaves the affected rendering criteria `BLOCKED`, even if desktop and source checks pass.
 
+Run `npm run check:zh-punctuation` from `frontend/` before submitting Traditional Chinese editorial changes. The same checker runs through `npm test` in Frontend CI. It covers word-adjacent ASCII punctuation and tight parentheses in blog prose and in selected question, glossary, architecture and comparison fields. Keep reviewed legacy counts unchanged unless retiring fixed findings; do not refresh the baseline to hide a new finding. This check complements, but does not replace, judgment about language or meaning.
+
 ## Context and exceptions
 
 A prohibited expression may occur inside a quotation, disclaimer or policy specimen. Preserve the exact context when reviewing it. Do not automatically fail a negated disclaimer, but do not invent a blanket exemption either: unresolved interpretation is `BLOCKED` with a policy-owner question. The content policy's explicit exception for its own specimens does not automatically apply to every other page.
