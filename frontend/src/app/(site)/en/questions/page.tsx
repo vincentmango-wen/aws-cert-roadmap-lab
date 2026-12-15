@@ -51,18 +51,6 @@ export default function EnglishQuestionsPage() {
 
         <div className={`${heroStyles.actions} mt-8 flex flex-col gap-3 sm:flex-row`}>
           <Link
-            href="/en/questions/clf"
-            className="rounded-full bg-blue-500 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-blue-400"
-          >
-            CLF-C02 questions
-          </Link>
-          <Link
-            href="/en/questions/saa"
-            className="rounded-full border border-white/30 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
-          >
-            SAA-C03 questions
-          </Link>
-          <Link
             href="/en/terms"
             className="rounded-full border border-white/30 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
           >
