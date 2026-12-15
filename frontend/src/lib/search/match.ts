@@ -8,6 +8,10 @@ export type SearchEntry = {
   title: string;
   summary: string;
   keywords?: string[];
+  /** Valid YYYY-MM-DD publication date, only for article content. */
+  p?: string;
+  /** Valid YYYY-MM-DD update date. */
+  u?: string;
 };
 
 const segmenters = new Map<Locale, Intl.Segmenter>();
