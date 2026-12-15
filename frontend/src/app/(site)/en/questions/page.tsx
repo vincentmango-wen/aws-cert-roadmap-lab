@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   getPublishedClfQuestionsByLocale,
+  getPublishedQuestionsByLocale,
   getPublishedSaaQuestionsByLocale,
 } from "../../questions/question-detail-data";
 import { createPageMetadata } from "@/lib/seo";
@@ -27,6 +28,7 @@ export const metadata: Metadata = createPageMetadata({
 
 const clfQuestions = getPublishedClfQuestionsByLocale(LOCALE);
 const saaQuestions = getPublishedSaaQuestionsByLocale(LOCALE);
+const totalQuestions = getPublishedQuestionsByLocale(LOCALE).length;
 
 export default function EnglishQuestionsPage() {
   return (
@@ -41,6 +43,10 @@ export default function EnglishQuestionsPage() {
         <p className="mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg">
           Practice multiple-choice questions for AWS Cloud Practitioner
           (CLF-C02), Solutions Architect Associate (SAA-C03), and AI Practitioner (AIF-C01).
+        </p>
+
+        <p className="mt-4 text-base text-slate-100">
+          <strong className="font-bold">{totalQuestions}</strong> {totalQuestions === 1 ? "question" : "questions"} in the bank
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">

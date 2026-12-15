@@ -1,6 +1,6 @@
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import { AifQuestionCard } from "./aif-page-data";
-import { getPublishedAifQuestionsByLocale } from "./question-detail-data";
+import { getPublishedQuestionsByLocale } from "./question-detail-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import rawClfQuestions from "../../../../contents/questions/clf-c02.ja.json";
@@ -20,7 +20,7 @@ export const metadata: Metadata = createPageMetadata(pageSeo.questions);
 
 const clfQuestions = getPublishedQuestions(rawClfQuestions as Question[]);
 const saaQuestions = getPublishedQuestions(rawSaaQuestions as Question[]);
-const questions = [...clfQuestions, ...saaQuestions, ...getPublishedAifQuestionsByLocale("ja")];
+const questions = getPublishedQuestionsByLocale("ja");
 
 const categorySummaries = getQuestionCategorySummaries(questions);
 const difficultySummaries = getQuestionDifficultySummaries(questions);
@@ -41,6 +41,10 @@ export default function QuestionsPage() {
           AWS Cloud PractitionerとSolutions Architect
           Associateの理解度を確認できる問題集です。CLF-C02でAWSの基礎を固め、
           SAA-C03でアーキテクチャ設計を、AIF-C01でAI・機械学習と生成AIの基礎を確認できます。
+        </p>
+
+        <p className="mt-4 text-base text-slate-100">
+          収録問題数 <strong className="font-bold">{questions.length}</strong>問
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
