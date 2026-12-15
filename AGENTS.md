@@ -13,7 +13,7 @@ This file is both the Codex discovery entry point and the single canonical proje
 
 Follow this order: **design → explicit user approval → implementation plan → implementation → testing → review**.
 
-1. **Design:** use `superpowers:brainstorming`; inspect current behavior, requirements, alternatives, scope and acceptance criteria. Present the design before implementing.
+1. **Design:** use `superpowers:brainstorming`; inspect current behavior, requirements, alternatives, scope and acceptance criteria. Present the design before implementing. For a frontend UI design task, the design includes a mock of the proposed UI (a preview or screenshots, with a short video or GIF for motion) covering the three locales and desktop and mobile widths where relevant, and the owner confirms the mock before implementation starts.
 2. **Explicit user approval:** wait for the user's clear approval of that design. Silence, a status inquiry or an agent's review is not approval. A material design change must return to this gate.
 3. **Implementation plan:** after approval, use `superpowers:writing-plans` to record concrete steps, scope, validation and stopping conditions. Do not turn unresolved ideas into approved requirements.
 4. **Implementation:** use the applicable execution skill (`superpowers:executing-plans`, or `superpowers:subagent-driven-development` when delegation is authorized and appropriate). Follow `superpowers:test-driven-development` during implementation: demonstrate the relevant failing test, implement the minimum change, then refactor with passing tests. Use `superpowers:systematic-debugging` for failures rather than speculative fixes.
@@ -62,6 +62,7 @@ Use the checks appropriate to the approved change. Current frontend scripts incl
 
 The consolidation preserves these sources, with the latest explicit user instruction taking precedence:
 
+- The 2026-12-15 owner decision on UI mocks: every frontend UI design task presents a mock to the owner for confirmation at the design stage.
 - The 2026-12-15 owner decision: open PRs directly through the owner's GitHub connection, except the `dev → master` release PR, which stays with the PR Submitter app. PRs opened by the Submitter did not trigger Codex review.
 - The 2026-11-19 owner decision: open new PRs as Ready for review instead of Draft without changing merge or production deployment approval requirements.
 - The user's 2026-11-16 approval of the repair-allowance amendment: independently scoped and authorized PR/issue tasks each receive three attempts prospectively; a PR and its associated issue share one allowance. Existing task histories and one-time exceptions are retained. The comparison-link/Blog task keeps its original 3/3 plus explicitly authorized exceptions 4 and 5, with no additional allowance from this amendment.
