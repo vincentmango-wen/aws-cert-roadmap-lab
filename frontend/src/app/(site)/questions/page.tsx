@@ -1,6 +1,8 @@
+import { QuestionHeroTotal } from "@/components/questions/QuestionHeroTotal";
+import heroStyles from "@/components/questions/QuestionHero.module.css";
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import { AifQuestionCard } from "./aif-page-data";
-import { getPublishedAifQuestionsByLocale } from "./question-detail-data";
+import { getPublishedQuestionsByLocale } from "./question-detail-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import rawClfQuestions from "../../../../contents/questions/clf-c02.ja.json";
@@ -20,7 +22,7 @@ export const metadata: Metadata = createPageMetadata(pageSeo.questions);
 
 const clfQuestions = getPublishedQuestions(rawClfQuestions as Question[]);
 const saaQuestions = getPublishedQuestions(rawSaaQuestions as Question[]);
-const questions = [...clfQuestions, ...saaQuestions, ...getPublishedAifQuestionsByLocale("ja")];
+const questions = getPublishedQuestionsByLocale("ja");
 
 const categorySummaries = getQuestionCategorySummaries(questions);
 const difficultySummaries = getQuestionDifficultySummaries(questions);
@@ -30,20 +32,22 @@ const saaRecommendedQuestions = saaQuestions.slice(0, 6);
 export default function QuestionsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 md:px-6 md:py-14">
-      <section className="rounded-3xl bg-slate-950 px-6 py-10 text-white md:px-10 md:py-14">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-300">
+      <section className={`${heroStyles.layout} rounded-3xl bg-slate-950 px-6 py-10 text-white md:px-10 md:py-14`}>
+        <p className={`${heroStyles.eyebrow} text-sm font-semibold uppercase tracking-[0.2em] text-blue-300`}>
           Practice
         </p>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-5xl">
+        <h1 className={`${heroStyles.title} mt-4 text-3xl font-bold tracking-tight md:text-5xl`}>
           AWS模擬問題
         </h1>
-        <p className="mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg">
+        <p className={`${heroStyles.intro} mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg`}>
           AWS Cloud PractitionerとSolutions Architect
           Associateの理解度を確認できる問題集です。CLF-C02でAWSの基礎を固め、
           SAA-C03でアーキテクチャ設計を、AIF-C01でAI・機械学習と生成AIの基礎を確認できます。
         </p>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <QuestionHeroTotal count={questions.length} locale={"ja"} />
+
+        <div className={`${heroStyles.actions} mt-8 flex flex-col gap-3 sm:flex-row`}>
           <Link
             href="/questions/clf"
             className="rounded-full bg-blue-500 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-blue-400"

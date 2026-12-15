@@ -1,9 +1,12 @@
+import { QuestionHeroTotal } from "@/components/questions/QuestionHeroTotal";
+import heroStyles from "@/components/questions/QuestionHero.module.css";
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import { AifQuestionCard } from "../../questions/aif-page-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
   getPublishedClfQuestionsByLocale,
+  getPublishedQuestionsByLocale,
   getPublishedSaaQuestionsByLocale,
 } from "../../questions/question-detail-data";
 import { createPageMetadata } from "@/lib/seo";
@@ -27,23 +30,26 @@ export const metadata: Metadata = createPageMetadata({
 
 const clfQuestions = getPublishedClfQuestionsByLocale(LOCALE);
 const saaQuestions = getPublishedSaaQuestionsByLocale(LOCALE);
+const totalQuestions = getPublishedQuestionsByLocale(LOCALE).length;
 
 export default function ChineseQuestionsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 md:px-6 md:py-14">
-      <section className="rounded-3xl bg-slate-950 px-6 py-10 text-white md:px-10 md:py-14">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-300">
+      <section className={`${heroStyles.layout} rounded-3xl bg-slate-950 px-6 py-10 text-white md:px-10 md:py-14`}>
+        <p className={`${heroStyles.eyebrow} text-sm font-semibold uppercase tracking-[0.2em] text-blue-300`}>
           Practice
         </p>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-5xl">
+        <h1 className={`${heroStyles.title} mt-4 text-3xl font-bold tracking-tight md:text-5xl`}>
           AWS 模擬題
         </h1>
-        <p className="mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg">
+        <p className={`${heroStyles.intro} mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg`}>
           練習 AWS Cloud Practitioner（CLF-C02）、Solutions Architect
           Associate（SAA-C03）與 AI Practitioner（AIF-C01）的選擇題。
         </p>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <QuestionHeroTotal count={totalQuestions} locale={LOCALE} />
+
+        <div className={`${heroStyles.actions} mt-8 flex flex-col gap-3 sm:flex-row`}>
           <Link
             href="/zh/questions/clf"
             className="rounded-full bg-blue-500 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-blue-400"
