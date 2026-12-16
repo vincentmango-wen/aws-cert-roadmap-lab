@@ -5,11 +5,11 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "normal",
-    "question": "某個 Web 應用程式將儲存於 Amazon S3 的靜態檔案透過 CloudFront 進行傳遞。若希望不直接公開 S3 儲存貯體，僅允許來自 CloudFront 的存取,最為適切的組態為何?",
+    "question": "某個 Web 應用程式將儲存於 Amazon S3 的靜態檔案透過 CloudFront 進行傳遞。若希望不直接公開 S3 儲存貯體，僅允許來自 CloudFront 的存取，最為適切的組態為何？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "停用 S3 儲存貯體的 Block Public Access,並於儲存貯體政策中允許所有使用者執行 GetObject"
+        "text": "停用 S3 儲存貯體的 Block Public Access，並於儲存貯體政策中允許所有使用者執行 GetObject"
       },
       {
         "choiceId": "B",
@@ -17,33 +17,33 @@
       },
       {
         "choiceId": "C",
-        "text": "使用 CloudFront Origin Access Control,並於 S3 儲存貯體政策中僅允許來自 CloudFront Distribution 的 GetObject"
+        "text": "使用 CloudFront Origin Access Control，並於 S3 儲存貯體政策中僅允許來自 CloudFront Distribution 的 GetObject"
       },
       {
         "choiceId": "D",
-        "text": "啟用 S3 靜態網站託管,並將 CloudFront 的來源設定為網站端點"
+        "text": "啟用 S3 靜態網站託管，並將 CloudFront 的來源設定為網站端點"
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "若要避免直接公開 S3 並限制僅能透過 CloudFront 存取,適合採用 CloudFront Origin Access Control,並於 S3 儲存貯體政策中僅允許特定 CloudFront Distribution 的存取。",
+    "explanation": "若要避免直接公開 S3 並限制僅能透過 CloudFront 存取，適合採用 CloudFront Origin Access Control，並於 S3 儲存貯體政策中僅允許特定 CloudFront Distribution 的存取。",
     "choiceExplanations": {
-      "A": "錯誤。會公開儲存貯體,違反避免 S3 直接公開的要求。",
-      "B": "錯誤。透過物件 ACL 公開的方式,違反最小公開的設計原則。",
-      "C": "正確。透過 OAC 即可在保持 S3 非公開的狀態下,安全地經由 CloudFront 傳遞。",
-      "D": "錯誤。S3 靜態網站端點無法與 OAC 搭配使用,且容易需要將儲存貯體公開。"
+      "A": "錯誤。會公開儲存貯體，違反避免 S3 直接公開的要求。",
+      "B": "錯誤。透過物件 ACL 公開的方式，違反最小公開的設計原則。",
+      "C": "正確。透過 OAC 即可在保持 S3 非公開的狀態下，安全地經由 CloudFront 傳遞。",
+      "D": "錯誤。S3 靜態網站端點無法與 OAC 搭配使用，且容易需要將儲存貯體公開。"
     },
-    "practicalNote": "CloudFront Origin Access Control(OAC)是用於在不公開 S3 儲存貯體的前提下,僅允許透過 CloudFront 進行傳遞的機制。將 S3 儲存貯體的 Block Public Access 維持啟用狀態,並於儲存貯體政策中明確指定「僅允許來自特定 CloudFront Distribution 的 GetObject」,即可從結構上阻擋對 S3 的直接存取。若搭配簽章 URL 或簽章 Cookie,還可在 CloudFront 層進一步疊加存取控制。OAC 被定位為舊有的 Origin Access Identity(OAI)的後繼方案,於新建構的環境中建議採用 OAC。\n\n設計上需注意的是,S3 靜態網站託管的端點無法與 OAC 搭配使用。網站端點以 HTTP 公開為前提,因此當有透過 OAC 進行保護的要求時,必須將 REST API 端點(儲存貯體 FQDN)指定為來源。此外,標準組態為將 CloudFront 的 Behaviors 中的 Viewer Protocol Policy 設為 Redirect HTTP to HTTPS,並綁定 ACM 憑證(於 us-east-1 核發),以強制使用 HTTPS 進行傳遞。\n\nSAA-C03 中,在「希望在 S3 非公開的狀態下透過 CloudFront 傳遞」「希望遵守最小公開原則」的情境下,OAC 經常作為正解出現。誤答則會列出停用 Block Public Access、設定物件 ACL 為公開、使用 S3 網站端點等,容易使儲存貯體公開的選項。OAI 與 OAC 的差異(OAC 更新,並支援 SSE-KMS 與 SigV4 區域簽章)也是常見的考點。",
+    "practicalNote": "CloudFront Origin Access Control（OAC）是用於在不公開 S3 儲存貯體的前提下，僅允許透過 CloudFront 進行傳遞的機制。將 S3 儲存貯體的 Block Public Access 維持啟用狀態，並於儲存貯體政策中明確指定「僅允許來自特定 CloudFront Distribution 的 GetObject」，即可從結構上阻擋對 S3 的直接存取。若搭配簽章 URL 或簽章 Cookie，還可在 CloudFront 層進一步疊加存取控制。OAC 被定位為舊有的 Origin Access Identity（OAI）的後繼方案，於新建構的環境中建議採用 OAC。\n\n設計上需注意的是，S3 靜態網站託管的端點無法與 OAC 搭配使用。網站端點以 HTTP 公開為前提，因此當有透過 OAC 進行保護的要求時，必須將 REST API 端點（儲存貯體 FQDN）指定為來源。此外，標準組態為將 CloudFront 的 Behaviors 中的 Viewer Protocol Policy 設為 Redirect HTTP to HTTPS，並綁定 ACM 憑證（於 us-east-1 核發），以強制使用 HTTPS 進行傳遞。\n\nSAA-C03 中，在「希望在 S3 非公開的狀態下透過 CloudFront 傳遞」「希望遵守最小公開原則」的情境下，OAC 經常作為正解出現。誤答則會列出停用 Block Public Access、設定物件 ACL 為公開、使用 S3 網站端點等，容易使儲存貯體公開的選項。OAI 與 OAC 的差異（OAC 更新，並支援 SSE-KMS 與 SigV4 區域簽章）也是常見的考點。",
     "officialDocs": [
       {
         "label": "Amazon CloudFront(AWS 官方)",
         "url": "https://aws.amazon.com/cloudfront/"
       },
       {
-        "label": "透過 Origin Access Control 限制對 S3 來源的存取(CloudFront 開發人員指南,English)",
+        "label": "透過 Origin Access Control 限制對 S3 來源的存取（CloudFront 開發人員指南，English）",
         "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
       },
       {
-        "label": "Amazon S3 Block Public Access(S3 使用者指南,English)",
+        "label": "Amazon S3 Block Public Access(S3 使用者指南，English)",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
       }
     ],
@@ -73,7 +73,7 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "normal",
-    "question": "Lambda 函式需要將查詢資料寫入 DynamoDB 資料表。最符合最小權限原則的 IAM 政策為何?",
+    "question": "Lambda 函式需要將查詢資料寫入 DynamoDB 資料表。最符合最小權限原則的 IAM 政策為何？",
     "choices": [
       {
         "choiceId": "A",
@@ -93,25 +93,25 @@
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "若 Lambda 僅執行查詢儲存的作業,僅允許對目標 DynamoDB 資料表執行 PutItem 才符合最小權限。",
+    "explanation": "若 Lambda 僅執行查詢儲存的作業，僅允許對目標 DynamoDB 資料表執行 PutItem 才符合最小權限。",
     "choiceExplanations": {
       "A": "錯誤。AdministratorAccess 權限過於廣泛。",
       "B": "錯誤。將 AWS 認證資訊儲存於環境變數的設計應予避免。應使用 Lambda 執行角色。",
       "C": "錯誤。dynamodb:* 屬於權限過大。",
       "D": "正確。已將對象資料表與必要的操作範圍限定。"
     },
-    "practicalNote": "對 Lambda 執行角色授予的 IAM 政策,最小權限原則為僅限定於函式實際所需的操作與目標資源。若函式僅負責將查詢寫入 DynamoDB 的特定資料表,適合採用 Action 僅為 `dynamodb:PutItem`、Resource 僅為對象資料表 ARN 的政策。若授予 `dynamodb:*` 或 AdministratorAccess,當函式遭入侵時影響範圍將大幅擴大,應予避免。\n\n實務上常見的反模式為,將 AWS 的存取金鑰(IAM 使用者的長期認證資訊)儲存於 Lambda 的環境變數的設計。Lambda 可透過執行角色自動取得暫時性的認證資訊,因此無需將長期金鑰帶入程式碼或環境變數。長期金鑰在外洩時需要進行輪替的運作,並使 IAM Access Analyzer 與 CloudTrail 的追蹤變得困難。即使要與 Secrets Manager 或 Systems Manager Parameter Store 搭配使用,儲存對象也應僅限於外部系統(DB 的 DSN、外部 API 金鑰等),對 AWS 的認證則應交由角色處理。\n\nSAA-C03 中,「最小權限」「IAM 角色 vs 存取金鑰」「將 Resource 限縮至 ARN 等級」等觀點經常出題。誤答模式為萬用字元 Action、AdministratorAccess、將存取金鑰儲存於 Lambda 環境變數等,皆違反最小權限與最佳實務,可據此排除。較高階的出題還會進一步考問,使用 Condition 限制來源 VPC 端點或 MFA、以 IAM Access Analyzer 監控實際使用權限等發展性題目。",
+    "practicalNote": "對 Lambda 執行角色授予的 IAM 政策，最小權限原則為僅限定於函式實際所需的操作與目標資源。若函式僅負責將查詢寫入 DynamoDB 的特定資料表，適合採用 Action 僅為 `dynamodb:PutItem`、Resource 僅為對象資料表 ARN 的政策。若授予 `dynamodb:*` 或 AdministratorAccess，當函式遭入侵時影響範圍將大幅擴大，應予避免。\n\n實務上常見的反模式為，將 AWS 的存取金鑰（IAM 使用者的長期認證資訊）儲存於 Lambda 的環境變數的設計。Lambda 可透過執行角色自動取得暫時性的認證資訊，因此無需將長期金鑰帶入程式碼或環境變數。長期金鑰在外洩時需要進行輪替的運作，並使 IAM Access Analyzer 與 CloudTrail 的追蹤變得困難。即使要與 Secrets Manager 或 Systems Manager Parameter Store 搭配使用，儲存對象也應僅限於外部系統（DB 的 DSN、外部 API 金鑰等），對 AWS 的認證則應交由角色處理。\n\nSAA-C03 中，「最小權限」「IAM 角色 vs 存取金鑰」「將 Resource 限縮至 ARN 等級」等觀點經常出題。誤答模式為萬用字元 Action、AdministratorAccess、將存取金鑰儲存於 Lambda 環境變數等，皆違反最小權限與最佳實務，可據此排除。較高階的出題還會進一步考問，使用 Condition 限制來源 VPC 端點或 MFA、以 IAM Access Analyzer 監控實際使用權限等發展性題目。",
     "officialDocs": [
       {
-        "label": "IAM 最佳實務(IAM 使用者指南,English)",
+        "label": "IAM 最佳實務（IAM 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
       },
       {
-        "label": "AWS Lambda 執行角色(Lambda 開發人員指南,English)",
+        "label": "AWS Lambda 執行角色（Lambda 開發人員指南，English）",
         "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html"
       },
       {
-        "label": "DynamoDB 的 IAM 政策範例(DynamoDB 開發人員指南,English)",
+        "label": "DynamoDB 的 IAM 政策範例（DynamoDB 開發人員指南，English）",
         "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/using-identity-based-policies.html"
       }
     ],
@@ -141,19 +141,19 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "hard",
-    "question": "需要從私有子網路的 EC2 執行個體存取 Amazon S3。希望避免透過網際網路通訊,也不希望產生 NAT Gateway 的成本。最為適切的組態為何?",
+    "question": "需要從私有子網路的 EC2 執行個體存取 Amazon S3。希望避免透過網際網路通訊，也不希望產生 NAT Gateway 的成本。最為適切的組態為何？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "建立 NAT Gateway,並將私有子網路的路由表中的 0.0.0.0/0 指向 NAT Gateway"
+        "text": "建立 NAT Gateway，並將私有子網路的路由表中的 0.0.0.0/0 指向 NAT Gateway"
       },
       {
         "choiceId": "B",
-        "text": "建立 S3 Gateway VPC Endpoint,並關聯至目標子網路的路由表"
+        "text": "建立 S3 Gateway VPC Endpoint，並關聯至目標子網路的路由表"
       },
       {
         "choiceId": "C",
-        "text": "為 EC2 指派公有 IP,並以此存取 S3"
+        "text": "為 EC2 指派公有 IP，並以此存取 S3"
       },
       {
         "choiceId": "D",
@@ -161,25 +161,25 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "使用 S3 Gateway VPC Endpoint 後,即可從私有子網路透過 AWS 內部網路存取 S3,且無需 NAT Gateway 的固定費用。",
+    "explanation": "使用 S3 Gateway VPC Endpoint 後，即可從私有子網路透過 AWS 內部網路存取 S3，且無需 NAT Gateway 的固定費用。",
     "choiceExplanations": {
       "A": "錯誤。會產生需求中希望避免的 NAT Gateway 成本。",
       "B": "正確。針對 S3 的 Gateway VPC Endpoint 可以低成本實現私有存取。",
-      "C": "錯誤。指派公有 IP 將導致透過網際網路通訊,違反需求。",
-      "D": "錯誤。Internet Gateway 是附加於 VPC 的,不會直接關聯至私有子網路。"
+      "C": "錯誤。指派公有 IP 將導致透過網際網路通訊，違反需求。",
+      "D": "錯誤。Internet Gateway 是附加於 VPC 的，不會直接關聯至私有子網路。"
     },
-    "practicalNote": "從私有子網路上的 EC2 存取 S3 的路徑,存在透過 NAT Gateway(經由網際網路前往公開 S3 端點)與透過 VPC Endpoint(經由 AWS 內部網路)兩種方式。S3 與 DynamoDB 提供 Gateway 型 VPC Endpoint,Gateway Endpoint 本身不會產生額外費用。NAT Gateway 則以時間單價與資料處理量計費,因此光是將 S3 流量導至 VPC Endpoint,在資料傳輸量大的組態中,即可帶來顯著的成本削減。\n\nGateway Endpoint 與 Interface Endpoint(以 PrivateLink 為基礎,於各可用區域配置 ENI)為不同的機制,計費方式也不同。Gateway Endpoint 僅限 S3 與 DynamoDB 兩項服務,且免費;其他多數 AWS 服務則為 Interface Endpoint(ENI 時數計費與資料處理計費)。設計時,於端點政策中設定「僅允許對特定儲存貯體的操作」的限制,是實務上的基本做法,可堵住對非預期儲存貯體的迂迴存取路徑。由於路由表設定遺漏而導致部分子網路仍透過網際網路通訊的事故也容易發生,因此需確認對象 VPC 內的所有相關路由表皆已關聯 Endpoint。\n\nSAA-C03 中,在「希望從私有子網路以低成本存取 S3」「希望避免 NAT Gateway 的固定費用」等要求下,Gateway VPC Endpoint 為正解。Interface Endpoint 與 Gateway Endpoint 的區分使用、透過端點政策進行限縮、PrivateLink 的服務串接等,在較高階的考試也會出題。",
+    "practicalNote": "從私有子網路上的 EC2 存取 S3 的路徑，存在透過 NAT Gateway（經由網際網路前往公開 S3 端點）與透過 VPC Endpoint（經由 AWS 內部網路）兩種方式。S3 與 DynamoDB 提供 Gateway 型 VPC Endpoint,Gateway Endpoint 本身不會產生額外費用。NAT Gateway 則以時間單價與資料處理量計費，因此光是將 S3 流量導至 VPC Endpoint，在資料傳輸量大的組態中，即可帶來顯著的成本削減。\n\nGateway Endpoint 與 Interface Endpoint（以 PrivateLink 為基礎，於各可用區域配置 ENI）為不同的機制，計費方式也不同。Gateway Endpoint 僅限 S3 與 DynamoDB 兩項服務，且免費；其他多數 AWS 服務則為 Interface Endpoint(ENI 時數計費與資料處理計費)。設計時，於端點政策中設定「僅允許對特定儲存貯體的操作」的限制，是實務上的基本做法，可堵住對非預期儲存貯體的迂迴存取路徑。由於路由表設定遺漏而導致部分子網路仍透過網際網路通訊的事故也容易發生，因此需確認對象 VPC 內的所有相關路由表皆已關聯 Endpoint。\n\nSAA-C03 中，在「希望從私有子網路以低成本存取 S3」「希望避免 NAT Gateway 的固定費用」等要求下，Gateway VPC Endpoint 為正解。Interface Endpoint 與 Gateway Endpoint 的區分使用、透過端點政策進行限縮、PrivateLink 的服務串接等，在較高階的考試也會出題。",
     "officialDocs": [
       {
-        "label": "VPC 端點(VPC 使用者指南,English)",
+        "label": "VPC 端點（VPC 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints.html"
       },
       {
-        "label": "Amazon S3 的 Gateway 端點(VPC 使用者指南,English)",
+        "label": "Amazon S3 的 Gateway 端點（VPC 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
       },
       {
-        "label": "NAT Gateway(VPC 使用者指南,English)",
+        "label": "NAT Gateway(VPC 使用者指南，English)",
         "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
       }
     ],
@@ -209,7 +209,7 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "normal",
-    "question": "應用程式需連線至 RDS for MySQL。不希望將 DB 認證資訊以明文儲存於原始碼或環境變數,且需要考量定期輪替。最為適切的服務為何?",
+    "question": "應用程式需連線至 RDS for MySQL。不希望將 DB 認證資訊以明文儲存於原始碼或環境變數，且需要考量定期輪替。最為適切的服務為何？",
     "choices": [
       {
         "choiceId": "A",
@@ -229,25 +229,25 @@
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "DB 密碼等機密資訊可透過 AWS Secrets Manager 進行管理,並支援與 RDS 的整合與輪替。",
+    "explanation": "DB 密碼等機密資訊可透過 AWS Secrets Manager 進行管理，並支援與 RDS 的整合與輪替。",
     "choiceExplanations": {
       "A": "錯誤。將機密資訊置於公開儲存貯體屬於重大資安風險。",
-      "B": "錯誤。CloudWatch Logs 為日誌儲存服務,並非機密資訊的儲存位置。",
+      "B": "錯誤。CloudWatch Logs 為日誌儲存服務，並非機密資訊的儲存位置。",
       "C": "正確。適合用於機密資訊管理與輪替。",
       "D": "錯誤。AWS Budgets 為計費監控服務。"
     },
-    "practicalNote": "AWS Secrets Manager 是用於安全儲存與取得資料庫密碼、API 金鑰、OAuth Token 等機密資訊的受管服務。針對 RDS / Aurora / Redshift 等資料庫,Secrets Manager 直接支援輪替功能,可透過 Lambda 為基礎的輪替函式定期變更密碼,並與 DB 端同步,使此運作標準化。應用程式可透過 Secrets Manager API(或 AWS SDK 的自動快取功能)取得機密資訊,使程式碼與環境變數中無需保留明文認證資訊。\n\n類似的服務有 AWS Systems Manager Parameter Store 的 SecureString 參數,其標準層級可免費使用,但標準上並未提供自動輪替(需自行構成 Lambda)。若機密數量較少,或對於不需輪替的靜態機密(如外部 API 金鑰)而言,Parameter Store 較為合適;若是 DB 之類需要自動輪替的情境,則建議使用 Secrets Manager。Secrets Manager 會產生每組機密的月度固定費用與 API 呼叫計費,因此需依成本與運作負擔取得平衡。\n\nSAA-C03 中,在「希望安全儲存 DB 認證資訊並定期輪替」「希望避免硬編碼或明文環境變數」等要求下,Secrets Manager 為正解。將 CloudWatch Logs 或 S3 公開儲存貯體列為儲存位置的誤答,是將日誌用途、公開儲存等別種目的的服務拿來套用的典型模式。與 Parameter Store SecureString 的比較,以及透過 IAM 政策對每組 Secret 進行存取控制等議題,在較高階的考試也會出題。",
+    "practicalNote": "AWS Secrets Manager 是用於安全儲存與取得資料庫密碼、API 金鑰、OAuth Token 等機密資訊的受管服務。針對 RDS / Aurora / Redshift 等資料庫，Secrets Manager 直接支援輪替功能，可透過 Lambda 為基礎的輪替函式定期變更密碼，並與 DB 端同步，使此運作標準化。應用程式可透過 Secrets Manager API（或 AWS SDK 的自動快取功能）取得機密資訊，使程式碼與環境變數中無需保留明文認證資訊。\n\n類似的服務有 AWS Systems Manager Parameter Store 的 SecureString 參數，其標準層級可免費使用，但標準上並未提供自動輪替（需自行構成 Lambda）。若機密數量較少，或對於不需輪替的靜態機密（如外部 API 金鑰）而言，Parameter Store 較為合適；若是 DB 之類需要自動輪替的情境，則建議使用 Secrets Manager。Secrets Manager 會產生每組機密的月度固定費用與 API 呼叫計費，因此需依成本與運作負擔取得平衡。\n\nSAA-C03 中，在「希望安全儲存 DB 認證資訊並定期輪替」「希望避免硬編碼或明文環境變數」等要求下，Secrets Manager 為正解。將 CloudWatch Logs 或 S3 公開儲存貯體列為儲存位置的誤答，是將日誌用途、公開儲存等別種目的的服務拿來套用的典型模式。與 Parameter Store SecureString 的比較，以及透過 IAM 政策對每組 Secret 進行存取控制等議題，在較高階的考試也會出題。",
     "officialDocs": [
       {
         "label": "AWS Secrets Manager(AWS 官方)",
         "url": "https://aws.amazon.com/secrets-manager/"
       },
       {
-        "label": "什麼是 AWS Secrets Manager(使用者指南,English)",
+        "label": "什麼是 AWS Secrets Manager(使用者指南，English)",
         "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html"
       },
       {
-        "label": "Secrets Manager 機密的輪替(使用者指南,English)",
+        "label": "Secrets Manager 機密的輪替（使用者指南，English）",
         "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
       }
     ],
@@ -276,7 +276,7 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "normal",
-    "question": "希望讓內部使用者僅能讀取 S3 儲存貯體中的特定前置詞(prefix)。從最小權限的觀點來看,最為適切的設計為何?",
+    "question": "希望讓內部使用者僅能讀取 S3 儲存貯體中的特定前置詞（prefix）。從最小權限的觀點來看，最為適切的設計為何？",
     "choices": [
       {
         "choiceId": "A",
@@ -296,25 +296,25 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "在僅需讀取特定前置詞的要求下,將 Resource 限定於目標前置詞、Action 限定於 s3:GetObject 才符合最小權限。",
+    "explanation": "在僅需讀取特定前置詞的要求下，將 Resource 限定於目標前置詞、Action 限定於 s3:GetObject 才符合最小權限。",
     "choiceExplanations": {
       "A": "錯誤。公開會產生非必要的公開範圍。",
       "B": "正確。已限定目標範圍與操作。",
       "C": "錯誤。共用 root 使用者認證資訊應絕對避免。",
-      "D": "錯誤。s3:* 包含讀取以外的操作,屬於權限過多。"
+      "D": "錯誤。s3:* 包含讀取以外的操作，屬於權限過多。"
     },
-    "practicalNote": "S3 的存取控制,藉由將 Resource 限縮至前置詞單位、Action 僅限必要的操作,可實現最小權限。若需求為讓內部使用者僅讀取特定前置詞下的物件,IAM 政策中將 Resource 限定為 `arn:aws:s3:::bucket/prefix/*`、Action 僅限定為 `s3:GetObject` 即為適切設定。儲存貯體內的其他前置詞,以及寫入或刪除操作,於政策上仍維持拒絕狀態,因此可從結構上縮小誤操作或權限濫用的影響範圍。\n\n設計上,IAM 政策(身分為基礎)與 S3 儲存貯體政策(資源為基礎)的區分使用也很重要。若要將權限交給同一帳戶內的特定 IAM 使用者/角色,IAM 政策較容易處理;若是跨帳戶存取或需強制「對儲存貯體的共通方針」,則儲存貯體政策較為適合。當兩者同時存在時,需依據明確 Deny 最優先的評估邏輯來組合政策。此外,ListBucket 部分可於 `s3:ListBucket` 權限的 Condition 中限定 `s3:prefix`,即可控制使前置詞外的物件清單不被看見。\n\nSAA-C03 中,在「僅讀取特定前置詞」「以最小公開達成」的情境中,本模式經常出題。誤答則為授予 `s3:*`、共用 root 認證資訊、將儲存貯體整體公開等典型 3 種模式,分別對應「權限過多」「公開設計的誤用」「直接使用 root」,皆違反 IAM 最佳實務。",
+    "practicalNote": "S3 的存取控制，藉由將 Resource 限縮至前置詞單位、Action 僅限必要的操作，可實現最小權限。若需求為讓內部使用者僅讀取特定前置詞下的物件，IAM 政策中將 Resource 限定為 `arn:aws:s3:::bucket/prefix/*`、Action 僅限定為 `s3:GetObject` 即為適切設定。儲存貯體內的其他前置詞，以及寫入或刪除操作，於政策上仍維持拒絕狀態，因此可從結構上縮小誤操作或權限濫用的影響範圍。\n\n設計上，IAM 政策（身分為基礎）與 S3 儲存貯體政策（資源為基礎）的區分使用也很重要。若要將權限交給同一帳戶內的特定 IAM 使用者/角色，IAM 政策較容易處理；若是跨帳戶存取或需強制「對儲存貯體的共通方針」，則儲存貯體政策較為適合。當兩者同時存在時，需依據明確 Deny 最優先的評估邏輯來組合政策。此外，ListBucket 部分可於 `s3:ListBucket` 權限的 Condition 中限定 `s3:prefix`，即可控制使前置詞外的物件清單不被看見。\n\nSAA-C03 中，在「僅讀取特定前置詞」「以最小公開達成」的情境中，本模式經常出題。誤答則為授予 `s3:*`、共用 root 認證資訊、將儲存貯體整體公開等典型 3 種模式，分別對應「權限過多」「公開設計的誤用」「直接使用 root」，皆違反 IAM 最佳實務。",
     "officialDocs": [
       {
-        "label": "Amazon S3 的身分為基礎政策(S3 使用者指南,English)",
+        "label": "Amazon S3 的身分為基礎政策（S3 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/user-policies.html"
       },
       {
-        "label": "S3 儲存貯體政策與 IAM 政策的區分使用(S3 使用者指南,English)",
+        "label": "S3 儲存貯體政策與 IAM 政策的區分使用（S3 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-policy-alternatives-guidelines.html"
       },
       {
-        "label": "IAM 最佳實務(IAM 使用者指南,English)",
+        "label": "IAM 最佳實務（IAM 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
       }
     ],
@@ -342,7 +342,7 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "hard",
-    "question": "正在使用多個 AWS 帳戶。希望從稽核用帳戶集中確認各帳戶的設定變更歷程。最為適切的服務為何?",
+    "question": "正在使用多個 AWS 帳戶。希望從稽核用帳戶集中確認各帳戶的設定變更歷程。最為適切的服務為何？",
     "choices": [
       {
         "choiceId": "A",
@@ -362,25 +362,25 @@
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "AWS CloudTrail 會記錄 AWS 帳戶內的 API 操作歷程。透過集中組織整體的證跡,即可用於稽核。",
+    "explanation": "AWS CloudTrail 會記錄 AWS 帳戶內的 API 操作歷程。透過集中組織整體的證跡，即可用於稽核。",
     "choiceExplanations": {
       "A": "正確。可用於追蹤 API 操作歷程與設定變更。",
       "B": "錯誤。ElastiCache 為記憶體內快取服務。",
       "C": "錯誤。EFS 為共用檔案儲存服務。",
-      "D": "錯誤。SQS 為訊息佇列服務,並非以稽核日誌為主要目的的服務。"
+      "D": "錯誤。SQS 為訊息佇列服務，並非以稽核日誌為主要目的的服務。"
     },
-    "practicalNote": "AWS CloudTrail 是用於記錄 AWS 帳戶內所發生的 API 操作、主控台操作、透過 SDK 進行之操作的稽核日誌服務。管理事件(如建立 IAM 使用者、啟動 EC2、刪除 S3 儲存貯體等)預設保留 90 天,若另行建立將證跡儲存至 S3 儲存貯體的 Trail,即可對應更長期的稽核要求。與 AWS Organizations 搭配並啟用 Organization Trail 後,可將組織下所有帳戶的證跡集中至單一的 S3 儲存貯體(管理帳戶/委派管理帳戶),便可從稽核用帳戶橫向確認。\n\n與類似服務的區分使用為常見考點。CloudWatch 以收集與視覺化指標與日誌(應用程式日誌、系統日誌)為主要目的;AWS Config 以資源設定的變更歷程,以及「設定是否符合合規規則」的持續評估為主要目的;CloudTrail 則以「誰在何時呼叫了哪個 API」的操作證跡為主要目的。將三者組合,以偵測(CloudWatch Logs Insights / EventBridge 規則)、評估(Config Rules)、追蹤(CloudTrail)構成的,正是企業稽核的基本形態。\n\nSAA-C03 中,在「希望集中確認多帳戶的操作歷程」「希望集中 API 呼叫證跡以供稽核」等要求下,CloudTrail(Organization Trail)為正解。容易出現混淆 CloudWatch / Config 的誤答,尤其「設定變更歷程」的措辭會讓人聯想到 Config,但若希望連同 API 呼叫證跡一併「追蹤變更」,則需要 CloudTrail。",
+    "practicalNote": "AWS CloudTrail 是用於記錄 AWS 帳戶內所發生的 API 操作、主控台操作、透過 SDK 進行之操作的稽核日誌服務。管理事件（如建立 IAM 使用者、啟動 EC2、刪除 S3 儲存貯體等）預設保留 90 天，若另行建立將證跡儲存至 S3 儲存貯體的 Trail，即可對應更長期的稽核要求。與 AWS Organizations 搭配並啟用 Organization Trail 後，可將組織下所有帳戶的證跡集中至單一的 S3 儲存貯體（管理帳戶/委派管理帳戶），便可從稽核用帳戶橫向確認。\n\n與類似服務的區分使用為常見考點。CloudWatch 以收集與視覺化指標與日誌（應用程式日誌、系統日誌）為主要目的；AWS Config 以資源設定的變更歷程，以及「設定是否符合合規規則」的持續評估為主要目的；CloudTrail 則以「誰在何時呼叫了哪個 API」的操作證跡為主要目的。將三者組合，以偵測（CloudWatch Logs Insights / EventBridge 規則）、評估（Config Rules）、追蹤（CloudTrail）構成的，正是企業稽核的基本形態。\n\nSAA-C03 中，在「希望集中確認多帳戶的操作歷程」「希望集中 API 呼叫證跡以供稽核」等要求下，CloudTrail（Organization Trail）為正解。容易出現混淆 CloudWatch / Config 的誤答，尤其「設定變更歷程」的措辭會讓人聯想到 Config，但若希望連同 API 呼叫證跡一併「追蹤變更」，則需要 CloudTrail。",
     "officialDocs": [
       {
         "label": "AWS CloudTrail(AWS 官方)",
         "url": "https://aws.amazon.com/cloudtrail/"
       },
       {
-        "label": "什麼是 AWS CloudTrail(使用者指南,English)",
+        "label": "什麼是 AWS CloudTrail(使用者指南，English)",
         "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html"
       },
       {
-        "label": "建立組織的證跡(CloudTrail 使用者指南,English)",
+        "label": "建立組織的證跡（CloudTrail 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html"
       }
     ],
@@ -411,7 +411,7 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "normal",
-    "question": "不希望從網際網路直接以 HTTP 存取位於 Application Load Balancer 後方的 EC2 執行個體。最為適切的 Security Group 設定為何?",
+    "question": "不希望從網際網路直接以 HTTP 存取位於 Application Load Balancer 後方的 EC2 執行個體。最為適切的 Security Group 設定為何？",
     "choices": [
       {
         "choiceId": "A",
@@ -431,25 +431,25 @@
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "ALB 後方的 EC2 應於 EC2 端的 Security Group 中,僅允許來自 ALB Security Group 的通訊。",
+    "explanation": "ALB 後方的 EC2 應於 EC2 端的 Security Group 中，僅允許來自 ALB Security Group 的通訊。",
     "choiceExplanations": {
       "A": "錯誤。ALB 為從用戶端接收的入口。即使僅允許從 EC2 至 ALB 的 HTTP 也無法滿足需求。",
       "B": "錯誤。屬於將 EC2 直接公開於網際網路的設定。",
       "C": "錯誤。指派 Elastic IP 將提高直接存取的可能性。",
       "D": "正確。可僅允許透過 ALB 的通訊。"
     },
-    "practicalNote": "在 Application Load Balancer(ALB)後方的 EC2,於 EC2 端 Security Group(SG)中設定為「僅允許來自 ALB 的 SG 之輸入」,即可從結構上阻擋來自網際網路的直接存取。Security Group 的來源不僅可指定 CIDR,還可透過 ID 參照另一個 SG,因此將 ALB SG 的 ID 設為允許,即使 ALB 的 IP 變動,亦不必變更 EC2 端的規則。標準組態為兩段式:ALB 端 SG 接受來自 `0.0.0.0/0` 的 80/443,而 EC2 端 SG 則接受來自 ALB SG 的 80/8080 等。\n\nSecurity Group 屬於「僅允許規則、有狀態(stateful)」,而 Network ACL(NACL)則為「可寫入允許與拒絕、無狀態(stateless)」,兩者的區分使用也是 SAA-C03 的考點。一般組態為將 EC2 配置於 VPC 的私有子網路,並將 ALB 配置於公有子網路,EC2 無需指派公有 IP 或 Elastic IP。僅以私有 IP 與透過 ALB 的健康檢查、流量轉送即可使通訊成立。\n\nSAA-C03 中,在「不希望從網際網路直接存取 ALB 後方的 EC2」的要求下,經常出題僅允許 EC2 端 SG 來自 ALB SG 的模式。誤答則排列出開放 `0.0.0.0/0`、為 EC2 指派 Elastic IP、僅允許 ALB 端 SG 來自 EC2 的反向設定等,違反將入口集中至 ALB 之意圖的模式。SG 之間的相互參照僅限於同一 VPC 內(或 VPC Peering 的對端),也是實作時需注意的重點。",
+    "practicalNote": "在 Application Load Balancer（ALB）後方的 EC2，於 EC2 端 Security Group（SG）中設定為「僅允許來自 ALB 的 SG 之輸入」，即可從結構上阻擋來自網際網路的直接存取。Security Group 的來源不僅可指定 CIDR，還可透過 ID 參照另一個 SG，因此將 ALB SG 的 ID 設為允許，即使 ALB 的 IP 變動，亦不必變更 EC2 端的規則。標準組態為兩段式：ALB 端 SG 接受來自 `0.0.0.0/0` 的 80/443，而 EC2 端 SG 則接受來自 ALB SG 的 80/8080 等。\n\nSecurity Group 屬於「僅允許規則、有狀態（stateful）」，而 Network ACL（NACL）則為「可寫入允許與拒絕、無狀態（stateless）」，兩者的區分使用也是 SAA-C03 的考點。一般組態為將 EC2 配置於 VPC 的私有子網路，並將 ALB 配置於公有子網路，EC2 無需指派公有 IP 或 Elastic IP。僅以私有 IP 與透過 ALB 的健康檢查、流量轉送即可使通訊成立。\n\nSAA-C03 中，在「不希望從網際網路直接存取 ALB 後方的 EC2」的要求下，經常出題僅允許 EC2 端 SG 來自 ALB SG 的模式。誤答則排列出開放 `0.0.0.0/0`、為 EC2 指派 Elastic IP、僅允許 ALB 端 SG 來自 EC2 的反向設定等，違反將入口集中至 ALB 之意圖的模式。SG 之間的相互參照僅限於同一 VPC 內（或 VPC Peering 的對端），也是實作時需注意的重點。",
     "officialDocs": [
       {
-        "label": "Application Load Balancer 的 Security Group(ELB 使用者指南,English)",
+        "label": "Application Load Balancer 的 Security Group(ELB 使用者指南，English)",
         "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html"
       },
       {
-        "label": "VPC 的 Security Group(VPC 使用者指南,English)",
+        "label": "VPC 的 Security Group(VPC 使用者指南，English)",
         "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
       },
       {
-        "label": "什麼是 Application Load Balancer(ELB 使用者指南,English)",
+        "label": "什麼是 Application Load Balancer(ELB 使用者指南，English)",
         "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
       }
     ],
@@ -481,7 +481,7 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "normal",
-    "question": "希望將儲存於 S3 儲存貯體的物件,以自家管理的 KMS 金鑰(而非 AWS 受管的加密金鑰)進行加密。最為適切的加密方式為何?",
+    "question": "希望將儲存於 S3 儲存貯體的物件，以自家管理的 KMS 金鑰（而非 AWS 受管的加密金鑰）進行加密。最為適切的加密方式為何？",
     "choices": [
       {
         "choiceId": "A",
@@ -501,25 +501,25 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "使用 SSE-KMS 可透過 AWS KMS 金鑰對 S3 物件進行伺服器端加密。透過使用客戶受管金鑰,可控制金鑰管理。",
+    "explanation": "使用 SSE-KMS 可透過 AWS KMS 金鑰對 S3 物件進行伺服器端加密。透過使用客戶受管金鑰，可控制金鑰管理。",
     "choiceExplanations": {
-      "A": "錯誤。SSE-S3 為以 S3 管理金鑰進行的加密,不符合自家管理 KMS 金鑰的要求。",
+      "A": "錯誤。SSE-S3 為以 S3 管理金鑰進行的加密，不符合自家管理 KMS 金鑰的要求。",
       "B": "正確。為以 KMS 金鑰進行的伺服器端加密。",
       "C": "錯誤。不加密違反需求。",
-      "D": "錯誤。Transfer Acceleration 為傳輸加速功能,並非加密方式。"
+      "D": "錯誤。Transfer Acceleration 為傳輸加速功能，並非加密方式。"
     },
-    "practicalNote": "S3 的伺服器端加密有 SSE-S3(S3 受管金鑰)、SSE-KMS(AWS KMS 受管金鑰)、SSE-C(客戶提供金鑰)等 3 種。若希望使用自家管理的 KMS 金鑰(客戶受管 KMS 金鑰/CMK),則選擇 SSE-KMS,並於 KMS 金鑰政策中細緻地控制「哪些 IAM 主體可以進行加密/解密」。若與 CloudTrail 搭配,還可取得誰於何時使用 KMS 金鑰執行加密/解密的稽核證跡,因此適合對合規要求的業務資料保存。\n\nSSE-KMS 也有取捨。每次對 S3 物件的存取皆會呼叫 KMS API(Decrypt / GenerateDataKey),因此在發生大量 S3 請求的工作負載中,KMS 的請求計費會累積。為抑制此情形而提供的功能為 S3 Bucket Keys,啟用後 S3 會於本地端重複使用儲存貯體單位的資料金鑰,可大幅削減對 KMS 的呼叫次數(成本最多可削減約 99% 的情況也存在)。若使用預設的 SSE-S3 或 AWS 受管的 KMS 金鑰(`aws/s3`),管理可降至最低;若希望嚴密進行金鑰輪替控制或跨帳戶共用,則選擇客戶受管 CMK。\n\nSAA-C03 中,在「希望以自家管理的加密金鑰加密 S3」「合規要求需要 KMS 稽核」等情境下,SSE-KMS 為正解。誤答則排列出不加密、Transfer Acceleration(為傳輸加速功能,與加密無關)等。SSE-S3 與 SSE-KMS 的差異、透過 Bucket Keys 進行的成本最佳化、透過 CloudTrail 串接進行的稽核等議題,在較高階的考試也會出題。",
+    "practicalNote": "S3 的伺服器端加密有 SSE-S3(S3 受管金鑰)、SSE-KMS(AWS KMS 受管金鑰)、SSE-C（客戶提供金鑰）等 3 種。若希望使用自家管理的 KMS 金鑰（客戶受管 KMS 金鑰/CMK），則選擇 SSE-KMS，並於 KMS 金鑰政策中細緻地控制「哪些 IAM 主體可以進行加密/解密」。若與 CloudTrail 搭配，還可取得誰於何時使用 KMS 金鑰執行加密/解密的稽核證跡，因此適合對合規要求的業務資料保存。\n\nSSE-KMS 也有取捨。每次對 S3 物件的存取皆會呼叫 KMS API(Decrypt / GenerateDataKey)，因此在發生大量 S3 請求的工作負載中，KMS 的請求計費會累積。為抑制此情形而提供的功能為 S3 Bucket Keys，啟用後 S3 會於本地端重複使用儲存貯體單位的資料金鑰，可大幅削減對 KMS 的呼叫次數（成本最多可削減約 99% 的情況也存在）。若使用預設的 SSE-S3 或 AWS 受管的 KMS 金鑰(`aws/s3`)，管理可降至最低；若希望嚴密進行金鑰輪替控制或跨帳戶共用，則選擇客戶受管 CMK。\n\nSAA-C03 中，在「希望以自家管理的加密金鑰加密 S3」「合規要求需要 KMS 稽核」等情境下，SSE-KMS 為正解。誤答則排列出不加密、Transfer Acceleration（為傳輸加速功能，與加密無關）等。SSE-S3 與 SSE-KMS 的差異、透過 Bucket Keys 進行的成本最佳化、透過 CloudTrail 串接進行的稽核等議題，在較高階的考試也會出題。",
     "officialDocs": [
       {
-        "label": "透過 AWS KMS 金鑰進行的伺服器端加密(SSE-KMS)(S3 使用者指南,English)",
+        "label": "透過 AWS KMS 金鑰進行的伺服器端加密（SSE-KMS）(S3 使用者指南，English)",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
       },
       {
-        "label": "保護 Amazon S3 中的資料(S3 使用者指南,English)",
+        "label": "保護 Amazon S3 中的資料（S3 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/DataDurability.html"
       },
       {
-        "label": "透過 S3 Bucket Keys 削減 SSE-KMS 成本(S3 使用者指南,English)",
+        "label": "透過 S3 Bucket Keys 削減 SSE-KMS 成本（S3 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
       }
     ],
@@ -548,7 +548,7 @@
     "category": "Resilient Architectures",
     "domain": "Design Resilient Architectures",
     "difficulty": "normal",
-    "question": "目前有一個於單一可用區域運作的 RDS for MySQL。希望即使在可用區域故障時,亦能提高 DB 的可用性。將應用程式端的變更降至最低的組態為何?",
+    "question": "目前有一個於單一可用區域運作的 RDS for MySQL。希望即使在可用區域故障時，亦能提高 DB 的可用性。將應用程式端的變更降至最低的組態為何？",
     "choices": [
       {
         "choiceId": "A",
@@ -568,21 +568,21 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "RDS Multi-AZ 透過同步複寫與自動容錯移轉,可提高可用區域故障時的可用性。",
+    "explanation": "RDS Multi-AZ 透過同步複寫與自動容錯移轉，可提高可用區域故障時的可用性。",
     "choiceExplanations": {
-      "A": "錯誤。雖與儲存效能或成本有關,但無法作為可用區域故障對策。",
+      "A": "錯誤。雖與儲存效能或成本有關，但無法作為可用區域故障對策。",
       "B": "正確。為高可用性的代表性 RDS 組態。",
       "C": "錯誤。停用備份會降低復原性。",
-      "D": "錯誤。移至公有子網路並非提升可用性,反而會增加資安風險。"
+      "D": "錯誤。移至公有子網路並非提升可用性，反而會增加資安風險。"
     },
-    "practicalNote": "RDS Multi-AZ 配置是於同一區域內的不同可用區域中自動建構待命 DB,並與主要 DB 之間進行同步複寫的組態。在主要可用區域故障時將自動發生容錯移轉,DB 端點(DNS 名稱)的參照位置會切換至待命端,因此應用程式無需變更連線字串即可復原。容錯移轉大致於 60〜120 秒左右完成,相較於單一可用區域的組態,RTO 可大幅縮短。\n\nMulti-AZ 與 Read Replica 的區分使用,為 SAA-C03 的常見考點。Multi-AZ 是為提升可用性而設置的待命組態,待命 DB 通常無法用於讀取(部分例外為 Multi-AZ DB Cluster 選項,可擁有 2 個可讀取的待命)。Read Replica 則是為提升讀取效能而設置的非同步副本,並非以提升可用性為主要目的,作為容錯移轉的目的地則需要手動升格。將兩者組合,以 Multi-AZ 保護寫入系統、以 Read Replica 擴展讀取系統,即為大規模 RDS 組態的標準形態。\n\nMulti-AZ 在成本方面也有取捨。由於會額外啟動待命 DB 執行個體,因此相較於單一可用區域,大致會產生 2 倍的運算費用。即使如此,因其具備無需變更應用程式連線即可進行容錯移轉的優點,於有可用性要求的工作負載中,標準上會被選擇。SAA-C03 中,在「可用區域故障時亦維持可用性」「應用程式變更最少」的要求下,Multi-AZ 為正解;誤答則排列出儲存類型變更、停用備份、移至公有子網路等與可用性不同軸線的操作。",
+    "practicalNote": "RDS Multi-AZ 配置是於同一區域內的不同可用區域中自動建構待命 DB，並與主要 DB 之間進行同步複寫的組態。在主要可用區域故障時將自動發生容錯移轉，DB 端點（DNS 名稱）的參照位置會切換至待命端，因此應用程式無需變更連線字串即可復原。容錯移轉大致於 60〜120 秒左右完成，相較於單一可用區域的組態，RTO 可大幅縮短。\n\nMulti-AZ 與 Read Replica 的區分使用，為 SAA-C03 的常見考點。Multi-AZ 是為提升可用性而設置的待命組態，待命 DB 通常無法用於讀取（部分例外為 Multi-AZ DB Cluster 選項，可擁有 2 個可讀取的待命）。Read Replica 則是為提升讀取效能而設置的非同步副本，並非以提升可用性為主要目的，作為容錯移轉的目的地則需要手動升格。將兩者組合，以 Multi-AZ 保護寫入系統、以 Read Replica 擴展讀取系統，即為大規模 RDS 組態的標準形態。\n\nMulti-AZ 在成本方面也有取捨。由於會額外啟動待命 DB 執行個體，因此相較於單一可用區域，大致會產生 2 倍的運算費用。即使如此，因其具備無需變更應用程式連線即可進行容錯移轉的優點，於有可用性要求的工作負載中，標準上會被選擇。SAA-C03 中，在「可用區域故障時亦維持可用性」「應用程式變更最少」的要求下，Multi-AZ 為正解；誤答則排列出儲存類型變更、停用備份、移至公有子網路等與可用性不同軸線的操作。",
     "officialDocs": [
       {
-        "label": "Amazon RDS 的高可用性(Multi-AZ)組態(RDS 使用者指南,English)",
+        "label": "Amazon RDS 的高可用性（Multi-AZ）組態（RDS 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
       },
       {
-        "label": "RDS Read Replica 的操作(RDS 使用者指南,English)",
+        "label": "RDS Read Replica 的操作（RDS 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
       },
       {
@@ -615,7 +615,7 @@
     "category": "Resilient Architectures",
     "domain": "Design Resilient Architectures",
     "difficulty": "normal",
-    "question": "希望將 Web 應用程式以分散於多個可用區域的 EC2 運作,且避免將流量送至有故障的執行個體。最為適切的組態為何?",
+    "question": "希望將 Web 應用程式以分散於多個可用區域的 EC2 運作，且避免將流量送至有故障的執行個體。最為適切的組態為何？",
     "choices": [
       {
         "choiceId": "A",
@@ -635,25 +635,25 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "ALB 會透過健康檢查將流量分配給正常的目標。將 Auto Scaling Group 擴展至多個可用區域,即可構成對執行個體故障與可用區域故障皆具有耐受性的組態。",
+    "explanation": "ALB 會透過健康檢查將流量分配給正常的目標。將 Auto Scaling Group 擴展至多個可用區域，即可構成對執行個體故障與可用區域故障皆具有耐受性的組態。",
     "choiceExplanations": {
       "A": "錯誤。僅靠日誌收集無法實現流量控制或高可用性。",
       "B": "正確。為高可用性 Web 應用程式的基本組態。",
-      "C": "錯誤。S3 雖可用於儲存靜態檔案,但並非可直接取代 EC2 上動態 Web 應用程式的選項。",
+      "C": "錯誤。S3 雖可用於儲存靜態檔案，但並非可直接取代 EC2 上動態 Web 應用程式的選項。",
       "D": "錯誤。單一可用區域組態於可用區域故障時較為脆弱。"
     },
-    "practicalNote": "將 Application Load Balancer(ALB)與 Auto Scaling Group(ASG)展開於多個可用區域的組態,是 AWS 中高可用性 Web 應用程式的基本模式。ALB 會依據設定的健康檢查(如 HTTP 回應碼等),向已登錄於目標群組的 EC2 執行個體分配流量。健康檢查失敗的執行個體會自動從目標中移除,並於復原後再次納入。將 ASG 以多個可用區域組態,即使於可用區域故障時,其他可用區域的執行個體仍會保留,可避免整體服務停止。\n\nASG 具備依據指標(CPU 使用率、請求數、自訂指標等)動態調整執行個體數量的擴展政策(Target Tracking、Step Scaling、Predictive Scaling)。此外,可於 Launch Template 中定義執行個體啟動時的使用者資料、IAM 角色、AMI 等,與 Immutable Infrastructure 式的運作搭配良好。ALB 於第 7 層支援路徑/主機為基礎的路由,並支援 HTTP/HTTPS / WebSocket / gRPC;而 Network Load Balancer(第 4 層,超低延遲)、CloudFront(CDN,邊緣傳遞)則依用途區分使用。\n\nSAA-C03 中,在「分散於多個可用區域」「不將流量送至故障執行個體」的要求下,ALB + ASG(Multi-AZ)為正解。單一可用區域 + Elastic IP 於可用區域故障時較為脆弱、以 S3 取代 EC2 的選項無法承擔動態處理、僅有 CloudWatch Logs 無法進行流量控制,誤答模式也容易整理。ALB / NLB / CloudFront 的區分使用、ASG 的擴展政策設計、Launch Template 與 Launch Configuration 的差異等,在較高階的考試會更深入考問。",
+    "practicalNote": "將 Application Load Balancer（ALB）與 Auto Scaling Group（ASG）展開於多個可用區域的組態，是 AWS 中高可用性 Web 應用程式的基本模式。ALB 會依據設定的健康檢查（如 HTTP 回應碼等），向已登錄於目標群組的 EC2 執行個體分配流量。健康檢查失敗的執行個體會自動從目標中移除，並於復原後再次納入。將 ASG 以多個可用區域組態，即使於可用區域故障時，其他可用區域的執行個體仍會保留，可避免整體服務停止。\n\nASG 具備依據指標（CPU 使用率、請求數、自訂指標等）動態調整執行個體數量的擴展政策（Target Tracking、Step Scaling、Predictive Scaling）。此外，可於 Launch Template 中定義執行個體啟動時的使用者資料、IAM 角色、AMI 等，與 Immutable Infrastructure 式的運作搭配良好。ALB 於第 7 層支援路徑/主機為基礎的路由，並支援 HTTP/HTTPS / WebSocket / gRPC；而 Network Load Balancer(第 4 層，超低延遲)、CloudFront（CDN，邊緣傳遞）則依用途區分使用。\n\nSAA-C03 中，在「分散於多個可用區域」「不將流量送至故障執行個體」的要求下，ALB + ASG（Multi-AZ）為正解。單一可用區域 + Elastic IP 於可用區域故障時較為脆弱、以 S3 取代 EC2 的選項無法承擔動態處理、僅有 CloudWatch Logs 無法進行流量控制，誤答模式也容易整理。ALB / NLB / CloudFront 的區分使用、ASG 的擴展政策設計、Launch Template 與 Launch Configuration 的差異等，在較高階的考試會更深入考問。",
     "officialDocs": [
       {
-        "label": "什麼是 Application Load Balancer(ELB 使用者指南,English)",
+        "label": "什麼是 Application Load Balancer(ELB 使用者指南，English)",
         "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
       },
       {
-        "label": "什麼是 Amazon EC2 Auto Scaling(Auto Scaling 使用者指南,English)",
+        "label": "什麼是 Amazon EC2 Auto Scaling(Auto Scaling 使用者指南，English)",
         "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html"
       },
       {
-        "label": "目標群組的健康檢查(ELB 使用者指南,English)",
+        "label": "目標群組的健康檢查（ELB 使用者指南，English）",
         "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html"
       }
     ],
