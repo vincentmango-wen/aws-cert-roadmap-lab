@@ -1,3 +1,4 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
 import { Issue386PreviewNotice } from "@/components/Issue386PreviewNotice";
 /**
  * Localized comparison-detail page body, called through thin wrappers from ja/en/zh routes.
@@ -114,7 +115,7 @@ export function ComparisonDetailContent({
             <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
               {levelLabels[comparison.level]}
             </span>
-            <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+            <span className="rounded-sm bg-amber-100 px-1.5 py-px text-[10px] font-bold text-amber-900">
               {priorityLabels[comparison.priority]}
             </span>
           </div>
@@ -142,12 +143,7 @@ export function ComparisonDetailContent({
           {comparison.examScopes.length > 0 ? (
             <div className="mt-6 flex flex-wrap gap-2">
               {comparison.examScopes.map((examScope) => (
-                <span
-                  key={examScope}
-                  className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"
-                >
-                  {examScope}
-                </span>
+                <ExamTag key={examScope} code={examScope} />
               ))}
             </div>
           ) : null}

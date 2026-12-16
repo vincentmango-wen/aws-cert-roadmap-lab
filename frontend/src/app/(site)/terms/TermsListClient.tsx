@@ -1,5 +1,6 @@
 "use client";
 
+import { ExamTag } from "@/components/certifications/ExamTag";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -432,7 +433,7 @@ export function TermsListClient({
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
                     {labels.levelLabels[term.level]}
                   </span>
-                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                  <span className="rounded-sm bg-amber-100 px-1.5 py-px text-[10px] font-bold text-amber-900">
                     {resolvePriorityLabel(term, labels)}
                   </span>
                 </div>
@@ -451,12 +452,7 @@ export function TermsListClient({
 
                 <div className="mt-5 flex flex-wrap gap-2">
                   {term.examScopes.map((exam) => (
-                    <span
-                      key={exam}
-                      className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-600"
-                    >
-                      {exam}
-                    </span>
+                    <ExamTag key={exam} code={exam} size="compact" />
                   ))}
                 </div>
 

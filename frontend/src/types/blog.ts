@@ -10,6 +10,7 @@ export type BlogPostMeta = {
   description: string;
   category: string;
   tags: string[];
+  examCodes?: readonly string[];
   targetKeywords: string[];
   author: string;
   eyeCatch?: string;

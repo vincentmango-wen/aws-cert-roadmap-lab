@@ -1,3 +1,5 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
+import { splitExamCodes } from "./exam-codes";
 import React from "react";
 import Link from "next/link";
 import { createLocalizedPath, type Locale } from "@/i18n/locales";
@@ -52,8 +54,8 @@ export function CertificationsPage({ locale }: { locale: Locale }) {
         <div className={styles.tiles}>{guides.filter(guide => guide.group === index).map(guide =>
           <div className={guide.localHref ? `${styles.tile} ${styles.resourceTile}` : styles.tile} key={guide.id}>
             <h4><a href={`#${guide.id}`}>{guide.name}</a></h4>
-            <p>{guide.focus}</p><strong className={styles.code}>{guide.code}</strong>
-            <div className={styles.tags}><span className={guide.kind === "standard" ? styles.tag : styles.notice}>{status(guide)}</span>
+            <p>{guide.focus}</p>
+            <div className={styles.tags}>{splitExamCodes(guide.code).map((code) => <ExamTag key={code} code={code} />)}<span className={guide.kind === "standard" ? styles.tag : styles.notice}>{status(guide)}</span>
               {guide.localHref && <span className={styles.local}>{text.practice}</span>}</div>
             <a className={styles.guideLink} href={`#${guide.id}`}>{text.guide} →<span className="sr-only"> {guide.name}</span></a>
           </div>)}
@@ -65,7 +67,7 @@ export function CertificationsPage({ locale }: { locale: Locale }) {
       {guides.map(guide => <article className={guide.localHref ? styles.featured : styles.guide} key={guide.id} aria-labelledby={guide.id}>
         <p className={styles.eyebrow}>{text.groups[guide.group]}</p>
         <h3 id={guide.id}>{guide.name}</h3>
-        <div className={styles.tags}><strong className={styles.code}>{guide.code}</strong><span className={guide.kind === "standard" ? styles.tag : styles.notice}>{status(guide)}</span></div>
+        <div className={styles.tags}>{splitExamCodes(guide.code).map((code) => <ExamTag key={code} code={code} />)}<span className={guide.kind === "standard" ? styles.tag : styles.notice}>{status(guide)}</span></div>
         <div className={styles.columns}>
           <div className={styles.block}><h4>{who}</h4><p>{guide.audience}</p><h4>{text.background}</h4><p>{guide.background}</p></div>
           <div className={styles.block}><h4>{text.scope}</h4>{guide.domains ? <ul>{guide.domains.map(domain => <li key={domain}>{domain}</li>)}</ul> : <p>{guide.scope}</p>}</div>

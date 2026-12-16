@@ -1,3 +1,4 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
 import { QuestionHeroTotal } from "@/components/questions/QuestionHeroTotal";
 import heroStyles from "@/components/questions/QuestionHero.module.css";
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
@@ -65,9 +66,7 @@ export default function ChineseQuestionsPage() {
         <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-blue-700">
-                Cloud Practitioner
-              </p>
+              <ExamTag code="CLF-C02" size="compact" />
               <h2 className="mt-2 text-2xl font-bold text-slate-950">
                 CLF-C02 模擬題
               </h2>
@@ -92,9 +91,7 @@ export default function ChineseQuestionsPage() {
         <article className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-emerald-700">
-                Solutions Architect Associate
-              </p>
+              <ExamTag code="SAA-C03" size="compact" />
               <h2 className="mt-2 text-2xl font-bold text-slate-950">
                 SAA-C03 模擬題
               </h2>
