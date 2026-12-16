@@ -6,10 +6,9 @@
  * choices are reordered.
  *
  * Invariants:
- * 1. correctChoiceId belongs to A/B/C/D and exists in choices.
- * 2. choiceExplanations contains all A-D keys with nonempty string values.
- * 3. Exactly one explanation starts with its locale's correct-answer marker, and its slot matches
- * correctChoiceId. Reordered translations break this relationship.
+ * 1. The choice IDs and answer key match the declared question format.
+ * 2. Every choice has a nonempty explanation and extra keys are rejected.
+ * 3. The locale's correct-answer markers identify exactly the correct IDs.
  *
  * Coverage: all locale files for CLF-C02, SAA-C03 and AIF-C01.
  * Answer-letter distribution is intentionally separate. At creation, the 80-question dataset was biased
@@ -18,7 +17,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import type { ChoiceId, Question } from "@/types/question";
+import { getCorrectChoiceIds, validateAnswerShape } from "@/lib/question-answers";
+import type { Question } from "@/types/question";
 
 import clfEn from "../../../../contents/questions/clf-c02.en.json";
 import clfJa from "../../../../contents/questions/clf-c02.ja.json";
@@ -45,8 +45,6 @@ const FILES: FileEntry[] = [
   { name: "aif-c01.zh", locale: "zh", questions: aifZh as Question[] },
 ];
 
-const CHOICE_IDS: ChoiceId[] = ["A", "B", "C", "D"];
-
 /**
  * Localized prefixes identifying a correct choice. Covers spelling variants found across all 1,200
  * existing slots.
@@ -58,35 +56,15 @@ const CORRECT_MARKER: Record<Locale, RegExp> = {
 };
 
 describe("questions choice integrity", () => {
-  it("(1) correctChoiceId is one of {A,B,C,D} and exists in choices", () => {
-    const violations: string[] = [];
-
+  it("(1) each question uses the expected choices and valid answer key", () => {
     for (const { name, questions } of FILES) {
       for (const q of questions) {
-        const ids = q.choices.map((c) => c.choiceId);
-
-        if (!CHOICE_IDS.includes(q.correctChoiceId)) {
-          violations.push(
-            `[${name}] questionId=${q.questionId} — correctChoiceId=${JSON.stringify(q.correctChoiceId)} is not one of A/B/C/D`,
-          );
-          continue;
-        }
-
-        if (!ids.includes(q.correctChoiceId)) {
-          violations.push(
-            `[${name}] questionId=${q.questionId} — correctChoiceId="${q.correctChoiceId}" not found in choices [${ids.join(",")}]`,
-          );
-        }
+        expect(validateAnswerShape(q), `[${name}] ${q.questionId}: invalid choices or answer key`).toBe(true);
       }
     }
-
-    expect(
-      violations,
-      `correctChoiceId violations (${violations.length} found):\n${violations.join("\n")}`,
-    ).toHaveLength(0);
   });
 
-  it("(2) choiceExplanations has all of A-D as non-empty strings", () => {
+  it("(2) each choice has a nonempty explanation and no extra key exists", () => {
     const violations: string[] = [];
 
     for (const { name, questions } of FILES) {
@@ -100,7 +78,10 @@ describe("questions choice integrity", () => {
           continue;
         }
 
-        for (const id of CHOICE_IDS) {
+        if (Object.keys(explanations).length !== q.choices.length) {
+          violations.push(`[${name}] questionId=${q.questionId} — unexpected explanation keys`);
+        }
+        for (const { choiceId: id } of q.choices) {
           const text = explanations[id];
           if (typeof text !== "string" || text.trim().length === 0) {
             violations.push(
@@ -117,20 +98,21 @@ describe("questions choice integrity", () => {
     ).toHaveLength(0);
   });
 
-  it("(3) the correct-answer marker sits on exactly the correctChoiceId slot in every locale", () => {
+  it("(3) the correct-answer marker sits on exactly the correct answer slots in every locale", () => {
     const violations: string[] = [];
 
     for (const { name, locale, questions } of FILES) {
       const marker = CORRECT_MARKER[locale];
 
       for (const q of questions) {
-        const marked = CHOICE_IDS.filter((id) =>
+        const marked = q.choices.map((c) => c.choiceId).filter((id) =>
           marker.test((q.choiceExplanations?.[id] ?? "").trim()),
         );
 
-        if (marked.length !== 1 || marked[0] !== q.correctChoiceId) {
+        const expected = getCorrectChoiceIds(q);
+        if (marked.length !== expected.length || marked.some((id) => !expected.includes(id))) {
           violations.push(
-            `[${name}] questionId=${q.questionId} — correctChoiceId="${q.correctChoiceId}" but marker found on [${marked.join(",") || "none"}]`,
+            `[${name}] questionId=${q.questionId} — answer key=[${expected.join(",")}] but marker found on [${marked.join(",") || "none"}]`,
           );
         }
       }

@@ -5,7 +5,7 @@
  * 2. Identical SAA-C03 questionId sets, retaining baseline IDs without a fixed total.
  * 3. Matching immutable fields per questionId: exam, category, domain, difficulty, correctChoiceId,
  * published, relatedServices, relatedTerms, relatedComparisons and tags.
- * 4. Four choices with matching A/B/C/D ID sets in every locale.
+ * 4. Valid ordered choice IDs and the same answer-key set in every locale.
  * 5. practicalNote and officialDocs enrichment present in every locale.
  */
 
@@ -21,6 +21,7 @@ import saaZh from "../../../../contents/questions/saa-c03.zh.json";
 import aifEn from "../../../../contents/questions/aif-c01.en.json";
 import aifJa from "../../../../contents/questions/aif-c01.ja.json";
 import aifZh from "../../../../contents/questions/aif-c01.zh.json";
+import { answerKeysMatch, validateAnswerShape } from "@/lib/question-answers";
 import type { Question } from "../../../types/question";
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -109,7 +110,6 @@ describe("questions locale parity", () => {
           "category",
           "domain",
           "difficulty",
-          "correctChoiceId",
           "published",
         ] as const;
 
@@ -154,33 +154,11 @@ describe("questions locale parity", () => {
         }
       });
 
-      it("(4) choices length is 4 and choiceId set is {A,B,C,D} across ja/en/zh per questionId", () => {
-        const EXPECTED_CHOICE_IDS = new Set(["A", "B", "C", "D"]);
-
-        for (const qid of jaMap.keys()) {
-          const jaQ = jaMap.get(qid)!;
-          const enQ = enMap.get(qid);
-          const zhQ = zhMap.get(qid);
-
-          expect(enQ, `en entry missing for questionId=${qid}`).toBeDefined();
-          expect(zhQ, `zh entry missing for questionId=${qid}`).toBeDefined();
-
-          for (const [locale, q] of [
-            ["ja", jaQ],
-            ["en", enQ!],
-            ["zh", zhQ!],
-          ] as const) {
-            expect(
-              q.choices.length,
-              `choices.length must be 4 (${locale}) questionId=${qid}`,
-            ).toBe(4);
-
-            const choiceIds = new Set(q.choices.map((c) => c.choiceId));
-            expect(
-              choiceIds,
-              `choices must contain exactly {A,B,C,D} (${locale}) questionId=${qid}`,
-            ).toEqual(EXPECTED_CHOICE_IDS);
-          }
+      it("(4) valid ordered choices and identical answer keys across locales", () => {
+        for (const [qid, jaQ] of jaMap) {
+          expect(validateAnswerShape(jaQ), `${qid}: invalid ja choices or answers`).toBe(true);
+          expect(answerKeysMatch(jaQ, enMap.get(qid)!), `${qid}: en answer key mismatch`).toBe(true);
+          expect(answerKeysMatch(jaQ, zhMap.get(qid)!), `${qid}: zh answer key mismatch`).toBe(true);
         }
       });
 
