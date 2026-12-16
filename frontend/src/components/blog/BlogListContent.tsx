@@ -1,3 +1,5 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
+import { getBlogDisplayTags } from "./blog-tag-display";
 import Link from "next/link";
 import type { ReactElement } from "react";
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
@@ -119,9 +121,11 @@ export function BlogListContent({
                     {post.description}
                   </p>
 
-                  {post.tags.length > 0 ? (
+                  {getBlogDisplayTags(post).length > 0 ? (
                     <div className="mt-5 flex flex-wrap gap-2">
-                      {post.tags.map((tag) => (
+                      {getBlogDisplayTags(post).map(({ label: tag, code }) => code ? (
+                        <ExamTag key={code} code={code} size="compact" />
+                      ) : (
                         <span
                           key={tag}
                           className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-500"

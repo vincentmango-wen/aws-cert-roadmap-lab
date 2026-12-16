@@ -9,3 +9,11 @@ export const chooseTwoExamples: Record<PreviewLocale, Question[]> = {
   en: en as Question[],
   zh: zh as Question[],
 };
+
+/** Review fixtures only. Never include these in published data, search, or sitemap. */
+export function getPreviewChooseTwoExamples(locale: PreviewLocale): readonly Question[] {
+  if (process.env.VERCEL !== "1"
+    || process.env.VERCEL_ENV !== "preview"
+    || process.env.VERCEL_GIT_COMMIT_REF !== "preview/465-choose-two-examples") return [];
+  return chooseTwoExamples[locale];
+}

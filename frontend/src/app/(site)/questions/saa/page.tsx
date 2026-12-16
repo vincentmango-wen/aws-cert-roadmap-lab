@@ -1,8 +1,9 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { QuestionDomainCountTiles } from "@/components/questions/QuestionDomainCountTiles";
 import { QuestionListClient } from "@/components/questions/QuestionListClient";
-import { getPublishedSaaQuestionsByLocale } from "../question-detail-data";
+import { getPublishedSaaQuestionsByLocale, getSaaQuestionListForPage } from "../question-detail-data";
 import {
   getQuestionCategorySummaries,
 } from "@/lib/questions";
@@ -43,9 +44,7 @@ export default function SaaQuestionsPage() {
       </nav>
 
       <section className="mt-6 rounded-3xl bg-slate-950 px-6 py-10 text-white md:px-10 md:py-14">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-300">
-          SAA-C03
-        </p>
+        <ExamTag code="SAA-C03" />
         <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-5xl">
           AWS Solutions Architect Associate 模擬問題
         </h1>
@@ -78,7 +77,7 @@ export default function SaaQuestionsPage() {
         </div>
 
         <div className="mt-6">
-          <QuestionListClient questions={questions} locale="ja" />
+          <QuestionListClient questions={getSaaQuestionListForPage(LOCALE)} locale="ja" />
         </div>
       </section>
     </div>

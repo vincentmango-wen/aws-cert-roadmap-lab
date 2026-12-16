@@ -9,7 +9,7 @@ import { isExistingTerm, isExistingComparison } from "@/lib/termGuards";
 import {
   createQuestionDetailMetadataInput,
   getAdjacentQuestionIds,
-  getPublishedQuestionByIdLocale,
+  getQuestionForDetailPage,
   getQuestionStaticParams,
   getQuestionCategoryDisplayLabel,
   getRandomQuestionCandidateIds,
@@ -33,16 +33,24 @@ export async function generateMetadata({
   params,
 }: QuestionDetailPageProps): Promise<Metadata> {
   const { questionId } = await params;
-  return createPageMetadata(
-    createQuestionDetailMetadataInput(LOCALE, questionId),
-  );
+  const result = createPageMetadata(createQuestionDetailMetadataInput(LOCALE, questionId));
+  const question = getQuestionForDetailPage(LOCALE, questionId);
+  if (question && !question.published) {
+    return {
+      ...result,
+      title: `${question.questionId.toUpperCase()} | SAA-C03 · Preview`,
+      description: question.question,
+      robots: { index: false, follow: false },
+    };
+  }
+  return result;
 }
 
 export default async function QuestionDetailPage({
   params,
 }: QuestionDetailPageProps): Promise<React.JSX.Element> {
   const { questionId } = await params;
-  const question = getPublishedQuestionByIdLocale(LOCALE, questionId);
+  const question = getQuestionForDetailPage(LOCALE, questionId);
 
   if (!question) {
     notFound();

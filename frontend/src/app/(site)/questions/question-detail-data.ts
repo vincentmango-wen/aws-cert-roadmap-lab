@@ -1,3 +1,4 @@
+import { getPreviewChooseTwoExamples } from "@/preview/choose-two/data";
 import rawAifQuestionsJa from "../../../../contents/questions/aif-c01.ja.json";
 import rawAifQuestionsEn from "../../../../contents/questions/aif-c01.en.json";
 import rawAifQuestionsZh from "../../../../contents/questions/aif-c01.zh.json";
@@ -100,6 +101,20 @@ export function getPublishedSaaQuestionsByLocale(
   );
 }
 
+/** User-facing SAA list for the gated draft preview; counters still use published data. */
+export function getSaaQuestionListForPage(locale: QuestionDetailLocale): Question[] {
+  return [...getPublishedSaaQuestionsByLocale(locale), ...getPreviewChooseTwoExamples(locale)];
+}
+
+/** Normal detail routes can additionally resolve the branch-gated fixture IDs. */
+export function getQuestionForDetailPage(
+  locale: QuestionDetailLocale,
+  questionId: string,
+): Question | undefined {
+  return getPublishedQuestionByIdLocale(locale, questionId)
+    ?? getPreviewChooseTwoExamples(locale).find((q) => q.questionId === questionId);
+}
+
 export function getPublishedAifQuestionsByLocale(locale: QuestionDetailLocale): Question[] {
   return questionsByLocale[locale].aif.filter((question) => question.published);
 }
@@ -116,7 +131,7 @@ export function getPublishedQuestionByIdLocale(
 export function getQuestionStaticParams(
   locale: QuestionDetailLocale,
 ): QuestionStaticParams[] {
-  return getPublishedQuestionsByLocale(locale).map((question) => ({
+  return [...getPublishedQuestionsByLocale(locale), ...getPreviewChooseTwoExamples(locale)].map((question) => ({
     questionId: question.questionId,
   }));
 }
@@ -127,6 +142,10 @@ export function getRandomQuestionCandidateIds(
 ): string[] {
   if (!isPublishedLocale(locale)) return [];
 
+  const examples = getPreviewChooseTwoExamples(locale);
+  if (examples.some((q) => q.questionId === questionId)) {
+    return examples.filter((q) => q.questionId !== questionId).map((q) => q.questionId);
+  }
   const examsById = new Map(
     getPublishedQuestionsByLocale(locale).map((question) => [question.questionId, question.exam]),
   );
@@ -145,7 +164,7 @@ export function getAdjacentQuestionIds(
   previousQuestionId: string | null;
   nextQuestionId: string | null;
 } {
-  const allPublished = getPublishedQuestionsByLocale(locale);
+  const allPublished = [...getPublishedQuestionsByLocale(locale), ...getPreviewChooseTwoExamples(locale)];
   const isAif = allPublished.find((question) => question.questionId === questionId)?.exam === "AIF-C01";
   const publishedQuestions = allPublished.filter((question) => (question.exam === "AIF-C01") === isAif);
   const currentIndex = publishedQuestions.findIndex(

@@ -15,6 +15,7 @@ import sitemap from "@/app/sitemap";
 import { getDictionary } from "@/i18n/dictionaries";
 import { createLocalizedPath } from "@/i18n/locales";
 import { getUpdatesInventory } from "../index";
+import * as perAnnouncement from "../per-announcement";
 import { announcements } from "../announcements";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.doUnmock("@/i18n/release-gate"); vi.resetModules(); });
@@ -37,7 +38,7 @@ it.each([
   const items = inventory.itemsByLocale[locale];
   const html = renderToStaticMarkup(createElement(Page));
   expect(ids(html)).toEqual(items.map((item) => item.id));
-  expect([...html.matchAll(/data-date-kind="effective"[^>]*>[\s\S]*?<time dateTime="([^"]+)"/g)].map((match) => match[1])).toEqual(items.map((item) => item.date));
+  expect([...html.matchAll(/data-date-kind="effective"[^>]*>[^<]*<time dateTime="([^"]+)"/g)].map((match) => match[1])).toEqual(items.filter((item) => item.date).map((item) => item.date));
   expect([...html.matchAll(/data-date-kind="published"[^>]*>[\s\S]*?<time dateTime="([^"]+)"/g)].map((match) => match[1])).toEqual(items.filter((item) => item.eventKind === "update" && item.publishedAt).map((item) => item.publishedAt));
   expect(html).toContain(getDictionary(locale).updates.title);
   expect(ids(renderToStaticMarkup(createElement(Home)))).toEqual(items.slice(0, 5).map((item) => item.id));
@@ -67,6 +68,7 @@ it.each([
   ["zh", ZhUpdates, ZhHome, "/zh", "/zh/updates", "新增「最新文章」與「最新內容與公告」"],
 ] as const)("renders the complete feature announcement on home and full updates in %s", (locale, Page, Home, homePath, updatesPath, title) => {
   vi.stubEnv("UPDATES_BUILD_DATE", "2026-11-13");
+  vi.spyOn(perAnnouncement, "readPerAnnouncement").mockReturnValue(new Map());
   const historical = beforeIssue348Corrections(beforeIssue365Corrections(beforeIssue443Corrections(articleSources.readArticleCandidates())));
   // Restore cmp-001's June metadata so the fixed November inventory keeps its original entries.
   const cmp001 = historical.find(({ kind, id, slug }) => kind === "comparison" && id === "cmp-001" && slug === "s3-vs-ebs-vs-efs");
