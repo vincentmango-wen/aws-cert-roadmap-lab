@@ -1,3 +1,4 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
 import Link from "next/link";
 import { QuestionDomainCountTiles } from "@/components/questions/QuestionDomainCountTiles";
 import { QuestionListClient } from "@/components/questions/QuestionListClient";
@@ -34,7 +35,7 @@ export function AifQuestionCard({ locale }: { locale: QuestionDetailLocale }) {
     <article className="rounded-2xl border border-violet-200 bg-violet-50 p-6 shadow-sm">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-violet-700">{copy.badge}</p>
+          <ExamTag code="AIF-C01" />
           <h2 className="mt-2 text-2xl font-bold text-slate-950">{copy.title}</h2>
         </div>
         <span className="rounded-full bg-white px-3 py-1 text-sm font-bold whitespace-nowrap text-violet-700">{count}{copy.unit}</span>
@@ -67,7 +68,7 @@ export function AifQuestionsPage({ locale }: { locale: QuestionDetailLocale }) {
         </ol>
       </nav>
       <header className="mt-6 mb-8 rounded-3xl border border-violet-200 bg-violet-50 p-7 md:p-10">
-        <p className="text-sm font-semibold text-violet-700">{copy.badge}</p>
+        <ExamTag code="AIF-C01" />
         <h1 className="mt-2 text-3xl font-bold text-slate-950 md:text-4xl">{copy.title}</h1>
         <p className="mt-4 max-w-3xl leading-7 text-slate-700">{copy.description}</p>
         {categorySummaries.length > 0 && (

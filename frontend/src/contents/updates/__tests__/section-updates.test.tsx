@@ -44,7 +44,7 @@ const expected = [
   ["comparison", ["comparison:cmp-001", "comparison:cmp-017"], ["/comparisons/s3-vs-ebs-vs-efs", "/comparisons/rds-proxy-vs-read-replica-vs-elasticache"]],
   ["architecture", ["architecture:arc-013", "architecture:arc-012"], ["/architectures/ebs-multi-az-volume-failover", "/architectures/aws-backup-cross-account-ebs-restore"]],
   ["glossary", ["announcement:aws-budgets-alerts-not-spending-cap", "announcement:ebs-az-guidance-correction-415"], ["/updates#announcement:aws-budgets-alerts-not-spending-cap", "/updates#announcement:ebs-az-guidance-correction-415"]],
-  ["questions", ["announcement:saa-045-gp3-performance-correction", "announcement:saa-c03-069-078"], ["/updates#announcement:saa-045-gp3-performance-correction", "/updates#announcement:saa-c03-069-078"]],
+  ["questions", ["announcement:saa-c03-079-108", "announcement:saa-045-gp3-performance-correction"], ["/updates#announcement:saa-c03-079-108", "/updates#announcement:saa-045-gp3-performance-correction"]],
 ] as const;
 
 const localizedPages = [
@@ -64,7 +64,9 @@ describe.each(localizedPages)("%s landing section updates", (prefix, heading, pa
     expect(html.indexOf("</h1>")).toBeLessThan(html.indexOf(region));
     expect([...region.matchAll(/href="([^"]+)"/g)].map(([, href]) => href))
       .toEqual(links.map((href) => prefix + href));
-    expect([...region.matchAll(/<time dateTime="([^"]+)"/g)]).toHaveLength(2);
+    const dates = [...region.matchAll(/<time dateTime="([^"]+)"/g)].map(([, date]) => date);
+    if (section === "questions") expect(dates).toEqual(["2026-12-11"]);
+    else expect(dates).toHaveLength(2);
   });
 
   it("links announcements to exact IDs already rendered by standalone Updates", () => {

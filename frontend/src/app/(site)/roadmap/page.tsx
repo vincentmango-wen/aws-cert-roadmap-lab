@@ -1,3 +1,5 @@
+import { isExamCode } from "@/components/certifications/exam-codes";
+import { ExamTag } from "@/components/certifications/ExamTag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createPageMetadata, pageSeo } from "@/lib/seo";
@@ -246,9 +248,9 @@ export default function RoadmapPage() {
             >
               <div>
                 <p className="text-sm font-bold text-sky-700">{step.step}</p>
-                <p className="mt-2 inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+                {isExamCode(step.target) ? <div className="mt-2"><ExamTag code={step.target} size="compact" /></div> : (<p className="mt-2 inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
                   {step.target}
-                </p>
+                </p>)}
               </div>
 
               <div className="space-y-4">
@@ -303,8 +305,8 @@ export default function RoadmapPage() {
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="grid grid-cols-1 border-b border-slate-200 bg-slate-50 text-sm font-bold text-slate-700 md:grid-cols-[180px_1fr_1fr]">
             <div className="px-5 py-4">比較項目</div>
-            <div className="px-5 py-4">CLF-C02</div>
-            <div className="px-5 py-4">SAA-C03</div>
+            <div className="px-5 py-4"><ExamTag code="CLF-C02" size="compact" /></div>
+            <div className="px-5 py-4"><ExamTag code="SAA-C03" size="compact" /></div>
           </div>
 
           {examComparisons.map((comparison) => (

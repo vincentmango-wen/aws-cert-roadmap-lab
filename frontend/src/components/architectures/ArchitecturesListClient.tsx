@@ -2,6 +2,7 @@
  * List-page body with all labels selected by locale. Runs as a server component: no interactivity is
  * needed, and the layout matches the static Japanese list. Mirrors ComparisonsListClient.
  */
+import { ExamTag } from "@/components/certifications/ExamTag";
 import Link from "next/link";
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
 import {
@@ -51,12 +52,7 @@ function ArchitectureCard({
           {labels.levelLabels[architecture.level]}
         </span>
         {architecture.examScopes.map((examScope) => (
-          <span
-            key={`${architecture.architectureId}-${examScope}`}
-            className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
-          >
-            {examScope}
-          </span>
+          <ExamTag key={`${architecture.architectureId}-${examScope}`} code={examScope} size="compact" />
         ))}
       </div>
 

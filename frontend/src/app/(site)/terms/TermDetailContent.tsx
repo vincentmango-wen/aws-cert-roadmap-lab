@@ -1,3 +1,4 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -125,7 +126,7 @@ export function TermDetailContent({ locale, term }: TermDetailContentProps) {
           <Badge variant="green">{categoryLabels[term.category]}</Badge>
           <Badge variant="orange">{levelLabels[term.level]}</Badge>
           {term.examScopes.map((examScope) => (
-            <Badge key={examScope}>{examScope}</Badge>
+            <ExamTag key={examScope} code={examScope} />
           ))}
         </div>
 
