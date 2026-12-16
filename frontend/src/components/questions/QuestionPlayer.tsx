@@ -1,5 +1,6 @@
 "use client";
 
+import { ExamTag } from "@/components/certifications/ExamTag";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ChoiceId, Question } from "../../types/question";
@@ -214,9 +215,7 @@ export function QuestionPlayer({
 
       <header className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex flex-wrap gap-2">
-          <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
-            {question.exam}
-          </span>
+          <ExamTag code={question.exam} />
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
             {categoryLabel ?? question.category}
           </span>

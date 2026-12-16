@@ -51,7 +51,7 @@
     ],
     "updatedAt": "2026-12-16",
     "locale": "en",
-    "practicalNote": "ACM is a service that issues and manages SSL/TLS certificates, integrating with AWS services such as CloudFront, ALB, and API Gateway so that HTTPS communication can be configured with minimal effort. The most common real-world scenario is enabling HTTPS for websites that use a custom domain. By issuing a public certificate from ACM for a domain obtained via Route 53 and attaching it to a CloudFront distribution or an ALB listener, HTTPS delivery — including automatic certificate renewal — is complete. As the expiration date approaches, AWS automatically renews the certificate, which structurally reduces the risk of expiration-related incidents and is the biggest advantage compared to managing certificates manually.\n\nA key consideration when working with ACM is the region constraint of certificates. A certificate attached to an ALB must be issued in the same region as the ALB. On the other hand, because CloudFront is a global service, certificates attached to CloudFront must always be issued in us-east-1 (N. Virginia). Certificates issued in the wrong region cannot be selected from a CloudFront distribution, which is a common pitfall for beginners. ACM also distinguishes between public and private certificates: public certificates are used for internet-facing systems, while private certificates issued by ACM Private CA are used for internal systems.\n\nCLF-C02 / SAA-C03 frequently ask questions like \"Which service is used to enable HTTPS?\" and \"In which region must a certificate for CloudFront be issued?\". The difference between DNS validation and email validation is also a common topic. DNS validation, when combined with Route 53, can fully automate the renewal process, which is why it is the recommended option in production.\n\nACM will phase out email validation for public certificates: January 1, 2027, in new AWS Regions; March 31, 2027, for new requests in all Regions; and September 30, 2027, for renewals. Existing certificates do not expire immediately. Eligible issued certificates can migrate in place to DNS validation and keep the same ARN after ACM verifies the CNAME for every domain. HTTP validation is available only through CloudFront Distribution Tenants and does not support wildcard domains. DNS validation remains the recommended default.",
+    "practicalNote": "ACM is a service that issues and manages SSL/TLS certificates, integrating with AWS services such as CloudFront, ALB, and API Gateway so that HTTPS communication can be configured with minimal effort. The most common real-world scenario is enabling HTTPS for websites that use a custom domain. By issuing a public certificate from ACM for a domain obtained via Route 53 and attaching it to a CloudFront distribution or an ALB listener, HTTPS delivery — including automatic certificate renewal — is complete. As the expiration date approaches, AWS automatically renews the certificate, which structurally reduces the risk of expiration-related incidents and is the biggest advantage compared to managing certificates manually.\n\nA key consideration when working with ACM is the region constraint of certificates. A certificate attached to an ALB must be issued in the same region as the ALB. On the other hand, because CloudFront is a global service, certificates attached to CloudFront must always be issued in us-east-1 (N. Virginia). Certificates issued in the wrong region cannot be selected from a CloudFront distribution, which is a common pitfall for beginners. ACM also distinguishes between public and private certificates: public certificates are used for internet-facing systems, while private certificates issued by ACM Private CA are used for internal systems.\n\nCLF-C02 / SAA-C03 frequently ask questions like \"Which service is used to enable HTTPS?\" and \"In which region must a certificate for CloudFront be issued?\". The difference between DNS validation and email validation is also a common topic. DNS validation, when combined with Route 53, can fully automate the renewal process, which is why it is the recommended option in production.\n\nHTTP validation is available only through CloudFront Distribution Tenants and does not support wildcard domains. DNS validation remains the recommended default.",
     "officialDocs": [
       {
         "label": "AWS Certificate Manager (AWS Official)",
@@ -81,7 +81,37 @@
         "label": "ACM email validation retirement schedule",
         "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/"
       }
-    ]
+    ],
+    "practicalCallout": {
+      "title": "Email validation for public certificates is ending",
+      "milestones": [
+        {
+          "date": "2027-01-01",
+          "text": "Email validation is no longer offered in new AWS Regions."
+        },
+        {
+          "date": "2027-03-31",
+          "text": "New certificate requests can no longer use email validation in any Region."
+        },
+        {
+          "date": "2027-09-30",
+          "text": "Existing email-validated certificates can no longer be renewed in any Region."
+        }
+      ],
+      "note": "Issued certificates do not expire immediately on the retirement date.",
+      "actionTitle": "Already using it? Switch to DNS validation in place",
+      "actionText": "For eligible certificates, start the change in ACM and add the CNAME records ACM provides. Once ACM verifies every domain, the certificate keeps its ARN. No need to reattach it to your services.",
+      "references": [
+        {
+          "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/",
+          "label": "AWS retirement timeline"
+        },
+        {
+          "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-to-dns-overview.html",
+          "label": "AWS migration guide"
+        }
+      ]
+    }
   },
   {
     "termId": "api-gateway",

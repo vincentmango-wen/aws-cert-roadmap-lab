@@ -1525,6 +1525,70 @@ export const announcements: Announcement[] = [{
     ]
   },
   {
+    "id": "saa-040-ebs-scope-correction-484",
+    "eventKind": "update",
+    "category": "question-bank",
+    "date": "2026-12-16",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "更正 SAA-040：EBS 磁碟區與工作階段儲存",
+        "summary": "釐清專用 EBS 區塊儲存不會共用工作階段，以及 Multi-AZ 主備與使用者發起的容錯移轉。正解 C 不變。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "更正說明（2026-12-16）：原說明將所有 EBS 磁碟區概括為單一可用區域。已釐清專用區塊儲存與共用資料存放區的差異，以及 Multi-AZ 的主備行為。題幹、選項和正解 C 不變。"
+              }
+            ]
+          }
+        ]
+      },
+      "ja": {
+        "title": "SAA-040 の訂正：EBS ボリュームとセッション保存",
+        "summary": "専用の EBS ブロックストレージはセッションを共有しないことと、Multi-AZ のアクティブ／スタンバイ構成および利用者によるフェイルオーバーを明記しました。正解 C は変わりません。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "訂正内容（2026-12-16）：従来はすべての EBS ボリュームを単一 AZ として説明していました。専用ブロックストレージと共有データストアの違い、および Multi-AZ の仕組みを明確にしました。問題文、選択肢、正解 C は変更していません。"
+              }
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "SAA-040 correction: EBS volumes and session storage",
+        "summary": "Clarifies why dedicated EBS block storage does not share session state and how Multi-AZ active/standby replicas and user-initiated failover work. The correct answer remains C.",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "Correction (2026-12-16): The earlier explanation described all EBS volumes as single-AZ. This clarifies dedicated block storage versus a shared data store and how Multi-AZ failover works. The question, choices, and correct answer C are unchanged."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/saa",
+        "labels": {
+          "zh": "查看 SAA-040",
+          "ja": "SAA-040 を見る",
+          "en": "View SAA-040"
+        }
+      }
+    ]
+  },
+  {
     "id": "acm-glossary-correction-482",
     "eventKind": "update",
     "category": "glossary",

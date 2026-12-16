@@ -2647,7 +2647,7 @@
     "explanation": "根本原因は、インスタンスというライフサイクルの短いリソースに状態を持たせていることです。セッション情報をElastiCacheやDynamoDBといった共有データストアへ外部化してアプリケーション層をステートレスにすれば、どのインスタンスが終了してもセッションは失われません。",
     "choiceExplanations": {
       "A": "スティッキーセッションは同じインスタンスへ転送し続けるだけで、そのインスタンスが終了すればセッションは失われます。障害時のログアウトは解消せず、負荷の偏りという別の問題も生みます。",
-      "B": "EBSボリュームは単一のインスタンスにアタッチされ、単一のアベイラビリティーゾーンに固定されます。インスタンスが終了すればそのセッションを他のインスタンスから読むことはできません。",
+      "B": "不正解です。この選択肢では各インスタンスに専用の EBS ブロックストレージをアタッチします。インスタンス間でセッションを共有できず、置き換え先のインスタンスが元のセッションを自動的に引き継ぐこともありません。",
       "C": "正解です。状態を外部化することで、インスタンスを「いつでも捨てられる」使い捨てのリソースとして扱えるようになります。",
       "D": "最小台数を上げてもインスタンス障害やヘルスチェック失敗による置き換えは起こります。コストが増えるだけで根本解決になりません。"
     },
@@ -2673,7 +2673,7 @@
     "published": true,
     "createdAt": "2026-07-31",
     "updatedAt": "2026-07-31",
-    "practicalNote": "Auto Scaling を前提にしたアーキテクチャでは、インスタンスは「いつ終了してもよいもの」として設計する必要がある。スケールインの対象になる、ヘルスチェック失敗で置き換えられる、AZ 障害で消えるといった事象は正常系の一部であり、そのたびにユーザー影響が出る構成は水平スケールの前提を満たしていない。セッション情報やアップロード中の一時ファイルのように「そのインスタンスにしかない状態」を持たせないこと、すなわちアプリケーション層をステートレスにすることが基本設計になる。\n\nセッションの外部化先としてよく使われるのが Amazon ElastiCache（Redis / Valkey / Memcached）と Amazon DynamoDB である。ElastiCache はインメモリで応答が速く、TTL によるセッション期限管理も自然に書ける。Redis 系はレプリケーションと自動フェイルオーバー（Multi-AZ）に対応するため、キャッシュ層自体の可用性も確保できる。DynamoDB はサーバーレスでキャパシティ管理が不要、TTL 属性による自動削除に対応し、グローバルテーブルを使えばリージョンをまたいだセッション共有も可能になる。一方、ALB のスティッキーセッション（セッションアフィニティ）は既存アプリの暫定対処としては使えるが、インスタンス障害時のセッション消失は解決せず、特定インスタンスへ負荷が偏る副作用がある点を理解しておく。同様に、共有が必要なファイルは EBS ではなく Amazon EFS や S3 に置く。\n\nSAA-C03 では「スケールインのたびにログアウトされる」「インスタンスが置き換わるとカートの中身が消える」といった症状から、状態の外部化（ElastiCache / DynamoDB）を選ばせる出題が定番である。誤答にはスティッキーセッションの有効化、最小台数の引き上げ、EBS へのセッション保存が並ぶ。EBS が単一 AZ・単一インスタンスにひも付くリソースであるという性質は、この判断の決め手になる。",
+    "practicalNote": "Auto Scaling を前提にしたアーキテクチャでは、インスタンスは「いつ終了してもよいもの」として設計する必要がある。スケールインの対象になる、ヘルスチェック失敗で置き換えられる、AZ 障害で消えるといった事象は正常系の一部であり、そのたびにユーザー影響が出る構成は水平スケールの前提を満たしていない。セッション情報やアップロード中の一時ファイルのように「そのインスタンスにしかない状態」を持たせないこと、すなわちアプリケーション層をステートレスにすることが基本設計になる。\n\nセッションの外部化先としてよく使われるのが Amazon ElastiCache（Redis / Valkey / Memcached）と Amazon DynamoDB である。ElastiCache はインメモリで応答が速く、TTL によるセッション期限管理も自然に書ける。Redis 系はレプリケーションと自動フェイルオーバー（Multi-AZ）に対応するため、キャッシュ層自体の可用性も確保できる。DynamoDB はサーバーレスでキャパシティ管理が不要、TTL 属性による自動削除に対応し、グローバルテーブルを使えばリージョンをまたいだセッション共有も可能になる。一方、ALB のスティッキーセッション（セッションアフィニティ）は既存アプリの暫定対処としては使えるが、インスタンス障害時のセッション消失は解決せず、特定インスタンスへ負荷が偏る副作用がある点を理解しておく。同様に、共有が必要なファイルは EBS ではなく Amazon EFS や S3 に置く。\n\nSAA-C03 では「スケールインのたびにログアウトされる」「インスタンスが置き換わるとカートの中身が消える」といった症状から、状態の外部化（ElastiCache / DynamoDB）を選ばせる出題が定番である。誤答にはスティッキーセッションの有効化、最小台数の引き上げ、EBS へのセッション保存が並ぶ。判断のポイントは、すべての EBS ボリュームが単一 AZ に限定されることではなく、選択肢 B では各インスタンスに専用のブロックストレージをアタッチし、セッションを共有データストアへ移していないことです。単一 AZ の EBS ボリュームは、同じ AZ のインスタンスにアタッチします。Amazon EBS Multi-AZ volumes は同じ AWS リージョン内の二つの AZ にアクティブとスタンバイのレプリカを持ち、利用者がフェイルオーバーを開始します。同時に読み書きできるのはアクティブ側のみであり、セッション用の共有ストレージではありません。詳しくは関連用語の Amazon EBS を参照してください。\n\n訂正内容（2026-12-16）：従来はすべての EBS ボリュームを単一 AZ として説明していました。専用ブロックストレージと共有データストアの違い、および Multi-AZ の仕組みを明確にしました。問題文、選択肢、正解 C は変更していません。",
     "officialDocs": [
       {
         "label": "Amazon ElastiCache（AWS公式）",
@@ -4998,5 +4998,1718 @@
     "published": true,
     "createdAt": "2026-12-11",
     "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-079",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "出版社グループは、AWS Organizations の一つの組織単位に複数の検証用アカウントを置いています。各アカウントの管理者には通常の運用を任せますが、メンバーアカウントの IAM ユーザーやアカウント内で作成したロールには指定の監査用バケットを削除させたくありません。各管理者が広範なアイデンティティポリシーを追加しても制限を維持するには、どの設計が適切ですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "対象の監査用バケットの削除を明示的に拒否する SCP を、検証用アカウントの OU に適用する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "各アカウント内で現在の管理者を含む IAM グループに、対象バケットの削除を拒否するポリシーを適用する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "各アカウントに、使用中のすべての管理者ロールへバケットの削除を拒否するポリシーをコピーするよう依頼する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "管理アカウントに対し、削除対象のバケットを指定して、監査チームにのみ削除を許可する SCP を適用する。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "正解は A です。メンバーアカウントの OU に適用した SCP の明示的拒否は、アイデンティティ側の許可より優先されます。",
+    "choiceExplanations": {
+      "A": "正解。OU 単位の拒否は、アカウントのアイデンティティポリシーが許可しても対象プリンシパルを制限します。",
+      "B": "IAM グループでは新規ロールやグループ外のユーザーを制限できません。",
+      "C": "コピーは適用済みのプリンシパルだけに影響し、組織全体の制御にはなりません。",
+      "D": "SCP の Allow は権限を付与せず、管理アカウントのプリンシパルは SCP の制限対象外です。"
+    },
+    "practicalNote": "最初に、保護する操作の範囲を切り分けます。ここで s3:DeleteBucket が守るのはバケット自体です。オブジェクトの個別バージョンや保持設定の変更も対象なら、それぞれの操作を別に確認して評価します。\n\n対象の組織単位に適用する前に、専用のテスト用メンバーアカウントで検証します。異なる権限セットで削除が拒否され、日常作業は継続できることを確認します。既存の自動運用が同じ操作を使っていないかも調べます。\n\nSCP は権限の上限であり、権限の付与は行いません。許可する作業には従来の IAM ポリシーなどが必要です。管理アカウントやサービスにリンクされたロールは同じ扱いではないため、すべての呼び出し元を制御できると考えないようにします。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Service control policies (SCPs)",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      }
+    ],
+    "relatedServices": [
+      "organizations",
+      "iam"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "organizations",
+      "iam",
+      "policy",
+      "governance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-080",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "画像会社は、二つの社内チームのファイルを一つの非公開の S3 バケットに保存しています。各チームには、個別に管理できる固定の入口が必要です。自チームの VPC からのみアクセスでき、対象は自チームのプレフィックスに限定します。両チームに S3 の VPC エンドポイントがあり、バケットは共用のままとします。どの設計が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "既存のバケットエンドポイントを使い、チームごとに異なる DNS エイリアスを割り当てる。"
+      },
+      {
+        "choiceId": "B",
+        "text": "インターネットオリジンのアクセスポイントを二つ作り、プレフィックスとチームのロールを個別に指定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "チームごとに VPC オリジンのアクセスポイントを作り、プレフィックスを絞って関連する各ポリシーを整える。"
+      },
+      {
+        "choiceId": "D",
+        "text": "一つ目のチームの VPC に限定したアクセスポイントを共有し、ロールごとにプレフィックスの権限を付ける。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "正解は C です。アクセスポイントごとに VPC オリジンとポリシーを設定できるため、共用バケットのまま入口を分離できます。",
+    "choiceExplanations": {
+      "A": "DNS のエイリアスでは、S3 の権限や VPC オリジンを分離できません。",
+      "B": "ロールとプレフィックスだけでは、チームの VPC からの要求に限定できません。",
+      "C": "正解。各チーム用にネットワークの起点と許可するオブジェクトを個別設定できます。",
+      "D": "単一の VPC オリジンでは、別の VPC が起点の要求を受け付けられません。"
+    },
+    "practicalNote": "ポリシーを作る前に、アプリケーションロール、VPC エンドポイント、アクセスポイント、バケットの順で認可条件を整理します。アプリケーションが正しいアクセスポイントの ARN やエイリアスを使うことを確認し、実際に行う S3 操作に合わせて権限を整えます。\n\nVPC オリジンは、そのアクセスポイントを使う要求への制約です。バケットへの直接の権限が別にあれば自動的には消えません。想定した VPC とプレフィックスの組み合わせが通り、別のプレフィックスや VPC からの要求が拒否されることを確かめます。\n\nエンドポイントは閉域の接続経路、アクセスポイントはアプリケーション群ごとに管理する S3 の入口です。エンドポイントにも個別のポリシーがあるので、両者を組み合わせて制御します。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：VPC-restricted S3 access points",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "vpc-endpoint",
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "vpc-endpoint",
+      "bucket-policy",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-081",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "地図サービス会社では、リリースごとに一度だけ本番用のコンテナイメージを作り、非公開の Amazon ECR に保存します。セキュリティ担当者は OS と言語パッケージの脆弱性を調べ、再プッシュしていない対象イメージの新しい脆弱性も検出したいと考えています。独自のスキャナーは保守せず、検出のためだけの再ビルドもしません。どの設計が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "本番リポジトリで ECR の基本スキャンをプッシュ時に実行し、リリースごとに結果を確認する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Amazon Inspector を利用する ECR 拡張スキャンを有効にし、本番用に継続スキャンのフィルターを設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ECR 拡張スキャンをプッシュ時だけ実行し、リリース工程で発行した対象イメージを検査する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ECR のイメージタグを変更不可にし、AWS CloudTrail でリポジトリの操作履歴を確認する。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "正解は B です。拡張スキャンは両方のパッケージ種別を対象とし、継続スキャンでは対象イメージを再プッシュしなくても結果を更新できます。",
+    "choiceExplanations": {
+      "A": "基本スキャンは指定の二種類のパッケージを網羅せず、この方法では継続検査も行いません。",
+      "B": "正解。拡張スキャンで二種類を検査し、フィルターで本番リポジトリを継続対象にできます。",
+      "C": "プッシュ時には二種類を検査できますが、以後の継続検査は行われません。",
+      "D": "タグの固定と履歴の確認は変更管理であり、パッケージの脆弱性を検出しません。"
+    },
+    "practicalNote": "本番リポジトリが継続スキャンに該当するよう、フィルターを明示します。イメージの適格条件と再スキャンの期間も確認します。継続スキャンといっても、保管済みのすべてのイメージが無期限に対象になるわけではありません。\n\n検出結果は優先度を判断するための情報であり、修正そのものではありません。担当者を決め、対象パッケージの利用を確認します。適切であれば更新済みのベースイメージで再構築し、通常の検証を経て配布してから新しいイメージの結果を見ます。\n\nタグの変更防止は、リリースの参照先が意図せず変わるのを防ぐ対策です。パッケージを調べて後から公開される脆弱性を検出する対策とは区別します。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Amazon ECR enhanced scanning",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr",
+      "inspector"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "security",
+      "monitoring",
+      "audit"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-082",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "研究協同組合は、提携先から受け取った一定の書類を二つの非公開 S3 バケットに保管しています。コンプライアンス担当者は、両バケットにあるサポート対象のオブジェクトを一度だけ調べ、組み込みの機密データのパターンに該当するものを検出したいと考えています。広範囲のサンプリングやオブジェクトの変更は行いません。どの方法が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Amazon Macie の自動機密データ検出を有効にし、日次サンプリングで結果を取得する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "AWS Config ルールで、両バケットのパブリックアクセスと暗号化設定を確認する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "S3 データイベントを AWS CloudTrail の証跡に送信し、記録されたイベントの内容を確認する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "二つのバケットだけを対象に、Amazon Macie の機密データ検出ジョブを一度実行する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "正解は D です。対象を指定できる Macie のジョブを使えば、管理データ識別子でオブジェクトの内容を変更せずに検査できます。",
+    "choiceExplanations": {
+      "A": "自動検出はサンプリングであり、固定した対象の検査とは異なります。",
+      "B": "AWS Config が評価するのは設定であり、オブジェクトの機密データを検出しません。",
+      "C": "CloudTrail のイベント記録は、文書内のデータパターンを分類しません。",
+      "D": "正解。ジョブの対象と管理データ識別子を指定し、必要な文書を分析できます。"
+    },
+    "practicalNote": "開始前に調査対象となるアップロード済みの文書を確定し、想定するデータ型に適した管理データ識別子を選びます。結果を読むときは、非対応やアクセス不可などで検査されなかったものと、検査済みで検出なしのものを区別します。\n\n暗号化済みの文書については、Macie が適切な権限でオブジェクトを読み取れるかを確認します。規制目的に必要な精度と費用を比較し、一部をサンプリングして全体の分布を見る自動検出と、対象を限定したジョブを使い分けます。\n\n検出結果は閲覧できる担当者を決めて扱います。調査にはオブジェクトの識別情報を使用し、文書そのものの拡散を避けます。パブリックアクセスの制御は重要ですが、内容検査の代わりにはなりません。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Amazon Macie discovery jobs",
+        "url": "https://docs.aws.amazon.com/macie/latest/user/data-classification.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "kms"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "object-storage",
+      "security",
+      "compliance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-083",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "卸売会社は Application Load Balancer を通じて公開の HTTPS 注文サイトを運営し、AWS Certificate Manager にインポート済みの外部証明書を使っています。顧客との契約により、更新後の証明書も同じ外部認証局から発行されたものでなければなりません。チームは有効期限までに更新し、既存の ACM 証明書の ARN とリスナーの関連付けを維持する必要があります。どの方法が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ACM でパブリック証明書を発行し、リスナーのデフォルト証明書をその証明書に変更する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "外部認証局から互換性のある証明書を取得し、ACM の既存証明書に再インポートする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "外部認証局の更新証明書を新規インポートし、リスナーを新しい ARN に変更する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "インポート済み証明書を保持し、DNS 検証レコードを追加して ACM のマネージド更新を利用する。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "正解は B です。既存の証明書に再インポートすると、ARN と連携サービスへの関連付けが維持されます。",
+    "choiceExplanations": {
+      "A": "ACM が発行するため認証局の条件を満たさず、新しい ARN が発行されます。",
+      "B": "正解。指定された外部認証局を使いつつ、既存の ARN と関連付けを維持できます。",
+      "C": "新規インポートでは異なる ARN になるため、リスナー変更後も既存の ARN は維持されません。",
+      "D": "外部認証局からインポートした証明書に ACM のマネージド更新は適用されません。"
+    },
+    "practicalNote": "外部認証局の発行にかかる時間を見込み、余裕を持って期限アラームを設定します。更新証明書と秘密鍵が対応し、必要な名前と証明書チェーンがそろっているか確認します。再インポートには互換性の条件があり、鍵の種類などを自由に変更できるとは限りません。\n\nロードバランサーと同じリージョンで既存の ARN に再インポートし、外部からサイトに接続します。提示される証明書の名前や有効期限と TLS 接続を確認します。関連付けが維持されても、設定や証明書の選択ミスは起こり得ます。\n\nACM に新規発行を依頼する場合と、外部発行の証明書を再インポートする場合では、発行者、更新責任、ARN の扱いが異なります。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Import certificates into AWS Certificate Manager",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html"
+      }
+    ],
+    "relatedServices": [
+      "acm",
+      "elb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "alb",
+      "encryption-in-transit",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-084",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "学術出版社は Amazon API Gateway で社内の文書検索 API を運用しています。特定の VPC の指定インターフェイスエンドポイントを通るクライアントだけを許可し、パブリックな API の入口は設けません。リクエスト処理をロードバランサーに移さず、現在のマネージド REST API の機能も残します。どの設計が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "プライベート REST API を作り、execute-api インターフェイスエンドポイントを使い、API のリソースポリシーで指定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "リージョナル REST API を作り、VPC リンクを使って非公開のバックエンドに接続する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "リージョナル REST API を維持し、すべてのメソッドで IAM による認証を必須にする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "リージョナル REST API の前に公開 CloudFront を配置し、非公開のヘッダーを送信する。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "正解は A です。プライベート REST API を選び、リソースポリシーで許可する VPC エンドポイントを限定します。",
+    "choiceExplanations": {
+      "A": "正解。パブリックな入口を設けず、指定エンドポイントからの要求に絞れます。",
+      "B": "VPC リンクは API Gateway から統合先への経路であり、クライアントの入口を制限しません。",
+      "C": "リージョナル API に認証を付けても、パブリックな入口は非公開にはなりません。",
+      "D": "公開のディストリビューションと専用ヘッダーでは、指定のエンドポイントからの到達を強制できません。"
+    },
+    "practicalNote": "設計時はクライアントから API Gateway に入る経路と、API Gateway からバックエンドの統合先に出る経路を分けて考えます。プライベート API は前者を制御し、VPC リンクは後者を閉域にする機能です。必要に応じてエンドポイントと API の両方のポリシーを確認します。\n\n指定のエンドポイントから適切なアプリケーション認証情報で接続でき、別のエンドポイントから拒否されることを検証します。プライベート DNS により API ホスト名の名前解決が変わる場合があるため、利用する VPC 内で確認します。\n\nネットワークの到達性と、各クライアントに許可するメソッドは別です。アプリケーションが求める認可をネットワーク制限だけで代替しないようにします。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Private REST APIs in API Gateway",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-private-apis.html"
+      },
+      {
+        "label": "AWS 公式ドキュメント：API Gateway resource policy examples",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-resource-policies-examples.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "vpc-endpoint",
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "api-gateway-vs-alb-vs-cloudfront"
+    ],
+    "tags": [
+      "api-gateway",
+      "vpc-endpoint",
+      "privatelink",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-085",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "地方鉄道会社は、対象の Amazon EC2 インスタンスと Amazon RDS データベースのうち、Owner タグのないものをすべて把握したいと考えています。監査担当者には既存リソースも含めた、リソース単位のマネージドな準拠状況が必要です。今回の段階では、タグがない場合でもリソース作成を止めません。どの設計が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Owner タグのない作成リクエストを拒否する組織のポリシーを設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "CloudTrail の作成イベントから、Owner タグがない新規リソースを抽出する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "AWS Cost Explorer のコスト配分タグを使い、未割り当てのコストをリソース一覧の代用にする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "AWS Config で両方のリソースタイプを記録し、Owner キーを指定した required-tags マネージドルールを有効にする。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "正解は D です。AWS Config の記録をマネージドルールで評価し、作成を止めずにタグのないリソースを検出できます。",
+    "choiceExplanations": {
+      "A": "作成リクエストを拒否するのは、初期の監視のみという要件に反します。",
+      "B": "作成時のイベントだけでは、既存のものや後からタグが削除されたものを捉えられません。",
+      "C": "コストの分類は、必要なリソース単位の準拠状況を提供しません。",
+      "D": "正解。記録される両リソースタイプで、指定したタグが欠けているかを評価できます。"
+    },
+    "practicalNote": "監査するリージョンと記録対象のリソースタイプを確かめてからルールを設定します。タグのあるリソースとないリソースを一つずつ用意し、個別に表示されることと、タグを設定した後で評価結果が変わることを確認します。\n\n検出と作成の防止は異なる要件です。最初はタグを付け忘れても作成を続けます。将来作成時に強制するなら、サービスごとのタグ指定対応と、既存の自動化への影響を別途確認します。\n\n多数のタグを自動的に修正する前に、検出結果を誰が処理するかを決めます。既定値を入れるだけでは表面的に準拠しても、実際の所有者を追跡できない場合があります。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：AWS Config required-tags rule",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/required-tags.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-config"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "rds"
+    ],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "aws-config",
+      "compliance",
+      "monitoring",
+      "governance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-086",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "陶器メーカーは、AWS 外の自社サーバーで無人の在庫処理を実行しています。サーバーには社内 CA 発行の X.509 証明書があり、ジョブには特定の AWS リソースだけにアクセスできる IAM ロールの一時認証情報が必要です。担当者は毎回ログインできず、ホストに長期の AWS アクセスキーも保存しません。どの設計が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "各サーバー用に IAM ユーザーを作成し、サーバーに保存したアクセスキーを自動ローテーションする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "各サーバーを IAM Identity Center のユーザーとして登録し、実行前に担当者が再認証する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "社内 CA を IAM Roles Anywhere のトラストアンカーとして登録し、ジョブがロールの一時認証情報を取得するようにする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "CA の DNS 名で IAM の OIDC プロバイダーを設定し、証明書を OIDC トークンとして送る。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "正解は C です。IAM Roles Anywhere を使うと、AWS 外のワークロードは信頼された CA の証明書から IAM ロールの一時認証情報を取得できます。",
+    "choiceExplanations": {
+      "A": "自動ローテーションでも、サーバーに長期のアクセスキーが残ります。",
+      "B": "実行のたびに担当者が認証するため、無人実行の要件を満たしません。",
+      "C": "正解。社内の PKI を使い、担当者の操作なしに一時認証情報を発行できます。",
+      "D": "X.509 証明書と OIDC トークンは別であり、CA の DNS 名だけではフェデレーションできません。"
+    },
+    "practicalNote": "トラストアンカーとロールの利用範囲を決め、どの証明書の主体がどのロールを使えるのかを明示します。長期の AWS アクセスキーを置かなくても、ホストで使う証明書と対応する秘密鍵は保護が必要です。\n\n実行時に認証情報プロバイダーを通じて一時認証情報を取得します。必要なリソースで正常に実行でき、対象外では拒否されることを確かめます。期限切れと再取得も、担当者がログインしない通常のジョブ実行条件で試します。\n\n運用には証明書の更新や漏えい時の対応も含めます。一時認証情報は長期キーのリスクを減らしますが、PKI の運用や最小権限を不要にはしません。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：What is IAM Roles Anywhere?",
+        "url": "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "sts",
+      "role",
+      "authentication"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-087",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "デザイン会社は顧客の下書きを一つの DynamoDB テーブルに保存し、文字列の TenantId をパーティションキーにしています。一時 IAM セッションには信頼できる TenantId のプリンシパルタグがあり、必要なのは GetItem と BatchGetItem だけです。ほかのポリシーはこのセッションに DynamoDB のアクセスを付与していません。別の顧客のキーが一件でも含まれればバッチ全体を拒否し、テーブル分割やサービス追加は行いません。どのポリシーが要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "二つの読み取り操作を許可し、ForAllValues:StringEquals で dynamodb:LeadingKeys とプリンシパルタグを比較する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "二つの読み取り操作を許可し、ForAnyValue:StringEquals で dynamodb:LeadingKeys とプリンシパルタグを比較する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "dynamodb:Attributes に TenantId という属性名が存在する場合に、二つの読み取り操作を許可する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "テーブルの TenantId リソースタグとプリンシパルタグが一致する場合に、二つの読み取り操作を許可する。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "正解は A です。dynamodb:LeadingKeys の値を ForAllValues で検証すれば、バッチに含まれるすべてのパーティションキーを照合できます。",
+    "choiceExplanations": {
+      "A": "正解。セッションのテナントにバッチ内のすべてのキーが一致した場合だけ許可できます。",
+      "B": "どれか一つの一致では、残りのキーを依頼元のテナントに絞れません。",
+      "C": "属性名を比較するだけであり、項目のテナントの値を制限しません。",
+      "D": "テーブル全体のタグを比較するため、テーブル内の個々の項目を区別できません。"
+    },
+    "practicalNote": "プリンシパルタグの値を呼び出し元が自由に指定・変更できないことを確認します。既定拒否を前提にし、同じテーブルに対して制約のない別の許可が残っていないか見直します。この条件に対応する操作のうち、必要なものだけを許可します。\n\n同一テナントの単一項目と複数項目の読み取りを試し、その後に異なるテナントが混在したバッチを送って拒否されることを確かめます。タグを持たないセッションも別の許可から読み取れないことを確認します。画面の表示条件や返却項目の絞り込みは分離の代用にはなりません。\n\nLeadingKeys が示すのはパーティションキーであり、ソートキーではありません。属性名の制限は列に近いアクセス制御には役立ちますが、テナント値の比較とは区別します。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：DynamoDB IAM condition keys",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "partition-key",
+      "iam",
+      "least-privilege"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-088",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "チケット販売会社はプロビジョンドの Aurora MySQL クラスターを使用し、ライターと正常なリーダー2台を異なる3つの AZ に配置しています。片方のリーダーは書き込み負荷試験に合格しましたが、もう片方はレポート用の小容量で次点とします。通常の自動フェイルオーバーでは試験済みのリーダーを優先し、ライターが替わってもアプリの接続文字列を変更したくありません。どの設計が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "レポート用を tier 0、試験済みを tier 3 に設定し、書き込みはクラスターエンドポイントを使う。"
+      },
+      {
+        "choiceId": "B",
+        "text": "両リーダーを tier 0 に設定し、試験済みリーダーのインスタンスエンドポイントを使う。"
+      },
+      {
+        "choiceId": "C",
+        "text": "試験済みを tier 0、レポート用を tier 3 に設定し、書き込みはクラスターエンドポイントを使う。"
+      },
+      {
+        "choiceId": "D",
+        "text": "両リーダーを同じ優先度に設定し、両方を含むカスタムエンドポイントに書き込む。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "C は昇格の優先順位を表し、現在のライターを示すエンドポイントを維持します。",
+    "choiceExplanations": {
+      "A": "A はレポート用を優先し、指定された順序と逆です。",
+      "B": "B は優先度が同じで、接続先も特定のインスタンスに固定します。",
+      "C": "正解。C は試験済みリーダーを優先し、レポート用を予備候補として残します。",
+      "D": "D は昇格を優先せず、書き込み先をライターに限定できません。"
+    },
+    "practicalNote": "Aurora では昇格候補の順番とクライアントの接続先は別です。プロビジョンドのリーダーでは小さい tier 番号を優先候補に設定し、別 AZ にも予備候補を置きます。同じ優先度ではインスタンスの大きさが判断材料になるため、明確な順序を表せません。候補が正常であることも前提です。\n\n書き込みにはクラスターエンドポイントを使いますが、クライアントが再接続できるようにします。既存接続がそのまま使えるとは限りません。接続プールの更新を確認し、切り替え後に新しい書き込みが成功するかも調べます。\n\n検証環境のフェイルオーバーで昇格先と、アプリから見た復旧時間を記録します。AZ 分散や優先順位、接続文字列の維持は、無停止を保証するものではありません。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Aurora high availability and promotion tiers",
+        "url": "https://docs.aws.amazon.com/en_en/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+      }
+    ],
+    "relatedServices": [
+      "aurora",
+      "rds"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "multi-az-vs-read-replica"
+    ],
+    "tags": [
+      "aurora",
+      "read-replica",
+      "failover",
+      "multi-az"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-089",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "法律情報の出版社は、バージョニング済みの2つの S3 バケットでクロスリージョンレプリケーションを運用しています。新しい契約では、対象となる新規オブジェクトに AWS 公開の15分のレプリケーション SLA を適用し、遅延を監視する必要があります。別のコピーサービスは運用せず、過去のオブジェクトは対象外です。アーキテクトはどの変更を行うべきですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "既存のルールを毎日実行する S3 Batch Replication に置き換え、完了レポートを確認する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "S3 Transfer Acceleration を有効にし、ソースへのアップロードが遅いときに通知する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "既存のレプリケーションルールにメトリクスを設定し、複製時間の設定は変更しない。"
+      },
+      {
+        "choiceId": "D",
+        "text": "既存ルールで S3 Replication Time Control を有効にし、レプリケーションのメトリクスを監視する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D は対象の新規オブジェクトに複製時間の SLA を適用し、遅延を監視できます。",
+    "choiceExplanations": {
+      "A": "A はバッチ処理で、新規オブジェクト向けの15分の SLA は付きません。",
+      "B": "B はアップロード経路の機能で、バケット間の複製時間を保証しません。",
+      "C": "C は計測できますが、時間に関する SLA が付きません。",
+      "D": "正解。D は稼働中のレプリケーションを維持し、SLA と監視の要件を満たします。"
+    },
+    "practicalNote": "レプリケーション時間と利用者のアップロード時間を区別します。RTC はライブレプリケーションのルールに設定しますが、契約条件の対象に適用される SLA で、全オブジェクトの固定期限ではありません。プレフィックスやタグの条件、両バケットへのアクセスを確認します。\n\n有効化後は遅延と保留中の作業を監視します。ルールに一致する代表的なオブジェクトを登録し、複製ステータスと十分な期間のメトリクスを確認します。単発の成功は動作確認であり、そのまま SLA 達成の証明にはなりません。\n\n既存オブジェクトも必要になれば別途バックフィルを計画します。保存、リクエスト、転送、RTC の料金をまとめて確認し、宛先が常に最新であるという前提で復旧設計を組まないようにします。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：S3 Replication Time Control",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "replication",
+      "multi-region",
+      "monitoring"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-090",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "遺伝子解析ラボでは EBS スナップショットからの復旧訓練を計画しています。代替の EC2 は事前指定の AZ で起動し、稼働直後にディスク全体へのランダム読み取りで検証します。ボリューム作成後に全ブロックを事前に読み込む時間はありません。対象ボリュームで初回読み取りからプロビジョンド性能を得るには、どの設計を採用すべきですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "対象 AZ で通常のボリュームを復元し、検証前に大きな EC2 インスタンスへ変更する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "対象 AZ でスナップショットの高速復元を有効化し、準備完了後に利用可能な作成クレジット内で復元する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "元の AZ でスナップショットの高速復元を有効化し、対象 AZ にボリュームを作成する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "初期化レートを指定してボリュームを作成し、初期化中にランダム読み取りの検証を始める。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "B はボリュームを作る AZ で高速スナップショット復元を設定します。",
+    "choiceExplanations": {
+      "A": "A は初回アクセスに伴う初期化遅延をなくしません。",
+      "B": "正解。B はクレジット内の対象ボリュームの初回初期化を回避します。",
+      "C": "C は有効化する AZ が異なります。",
+      "D": "D は初期化完了を待たずに検証を始めます。"
+    },
+    "practicalNote": "元ボリュームの場所ではなく、スナップショットと復元先の AZ を組み合わせて計画します。高速復元が利用可能になってからボリュームを作成します。効果を得られる作成数にはクレジットによる上限があるため、同時作成の見込み数と比較します。\n\n作成後に高速復元ステータスを確認し、本番のアクセスを代表するコールド読み取りを測ります。準備済みのボリュームだけを測ると初回の遅延を見落とします。IOPS とスループットが文書の適用範囲内かも確認します。\n\nスナップショットと AZ ごとの料金を把握し、訓練後は不要な設定を解除します。引き渡し前に初期化完了を待てる場合、初期化レート指定は別の選択肢です。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：EBS fast snapshot restore",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-fast-snapshot-restore.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ec2"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ebs",
+      "availability-zone",
+      "backup",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-091",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "空港の運営会社は EventBridge のカスタムイベントバスで荷物の状態イベントを処理しています。今後受信するイベントで参照用データを再構築する際は、その時点から過去14日間の指定した時間帯を対象とします。正常に配信済みのイベントも必要ですが、送信元は再送できません。再処理には元のバスのルールを使う必要があります。どの方式が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "対象に SQS デッドレターキューを指定し、成功分も失敗分もそこから取り出す。"
+      },
+      {
+        "choiceId": "B",
+        "text": "EventBridge の対象への再試行回数を増やし、ルール変更後に成功分を再試行する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "14日以上保持する EventBridge アーカイブを作り、指定の時間帯を元のバスに再生する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "元のバスから EventBridge アーカイブを作り、別の復旧用バスへ直接再生する。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "C は配信の成否と関係なくイベントを残し、元のバスへの時間指定再生ができます。",
+    "choiceExplanations": {
+      "A": "A は配信失敗を扱い、すべてのイベントは保持しません。",
+      "B": "B は失敗時の再試行であり、成功分の再生には使えません。",
+      "C": "正解。C は対象イベントを保管し、元のバスで指定区間を再処理できます。",
+      "D": "D はアーカイブの再生先として利用できない別のバスを指定します。"
+    },
+    "practicalNote": "保管したいイベントが届く前にアーカイブを有効にします。無関係なイベントも同じバスに流れる場合は対象を絞り、必要な再構築期間を保持期間に含めます。条件が一致すれば、正常に配信されたイベントも保存されます。再生先は元のバスに限られます。\n\n短い区間で試し、ルールが想定の処理先に転送することを確認します。他の消費側で副作用を繰り返せない場合、再生メタデータで通常の処理と区別します。冪等性を確保し、元の到着順で再生されることを前提にしないようにします。\n\n再生後は正本の業務データと照合します。再試行やデッドレターキューは失敗時に有効ですが、成功済みのイベントの履歴を保存する仕組みの代用ではありません。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：EventBridge event archiving and replay",
+        "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html"
+      }
+    ],
+    "relatedServices": [
+      "eventbridge"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "sns-vs-sqs-vs-eventbridge"
+    ],
+    "tags": [
+      "integration",
+      "retention",
+      "disaster-recovery"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-092",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "スポーツ速報 API は、同一リージョンの3つの AZ にまたがる ARC 対応済みの Application Load Balancer を使っています。1つの AZ の断続的な不調で応答が悪化しましたが、ヘルスチェックは通過しています。他の AZ の容量は確保済みで、公開ホスト名を変えずに、不調な AZ だけを一時的に回避する必要があります。どう対応すべきですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "対象のロードバランサーと AZ に ARC のゾーンシフトを開始し、解除または期限まで正常な AZ を監視する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "同じロードバランサーをプライマリとセカンダリに指定した Route 53 フェイルオーバーレコードに変更する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ヘルスチェックの間隔を短くし、チェックに通ったすべてのターゲットに転送する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "同じロードバランサーを指す加重 DNS レコードを作り、不調な AZ 向けの重みを下げる。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "A はホスト名を変更せず、対応リソースのトラフィックを指定 AZ から退避させます。",
+    "choiceExplanations": {
+      "A": "正解。A は対象 AZ だけを避け、正常な AZ で受け付けます。",
+      "B": "B は DNS の接続先を選ぶ仕組みで、同じリソース内の AZ は切り替えません。",
+      "C": "C ではチェックを通過し続ける不調を確実に捕捉できません。",
+      "D": "D は DNS レコードへの重みであり、同一ロードバランサー内の AZ は選べません。"
+    },
+    "practicalNote": "チェックでは見つからない不調でも、対象リソースが対応していれば運用者はゾーンシフトで退避できます。開始前にロードバランサーと AZ を確認します。シフトは容量を増やす操作ではないので、正常側に十分な余力を用意します。\n\n開始後は遅延、エラー、飽和と、新規リクエストの分布を監視します。既存の接続が一斉に消えるとは限りません。期限を把握し、延長または解除を判断します。\n\n不調な AZ の回復を確認してからトラフィックを戻します。これは同じリージョン内の AZ 障害対策で、リージョン全体の障害に備える設計とは別です。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：ARC zonal shift",
+        "url": "https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-shift.html"
+      }
+    ],
+    "relatedServices": [
+      "elb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "alb",
+      "availability-zone",
+      "resilience",
+      "failover"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-093",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "地図サービスは3つの AZ の EKS ワーカーノードで、同一の Pod を6個動かしています。各 AZ に使える容量は十分ですが、現在は大半が一つの AZ に偏っています。同じ AZ に複数の Pod を置いて構いません。新規 Pod を置いた後の配置先 AZ の同じラベルの Pod 数が、配置対象となる AZ の現在の最小数を2個以上上回る場合、その配置先を使ってはいけません。条件を満たす配置先がなければ、新規 Pod は保留にします。どの設定を使うべきですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ノードのホスト名で maxSkew を1にし、AZ を対象にする制約は指定しない。"
+      },
+      {
+        "choiceId": "B",
+        "text": "対象ラベルが一致する Pod に、AZ ごとの必須 Pod アンチアフィニティを設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "AZ のトポロジー分散で maxSkew を1、違反時の動作を ScheduleAnyway にする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "対象ラベルと topology.kubernetes.io/zone で分散させ、maxSkew を1、動作を DoNotSchedule にする。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D は topologySpreadConstraints で AZ ごとに maxSkew: 1 を適用します。スケジューラーは新規 Pod を置いた後の配置先 AZ と、配置対象の AZ のうち現在同じラベルの Pod が最も少ない AZ を比較します。DoNotSchedule は差が1を超える配置を拒否しますが、既存の Pod を移動しません。たとえば 4／1／1 から 4／2／1 への配置は、配置先の2と現在の最小数の1の差が1なので許可されます。\n\nKubernetes 公式ドキュメント：Pod Topology Spread Constraints",
+    "choiceExplanations": {
+      "A": "A はノード間を対象にし、AZ 間の偏りは制約しません。",
+      "B": "B は各 AZ に最大1個で、6個を配置できません。",
+      "C": "C は分散を優先しますが、違反する配置を許可します。",
+      "D": "正解。D は AZ 間の個数差を新規配置の必須条件にします。"
+    },
+    "practicalNote": "配置先として適格なドメインは、ノードラベルと他の配置条件にも依存します。すべての適格ノードのゾーンラベルを確認し、対象のワークロードだけを選択します。AZ 間の個数差の制約なら、同一 AZ に複数のレプリカを置けます。\n\n偏りを許すより待機を選ぶ要件では DoNotSchedule を使います。逆に理想的な配置ができなくても処理を増やしたい場合は、優先条件にできます。ただし優先条件では厳密な上限を強制できません。\n\n更新後は AZ ごとの稼働数と保留イベントを確認します。障害時に使える容量も別途確認します。配置制約はノードを増やしたり、稼働中の Pod を自動で移したりしません。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：EKS application availability and topology spread",
+        "url": "https://docs.aws.amazon.com/eks/latest/best-practices/application.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "ec2",
+      "availability-zone",
+      "multi-az",
+      "high-availability"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-094",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "経理チームは AWS Backup で対応する EBS ワークロードを保護しています。障害前にクロスアカウント共有の設定と承認を済ませられます。本番アカウントにアクセスできないとき、指定の復旧アカウントは障害後のコピーを待たず、共有されたボールトから直接復元できる必要があります。さらに既存の復旧ポイントの保持期間は、ボールト管理者にも短縮できない構成にします。どの設計が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "論理的にエアギャップされた AWS Backup ボールトにコピーし、AWS RAM で指定の復旧アカウントに共有する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "標準ボールトをガバナンスモードでロックし、本番アカウントの操作ロールを復旧チームに付与する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "手動で保存したスナップショットを本番に置き、指定の復旧アカウントには手順書だけを渡す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "本番の標準ボールトをコンプライアンスモードでロックし、障害時に本番の担当者がコピーする。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "A は保持期間の保護と、指定アカウントによる共有ボールトからの直接復元を両立します。",
+    "choiceExplanations": {
+      "A": "正解。A は保持を保護し、共有先で復元できます。",
+      "B": "B は本番へのアクセスに依存し、ガバナンスモードも指定の保護を満たしません。",
+      "C": "C は復旧ポイントへのアクセスを付与しません。",
+      "D": "D は保持を保護しますが、障害時に本番でコピーを実行する必要があります。"
+    },
+    "practicalNote": "リソース種別、リージョン、暗号化設定がバックアップ先のボールトの要件を満たすことを確認します。定期コピーを始める前に、組織の義務に合う保持期間を決めます。復旧アカウントと復元権限は平常時に用意します。\n\nボールト共有は本番全体の権限共有ではありません。専用の復旧用 ID で実際に復元して、作成されたボリュームを確認します。接続やマウントなど、復元先で必要な作業も手順書に残します。\n\n利用可能な復旧ポイントの時刻が目標を満たすかを確認し、利用できるリソースになるまでの時間を測ります。ボールトによる保護は代替アプリケーションの自動起動とは異なります。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：AWS Backup logically air-gapped vault",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-backup"
+    ],
+    "relatedTerms": [
+      "ebs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "aws-backup",
+      "backup",
+      "cross-account",
+      "retention"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-095",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "製造会社は社内の多数のサーバーを運用し、アプリケーションの状態をローカルディスクに保持しています。AWS にディスクを継続複製し、訓練時または災害時だけ EC2 の復旧インスタンスを起動します。AWS 側に本番相当のサーバー群を常時稼働させず、対応する複製エージェントは導入できます。どの設計が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "AWS DataSync で毎晩アプリのディレクトリを転送し、汎用 AMI にコピーをマウントする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "AWS Elastic Disaster Recovery でディスクを AWS のステージング領域へ継続複製し、必要時に復旧インスタンスを起動する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "AWS Application Migration Service で一度だけ移行し、切り替えが済んだ後は複製を停止する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "設定ファイルのみ S3 に保管し、障害時に Systems Manager の自動化で代替インスタンスを作成する。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "B はブロック単位の継続複製と、訓練・復旧時のオンデマンド起動を両立します。",
+    "choiceExplanations": {
+      "A": "A は継続的なディスク複製ではなく、サーバー全体は復元しません。",
+      "B": "正解。B はステージング領域に複製し、必要なときにインスタンスを起動します。",
+      "C": "C は複製を停止するため、社内サーバーを継続的に保護できません。",
+      "D": "D は一部の設定だけ保存し、変化するサーバーの状態全体を保持しません。"
+    },
+    "practicalNote": "ステージング領域は復旧の依存先であり、本番の稼働コピーではありません。対応プラットフォームを確認し、エージェント導入後に通常のディスク更新量で複製遅延を測ります。コンソールに登録が見えても初回同期が完了したとは限りません。\n\n訓練前にサブネット、インスタンスの大きさ、セキュリティ設定などを確認します。復旧先が本番に書き戻したり同じ処理を二重実行したりしないよう、隔離したネットワークで演習します。起動後は依存サービス、ログイン、業務データ、疎通を調べます。\n\n測定した復旧地点と時間を記録し、インフラの起動だけで復旧完了とは判断しません。通常の運用場所に戻す方法と、それぞれの操作の担当者も確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：AWS Elastic Disaster Recovery overview",
+        "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2"
+    ],
+    "relatedTerms": [
+      "ebs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ec2",
+      "replication",
+      "disaster-recovery",
+      "restore-testing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-096",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "資料アーカイブでは Standard の Step Functions で証拠登録、メタデータ検証、パッケージ転送の順に処理します。直近の実行は外部依存先の一時停止により、検証タスクで失敗しました。依存先は復旧済みで実行は redrive の対象です。元の入力を使い、成功した登録を繰り返さずに再開する必要があります。どうすべきですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "同じステートマシンに元の入力を渡し、新しい実行を最初から開始する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ステートマシンに再試行を追加し、既に終了した実行が自然に再開するのを待つ。"
+      },
+      {
+        "choiceId": "C",
+        "text": "同じ入力で新規 Express 実行を開始し、先頭で登録を再実行する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "依存先の復旧後に、対象となる失敗した Standard 実行を redrive する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D は元の入力で失敗箇所を再開し、成功した処理の結果を保持します。",
+    "choiceExplanations": {
+      "A": "A は最初から開始するので完了済みの作業も再実行します。",
+      "B": "B は既に失敗終了した実行を再開しません。",
+      "C": "C は新しい実行で、登録を繰り返すと明示しています。",
+      "D": "正解。D は失敗した状態から続行し、成功済みの登録結果を保持します。"
+    },
+    "practicalNote": "実行中の一時的なエラーと、失敗終了した実行の復旧を区別します。Retry と Catch は稼働中の振る舞いを制御します。redrive は対象の Standard 実行を元の入力で続け、成功分の結果を維持します。利用する前に実行状態と適格条件を確認します。\n\n依存先が復旧したら実行履歴で失敗した状態を特定します。前の状態は再実行されなくても、失敗したタスクの外部処理は途中まで成功した可能性があります。外部更新は適切に冪等化します。\n\n追加された履歴と下流データを確認し、登録が重複せず、最終パッケージが利用できることを調べます。成功ステータスだけで完了とせず、観察結果を復旧手順の記録に残します。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Step Functions redrive",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/redrive-executions.html"
+      }
+    ],
+    "relatedServices": [
+      "step-functions"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "step-functions",
+      "workflow",
+      "retry",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-097",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "ある劇場では、座席の取り置き状況を照会するため、API GatewayからJavaのLambda関数を同期呼び出ししています。負荷試験では、新しい実行環境の初期化時にだけ応答が遅くなり、初期化済みの環境では処理時間に問題がありません。開場時の同時リクエスト数は予測できるため、既存のAPIと関数コードを変えずに、開場前に必要な実行環境を準備したいと考えています。どの設定が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "関数に予約済み同時実行数を設定し、API統合が呼び出す修飾子なしのARNは維持する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "公開済みバージョンのエイリアスにプロビジョニング済み同時実行を設定し、API統合から同じエイリアスを呼び出す。"
+      },
+      {
+        "choiceId": "C",
+        "text": "関数のタイムアウトを延長し、API統合から現在の関数バージョンを呼び出し続ける。"
+      },
+      {
+        "choiceId": "D",
+        "text": "API Gatewayのレスポンスキャッシュを有効にし、取り置きIDごとに結果をキャッシュする。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "正解はBです。プロビジョニング済み同時実行は実行環境を先に初期化します。API統合はその容量を割り当てたエイリアスを呼び出します。",
+    "choiceExplanations": {
+      "A": "予約済み同時実行数は容量を確保しますが、実行環境の事前初期化は行いません。",
+      "B": "正解。対象のエイリアスが初期化済みの実行環境を選びます。想定した負荷の範囲で、コードを変えずに初期化待ちを減らせます。",
+      "C": "タイムアウトを延ばしてもハンドラー開始前の待ち時間はなくなりません。",
+      "D": "キャッシュは再照会には役立ちますが、新しいIDではバックエンドを呼び出すため初期化待ちが起こり得ます。"
+    },
+    "practicalNote": "本番に近い負荷試験では、初期化時間とハンドラーの処理時間を分けて測ります。この設定が効くのは主に初期化待ちで、温まった環境での処理自体は速くなりません。キャッシュにない照会では実行環境が必要です。\n\nピーク時の秒間リクエスト数と処理時間から必要な同時実行数を見積もり、開場時を再現した負荷をかけます。APIが実際に使うエイリアスに容量を設定し、開場前に準備完了を確認します。割り当てを超えたリクエストは、空き枠があればオンデマンド環境で処理されるため、全リクエストの応答時間は保証されません。\n\n待機中の割り当てにも料金が発生します。開場前に増やし、利用率と割り当て超過を観測したうえで、イベント終了後に戻す運用を検討します。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Lambda provisioned concurrency",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "api-gateway",
+      "latency",
+      "capacity-planning"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-098",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "地図制作会社では、複数のLinux EC2ワーカーで地形を並列描画します。既存ソフトは共有ファイルシステムを使い、オブジェクトAPIは使えません。素材はAmazon S3にあり、新しい素材を別途コピーせずにファイルとして参照できる必要があります。成果物は別ディレクトリに書き出し、独自の同期処理なしで別のS3プレフィックスに非同期で保存する必要があります。同じリージョン内で、どの構成が適切ですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "各ワーカーからAmazon EFSをマウントし、各方向のAWS DataSyncタスクを1日1回実行する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ワーカーごとにAmazon EBSボリュームを用意し、各ワーカーのスクリプトから素材を取得して成果物を送る。"
+      },
+      {
+        "choiceId": "C",
+        "text": "FSx for Lustreの自動インポートで素材を取り込み、成果物は自社の夜間スクリプトで送る。"
+      },
+      {
+        "choiceId": "D",
+        "text": "対応するFSx for LustreのSSD構成を使い、入力の自動インポートと出力の自動エクスポートを別の関連付けで設定する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "正解はDです。S3と連携する高速な共有ファイルシステムを用意し、別々のデータリポジトリの関連付けで素材のメタデータの取り込みと成果物の非同期出力を行います。",
+    "choiceExplanations": {
+      "A": "共有は可能ですが、日次コピーでは新しい素材を追加に応じて自動反映できません。",
+      "B": "ワーカーごとのEBSは共通のファイル名前空間にならず、コピーと同期のスクリプトも必要です。",
+      "C": "入力は自動でも、出力側で独自の同期処理が必要になります。",
+      "D": "正解。入力と出力を別のディレクトリとプレフィックスに対応付け、個別のコピージョブなしで転送できます。"
+    },
+    "practicalNote": "S3を長期保管先、Lustreを処理用のファイルシステムとして使います。入力側の関連付けを作るときに既存素材のメタデータを取り込み、新規オブジェクトは自動インポートで反映します。メタデータの取り込みはファイル全体の事前読み込みとは別です。初回読込の待ち時間が重要なら、頻繁に使う素材の先読みも検討します。\n\nファイルシステム内のパスとS3側プレフィックスは重複させず、必要なイベントだけを対象にします。成果物の削除まで伝搬してよいかは別に判断します。自動エクスポートは非同期なので、ローカルで書けたこととS3へ保存されたことを区別します。\n\n作成前に対応するデプロイ構成を確認し、自動インポートの両端を同じリージョンに置きます。処理環境を片付ける前に、必要な成果物がS3へ転送されたことも確かめます。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：FSx for Lustre data repository overview",
+        "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/overview-dra-data-repo.html"
+      },
+      {
+        "label": "AWS 公式ドキュメント：Linking FSx for Lustre to S3",
+        "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/create-dra-linked-data-repo.html"
+      }
+    ],
+    "relatedServices": [
+      "fsx"
+    ],
+    "relatedTerms": [
+      "s3",
+      "ec2"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "storage",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-099",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "鉄道事業者がAmazon Kinesis Data Streamsのプロビジョンドモードで1シャードを使い、運行状況を収集しています。書き込みのスロットリングはありません。三つのアプリが毎秒0.8 MBの全レコードをそれぞれ継続して読み取る必要があり、遅れたアプリが追いつくときも、他の二つの読み取り容量を消費してはいけません。送信側とシャード数は変えず、中継サービスも追加しない場合、どの方法が適切ですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "三つともGetRecordsを使い続け、固定のポーリング間隔だけを短くする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "GetRecordsを継続し、取得バッチを拡大して各アプリのチェックポイントテーブルを分離する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "各アプリを拡張ファンアウトのコンシューマーとして登録し、既存シャードをそれぞれ購読させる。"
+      },
+      {
+        "choiceId": "D",
+        "text": "拡張ファンアウトのコンシューマーを一つだけ登録し、三つのアプリで交代しながら同じ購読から読み取る。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "正解はCです。登録済みの拡張ファンアウトコンシューマーにはシャードごとの専用読み取り容量があるため、互いに競合せず全レコードを受け取れます。",
+    "choiceExplanations": {
+      "A": "間隔を短縮しても共用上限は変わらず、三つでは合計毎秒2.4 MBが必要です。",
+      "B": "バッチやチェックポイントは処理や復旧の調整には役立ちますが、読み取り容量は分離しません。",
+      "C": "正解。コンシューマーごとにシャードあたり最大毎秒2 MBを独立して使えます。送信側の変更も中継も不要です。",
+      "D": "交代で一つの購読を使うと、各アプリが全レコードを継続して独立に受け取れません。"
+    },
+    "practicalNote": "まず各コンシューマーの遅延を分けて測り、プロデューサー側の書き込みが正常か確かめます。同じレコードを一度しか書き込まなくても、全件を読むポーリング型の利用者が増えるほど読み取り需要は増えます。この例では三つの合計が共有枠を上回ります。取得件数やチェックポイントの調整で共有枠は独立しません。\n\n拡張ファンアウトでは登録済みのコンシューマーにレコードがプッシュされます。各アプリを別々に登録し、遅れていた一つが追いつく間も、他が最新レコード付近を維持できるか検証します。ワーカーの計算資源や出力先が詰まれば、専用枠があっても遅れは起こり得ます。\n\n登録数の上限と最新の料金を確認します。読み取りの専用容量は書き込みの増強ではないので、書き込みが一部のパーティションキーに偏る問題には別の対策が必要です。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Kinesis enhanced fan-out throughput",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "kinesis",
+      "streaming",
+      "throughput",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-100",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "文書の電子化チームが、汎用パフォーマンスモードのリージョン型Amazon EFSをスキャンデータの一時置き場にしています。作業中に保持するデータ量は少ない一方、ジョブが予告なく集中し、バーストモードのクレジットを使い切ります。今のマウント先は変えず、固定のスループット値を設定したり、古いファイルを余分に残したりせずに、処理量をピークに追随させたいと考えています。どの変更が適切ですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "既存のファイルシステムをエラスティックスループットに変更し、EFSのマウント設定は維持する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "プロビジョンドスループットに変更し、先月のピークを固定の設定値として指定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "バーストモードを維持し、古いデータもEFS Standardに残してストレージ量に応じた基準値を上げる。"
+      },
+      {
+        "choiceId": "D",
+        "text": "バーストモードを維持し、ワーカーのサブネットごとにマウントターゲットを追加してクレジットを増やす。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "正解はAです。エラスティックスループットは利用状況に応じて自動調整され、バーストクレジットを蓄積も消費もしません。既存ファイルシステムの設定変更で対応できます。",
+    "choiceExplanations": {
+      "A": "正解。クレジットに依存せず、固定値の指定や不要なファイルの保持も不要です。",
+      "B": "クレジットによる制限は避けられますが、固定値を決める必要があり自動追随しません。",
+      "C": "Standardのデータ量は基準値に影響しますが、クレジットを使い続け、余分なデータも残します。",
+      "D": "マウントターゲットはネットワーク上の接続点であり、クレジットやスループットモードは変わりません。"
+    },
+    "practicalNote": "EFSでは、クライアントの接続経路はマウントターゲット、ファイルの転送量はファイルシステムのスループットモードが受け持ちます。接続点を増やしても、同じファイルシステムのバーストクレジットは増えません。変更前に、クレジットの枯渇なのか、ネットワークや小規模ファイルの処理が詰まっているのかを確認します。\n\n負荷の急増を予測しにくく、固定値や余分な保管を避けたい場合にはエラスティックが向いています。ただし、リージョンやクライアントの上限は残ります。継続して一定の負荷が見込め、必要量が明確なら、プロビジョンドも比較できます。\n\n切り替え後は実際に近い作業ピークで転送量と課金対象I/Oを計測します。自動調整は無料を意味しないので、不要になった一時ファイルがこれまでどおり削除されることも確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：EFS throughput modes",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/performance.html#throughput-modes"
+      }
+    ],
+    "relatedServices": [
+      "efs"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "efs",
+      "storage",
+      "throughput",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-101",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "デザイン会社は毎月、数百万個の小さなサムネイルを1つのAmazon S3汎用バケットに保存しています。暗号化には既存のカスタマー管理AWS KMSキーを使う必要があり、監査チームはバケット単位の暗号化コンテキストを許容しています。アプリを変更せず、既存オブジェクトも書き換えずに、新規アップロードが発生させるKMSリクエストを減らしたいと考えています。どの変更が適切ですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "2本目のカスタマー管理KMSキーを作成し、新規アップロードでは両方のキーを交互に使用する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "デフォルトの暗号化をSSE-S3に変更し、既存オブジェクトを読み出すために元のKMSキーを残す。"
+      },
+      {
+        "choiceId": "C",
+        "text": "既存のキーによるSSE-KMSを維持し、バケットの暗号化設定でS3バケットキーを有効にする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "既存のSSE-KMS設定を維持し、S3 Transfer Accelerationでアップロード時間を短縮する。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "S3バケットキーは短期間有効なバケット単位のキーからオブジェクトのデータキーを生成します。承認済みのキーとSSE-KMSを維持しながら、KMSへの呼び出しを減らせます。",
+    "choiceExplanations": {
+      "A": "キーを2本に増やしてもオブジェクト単位の仕組みは変わらず、既存キーを使う要件にも合いません。",
+      "B": "新規書き込みが指定のカスタマー管理KMSキーを使用しなくなります。",
+      "C": "正解。バケットの設定で新規オブジェクトのKMS呼び出しを減らせるため、アプリを変更する必要はありません。",
+      "D": "転送経路が変わるだけで、SSE-KMSのキーリクエストの仕組みは変わりません。"
+    },
+    "practicalNote": "まず明細で、削減したい費用を見極めます。小さいファイルでも個数が多いとKMSへのリクエストは増えます。S3バケットキーはKMSのリクエストを減らす機能で、S3のデータ保管料や転送料などを値下げする機能ではありません。\n\n効果は呼び出し元の数、アクセスパターン、オブジェクトの経過時間により異なるので、代表的な期間で比較します。バケットの既定値を変えても、既存オブジェクトに自動適用されるわけではありません。\n\n運用で使うロールで書き込みと読み出しを確認します。暗号化コンテキストを参照するポリシーがバケットARNを許可し、監査記録の粒度が要件を満たすことも確認します。同じKMSキーを使うことと、従来と同じ単位でKMSに問い合わせることは別の要件です。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Amazon S3 Bucket Keys",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "kms"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "kms",
+      "encryption",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-102",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "出版社の開発チームは、本番用とCI用のコンテナイメージを1つのAmazon ECRプライベートリポジトリに保存しています。ci-で始まるタグはテスト用だけに付き、各イメージのタグは1つです。ロールバックのためプッシュ日時が新しいテスト用20件を残し、本番用は削除しないことが条件です。自動削除を有効にする前に、削除予定も確認したいと考えています。何を設定しますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ci-のタグを対象に、プッシュ後20日を超えたイメージを期限切れにするポリシーをプレビューして適用する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ci-のタグに限定した件数ベースのECRライフサイクルルールをプレビューし、20件を超えた古いイメージを期限切れにする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "リポジトリのすべてのタグに対し、件数のしきい値を20とするライフサイクルルールをプレビューして適用する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ci-のタグを変更不可にし、プッシュ時のスキャンを有効にして古いバージョンを削除する。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "ECRライフサイクルポリシーの件数ルールをci-に限定すれば、対象の最新20件のみを残せます。プレビューで影響を確認してから適用できます。",
+    "choiceExplanations": {
+      "A": "作成頻度が変わると、日数ベースで残るイメージの件数も変わります。",
+      "B": "正解。テスト用だけを選び、必要な件数を残す設定を適用前に検証できます。",
+      "C": "本番用が対象になる可能性があり、テスト用だけの件数管理にもなりません。",
+      "D": "タグの変更禁止やイメージスキャンは、古いイメージの自動削除を行いません。"
+    },
+    "practicalNote": "復元できるバージョン数が基準なら、期限を日数でなく件数で決めます。ビルドの多い時期と少ない時期では、同じ日数でも残る件数は異なります。運用側が必要とする復元範囲をもとに設定値を選びます。\n\nプレビューでは、対象になった古いテスト用イメージだけでなく、本番用が対象外であることも確認します。1つのダイジェストに複数のタグを付ける運用へ変えた場合、従来のルールが安全と決めつけず、優先順位と選択条件を見直します。\n\nポリシー適用は即時削除ではありません。ライフサイクルイベントはCloudTrailで確認し、実際の保存容量も別途観測します。レイヤーを共有するため、削除件数と削減できる容量が比例するとは限りません。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Amazon ECR lifecycle policies",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr"
+    ],
+    "relatedTerms": [
+      "cloudtrail"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lifecycle",
+      "retention",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-103",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "博物館は火曜と木曜に、非公開のシングルAZのAmazon RDS for PostgreSQL DBインスタンスで更新内容をテストします。前回のテストで加えたデータと同じ接続先を維持する必要がありますが、予定時刻より前に起動を待つことは可能です。テスト間の最長の空きは5日間です。空き時間のインスタンス稼働料金を、データベースを再構築せずに削減するにはどうしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "毎回の終了後にDBインスタンスを削除し、次のテスト前に最新スナップショットを別の識別子で復元する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "DBインスタンスを稼働させたまま、テストの時間外はクライアントからの接続を制限する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "DBインスタンスを利用可能な状態に維持し、テストのない時間だけ自動バックアップを無効にする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "テスト終了後にDBインスタンスを停止し、次の予定より前に同じインスタンスを起動する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "対応するRDS DBインスタンスはデータとエンドポイントを保持したまま一時停止できます。停止中にインスタンス時間の料金はかかりませんが、ストレージの料金は残ります。",
+    "choiceExplanations": {
+      "A": "スナップショットからの復元は再構築に当たり、別の識別子ではエンドポイントも異なります。",
+      "B": "クライアントとの通信を止めるだけではインスタンスの稼働料金は減りません。",
+      "C": "自動バックアップを無効にしても、稼働料金は継続し、復旧の選択肢は減ります。",
+      "D": "正解。同じDBインスタンスのデータと接続先を維持でき、5日は連続停止できる7日以内です。"
+    },
+    "practicalNote": "停止を選ぶ前に、テスト以外のプロセスからの接続が不要な時間帯であることを確認します。停止中もプロビジョニング済みのストレージや課金対象のバックアップは残るので、請求全体がゼロになると考えてはいけません。\n\n起動を依頼した時刻と、接続可能になった時刻は異なります。テスト開始に余裕を持って起動し、利用可能な状態と簡単な接続テストを確認します。自動化する場合は、要求を送ったかだけでなく状態遷移まで記録します。\n\n停止が7日間連続するとメンテナンスのためRDSが自動起動します。休暇などで間隔が変わる場合はスケジュールを再確認します。この方法は同一環境の再利用に適し、永久停止を保証するものではありません。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Stopping an Amazon RDS DB instance",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
+      }
+    ],
+    "relatedServices": [
+      "rds"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "rds",
+      "cost",
+      "database"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-104",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "地図制作会社では、作業中と休止中のプロジェクトを1つのリージョン型Amazon EFSファイルシステムに保存しています。30日間アクセスされないファイルは低コストのクラスに移しますが、既存のNFSマウントとファイルパスは維持します。休止ファイルはデータに初めてアクセスした時点でStandardへ戻す移行を開始し、以降の繰り返し処理に備えます。アプリを変更せずにこの要件を満たす設定はどれですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "30日経過でEFS Infrequent Accessへ移し、アクセス時にStandardへ戻すライフサイクル設定を有効にする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "30日経過でEFS Infrequent Accessへ移す設定を有効にし、Standardへの復帰設定は無効のままにする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用頻度の低いファイルをAmazon S3 Standard-IAにコピーし、元の場所にオブジェクトURLへのリンクを置く。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用頻度の低いファイルを別のEFS One Zoneファイルシステムに移し、以後は別のマウントから読み取る。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "EFSライフサイクル管理では、同じファイルシステム内でInfrequent Accessへの移行と、アクセス時のStandardへの復帰を設定できます。",
+    "choiceExplanations": {
+      "A": "正解。両方のライフサイクル設定により、パスを変えずに低頻度クラスへの移行と復帰を行えます。",
+      "B": "復帰設定を無効にすると、データにアクセスしてもStandardへ戻りません。",
+      "C": "S3のURLに置き換えると、既存のNFSファイルと同じ方法では利用できません。",
+      "D": "別ファイルシステムへの移動では、設定だけで現在のマウントとパスを維持できません。"
+    },
+    "practicalNote": "ファイルを別サービスに移すことと、同じファイルシステム内でストレージクラスを変えることは異なります。既存のアプリや運用手順に変更を入れたくないなら、代表的な現行ファイルと、保管後に再び使うファイルの両方で確認します。\n\nライフサイクル判定に使うのはEFSが内部で計測するアクセス時間です。POSIXの時刻属性だけでは判断できず、ディレクトリ一覧を取得してもファイルデータを読み取ったことにはなりません。アクセス時の復帰は別の設定として確認します。\n\nクラス別の容量と低頻度データにかかるアクセス料金を併せて観察します。適切な移行時期は、休止の長さと再利用の頻度で変わります。保管クラスの変更のためだけに、リージョン型の構成を別のOne Zoneファイルシステムに変える必要はありません。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Amazon EFS lifecycle management",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+      }
+    ],
+    "relatedServices": [
+      "efs"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "efs",
+      "lifecycle",
+      "storage-class",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-105",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "抽選サービスは登録状況を1つのAmazon DynamoDBテーブルに保存しています。リクエストが集中する時間は予測できず、何日もリクエストがない場合があります。実測したピークはオンデマンドのスケーリング範囲とテーブルクォータ内です。チームは未使用のプロビジョンドスループットに料金を払わず、キャパシティのスケジュールも管理しない方針です。両方の要件を満たす構成はどれですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "プロビジョンドモードに変更し、測定された最大ピークを処理できる固定のキャパシティを割り当てる。"
+      },
+      {
+        "choiceId": "B",
+        "text": "プロビジョンドモードとAuto Scalingを使用し、需要に応じて調整されるキャパシティの料金を支払う。"
+      },
+      {
+        "choiceId": "C",
+        "text": "オンデマンドモードを使用し、実際に発生する読み書きのリクエストに合わせてDynamoDBで処理を拡張する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "プロビジョンドモードを使用し、1日で想定される最大スループット分のリザーブドキャパシティを購入する。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "オンデマンドでは事前に割り当てた容量でなく、実際のリクエストがスループットの課金対象です。提示された負荷ならキャパシティの予約やスケジュールも不要です。",
+    "choiceExplanations": {
+      "A": "固定でピーク分を確保すると、リクエストのない時間にも料金が発生します。",
+      "B": "Auto Scalingは割り当て容量を調整する機能で、課金をリクエスト単位にはしません。",
+      "C": "正解。未使用分を事前に確保せず、キャパシティの時刻指定も不要な構成です。",
+      "D": "割引のため容量を購入しても、未使用の容量に払わない要件は満たせません。"
+    },
+    "practicalNote": "テーブルの請求は、リクエストだけでなくストレージやバックアップ、使っているオプションも確認します。オンデマンドでリクエストがない時間はスループット料金が不要ですが、保存済みのデータまで無料になるわけではありません。\n\n試算時はアクセス数だけでなく、項目サイズや読み取り整合性にも注意します。突発的な流量の増加に備える際は、オンデマンドであることだけで安心せず、スケーリング条件とクォータを確認します。\n\n長期的に安定した負荷へ変わった場合は、プロビジョンドの費用も見直す余地があります。このシナリオの判断を決めるのは、割引率よりも、空き時間に使わない容量を購入しないという要件です。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：DynamoDB on-demand capacity mode",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "cost",
+      "scalability",
+      "pay-as-you-go"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-106",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "ロボット研究所はAmazon CloudWatch Logsに2つのロググループを新設します。アラーム用はメトリクスフィルターが必要ですが、大量に出る診断ログは、サポートされるLogs Insightsクエリをときどき使うだけです。ログの保持期間は両方で揃え、現在のアラームの仕組みを変えずに診断ログの取り込み料金を下げたいと考えています。適切な構成はどれですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "アラーム用をStandardにし、診断用を旧称がInfrequent AccessのEssentialsで作成する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "両方をEssentialsで作成し、アラーム用のグループに既存のメトリクスフィルターを設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "両方をStandardで作成し、診断用の保持期間だけを短縮して取り込み料金の削減を図る。"
+      },
+      {
+        "choiceId": "D",
+        "text": "アラーム用をStandard、診断用をDeliveryにし、指定されたクエリと保持期間の運用は維持する。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "Standardはメトリクスフィルターに対応します。Essentialsは対応するLogs Insightsクエリを使いながら、取り込み料金を抑えられます。",
+    "choiceExplanations": {
+      "A": "正解。アラーム用の機能を保ち、診断用では低い取り込み料金を選べます。",
+      "B": "Essentialsはメトリクスフィルターに対応していません。",
+      "C": "保持期間は取り込み単価を変えず、両方で期間を揃える要件にも反します。",
+      "D": "DeliveryではLogs Insightsを利用できず、保持期間も固定されています。"
+    },
+    "practicalNote": "収集するログを用途で分けます。メトリクスにしてアラームを出すログと、必要なときだけ調査するログでは必要な機能が違います。診断で利用するクエリコマンドが対象クラスで使えるかを最初に確かめます。\n\nロググループを作成した後にクラスは変更できません。切り替えるなら、新しいグループの取り込みと実際のクエリを先に試します。保持期間は引き続き明示して管理します。期間を短縮しても取り込みの単価は変わりません。\n\nEssentialsはInfrequent Accessの新名称です。監視スクリプトが旧名称だけを判定条件にしていないかも確認します。料金の比較は取り込み、保管、クエリを切り分け、意図したアラームが実際のログで動くことを確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Amazon CloudWatch Logs log classes",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "cloudwatch",
+      "logs",
+      "retention",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-107",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "大学ではAmazon Athenaで学生と教員に別々のワークグループを割り当てています。学生のクエリは、各クエリが10 GBを超えてスキャンした場合に自動で取り消し、教員のクエリの動作は変えない方針です。クエリを送るクライアントは複数あり、学生にSQLを書き換えさせずに制限を適用したいと考えています。どの設定が要件を満たしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "学生ワークグループに対し、累積データ使用量が10 GBに達するとAmazon SNSへ通知するしきい値を設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "学生ワークグループにクエリ単位のデータ使用量制限を10 GBで設定し、教員用の設定は変更しない。"
+      },
+      {
+        "choiceId": "C",
+        "text": "10 GBのスキャン料金に合わせて月間のAWS Budgets通知を設定し、Athenaの支出を監視する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "パーティションフィルターを含む共有SQLのテンプレートを配り、各クエリでフィルターを維持するよう案内する。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Athenaはワークグループのクエリ単位のデータ使用量制限を超えたクエリを取り消します。教員用のワークグループの制限を変更する必要はありません。",
+    "choiceExplanations": {
+      "A": "ワークグループの累積しきい値は通知に使いますが、個々のクエリは強制停止しません。",
+      "B": "正解。クライアントに依存せず、指定したワークグループのクエリに制限を適用できます。",
+      "C": "月の支出を通知する設定で、個別クエリを取り消すことはできません。",
+      "D": "パーティションで絞り込めますが、すべてのクライアントからの個別クエリに固定上限を強制できません。"
+    },
+    "practicalNote": "抑えたいのがクエリ1件のスキャン量なのか、グループ全体の累積量なのかを区別します。1件の暴走を止める要件ではクエリ単位の制限を使います。累積使用量の通知は別の目的で併用できますが、同じ動作ではありません。\n\n取り消し前にスキャンした分は課金される場合があります。試験用データセットで挙動を確認し、対象のワークグループにクエリを送信したかも確認します。学生が別のワークグループを選べる場合、アクセス権限も必要に応じて見直します。\n\nパーティション、列指向ファイル、絞り込んだSQLは、通常のクエリが読むデータ量を減らせます。しかし、アドホックなクエリ全件の上限は保証できません。効率化と強制制限を分けて設計するのがポイントです。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Amazon Athena data usage controls",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html"
+      }
+    ],
+    "relatedServices": [
+      "athena"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "athena",
+      "analytics",
+      "query",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-108",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "地理研究所は、大きな地図ファイルを非公開のAmazon S3汎用バケットに置き、S3 Standardで共有しています。共同研究機関は自身のAWSアカウントで認証でき、リクエストとダウンロードの料金を負担することに同意しています。保管料は公開元が持ち、別のコピーを作らず元のバケットから取得する条件です。正常なリクエストとダウンロードを共同研究機関に課金するにはどうしますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "公開元のアカウントにあるIAMロールで署名したS3 GETの署名付きURLを共同研究機関に配布する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ダウンロードのたびに、共同研究機関に公開元のAWSアカウント内のIAMロールを引き受けてもらう。"
+      },
+      {
+        "choiceId": "C",
+        "text": "S3 Transfer Accelerationを有効にし、共同研究機関のロールで加速用エンドポイントにアクセスさせる。"
+      },
+      {
+        "choiceId": "D",
+        "text": "Requester Paysを有効にし、共同研究機関側のロールに許可を付与して、料金負担の明示を求める。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "Requester Paysでは、認証されたリクエスタが料金負担を明示すると、成功したリクエストとダウンロードがリクエスタに課金されます。保管はバケット所有者の負担です。",
+    "choiceExplanations": {
+      "A": "公開元の認証情報で署名するため、共同研究機関のAWSアカウントを課金先として識別できません。",
+      "B": "引き受けたロールは公開元のアカウントが所有するため、共同研究機関には費用を振り分けられません。",
+      "C": "転送経路の変更であり、バケットの料金負担者は切り替わりません。",
+      "D": "正解。共同研究機関が自分のアカウントのロールで料金負担を明示し、元のデータを取得できます。"
+    },
+    "practicalNote": "料金の負担者とアクセスの許可は別の設定です。Requester Paysを有効にしても読み取り権限は付かず、リクエスタが認証と料金負担の明示を行う必要があります。匿名での取得を提供したい用途には合いません。\n\n案内を公開する前に、合意済みの共同研究者と少量でテストします。署名付きリクエストに料金負担の指定が付いているかを確認し、課金先も確かめます。ロールを引き受ける場合は、操作した人の元の所属でなくロールを所有するアカウントが重要です。\n\n保管料は公開元の予算に残します。この例はS3 Standardから直接取得するため、アーカイブの復元はありません。保存クラスを変える場合は、復元や取り出しなど関連料金の例外も読み直します。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：Amazon S3 Requester Pays",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "billing",
+      "policy",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
   }
 ]
