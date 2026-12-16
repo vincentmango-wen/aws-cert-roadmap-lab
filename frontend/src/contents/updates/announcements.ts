@@ -1738,5 +1738,69 @@ export const announcements: Announcement[] = [{
         }
       }
     ]
+  },
+  {
+    "id": "acm-glossary-correction-482",
+    "eventKind": "update",
+    "category": "glossary",
+    "date": "2026-12-16",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "更正 ACM：電子郵件驗證停用時程",
+        "summary": "ACM 分階段停用公開憑證的電子郵件驗證：2027-01-01 起，新 AWS 區域不再提供；2027-03-31 起，所有區域不再接受新申請；2027-09-30 起，不再以電子郵件驗證續期，但既有憑證不會立即失效。符合資格的已簽發憑證可原地改用 DNS 驗證，ACM 驗證所有網域的 CNAME 後，憑證 ARN 不變。HTTP 驗證僅透過 CloudFront 的 Distribution Tenants 功能提供，不支援萬用字元網域；一般仍建議使用 DNS 驗證。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "ACM 分階段停用公開憑證的電子郵件驗證：2027-01-01 起，新 AWS 區域不再提供；2027-03-31 起，所有區域不再接受新申請；2027-09-30 起，不再以電子郵件驗證續期，但既有憑證不會立即失效。符合資格的已簽發憑證可原地改用 DNS 驗證，ACM 驗證所有網域的 CNAME 後，憑證 ARN 不變。HTTP 驗證僅透過 CloudFront 的 Distribution Tenants 功能提供，不支援萬用字元網域；一般仍建議使用 DNS 驗證。"
+              }
+            ]
+          }
+        ]
+      },
+      "ja": {
+        "title": "ACM 用語解説の修正：メール検証の廃止日程",
+        "summary": "ACM はパブリック証明書のメール検証を段階的に廃止する。2027-01-01 以降は新しい AWS リージョンで提供せず、2027-03-31 以降は全リージョンで新規申請を受け付けず、2027-09-30 以降は更新できなくなる。既存の証明書が即時に失効するわけではない。対象の発行済み証明書は、ACM が全ドメインの CNAME を検証すると、同じ ARN のまま DNS 検証に移行できる。HTTP 検証は CloudFront の Distribution Tenants 機能でのみ利用でき、ワイルドカードドメインに対応しない。通常は DNS 検証を推奨する。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "ACM はパブリック証明書のメール検証を段階的に廃止する。2027-01-01 以降は新しい AWS リージョンで提供せず、2027-03-31 以降は全リージョンで新規申請を受け付けず、2027-09-30 以降は更新できなくなる。既存の証明書が即時に失効するわけではない。対象の発行済み証明書は、ACM が全ドメインの CNAME を検証すると、同じ ARN のまま DNS 検証に移行できる。HTTP 検証は CloudFront の Distribution Tenants 機能でのみ利用でき、ワイルドカードドメインに対応しない。通常は DNS 検証を推奨する。"
+              }
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "ACM glossary correction: email validation retirement",
+        "summary": "ACM will phase out email validation for public certificates: January 1, 2027, in new AWS Regions; March 31, 2027, for new requests in all Regions; and September 30, 2027, for renewals. Existing certificates do not expire immediately. Eligible issued certificates can migrate in place to DNS validation and keep the same ARN after ACM verifies the CNAME for every domain. HTTP validation is available only through CloudFront Distribution Tenants and does not support wildcard domains. DNS validation remains the recommended default.",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "ACM will phase out email validation for public certificates: January 1, 2027, in new AWS Regions; March 31, 2027, for new requests in all Regions; and September 30, 2027, for renewals. Existing certificates do not expire immediately. Eligible issued certificates can migrate in place to DNS validation and keep the same ARN after ACM verifies the CNAME for every domain. HTTP validation is available only through CloudFront Distribution Tenants and does not support wildcard domains. DNS validation remains the recommended default."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "path": "/terms",
+        "labels": {
+          "zh": "查看詞條",
+          "ja": "用語を見る",
+          "en": "View glossary entry"
+        }
+      }
+    ]
   }
 ];
