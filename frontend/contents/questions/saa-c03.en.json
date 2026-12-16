@@ -4998,5 +4998,1453 @@
     "published": true,
     "createdAt": "2026-12-11",
     "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-079",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "A publishing group manages several sandbox accounts in one AWS Organizations organizational unit. Local administrators need to keep managing day-to-day resources, but no IAM user or locally created IAM role in those member accounts may delete a designated audit bucket. The restriction must still apply if a local administrator adds a broad identity policy. Which design meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Attach an explicit deny for deleting the audit bucket to the sandbox OU in an SCP."
+      },
+      {
+        "choiceId": "B",
+        "text": "Attach a deny to the IAM group that currently contains the local administrators."
+      },
+      {
+        "choiceId": "C",
+        "text": "Ask each account to copy a restrictive policy to its current administrative roles."
+      },
+      {
+        "choiceId": "D",
+        "text": "Attach an SCP allowing only the audit team to delete the bucket in the management account."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "A is correct. An explicit deny in an SCP attached to the member accounts’ OU overrides otherwise applicable IAM grants without changing their unrelated permissions.",
+    "choiceExplanations": {
+      "A": "Correct. The OU-level explicit deny limits the covered member-account principals even when local identity policies allow the action.",
+      "B": "An IAM group cannot bind newly created roles or users outside that group.",
+      "C": "Copied identity policies constrain only the attached principals and are not an organization-level control.",
+      "D": "An allow in an SCP does not grant permission, and SCPs do not restrict principals in the management account."
+    },
+    "practicalNote": "Choose the narrowest resource and action that meet the protection objective. This case protects the bucket itself with s3:DeleteBucket, which is different from deleting individual versions or changing a retention configuration. If those actions are also in scope, identify them separately instead of relying on an action name that sounds broad.\n\nTest the deny on a disposable member account before attaching it to the intended organizational unit. Use different authorized identities to confirm the bucket action is rejected while ordinary duties still work. Inspect any existing management automation so the change does not accidentally interfere with legitimate account operations.\n\nAn SCP is a ceiling, not a permission grant. Keep the normal identity and resource policies for allowed work. The management account and service-linked roles have separate treatment, so do not describe SCPs as universally blocking every possible caller.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Service control policies (SCPs)",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-080",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "An imaging company stores two internal teams’ files in one private S3 bucket. Each team needs a stable, separately managed entry point restricted to requests from its own VPC, with access only to its own prefix. The bucket must remain shared, and each team already has an S3 VPC endpoint. Which design meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Keep the direct bucket endpoint and give each team a different DNS alias for that endpoint."
+      },
+      {
+        "choiceId": "B",
+        "text": "Create two internet-origin S3 access points and restrict each access point to the relevant prefix and team role only."
+      },
+      {
+        "choiceId": "C",
+        "text": "Create a VPC-origin S3 access point for each team, limit each policy to its prefix, and align bucket, endpoint, and role policies."
+      },
+      {
+        "choiceId": "D",
+        "text": "Share one VPC-origin access point restricted to the first team’s VPC and give both team roles separate prefix grants."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "C is correct. Separate VPC-origin access points restrict network origin independently while their policies scope each team to its own objects.",
+    "choiceExplanations": {
+      "A": "Aliases do not provide separate S3 policy boundaries or VPC-origin enforcement.",
+      "B": "Role and prefix restrictions alone do not require traffic to come from the team’s VPC.",
+      "C": "Correct. Each access point has its own VPC origin and policy, while the underlying bucket remains shared.",
+      "D": "A VPC-origin access point cannot accept requests originating from both independently designated VPCs."
+    },
+    "practicalNote": "Draw the authorization path before writing policies: application role, VPC endpoint, access point, then bucket. Let each application use the correct access point alias or ARN. Align the resource identifiers in the policies with the actual S3 actions and access point that the application will use.\n\nA VPC origin applies to requests made through that access point. It does not automatically prevent access through the bucket or a different access point. Check for independent direct access that would undercut the design. Test the allowed prefix from the intended VPC, the other prefix using the same role, and the same access point from a different network origin.\n\nThis differs from a VPC endpoint alone. The endpoint provides a private network path and supports its own policy. The access point is the separately managed S3 entry point for a particular group of applications.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: VPC-restricted S3 access points",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-081",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "A mapping company builds its production container image once per release and stores it in a private Amazon ECR repository. Security needs findings for both operating system and programming language packages, including newly disclosed vulnerabilities in eligible images that have not been pushed again. The team cannot maintain a scanner or schedule image rebuilds solely to detect new findings. Which design meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Enable ECR basic scanning on push for the production repository and review its findings after each release."
+      },
+      {
+        "choiceId": "B",
+        "text": "Enable ECR enhanced scanning with Amazon Inspector and set a continuous scanning filter for the production repository."
+      },
+      {
+        "choiceId": "C",
+        "text": "Enable ECR enhanced scan on push and scan eligible images only when the release pipeline publishes them."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use ECR immutable tags, and review the image registry change history in AWS CloudTrail."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "B is correct. Enhanced scanning covers both package types, and continuous scanning can update findings for eligible images after a push.",
+    "choiceExplanations": {
+      "A": "Basic scanning is not the requested combined package coverage and is not continuous.",
+      "B": "Correct. The enhanced integration covers both package types, and the continuous filter provides ongoing scanning.",
+      "C": "Scan on push gives the extended initial coverage but not ongoing coverage without another push.",
+      "D": "Tag immutability and CloudTrail address change control, not vulnerability discovery."
+    },
+    "practicalNote": "Specify the repository filter explicitly so production is not accidentally left on push-only scanning or outside the enhanced scanning scope. Check image eligibility and the configured rescan duration; continuous does not mean every archived digest stays in scope indefinitely. Verify the result against an image that the team is actually using.\n\nA finding is evidence for triage, not a patch or a deployment decision. Assign an owner for reviewing new findings, assess whether the affected package is used, and rebuild from an updated base image when appropriate. Deploy the replacement through normal checks, then confirm the finding status on the new image.\n\nUse separate controls for scanning and integrity. Image tag immutability helps preserve the meaning of a release tag, but it does not inspect package contents or track vulnerability disclosures.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Amazon ECR enhanced scanning",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-082",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "A research cooperative keeps a fixed batch of partner intake documents in two private S3 buckets. Compliance must run a one-time content inspection for supported objects in those two buckets and produce findings for built-in sensitive-data patterns. A broad sampling program and changes to the objects are both out of scope. Which solution meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Enable automated sensitive data discovery in Amazon Macie and rely on its daily sampling."
+      },
+      {
+        "choiceId": "B",
+        "text": "Enable AWS Config rules for public access and encryption on both buckets."
+      },
+      {
+        "choiceId": "C",
+        "text": "Send S3 data events to an AWS CloudTrail trail and review the event payloads."
+      },
+      {
+        "choiceId": "D",
+        "text": "Run a one-time Amazon Macie sensitive data discovery job scoped to the two buckets."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D is correct. Macie jobs support targeted inspection of object contents using managed data identifiers without modifying the target documents.",
+    "choiceExplanations": {
+      "A": "Automated discovery selects samples and does not provide the requested targeted inspection of the fixed batch.",
+      "B": "AWS Config checks configuration, not whether objects contain sensitive values.",
+      "C": "CloudTrail records activity, not document contents or sensitive-data patterns.",
+      "D": "Correct. The job scope and selected managed identifiers determine what this inspection analyzes."
+    },
+    "practicalNote": "Define the completed upload batch before starting the job so the findings correspond to a known population. Use the managed data identifiers relevant to the data types expected in the documents. Check the object classification coverage and distinguish unsupported, inaccessible, or skipped objects from objects that were inspected without a finding.\n\nFor encrypted objects, verify that Macie has the necessary access under the applicable encryption and key permissions. Also review classification costs and choose a sampling depth consistent with the regulatory objective; the default broad discovery program has a different purpose from a targeted job.\n\nTreat findings as restricted metadata. Decide who can follow up and record the object identifiers rather than circulating document contents. Changing a bucket’s public access policy can be prudent, but it is not a substitute for inspecting the data itself.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Amazon Macie discovery jobs",
+        "url": "https://docs.aws.amazon.com/macie/latest/user/data-classification.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-083",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "A wholesale company serves a public ordering website over HTTPS through an Application Load Balancer using an external certificate already imported into AWS Certificate Manager. Its customer agreement requires the replacement certificate to come from the same external certificate authority. The team must renew before expiry and preserve the current ACM certificate ARN and listener association. Which design meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Request a public ACM certificate and replace the listener’s default certificate with the new one."
+      },
+      {
+        "choiceId": "B",
+        "text": "Obtain a compatible replacement from the external CA and reimport it over the existing certificate in ACM."
+      },
+      {
+        "choiceId": "C",
+        "text": "Import the external replacement as a new certificate, then update the listener to use its ARN."
+      },
+      {
+        "choiceId": "D",
+        "text": "Leave the existing imported certificate in ACM and rely on managed renewal after adding a DNS validation record."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "B is correct. Reimporting a replacement over the existing imported certificate preserves its ARN and integrated-service associations.",
+    "choiceExplanations": {
+      "A": "Requesting an ACM-issued certificate changes the issuer and replacement ARN.",
+      "B": "Correct. Reimporting uses the required external issuer and preserves the existing ARN and listener association.",
+      "C": "A fresh import gets a new ARN, even if the listener ultimately serves the right certificate.",
+      "D": "ACM does not automatically renew certificates imported from an external issuer."
+    },
+    "practicalNote": "Set an expiry alert sufficiently in advance to allow the external issuer to deliver a compatible certificate. Before reimporting, confirm the certificate and its key match, the expected names are present, and the chain is the intended one. In ACM follow the constraints for reimporting; an arbitrary change of key type or other properties may not be accepted.\n\nApply the replacement against the existing ARN in the Region of the load balancer. After reimporting, confirm the live endpoint presents the intended certificate and that callers can negotiate TLS as expected. The association is preserved, but endpoint verification still detects a wrong certificate selection or a missing name.\n\nDo not confuse generating a new ACM-managed certificate with reimporting a third-party certificate. Issuer requirements, ARN stability, and ownership of the renewal process determine the choice here.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Import certificates into AWS Certificate Manager",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-084",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "A scientific publisher runs an internal document lookup API in Amazon API Gateway. Only client workloads using a particular interface endpoint in one VPC may reach it, and there must be no public API ingress. The API should retain API Gateway’s managed REST API features, rather than move request handling to a load balancer. Which design meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create a private REST API, use an execute-api interface endpoint, and restrict the API resource policy to that endpoint."
+      },
+      {
+        "choiceId": "B",
+        "text": "Create a regional REST API and use a VPC link for the connection to the backend."
+      },
+      {
+        "choiceId": "C",
+        "text": "Keep a regional REST API and restrict all of its methods to authenticated IAM callers."
+      },
+      {
+        "choiceId": "D",
+        "text": "Place a public CloudFront distribution in front of a regional REST API and pass a private header to the API."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "A is correct. A private REST API accepts client traffic through an interface VPC endpoint, and the API resource policy can restrict it to the specified endpoint.",
+    "choiceExplanations": {
+      "A": "Correct. This design removes public API ingress and limits permitted calls to the selected endpoint.",
+      "B": "A VPC link controls the path from API Gateway to the integration, not client ingress.",
+      "C": "Authentication does not turn a regional public endpoint into private network ingress.",
+      "D": "A public distribution and header do not make client traffic use the specified interface endpoint."
+    },
+    "practicalNote": "Separate ingress from the connection to the upstream integration when sketching the design. A private API determines how clients reach API Gateway. A VPC link can connect API Gateway to a private backend but does not itself remove the public client endpoint. Check the policies on both the VPC endpoint and the API if you need controls at both sides.\n\nVerify the source endpoint policy using positive and negative tests: a client using the expected endpoint should succeed with its application credentials, while a client on a separate endpoint should not. Check DNS resolution inside the approved VPC, since private DNS can change how default API hostnames resolve.\n\nKeep method authorization where the application needs it. Private network reachability is a useful boundary, but it does not tell the API which client is permitted to perform each operation.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Private REST APIs in API Gateway",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-private-apis.html"
+      },
+      {
+        "label": "AWS documentation: API Gateway resource policy examples",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-resource-policies-examples.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-085",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "A regional rail operator needs to identify every in-scope EC2 instance and RDS database missing an Owner tag. Auditors need a managed, resource-level compliance view, including existing resources. For this rollout, infrastructure creation must continue normally even if a required tag is missing. Which design meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Configure an organization policy denying creation requests that lack the Owner tag."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use a CloudTrail filter to examine newly created resources for an Owner tag."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use a cost allocation tag in AWS Cost Explorer and treat the untagged costs as the inventory."
+      },
+      {
+        "choiceId": "D",
+        "text": "Record the two resource types in AWS Config and enable the managed required-tags rule with the Owner key."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D is correct. AWS Config records the resource configurations and the managed rule flags missing tags without blocking creation.",
+    "choiceExplanations": {
+      "A": "This prevents some creations, contrary to the monitoring-only requirement.",
+      "B": "New creation events do not cover the existing inventory or caused-by-later tag removal.",
+      "C": "Cost groupings do not give the required resource-level compliance view of both types.",
+      "D": "Correct. The required-tags rule evaluates recorded resources and identifies those missing the specified tag."
+    },
+    "practicalNote": "Confirm the AWS Config recorder includes the intended resource types in the Regions you audit. Configure the rule’s scope and test it with a tagged and an untagged resource. Check that the resources appear individually and that adding a valid tag changes the evaluation after AWS Config records the update.\n\nDistinguish compliance from enforcement. The initial rollout is detective, so newly created resources remain usable even if their owners forgot a tag. If the organization later needs prevention, design it separately; verify which service operations support tagging on creation and how identities or automation will behave.\n\nPlan how to handle findings before enabling bulk remediation. Ownership tags often require knowledge about who maintains the resource. An automatically populated placeholder can satisfy a superficial check while still leaving auditors unable to identify the responsible team.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: AWS Config required-tags rule",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/required-tags.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-086",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "A ceramics manufacturer runs noninteractive inventory jobs on its own servers outside AWS. Each server already has an X.509 certificate from the company CA, and the jobs need short-lived credentials for an IAM role limited to a specific AWS resource. Operators cannot log in for each run or store AWS access keys on those hosts. Which design meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create IAM users for the servers and automatically rotate their stored AWS access keys."
+      },
+      {
+        "choiceId": "B",
+        "text": "Configure each server as an IAM Identity Center user and require the operator to reauthenticate before the job runs."
+      },
+      {
+        "choiceId": "C",
+        "text": "Register the company CA as an IAM Roles Anywhere trust anchor and configure the workload to obtain temporary role credentials."
+      },
+      {
+        "choiceId": "D",
+        "text": "Configure an IAM OIDC provider with the certificate authority’s DNS name, then submit the existing certificates as OIDC tokens."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "C is correct. IAM Roles Anywhere is designed for non-AWS workloads to obtain temporary IAM role credentials using X.509 certificates issued by a trusted CA.",
+    "choiceExplanations": {
+      "A": "Rotating stored long-term keys still violates the requirement to avoid storing AWS access keys on the hosts.",
+      "B": "This solution requires interactive operator involvement in the authentication flow.",
+      "C": "Correct. It reuses the existing PKI and issues the role’s temporary credentials without needing a person to log in.",
+      "D": "An X.509 certificate is not an OIDC token, and a CA’s DNS name cannot supply the required OIDC federation."
+    },
+    "practicalNote": "Start with a dedicated trust anchor and a narrowly scoped role profile. Decide which certificate identities can use which roles rather than allowing every valid certificate from a broad CA to do every job. The certificate and its private key are still sensitive even though the host does not store long-term AWS access keys.\n\nHave the client acquire temporary credentials on demand through its credential provider. Verify that the role permits the one required operation and denies a similar operation on an unrelated resource. Test expiration and renewal in the job’s normal noninteractive context.\n\nPlan for certificate renewal and incident response as part of operating the workflow. Temporary AWS credentials reduce one kind of credential risk, but PKI hygiene and role policy boundaries remain necessary.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: What is IAM Roles Anywhere?",
+        "url": "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-087",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "A design agency stores each client’s draft records in one DynamoDB table with TenantId as its string partition key. Short-lived IAM sessions already carry a trusted TenantId principal tag, and clients need only GetItem and BatchGetItem. No other policy grants these sessions DynamoDB access. The new identity-based policy must reject a batch with any other tenant’s partition key, without adding a database service or splitting the table. Which policy meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Allow both read actions on the table with ForAllValues:StringEquals comparing dynamodb:LeadingKeys to the trusted principal tag."
+      },
+      {
+        "choiceId": "B",
+        "text": "Allow both read actions on the table with ForAnyValue:StringEquals comparing dynamodb:LeadingKeys to the trusted principal tag."
+      },
+      {
+        "choiceId": "C",
+        "text": "Allow both read actions provided dynamodb:Attributes contains the TenantId attribute name."
+      },
+      {
+        "choiceId": "D",
+        "text": "Allow both read actions if the table’s TenantId resource tag matches the trusted principal tag."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "A is correct. dynamodb:LeadingKeys describes the partition key values in the request, and the ForAllValues comparison checks every partition key in a batch.",
+    "choiceExplanations": {
+      "A": "Correct. The condition applies to all requested keys, limiting the two actions to the session’s tenant.",
+      "B": "An at-least-one comparison would not establish that all requested keys are in the same tenant.",
+      "C": "Checking attribute names does not restrict the tenant value of an item.",
+      "D": "The resource tag is attached to the table and cannot distinguish one item from another."
+    },
+    "practicalNote": "Keep the tenant value in a principal tag that the caller cannot select or modify arbitrarily. Use a deny-by-default policy design; a separate unrestricted allow on the same table could undermine the intended boundary. Keep the scope to actions that support the partition-key condition and to the table resources the application needs.\n\nFor acceptance, use the same tenant session to make a permitted single-item request and a permitted all-same-tenant batch; then try a batch mixing two tenants and expect denial. Verify a session that lacks the trusted tenant value does not get access through another grant. Do not rely on UI-side filtering or projected attributes for isolation.\n\nThe leading key is the table’s partition key, not its sort key. An attribute-name restriction can be useful for column-like controls, but it does not replace tenant selection.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: DynamoDB IAM condition keys",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-088",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A ticketing platform runs a provisioned Aurora MySQL cluster with a writer in one Availability Zone and two healthy readers in two other zones. One reader has already passed write-load testing; the other is sized only for reporting and should remain a fallback. The team wants Aurora to prefer the tested reader during normal automatic promotion, with no application connection-string change when the writer moves. Which design meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Give the reporting reader tier 0 and the tested reader tier 3. Keep application writes on the cluster endpoint."
+      },
+      {
+        "choiceId": "B",
+        "text": "Give both readers tier 0 and connect the application to the instance endpoint of the tested reader."
+      },
+      {
+        "choiceId": "C",
+        "text": "Give the tested reader tier 0 and the reporting reader tier 3. Keep application writes on the cluster endpoint."
+      },
+      {
+        "choiceId": "D",
+        "text": "Keep the readers at equal promotion priority and direct application writes through a custom endpoint containing both readers."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "C sets the intended promotion order and keeps writers on an endpoint that follows the current primary.",
+    "choiceExplanations": {
+      "A": "A prioritizes the reporting reader, reversing the required order.",
+      "B": "B ties promotion priority and pins clients to a particular instance.",
+      "C": "Correct. C prefers the tested reader and leaves the reporting reader as a candidate.",
+      "D": "D neither prioritizes the tested reader nor guarantees routing writes to the primary."
+    },
+    "practicalNote": "Aurora separates the choice of promotion candidate from the address clients use. Give the preferred provisioned reader the lower-numbered tier and leave at least one other reader in a separate Availability Zone. At equal priority Aurora can consider instance size, so equal tiers do not express a strict operational preference. Promotion assumes the reader remains eligible.\n\nUse the cluster endpoint for writes and design clients to reconnect rather than assuming open connections survive. Check pool refresh behavior and observe new writes after promotion. Keep the reporting endpoint configuration independent of the application writer endpoint.\n\nIn a staged failover, verify which reader is promoted and measure how long the application takes to resume traffic. Compare database availability with client-observed recovery. Do not treat placement across zones, priority settings, or a stable hostname as a guarantee of zero interruption.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Aurora high availability and promotion tiers",
+        "url": "https://docs.aws.amazon.com/en_en/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-089",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A legal publishing firm already has working S3 Cross-Region Replication between two versioned buckets. Its new contract requires AWS's published replication-time SLA for eligible new objects within 15 minutes, plus visibility into replication delay without running a separate copy service. Historic objects are outside the scope. What should the architect change?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Replace the live replication rule with a daily S3 Batch Replication job and use the completion report."
+      },
+      {
+        "choiceId": "B",
+        "text": "Enable S3 Transfer Acceleration and alert when the source bucket receives a slow upload."
+      },
+      {
+        "choiceId": "C",
+        "text": "Keep the existing replication rule and configure replication metrics without changing its replication-time option."
+      },
+      {
+        "choiceId": "D",
+        "text": "Enable S3 Replication Time Control on the live rule and monitor its replication metrics."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D adds the published timing SLA for eligible new replication and provides metrics for monitoring delay.",
+    "choiceExplanations": {
+      "A": "A schedules batch work rather than giving new objects the managed 15-minute SLA.",
+      "B": "B accelerates client uploads and does not establish an inter-bucket replication SLA.",
+      "C": "C gives operational visibility but does not add the timing SLA.",
+      "D": "Correct. D adds the SLA and the associated monitoring while retaining live replication."
+    },
+    "practicalNote": "The replication time starts after the object has reached the source bucket, so separate client upload latency from replication latency. RTC is an option on live replication rules and its SLA applies under the service terms, not to every object as a hard deadline. Check that the existing rule matches the required prefixes or tags and can access both buckets.\n\nMonitor delay and pending work after enabling the option. When validating the design, write representative objects under the rule, check replication status, and inspect metrics after sufficient observation. A successful test object shows that a path works; it does not by itself establish SLA compliance.\n\nUse a separate backfill mechanism if historical data later enters scope. Review replication storage, requests, transfer, and RTC charges together. Do not replace the source-region recovery plan with an assumption that the destination is always current.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: S3 Replication Time Control",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-090",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A genomics lab restores an EBS snapshot for a scheduled recovery drill. The replacement EC2 instances will launch in one predetermined Availability Zone and immediately perform a random-read validation of the entire disk. The lab cannot run a preparatory scan after creating the volumes. Which design makes eligible restored volumes deliver full provisioned performance from the first read?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Restore ordinary volumes in the target zone and choose a larger EC2 instance before running validation."
+      },
+      {
+        "choiceId": "B",
+        "text": "Enable fast snapshot restore for the snapshot in the target zone, wait until it is enabled, and create the volumes within its available creation credits."
+      },
+      {
+        "choiceId": "C",
+        "text": "Enable fast snapshot restore for the snapshot in the source zone and create the restored volumes in the target zone."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create volumes with a provisioned initialization rate and start random-read validation immediately while the initialization is running."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "B configures fast snapshot restore in the Availability Zone where the volumes will actually be created.",
+    "choiceExplanations": {
+      "A": "A does not eliminate first-read initialization latency.",
+      "B": "Correct. B removes first-access initialization for eligible volumes with creation credits.",
+      "C": "C enables the feature in the wrong zone.",
+      "D": "D starts validation before initialization completes."
+    },
+    "practicalNote": "Plan by snapshot and destination Availability Zone, not by the former location of the data. Fast snapshot restore must be enabled and ready before the recovery volumes are created. The service limits how many volumes can receive the benefit using snapshot creation credits. Compare those credits with the planned parallel launch count before committing to the recovery target.\n\nCheck each new volume's fast-restored status and measure a cold read representative of the application. A warmed benchmark can hide first-access penalties and underestimate the recovery time. Confirm the provisioned IOPS and throughput are within the documented full-benefit limits.\n\nTrack the charge for each enabled snapshot and zone, set a teardown step after the drill, and repeat after changing snapshots. For workflows that allow initialization to finish before handoff, a provisioned initialization rate is a different option.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: EBS fast snapshot restore",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-fast-snapshot-restore.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-091",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "An airport operator already receives successfully processed baggage-status events on an EventBridge custom bus. For future events, a consumer must be able to rebuild its projection from any selected hours in the prior 14 days, even when the original deliveries succeeded. Producers cannot re-send the events, and replay must use rules on the original bus. Which design meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Put an SQS dead-letter queue on the target and use its messages as the record of all successful and unsuccessful deliveries."
+      },
+      {
+        "choiceId": "B",
+        "text": "Configure more EventBridge target retry attempts and start a retry of all successful deliveries after a rule change."
+      },
+      {
+        "choiceId": "C",
+        "text": "Create an EventBridge archive with at least 14 days of retention, then replay the required time window to the source bus."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create an EventBridge archive from the source bus, then configure event replay directly to a different recovery bus."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "C preserves matching events independent of delivery success and supports a time-window replay on the originating bus.",
+    "choiceExplanations": {
+      "A": "A retains failed deliveries, not the full event history.",
+      "B": "B retries failures within its window and does not replay successful deliveries.",
+      "C": "Correct. C archives eligible events and replays the selected interval on the original bus.",
+      "D": "D attempts replay to a destination the archive does not support."
+    },
+    "practicalNote": "Configure an archive before events need to be recovered. Select the relevant event types when the bus contains unrelated traffic, and align retention with the longest supported rebuild window. Successful target delivery does not prevent a matching event from being archived. A replay can only go back to its source bus.\n\nStart the rebuild with a small interval and confirm that rules route it to the intended consumer. Use replay metadata to distinguish recovery from live business activity when other consumers must not repeat side effects. Keep downstream handlers idempotent and avoid assuming events will be replayed in exact arrival order.\n\nCompare projection output with the authoritative business data after the replay. A delivery retry or dead-letter queue is still useful for failed targets, but neither is a replacement for deliberately retaining successfully delivered events.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: EventBridge event archiving and replay",
+        "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-092",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A sports results API uses a supported, ARC-enabled Application Load Balancer across three zones in one Region. An intermittent fault in one zone hurts requests even though target health checks still pass; remaining zones have been pre-scaled. Operators must temporarily steer traffic away from only that zone without changing the public hostname. Which action fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Start an ARC zonal shift on the load balancer for the affected zone and monitor the healthy zones until the shift is canceled or expires."
+      },
+      {
+        "choiceId": "B",
+        "text": "Change the existing Route 53 alias to a failover record that uses the same multi-zone load balancer as both primary and secondary."
+      },
+      {
+        "choiceId": "C",
+        "text": "Lower the target health-check interval and continue routing to every target that passes it."
+      },
+      {
+        "choiceId": "D",
+        "text": "Configure weighted DNS records pointing to the same load balancer and assign a lower weight to requests for the affected zone."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "A temporarily shifts the supported resource away from the selected zone without changing the hostname.",
+    "choiceExplanations": {
+      "A": "Correct. A selects exactly the affected zone and serves traffic from healthy zones.",
+      "B": "B selects DNS endpoints, not zones behind the same resource.",
+      "C": "C cannot reliably detect a degradation that passes health checks.",
+      "D": "D changes weights for DNS records, not per-zone routing within one load balancer."
+    },
+    "practicalNote": "Use zonal shift for a supported resource when an operator has reason to avoid an Availability Zone even though target health checks do not catch the symptom. Confirm the selected zone and resource before starting. Moving traffic is not a scaling event: verify the remaining zones have enough capacity first.\n\nObserve request latency, errors, saturation, and the distribution of new requests as the shift takes effect. Do not assume every existing connection disappears at the same moment. A timed operation gives the on-call engineer a decision point for extending or canceling.\n\nRestore traffic only after checking recovery in the affected zone. This mitigates a zonal impairment inside a Region; it is not a replacement for a separate design for losing a whole Region.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: ARC zonal shift",
+        "url": "https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-shift.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-093",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A mapping service runs six identical Pods on EKS worker nodes in three Availability Zones. All three zones have enough eligible capacity, but most Pods currently land in one zone. The team must allow multiple Pods per zone while requiring their counts to remain within one of each other for new scheduling; a placement that breaks that rule must stay pending. Which configuration meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Spread matching Pods by node hostname with maxSkew 1, without defining an Availability Zone constraint."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use required pod anti-affinity at the Availability Zone level for the deployment's label."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use an Availability Zone topology spread constraint with maxSkew 1 and ScheduleAnyway."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use a matching-label topology spread constraint on topology.kubernetes.io/zone with maxSkew 1 and DoNotSchedule."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D enforces the spread across zones and allows counts greater than one per zone.",
+    "choiceExplanations": {
+      "A": "A enforces a node-level spread, not an AZ-level spread.",
+      "B": "B allows at most one matching Pod per zone, insufficient for six Pods.",
+      "C": "C prefers balance but permits a violating placement.",
+      "D": "Correct. D enforces the zone-level skew constraint for new Pods."
+    },
+    "practicalNote": "The eligible domains depend on node labels and the Pod's other placement rules. Check that the zone key exists on all eligible nodes, and use a selector that matches only the workload being spread. A zone-based skew limit can permit two Pods per zone, unlike a hard anti-affinity rule that keeps every matching Pod in a different zone.\n\nChoose DoNotSchedule when balance is a requirement even if scheduling must wait. A preferred spread is different: it can keep a service scaling when an ideal placement is unavailable, but it does not enforce a hard bound.\n\nAfter rollout, count actual scheduled replicas per zone and inspect pending events. Test the available capacity needed to recover after a disruption; a placement rule itself neither creates node capacity nor moves already-running Pods.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: EKS application availability and topology spread",
+        "url": "https://docs.aws.amazon.com/eks/latest/best-practices/application.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-094",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A billing team protects supported EBS workloads with AWS Backup. It can set up and accept cross-account sharing before an outage and wants a designated recovery account to restore directly from a shared vault when production access is unavailable, without waiting for an outage-time copy. Even vault administrators must not shorten the established retention of recovery points. Which design meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Copy backups into an AWS Backup logically air-gapped vault and share the vault with the designated recovery account through AWS RAM."
+      },
+      {
+        "choiceId": "B",
+        "text": "Keep backups in a standard vault with Governance-mode Vault Lock and assign the recovery team an operator role in production."
+      },
+      {
+        "choiceId": "C",
+        "text": "Store manually exported snapshots in the production account and share only a runbook with the designated recovery account."
+      },
+      {
+        "choiceId": "D",
+        "text": "Apply Compliance-mode Vault Lock to an ordinary vault in production, then require an authorized production operator to copy backups during an incident."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "A combines compliance protection for existing recovery points with direct restoration by the designated recovery account.",
+    "choiceExplanations": {
+      "A": "Correct. A protects retention and enables authorized restore using a shared vault.",
+      "B": "B relies on production access and governance controls are not the requested immutable protection.",
+      "C": "C a runbook does not grant access to protected recovery points.",
+      "D": "D protects retention but requires an outage-time operation in production."
+    },
+    "practicalNote": "Check that the resource type, Region, and encryption configuration support backup into a logically air-gapped vault. Select retention limits that match the organization's obligation before adding the backup copy to the regular workflow. Establish the shared recovery account and its restore permissions ahead of time instead of trying to assemble access during an incident.\n\nSharing a vault does not mean sharing all production privileges. Test the actual restore path with the separate recovery identity and verify the resulting volume. Include the expected destination network or attachment steps in the runbook.\n\nCompare the age of a usable recovery point against the target recovery point objective and measure the time to deliver a usable resource. A logically air-gapped vault provides backup protection, not an automatically running replacement workload.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: AWS Backup logically air-gapped vault",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-095",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A manufacturer runs a changing fleet of on-premises servers whose local disks contain application state. AWS must continuously replicate server disks and start EC2 recovery instances during drills or a disaster, without keeping a second production fleet running. The company can install supported replication agents on the source servers. Which design meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Transfer application directories with AWS DataSync once each night, then launch generic AMIs and mount the copied files."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use AWS Elastic Disaster Recovery to continuously replicate server disks to a staging area in AWS and launch recovery instances on demand."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use AWS Application Migration Service for a single cutover and stop replication after the machines have migrated."
+      },
+      {
+        "choiceId": "D",
+        "text": "Back up configuration files to an S3 bucket and run Systems Manager automation to create replacement instances during an outage."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "B pairs continuous block-level replication with test or recovery launches on demand.",
+    "choiceExplanations": {
+      "A": "A lacks continuous server-disk replication and does not reproduce complete machines.",
+      "B": "Correct. B uses a staging area and launches recovery instances for tests or recovery.",
+      "C": "C ends replication and leaves no ongoing AWS recovery path for the on-premises servers.",
+      "D": "D saves selected configuration but not the full changing server state."
+    },
+    "practicalNote": "Treat the staging area as a recovery dependency, not as a running copy of production. Verify supported source platforms, install the agents, and measure source-to-staging replication lag under normal disk change rates. A server that appears in the console is not sufficient evidence that its initial synchronization completed.\n\nConfigure launch settings such as subnet, instance sizing, and security controls before a test. Run the drill in an isolated network so copied services do not write back to production or send duplicate requests. Check dependent services, login, application records, and routing after the instances start.\n\nRecord the measured recovery point and recovery time rather than taking infrastructure startup as the finish line. Verify how the team will return to its preferred operating location and who can initiate either direction.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: AWS Elastic Disaster Recovery overview",
+        "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-096",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "A media archive uses a Standard Step Functions workflow to register evidence, validate metadata, and then transfer packages. A recent execution failed in the validation task because its dependency was temporarily unavailable; the dependency is now healthy. The failed execution is eligible for redrive, and the team must keep its original input and avoid rerunning the successful registration step. Which action meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Start a new execution of the same state machine with the original input."
+      },
+      {
+        "choiceId": "B",
+        "text": "Update the state machine to add a retry and wait for the already failed execution to resume by itself."
+      },
+      {
+        "choiceId": "C",
+        "text": "Start a new Express execution that begins by repeating the registration with the same input."
+      },
+      {
+        "choiceId": "D",
+        "text": "Redrive the eligible failed Standard execution after the dependency has recovered."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D resumes the eligible execution at the unsuccessful step with the same input and keeps successful step results.",
+    "choiceExplanations": {
+      "A": "A runs the state machine from its start rather than preserving the completed work.",
+      "B": "B does not restart an already failed execution.",
+      "C": "C runs a new execution and repeats registration as stated.",
+      "D": "Correct. D continues from the unsuccessful step and preserves the successful registration result."
+    },
+    "practicalNote": "Separate transient errors during an active execution from recovery of a failed execution that has already ended. Retry and Catch shape behavior while a workflow runs. Redrive continues an eligible failed Standard execution using its original input and keeps successful results. Check the execution status and documented eligibility before depending on redrive.\n\nAfter restoring the dependency, inspect the execution history and identify the exact unsuccessful state. Treat actions in that failed state as potentially partially completed: preserving earlier successful states does not guarantee the retried task has had no external effect. Use an appropriate idempotency boundary.\n\nReview the newly appended history and confirm with the downstream system that registration did not repeat and the final package is usable. Record those observations next to the recovery procedure rather than relying on the status alone.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Step Functions redrive",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/redrive-executions.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-097",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "A concert venue uses a synchronous API Gateway route backed by a Java Lambda function to look up seat holds. Load tests show that only initialization of new execution environments causes latency spikes; the handler is already fast once initialized. The team must prepare capacity before doors open, when request concurrency is predictable, while keeping the existing API and function code. Which configuration meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Reserve concurrency on the function and keep the integration on its existing unqualified ARN."
+      },
+      {
+        "choiceId": "B",
+        "text": "Assign provisioned concurrency to a published-version alias and route API Gateway to that same alias."
+      },
+      {
+        "choiceId": "C",
+        "text": "Increase the function timeout and keep the integration pointing at the current function version."
+      },
+      {
+        "choiceId": "D",
+        "text": "Configure API Gateway response caching and key the cache by the individual seat-hold ID."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Correct choice B. Provisioned concurrency initializes environments in advance. The API integration must invoke the alias to which that capacity is assigned.",
+    "choiceExplanations": {
+      "A": "Reserved concurrency sets aside capacity but does not pre-initialize execution environments.",
+      "B": "Correct. The alias selects the pre-initialized capacity, so the expected burst can avoid the measured initialization delay without changing the code.",
+      "C": "A longer timeout allows more time for work; it does not prevent a latency spike before the handler starts.",
+      "D": "Caching may help repeat lookups, but a new hold ID still invokes the backend and can encounter initialization."
+    },
+    "practicalNote": "Measure initialization and handler time separately in a rehearsal; the point of provisioned concurrency is to address the former, not to speed up an already warm handler. A request that must execute its handler still needs a ready environment even if other requests can be served from a cache.\n\nEstimate concurrent requests during the busiest part of the known window from measured request rate and execution time, then test that estimate with a representative burst. Configure enough capacity on the exact alias used by the API and check that allocation is ready before traffic arrives. Requests in excess of that allocation can use on-demand environments subject to available concurrency, so do not treat the setting as a universal latency guarantee.\n\nProvisioned capacity incurs charges even when used lightly. Consider scheduled scaling ahead of predictable opening times, then monitor utilization and spillover and scale down after the event.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Lambda provisioned concurrency",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-098",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "A mapping company runs parallel terrain-rendering jobs on Linux EC2 workers that expect a shared file system, not an object API. Master inputs already reside in Amazon S3, and newly added inputs must appear as files without a separate copy job. The workflow writes results to a separate directory, and new result files must be sent asynchronously to a separate S3 prefix without a team-managed synchronization process. Both prefixes and the file system are in the same Region. Which design meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Mount an Amazon EFS file system on the workers and run an AWS DataSync task for each direction once a day."
+      },
+      {
+        "choiceId": "B",
+        "text": "Give every worker its own Amazon EBS volume, then load and upload files using a script supplied with each worker."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use FSx for Lustre and map the input prefix with automatic import, but export results with a nightly script."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use a supported FSx for Lustre SSD deployment with separate repository associations for automatic input import and automatic result export."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "Correct choice D. Use a high-performance shared file system linked to S3; separate data repository associations can import metadata for new inputs and asynchronously export newly generated result files.",
+    "choiceExplanations": {
+      "A": "EFS supplies shared storage, but scheduled copies do not reflect new items automatically as they arrive.",
+      "B": "Per-worker EBS volumes do not provide the same shared namespace, and scripts add the copy and synchronization the team wants to avoid.",
+      "C": "Automatic import handles inputs, but a team-maintained export script violates the requirement for managed result transfer.",
+      "D": "Correct. Separate FSx paths and S3 prefixes support independent input import and output export without separate copy jobs."
+    },
+    "practicalNote": "Keep S3 as the durable repository and treat Lustre as the working file system. Import existing input metadata when establishing the association so jobs can discover those files; import newly created input objects automatically after that. Loading metadata is different from prefetching every file's bytes. If first-read latency matters, evaluate preloading the hot working set rather than assuming everything is cached.\n\nMap an input directory and an output directory to distinct, nonoverlapping prefixes. Enable only the import and export events the workflow needs; in particular, do not assume that propagating deletes is appropriate for the output repository. An export is asynchronous and should not be mistaken for completed durable delivery the instant a local write returns.\n\nConfirm the Lustre deployment supports repository associations before provisioning, and check the file system and bucket Region for automatic import. Monitor the export path before terminating workers or retiring the file system.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: FSx for Lustre data repository overview",
+        "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/overview-dra-data-repo.html"
+      },
+      {
+        "label": "AWS documentation: Linking FSx for Lustre to S3",
+        "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/create-dra-linked-data-repo.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-099",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "A rail operator already uses one provisioned Amazon Kinesis Data Streams shard to collect status records, and writes are not throttled. Three separate readers must each continuously receive all 0.8 MB/s of records; when one reader falls behind and catches up, it must not consume the read capacity available to the others. Producers and shard count must stay unchanged, and the team cannot add a relay service. Which plan meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Keep all three readers on GetRecords and give each reader a shorter fixed polling interval."
+      },
+      {
+        "choiceId": "B",
+        "text": "Keep GetRecords for all readers, but tune all three to use larger batches and separate checkpoint tables."
+      },
+      {
+        "choiceId": "C",
+        "text": "Register each application as an enhanced fan-out consumer and subscribe each to the existing shard."
+      },
+      {
+        "choiceId": "D",
+        "text": "Register one enhanced fan-out consumer and let the applications take turns reading from its subscription."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "Correct choice C. Each registered enhanced fan-out consumer has dedicated per-shard read throughput. Each can consume the full stream without competing for the shared polling budget.",
+    "choiceExplanations": {
+      "A": "Polling faster does not change the shared throughput limit, and the three readers together need 2.4 MB/s.",
+      "B": "Larger batches and distinct checkpoints can help processing and restart behavior, but do not create dedicated read capacity.",
+      "C": "Correct. Each registered consumer gets up to 2 MB/s per shard independently, enough for this input rate and without changing the producers or adding a relay.",
+      "D": "One subscription shared in turns does not provide all records continuously to each independent application."
+    },
+    "practicalNote": "Start by measuring lag by consumer and checking that producer writes are already healthy. Each polling consumer reading the complete stream increases total read demand, even though the producer writes the data only once. In this case the three readers collectively need more throughput than the default shared quota gives one shard. Changing checkpoint storage or fetching larger batches is not a way to isolate that quota.\n\nEnhanced fan-out pushes records to registered consumers. Give each application its own registration and confirm that it subscribes to the same shard. Test a lagging consumer catching up while the others remain near the tip. Delivery throughput is only one factor: insufficient worker compute or slow writes to the destination can still make the application fall behind.\n\nCheck registered-consumer limits and current pricing. Dedicated consumer throughput is not additional producer capacity and does not fix an overloaded partition key on writes.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Kinesis enhanced fan-out throughput",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-100",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "A digitization project uses a Regional Amazon EFS file system with General Purpose performance mode for temporary scan staging. The active data set stays small, but staging jobs arrive without warning and exhaust the Bursting mode credit balance. The team must keep the existing mount paths and have throughput adapt to these peaks without configuring a throughput target or keeping extra files. Which change meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Switch the existing file system to Elastic throughput and leave the EFS mount configuration unchanged."
+      },
+      {
+        "choiceId": "B",
+        "text": "Switch to Provisioned throughput and configure a fixed throughput setting using last month's peak."
+      },
+      {
+        "choiceId": "C",
+        "text": "Retain Bursting throughput and keep older scans in EFS Standard to raise the storage-based baseline."
+      },
+      {
+        "choiceId": "D",
+        "text": "Retain Bursting throughput and assign another mount target to each worker subnet to enlarge the credit balance."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "Correct choice A. Elastic throughput adjusts to workload activity automatically without accumulating or spending burst credits. It is a throughput-mode change on the existing file system.",
+    "choiceExplanations": {
+      "A": "Correct. Elastic throughput removes burst-credit dependence and does not require a throughput target or stored padding.",
+      "B": "This avoids reliance on burst credits but requires a manually chosen throughput level and does not adapt automatically to the changing load.",
+      "C": "Keeping more Standard data can affect the baseline, but violates the requirement not to retain extra files and still uses credit-based bursting.",
+      "D": "Mount targets provide network access; adding them does not create a separate credit balance or change the throughput mode."
+    },
+    "practicalNote": "EFS separates the question of how a client reaches the file system from the throughput mode of the file system. Additional mount targets can improve client placement, but they do not create extra throughput credits. Before changing modes, measure whether burst credits are being exhausted and whether clients are actually limited by file-system throughput rather than network behavior or small-file access patterns.\n\nElastic throughput is suitable when peaks are unpredictable and you do not want to reserve a fixed rate or retain extra data. Check applicable regional and client limits; automatic scaling is not unlimited. For a predictable sustained rate, Provisioned throughput is an alternative if the team can choose the required level.\n\nAfter changing modes, observe throughput and billed I/O during a representative staging burst. Automatic sizing does not mean free data access, so watch usage and confirm that files are still staged and removed as expected.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: EFS throughput modes",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/performance.html#throughput-modes"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-101",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "A design studio writes millions of small thumbnails each month to one general purpose Amazon S3 bucket. Its approved encryption standard requires the existing customer managed AWS KMS key, and the audit team accepts a bucket-level encryption context. The studio wants to reduce the KMS requests generated by new uploads without modifying application code or rewriting existing objects. Which change meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create a second customer managed KMS key and alternate between the two keys for new uploads."
+      },
+      {
+        "choiceId": "B",
+        "text": "Change default encryption to SSE-S3 and keep the original KMS key for reading existing objects."
+      },
+      {
+        "choiceId": "C",
+        "text": "Keep SSE-KMS with the existing key and enable S3 Bucket Keys in the bucket encryption configuration."
+      },
+      {
+        "choiceId": "D",
+        "text": "Keep the existing SSE-KMS configuration and use S3 Transfer Acceleration to shorten upload time."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "S3 Bucket Keys use a short-lived bucket-level key to generate object data keys, reducing calls to KMS while preserving SSE-KMS with the approved key.",
+    "choiceExplanations": {
+      "A": "Using two KMS keys does not change the underlying per-object mechanism, and the approved key is required.",
+      "B": "SSE-S3 would remove the required customer managed KMS key from new writes.",
+      "C": "Correct. The bucket setting reduces KMS calls for new objects without requiring an application rewrite.",
+      "D": "Transfer Acceleration affects the network path, not the SSE-KMS request mechanism."
+    },
+    "practicalNote": "Start with the billing line item that prompted the change. A bucket can generate substantial KMS request volume even when it stores relatively few bytes, particularly if the workload creates a great many small objects. Bucket Keys address KMS request volume, not S3 storage, data transfer, or the general S3 request price.\n\nMeasure request counts after a representative release rather than assuming a fixed percentage reduction. The AWS documentation explains that the outcome varies with the number of requesters, how they access the objects, and object age. Existing objects do not automatically gain the feature simply because the bucket default changes.\n\nBefore changing the bucket, test an upload and read with a representative role. Check that policies using the encryption context allow the bucket ARN and that the resulting audit detail still meets the team’s needs. The useful distinction is between preserving the underlying KMS key and preserving the old per-object request pattern.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Amazon S3 Bucket Keys",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-102",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "A publishing team stores production and continuous integration images in a private Amazon ECR repository. Only test images have the ci- prefix, and each image has a single tag. The team needs to retain the 20 newest test images by push time for rollback, leave all production images alone, and preview the deletion set before enabling automation. Which approach meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Expire ci- images pushed more than 20 days ago and preview the policy before activation."
+      },
+      {
+        "choiceId": "B",
+        "text": "Preview and apply an ECR lifecycle expiration rule scoped to ci- tags with an image count threshold of 20."
+      },
+      {
+        "choiceId": "C",
+        "text": "Preview and apply an image count lifecycle rule for all repository tags with a threshold of 20."
+      },
+      {
+        "choiceId": "D",
+        "text": "Configure immutable ci- tags and enable scanning on push to remove excess image versions."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "An image count rule for the ci- tag prefix can expire older matching images beyond the 20 newest. The ECR preview shows the affected images before the policy is applied.",
+    "choiceExplanations": {
+      "A": "An age rule does not retain exactly the newest 20 when build frequency varies.",
+      "B": "Correct. The rule targets only test images, keeps the intended count and can be previewed.",
+      "C": "A repository-wide rule may remove production images and does not count test images separately.",
+      "D": "Immutability and scanning do not automatically expire old images."
+    },
+    "practicalNote": "Choose a count rule when the requirement is a fixed rollback depth, rather than a fixed storage age. When release volume varies, retaining twenty days could retain only a handful of images or hundreds. An image-count rule ties retention to the number of rollback candidates, regardless of how frequently the team builds.\n\nStart with the lifecycle policy preview and inspect both classes of tags. Check that every protected production tag is excluded and that the test images selected for expiration are the oldest matching images. If a repository later starts assigning multiple tags to the same digest, reevaluate the rule scope and priorities rather than assuming the original single-tag model still holds.\n\nECR evaluates age and count according to its lifecycle policy, so this is not an immediate delete command. Confirm lifecycle events in CloudTrail and track stored image size separately. Count measures available image versions; it does not predict the exact storage savings, since images can share layers.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Amazon ECR lifecycle policies",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-103",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "A museum uses a private, Single-AZ Amazon RDS for PostgreSQL DB instance to test updates on Tuesdays and Thursdays. The team needs the same endpoint and all changes from the previous session, but can tolerate startup time before scheduled tests. The longest gap between sessions is five days. Which action reduces DB instance-hour charges in those gaps without rebuilding the database?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Delete the DB instance after every session and restore its latest snapshot under a new identifier before each test."
+      },
+      {
+        "choiceId": "B",
+        "text": "Run the DB instance continuously but suspend access from the test client outside its sessions."
+      },
+      {
+        "choiceId": "C",
+        "text": "Keep the DB instance available and disable automated backups during the idle periods."
+      },
+      {
+        "choiceId": "D",
+        "text": "Stop the DB instance after each session and start the same instance before the next test window."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "RDS can stop a supported DB instance temporarily without deleting its data or changing its endpoint. DB instance-hour charges stop while the instance is stopped; storage-related charges remain.",
+    "choiceExplanations": {
+      "A": "Restoring a snapshot rebuilds an instance and the new identifier changes its endpoint.",
+      "B": "Suspending client access does not stop instance-hour billing.",
+      "C": "Changing backups does not stop instance-hour billing and weakens recovery coverage.",
+      "D": "Correct. Stopping and starting the same instance preserves the requirement, and every idle gap is within seven days."
+    },
+    "practicalNote": "Stopping is useful when the team can name a period in which no application needs a connection. A stopped instance does not incur DB instance hours, but provisioned storage and any chargeable backup or snapshot storage can still be billed. Do not represent the stop period as a completely free period or remove backups merely to make a billing line disappear.\n\nThe startup and shutdown operations are not instantaneous. Schedule the start early enough to wait for an available state and verify a simple connection before starting the test. In automation, distinguish a requested start or stop from its successful completion. Keep the service status available to the test owner.\n\nRDS automatically starts an instance after seven consecutive stopped days for maintenance reasons. Recheck the plan around holidays or other longer gaps. This approach preserves the database and endpoint for normal testing; it is not a way to leave an RDS instance permanently stopped.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Stopping an Amazon RDS DB instance",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-104",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "A mapping company keeps active and dormant projects in one Regional Amazon EFS file system. Files untouched for 30 days should move to a less expensive class, but all file paths must remain usable through the existing NFS mounts. The first content access after a long idle period should trigger the file’s transition to Standard for repeated processing. Which configuration meets the requirements without application changes?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Enable transitions into EFS Infrequent Access after 30 days and back to Standard on first access."
+      },
+      {
+        "choiceId": "B",
+        "text": "Enable transitions into EFS Infrequent Access after 30 days and leave the return transition disabled."
+      },
+      {
+        "choiceId": "C",
+        "text": "Copy cold files to Amazon S3 Standard-IA and replace the originals with links to their object URLs."
+      },
+      {
+        "choiceId": "D",
+        "text": "Move cold files to an EFS One Zone file system and direct future reads to its separate mount."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "EFS Lifecycle Management can transition data to Infrequent Access and automatically transition it back to Standard on access, without altering the existing mount or file path.",
+    "choiceExplanations": {
+      "A": "Correct. Both lifecycle policies allow the file to go cold and return to Standard without changing its path.",
+      "B": "A cold file read does not bring the file back to Standard when that policy is disabled.",
+      "C": "Replacing paths with links to S3 object URLs does not preserve existing NFS file semantics.",
+      "D": "A different file system and mount would not retain the current file paths by configuration alone."
+    },
+    "practicalNote": "EFS Lifecycle Management is useful when storage age and access change over the lifetime of a project but applications cannot be rewritten to use an object store. Changing a storage class inside the same file system is different from copying files into a separate namespace. Test with both an old active file and an idle file that has become active again.\n\nThe service tracks content access internally; the POSIX access timestamp or a directory listing is not a reliable substitute for lifecycle eligibility. Also verify that the on-access transition is enabled explicitly. Cold files do not necessarily return to Standard just because someone has read them once.\n\nCheck both storage usage by class and the cost of accessing cold data. The most economical threshold depends on how long files stay cold and how often they reenter the active workload. Do not change a Regional file system to a separate One Zone file system solely to implement a storage-class transition.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Amazon EFS lifecycle management",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-105",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "A ticket lottery keeps its registration state in one Amazon DynamoDB table. It receives modest bursts at unpredictable times and may go for several days with no requests. The measured peaks fit DynamoDB on-demand scaling and table quotas. The team must not pay for unused provisioned throughput or maintain a capacity schedule. Which configuration meets both requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use provisioned mode and set the capacity to the largest measured burst."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use provisioned mode with Auto Scaling and pay for the configured capacity as it follows demand."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use on-demand mode and let DynamoDB scale eligible reads and writes based on actual request traffic."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use provisioned mode and purchase reserved capacity for the maximum daily throughput."
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "On-demand mode bills throughput by request instead of allocated capacity. The stated traffic is within supported scaling and quotas, and no capacity schedule is needed.",
+    "choiceExplanations": {
+      "A": "A fixed peak-sized allocation leaves capacity unused between bursts.",
+      "B": "Auto Scaling changes provisioned capacity but does not change the billing mode to pay per request.",
+      "C": "Correct. On-demand meets the no-idle-throughput requirement and removes capacity scheduling.",
+      "D": "A capacity commitment does not address the requirement to avoid paying for unused throughput."
+    },
+    "practicalNote": "Compare the price components before selecting a capacity mode. If the table receives no application requests, on-demand does not charge for throughput during that interval, but stored items, backups and optional features can still incur charges. An idle throughput bill of zero does not mean that the table itself is always free.\n\nUse representative read and write metrics and check item sizes. Throughput units depend on item size and read consistency, so business event counts alone will not tell you the expected bill. With an unpredictable burst, check actual quotas and scaling behavior rather than treating on-demand as a guarantee of unlimited instantaneous demand.\n\nRevisit the choice if traffic becomes steady and predictable. Provisioned capacity can make sense when a measured baseline consistently uses it. That does not make it appropriate for this registration workload: the explicit requirement is to avoid an idle allocation, not to buy a discount on that allocation.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: DynamoDB on-demand capacity mode",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-106",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "A robotics lab plans two new Amazon CloudWatch Logs log groups. Its alarm stream must continue to support metric filters, while a high-volume diagnosis stream needs only occasional Logs Insights queries using supported commands. Both groups require the same retention period. The lab wants to reduce ingestion cost for the diagnosis stream without changing alerting. Which design meets the requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create the alarm group in Standard and the diagnosis group in Essentials, previously called Infrequent Access."
+      },
+      {
+        "choiceId": "B",
+        "text": "Create both groups in Essentials and configure the existing CloudWatch Logs metric filters on the alarm group."
+      },
+      {
+        "choiceId": "C",
+        "text": "Create both groups in Standard and shorten the retention period of the diagnosis group to reduce ingestion charges."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create the alarm group in Standard and the diagnosis group in Delivery, keeping the desired query and retention settings."
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "Standard supports metric filters. Essentials offers lower ingestion pricing and supports relevant Logs Insights queries when the workload does not require the Standard-only features.",
+    "choiceExplanations": {
+      "A": "Correct. The alarm stream retains Standard capabilities while the diagnosis stream uses the lower ingestion price.",
+      "B": "Essentials does not support metric filters.",
+      "C": "Shorter retention does not reduce ingestion pricing and violates the common retention requirement.",
+      "D": "Delivery does not support Logs Insights and the fixed retention does not meet configurable retention needs."
+    },
+    "practicalNote": "Separate the reasons for collecting each stream. Operational logs that drive automatic responses can have requirements beyond merely finding archived messages. For logs used only in occasional investigations, select a class by listing the query commands the team needs and checking which ones are supported. A low ingestion price cannot make up for unsupported alert logic.\n\nA CloudWatch Logs log group cannot switch classes after creation, so test a new group and its writers before making a cutover. Keep the retention period an explicit property of both groups. Shortening retention affects how long logs are stored; it is not a solution for reducing the price charged per ingested gigabyte.\n\nCompare ingestion, storage and query charges independently. Essentials is the name for the former Infrequent Access class. Avoid tying automation to a single historical response label if both names can appear in your tooling, and verify the alarms against representative log events.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Amazon CloudWatch Logs log classes",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-107",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "A university uses an Amazon Athena workgroup for student queries and a separate workgroup for faculty. Student queries that scan more than 10 GB each must be canceled automatically, while faculty queries must retain their current behavior. The limit must work across query clients without requiring students to change their SQL. Which configuration meets these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create a 10 GB workgroup-wide usage threshold that sends an Amazon SNS notification for the student workgroup."
+      },
+      {
+        "choiceId": "B",
+        "text": "Set the 10 GB per-query data usage control on the student workgroup and leave the faculty workgroup unchanged."
+      },
+      {
+        "choiceId": "C",
+        "text": "Create an AWS Budgets notification for monthly Athena charges and lower the budget to match 10 GB of scans."
+      },
+      {
+        "choiceId": "D",
+        "text": "Give students a shared SQL template with a partition filter and ask them to retain that filter in every query."
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Athena can cancel a query that exceeds a bytes-scanned limit set for queries in one workgroup. The faculty workgroup does not need the same limit.",
+    "choiceExplanations": {
+      "A": "A workgroup-wide threshold monitors aggregate usage and sends a notification; it does not enforce a limit on an individual query.",
+      "B": "Correct. The service enforces the individual query limit within the targeted workgroup regardless of the client.",
+      "C": "A spending notification is not a query scan cancellation policy.",
+      "D": "A partition filter may reduce scans but cannot enforce a fixed per-query threshold in all clients."
+    },
+    "practicalNote": "Set cost controls at the same level as the behavior you want to prevent. For a runaway query, apply a per-query data usage control. Workgroup-wide thresholds are useful for aggregate trends and can notify operators, but they do not provide the same automatic cancellation behavior for one query.\n\nCanceled queries may still incur charges for data they scanned before cancellation. Verify the result with a harmless sample dataset and make sure the test user actually submits to the student workgroup. When only that audience should be constrained, restrict its ability to submit through other workgroups in the access design rather than relying on a client default.\n\nKeep cost reduction techniques separate from enforcement. Partition filters, columnar formats and selective SQL can make queries scan fewer bytes, but do not guarantee every ad hoc query stays below the limit. Combine efficient data layout with a service-side limit instead of using one as a substitute for the other.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Amazon Athena data usage controls",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-108",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "A geography institute shares large map files in S3 Standard from a private general purpose Amazon S3 bucket. Partner institutes can authenticate with their own AWS accounts and accept request and download charges. The publisher must keep paying for storage, and partners must download from the original bucket without a second copy. Which design assigns successful request and download costs to the partners?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Give partners presigned S3 GET URLs signed by the publishing institute’s IAM role."
+      },
+      {
+        "choiceId": "B",
+        "text": "Let partners assume roles in the publishing institute’s account before each download."
+      },
+      {
+        "choiceId": "C",
+        "text": "Enable S3 Transfer Acceleration and require partners to use the accelerated endpoint with their own roles."
+      },
+      {
+        "choiceId": "D",
+        "text": "Enable Requester Pays, grant access to the partners’ own roles, and require explicit requester-payer acknowledgment."
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "Requester Pays assigns successful request and download charges to authenticated requesters who acknowledge them; the bucket owner continues to pay storage.",
+    "choiceExplanations": {
+      "A": "A presigned URL uses the signing principal’s credentials, not an independent partner identity for charging.",
+      "B": "An assumed role belongs to the publishing account, so this does not put charges on the partner’s account.",
+      "C": "Transfer Acceleration changes the transport path, not the requester payment configuration.",
+      "D": "Correct. Partners accept the charges under their own AWS identities, and published files stay in the original bucket."
+    },
+    "practicalNote": "Treat billing attribution and access authorization as two separate checks. Requester Pays does not grant read access. A partner still needs an authorized principal, and the client must acknowledge the payment setting. In this scenario both conditions are acceptable because every participating institute already has its own AWS account and a signing-capable client.\n\nValidate with a representative partner in an agreed test before advertising the data. Verify that the client can make signed requests with the requester-payer setting and that successful request charges go to the intended account. If the partner assumes a role, the account that owns the role is the account that matters for attribution.\n\nKeep storage cost under the publisher’s planning assumptions. Downloads directly from S3 Standard avoid adding an archive restore step. Requester Pays does not mean every possible related charge always moves to the requester: read the pricing exceptions before changing the storage class or expanding the access pattern.",
+    "officialDocs": [
+      {
+        "label": "AWS documentation: Amazon S3 Requester Pays",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+      }
+    ],
+    "relatedServices": [],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
   }
 ]

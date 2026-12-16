@@ -63,7 +63,8 @@ it.each(["ja", "en", "zh"] as const)("%s publishes the three dated corrections w
   }
   vi.spyOn(articleSources, "readArticleCandidates").mockReturnValue(historical);
   const inventory = getUpdatesInventory();
-  const values = inventory.itemsByLocale[locale];
+  // This historical comparison covers the dated November inventory, not pending releases.
+  const values = inventory.itemsByLocale[locale].filter((entry) => entry.date);
   expect(values).toHaveLength(53);
   expect(values.slice(0, 3).map((entry) => entry.id)).toEqual([
     "architecture:arc-004", "architecture:arc-005", "architecture:arc-010",
