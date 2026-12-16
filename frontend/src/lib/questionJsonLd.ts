@@ -163,7 +163,7 @@ export function buildQuestionQuizJsonLd(
   const questionPart: Record<string, unknown> = {
     "@type": "Question",
     "@id": `${url}#question`,
-    eduQuestionType: "Multiple choice",
+    eduQuestionType: question.questionType === "multiple" ? "Multiple response" : "Multiple choice",
     text: question.question,
     answerCount: correctChoices.length || 1,
     ...(acceptedAnswer ? { acceptedAnswer } : {}),

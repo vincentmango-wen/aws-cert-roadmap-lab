@@ -117,6 +117,24 @@ describe("questions answer distribution", () => {
     ).toHaveLength(0);
   });
 
+  it("audits multiple-response answer pairs separately from single-answer letters", () => {
+    const allowedPairs = new Set<string>(MULTIPLE_CHOICE_IDS.flatMap((first, index) =>
+      MULTIPLE_CHOICE_IDS.slice(index + 1).map((second) => first + second),
+    ));
+    for (const { name, questions } of FILES) {
+      const pairs = new Map<string, number>();
+      for (const question of questions) {
+        if (question.questionType !== "multiple") continue;
+        const key = [...question.correctChoiceIds].sort().join("");
+        pairs.set(key, (pairs.get(key) ?? 0) + 1);
+      }
+      // Validate legitimate combinations but do not impose arbitrary pair quotas.
+      for (const [key, count] of pairs) {
+        expect(allowedPairs.has(key), `${name}: invalid pair ${key} on ${count} item(s)`).toBe(true);
+      }
+    }
+  });
+
   it("(3) choices are listed in canonical order for their type", () => {
     const violations: string[] = [];
 

@@ -82,6 +82,7 @@ describe("buildQuestionQuizJsonLd", () => {
     const json = buildQuestionQuizJsonLd(question, locale);
     const node = getQuestionNode(json);
     expect(json.inLanguage).toBe(locale);
+    expect(node.eduQuestionType).toBe("Multiple response");
     expect(node.answerCount).toBe(2);
     expect(node.acceptedAnswer).toEqual([
       expect.objectContaining({ position: 1, text: question.choices[1].text }),
