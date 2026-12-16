@@ -49,9 +49,9 @@
       "期限切れを防ぐためDNS検証を使う",
       "秘密鍵を外部に出さない"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-16",
     "locale": "ja",
-    "practicalNote": "ACM は SSL/TLS 証明書を発行・管理するサービスであり、CloudFront や ALB、API Gateway\nなどの AWS サービスと統合して、HTTPS 通信を簡単に設定できるようにする。実務でもっとも\nよく使われる場面は、独自ドメインを使った Web サイトの HTTPS 化である。Route 53 で\n取得したドメインに対し、ACM でパブリック証明書を発行し、CloudFront や ALB のリスナーに\n紐付けるだけで、証明書の自動更新を含めた HTTPS 配信が完成する。証明書の有効期限が\n近づくと AWS 側で自動的に更新されるため、期限切れ事故を構造的に減らせる点が、自前で\n証明書を管理する方式と比較した最大の利点である。\n\nACM を扱ううえで注意が必要なのは、証明書のリージョン制約である。ALB に紐付ける証明書\nは、ALB と同じリージョンで発行する必要がある。一方、CloudFront に紐付ける証明書は\nグローバルサービスである CloudFront の性質上、必ず us-east-1（バージニア北部）で発行\nしなければならない。リージョンを間違えて発行した証明書は CloudFront のディストリ\nビューションから選択できず、初学者が詰まりやすいポイントになっている。また、ACM が\n発行するのはパブリック証明書とプライベート証明書の 2 種類で、インターネット向けには\nパブリック証明書を、社内システム向けには ACM Private CA で発行するプライベート証明書\nを使い分ける。\n\nCLF-C02 / SAA-C03 では、「HTTPS 化に使うサービスは何か」「CloudFront 用の証明書は\nどのリージョンで発行するか」という形で問われる。検証方式の DNS 検証とメール検証の\n違いも頻出ポイントで、DNS 検証は Route 53 と組み合わせれば自動更新まで含めて完結する\nため、実務では DNS 検証が推奨される。",
+    "practicalNote": "ACM は SSL/TLS 証明書を発行・管理するサービスであり、CloudFront や ALB、API Gateway\nなどの AWS サービスと統合して、HTTPS 通信を簡単に設定できるようにする。実務でもっとも\nよく使われる場面は、独自ドメインを使った Web サイトの HTTPS 化である。Route 53 で\n取得したドメインに対し、ACM でパブリック証明書を発行し、CloudFront や ALB のリスナーに\n紐付けるだけで、証明書の自動更新を含めた HTTPS 配信が完成する。証明書の有効期限が\n近づくと AWS 側で自動的に更新されるため、期限切れ事故を構造的に減らせる点が、自前で\n証明書を管理する方式と比較した最大の利点である。\n\nACM を扱ううえで注意が必要なのは、証明書のリージョン制約である。ALB に紐付ける証明書\nは、ALB と同じリージョンで発行する必要がある。一方、CloudFront に紐付ける証明書は\nグローバルサービスである CloudFront の性質上、必ず us-east-1（バージニア北部）で発行\nしなければならない。リージョンを間違えて発行した証明書は CloudFront のディストリ\nビューションから選択できず、初学者が詰まりやすいポイントになっている。また、ACM が\n発行するのはパブリック証明書とプライベート証明書の 2 種類で、インターネット向けには\nパブリック証明書を、社内システム向けには ACM Private CA で発行するプライベート証明書\nを使い分ける。\n\nCLF-C02 / SAA-C03 では、「HTTPS 化に使うサービスは何か」「CloudFront 用の証明書は\nどのリージョンで発行するか」という形で問われる。検証方式の DNS 検証とメール検証の\n違いも頻出ポイントで、DNS 検証は Route 53 と組み合わせれば自動更新まで含めて完結する\nため、実務では DNS 検証が推奨される。\n\nACM はパブリック証明書のメール検証を段階的に廃止する。2027-01-01 以降は新しい AWS リージョンで提供せず、2027-03-31 以降は全リージョンで新規申請を受け付けず、2027-09-30 以降は更新できなくなる。既存の証明書が即時に失効するわけではない。対象の発行済み証明書は、ACM が全ドメインの CNAME を検証すると、同じ ARN のまま DNS 検証に移行できる。HTTP 検証は CloudFront の Distribution Tenants 機能でのみ利用でき、ワイルドカードドメインに対応しない。通常は DNS 検証を推奨する。",
     "officialDocs": [
       {
         "label": "AWS Certificate Manager（AWS公式）",
@@ -64,6 +64,22 @@
       {
         "label": "DNS 検証を使用した ACM 証明書の発行（AWS公式ドキュメント）",
         "url": "https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/dns-validation.html"
+      },
+      {
+        "label": "ACM email validation",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-validation.html"
+      },
+      {
+        "label": "ACM email-to-DNS migration",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-to-dns-overview.html"
+      },
+      {
+        "label": "ACM HTTP validation",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/http-validation.html"
+      },
+      {
+        "label": "ACM のメール検証廃止スケジュール",
+        "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/"
       }
     ]
   },
