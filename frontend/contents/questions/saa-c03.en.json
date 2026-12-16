@@ -5681,7 +5681,7 @@
     "category": "Resilient Architectures",
     "domain": "Design Resilient Architectures",
     "difficulty": "normal",
-    "question": "A mapping service runs six identical Pods on EKS worker nodes in three Availability Zones. All three zones have enough eligible capacity, but most Pods currently land in one zone. The team must allow multiple Pods per zone while requiring their counts to remain within one of each other for new scheduling; a placement that breaks that rule must stay pending. Which configuration meets these requirements?",
+    "question": "A mapping service runs six identical Pods on EKS worker nodes in three Availability Zones. All three zones have enough eligible capacity, but most Pods currently run in one zone. Multiple Pods per zone are allowed. For each new Pod, reject any placement if the resulting count of matching Pods in its target zone would exceed the current minimum count across eligible zones by more than one. If no placement qualifies, the new Pod must remain pending. Which configuration meets these requirements?",
     "choices": [
       {
         "choiceId": "A",
@@ -5701,7 +5701,7 @@
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "D enforces the spread across zones and allows counts greater than one per zone.",
+    "explanation": "D uses topologySpreadConstraints with maxSkew: 1 at the Availability Zone level. The scheduler compares the target zone’s count after adding the new matching Pod with the current minimum matching count across eligible zones. DoNotSchedule rejects a placement if that difference exceeds 1; it does not move existing Pods. For example, 4/1/1 can become 4/2/1 because the target count of 2 is only 1 above the current minimum of 1.\n\nKubernetes documentation: Pod Topology Spread Constraints",
     "choiceExplanations": {
       "A": "A enforces a node-level spread, not an AZ-level spread.",
       "B": "B allows at most one matching Pod per zone, insufficient for six Pods.",

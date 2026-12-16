@@ -5681,7 +5681,7 @@
     "category": "Resilient Architectures",
     "domain": "Design Resilient Architectures",
     "difficulty": "normal",
-    "question": "地図サービスは3つの AZ の EKS ワーカーノードで、同一の Pod を6個動かしています。各 AZ に使える容量は十分ですが、現在は大半が一つの AZ に偏っています。同じ AZ に複数の Pod を置いてよい一方、新規配置時の AZ 間の個数差を1以内にし、違反する配置は保留する必要があります。どの設定を使うべきですか？",
+    "question": "地図サービスは3つの AZ の EKS ワーカーノードで、同一の Pod を6個動かしています。各 AZ に使える容量は十分ですが、現在は大半が一つの AZ に偏っています。同じ AZ に複数の Pod を置いて構いません。新規 Pod を置いた後の配置先 AZ の同じラベルの Pod 数が、配置対象となる AZ の現在の最小数を2個以上上回る場合、その配置先を使ってはいけません。条件を満たす配置先がなければ、新規 Pod は保留にします。どの設定を使うべきですか？",
     "choices": [
       {
         "choiceId": "A",
@@ -5701,7 +5701,7 @@
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "D は複数を同じ AZ に置けるまま、新規配置で AZ 間の偏りを制約します。",
+    "explanation": "D は topologySpreadConstraints で AZ ごとに maxSkew: 1 を適用します。スケジューラーは新規 Pod を置いた後の配置先 AZ と、配置対象の AZ のうち現在同じラベルの Pod が最も少ない AZ を比較します。DoNotSchedule は差が1を超える配置を拒否しますが、既存の Pod を移動しません。たとえば 4／1／1 から 4／2／1 への配置は、配置先の2と現在の最小数の1の差が1なので許可されます。\n\nKubernetes 公式ドキュメント：Pod Topology Spread Constraints",
     "choiceExplanations": {
       "A": "A はノード間を対象にし、AZ 間の偏りは制約しません。",
       "B": "B は各 AZ に最大1個で、6個を配置できません。",
