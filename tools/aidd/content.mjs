@@ -4,7 +4,8 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 const locales = ['en', 'ja', 'zh'];
-const choices = ['A', 'B', 'C', 'D'];
+const singleChoices = ['A', 'B', 'C', 'D'];
+const multipleChoices = [...singleChoices, 'E'];
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const text = value => typeof value === 'string' && value.trim().length > 0;
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -50,9 +51,19 @@ function questionMap(data) {
   for (const q of data) {
     requireValue(q && text(q.questionId) && !result.has(q.questionId), 'duplicate or missing question ID');
     requireValue(['exam', 'category', 'domain', 'difficulty', 'question', 'explanation', 'practicalNote'].every(key => text(q[key])) && typeof q.published === 'boolean', 'question metadata/text missing');
-    requireValue(Array.isArray(q.choices) && q.choices.length === 4 && q.choices.every(c => c && text(c.text)) &&
-      equal(sorted(q.choices.map(c => c.choiceId)), choices), 'invalid choice IDs/text');
-    requireValue(choices.includes(q.correctChoiceId), 'invalid answer key');
+    const type = q.questionType === undefined ? 'single' : q.questionType;
+    requireValue(type === 'single' || type === 'multiple', 'invalid question type');
+    const choices = type === 'multiple' ? multipleChoices : singleChoices;
+    requireValue(Array.isArray(q.choices) && q.choices.length === choices.length && q.choices.every(c => c && text(c.text)) &&
+      equal(q.choices.map(c => c.choiceId), choices), 'invalid choice IDs/text');
+    if (type === 'multiple') {
+      requireValue(!Object.hasOwn(q, 'correctChoiceId') &&
+        Array.isArray(q.correctChoiceIds) && q.correctChoiceIds.length === 2 &&
+        new Set(q.correctChoiceIds).size === 2 &&
+        q.correctChoiceIds.every(id => choices.includes(id)), 'invalid multiple answer key');
+    } else {
+      requireValue(!Object.hasOwn(q, 'correctChoiceIds') && choices.includes(q.correctChoiceId), 'invalid single answer key');
+    }
     requireValue(q.choiceExplanations && equal(sorted(Object.keys(q.choiceExplanations)), choices) &&
       Object.values(q.choiceExplanations).every(text), 'missing choice explanation');
     requireValue(Array.isArray(q.officialDocs) && q.officialDocs.length > 0 &&
@@ -70,6 +81,8 @@ function parity(maps) {
       const other = maps[locale].get(id);
       for (const field of ['exam', 'category', 'domain', 'difficulty', 'published', 'correctChoiceId'])
         requireValue(q[field] === other[field], `${id}: locale ${field} mismatch`);
+      requireValue((q.questionType ?? 'single') === (other.questionType ?? 'single'), `${id}: locale question type mismatch`);
+      requireValue(equal(sorted(q.correctChoiceIds ?? []), sorted(other.correctChoiceIds ?? [])), `${id}: locale multiple answer key mismatch`);
       for (const field of ['relatedServices', 'relatedTerms', 'relatedComparisons', 'tags'])
         requireValue(equal(sorted(q[field] ?? []), sorted(other[field] ?? [])), `${id}: locale ${field} mismatch`);
     }
