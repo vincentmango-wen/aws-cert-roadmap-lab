@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useId, useState } from "react";
 import type { ChoiceId, Question } from "../../types/question";
+import { getCorrectChoiceIds, isExactAnswer } from "@/lib/question-answers";
 import { filterValidOfficialDocs } from "@/lib/official-doc";
 import { formatSlugLabel } from "@/lib/format-slug-label";
 import { splitQuestionStem } from "./question-stem";
@@ -98,24 +99,19 @@ export function QuestionPlayer({
 }: QuestionPlayerProps): React.JSX.Element {
   const resolvedLabels = labels ?? questionPlayerLabelsByLocale[locale];
 
-  const [selectedChoiceId, setSelectedChoiceId] = useState<ChoiceId | null>(null);
-  const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
-  // Keep explanations independent of isSubmitted (ACR-010).
-  // Initially false: SSG output has no open attribute on details.
-  // Children always exist in static HTML, but the section initially appears collapsed in the browser.
-  const [isExplanationOpen, setIsExplanationOpen] = useState<boolean>(false);
+  const multiple = question.questionType === "multiple";
+  const limit = multiple ? 2 : 1;
+  const groupId = useId();
+  const [selectedChoiceIds, setSelectedChoiceIds] = useState<ChoiceId[]>([]);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  // Keep the explanation in the static HTML and initially collapsed (ACR-010).
+  const [isExplanationOpen, setIsExplanationOpen] = useState(false);
 
-  const selectedChoice = useMemo(() => {
-    return question.choices.find((choice) => choice.choiceId === selectedChoiceId) ?? null;
-  }, [question.choices, selectedChoiceId]);
-
-  const correctChoice = useMemo(() => {
-    return (
-      question.choices.find((choice) => choice.choiceId === question.correctChoiceId) ?? null
-    );
-  }, [question.choices, question.correctChoiceId]);
-
-  const isCorrect = selectedChoiceId === question.correctChoiceId;
+  const correctIds = getCorrectChoiceIds(question);
+  const formatChoices = (ids: readonly ChoiceId[]) =>
+    question.choices.filter((choice) => ids.includes(choice.choiceId))
+      .map((choice) => `${choice.choiceId}. ${choice.text}`).join(" / ");
+  const isCorrect = isExactAnswer(correctIds, selectedChoiceIds);
 
   const difficultyLabel = resolvedLabels.difficulty[question.difficulty];
   const stemParagraphs = splitQuestionStem(question.questionId, locale, question.question);
@@ -128,11 +124,15 @@ export function QuestionPlayer({
       return;
     }
 
-    setSelectedChoiceId(choiceId);
+    setSelectedChoiceIds((previous) => {
+      if (!multiple) return [choiceId];
+      if (previous.includes(choiceId)) return previous.filter((id) => id !== choiceId);
+      return previous.length < limit ? [...previous, choiceId] : previous;
+    });
   };
 
   const handleSubmit = () => {
-    if (!selectedChoiceId) {
+    if (selectedChoiceIds.length !== limit || isSubmitted) {
       return;
     }
 
@@ -142,7 +142,7 @@ export function QuestionPlayer({
 
   // Retry does not change isExplanationOpen; preserve an open explanation.
   const handleRetry = () => {
-    setSelectedChoiceId(null);
+    setSelectedChoiceIds([]);
     setIsSubmitted(false);
   };
 
@@ -158,18 +158,18 @@ export function QuestionPlayer({
       "w-full rounded-xl border p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-slate-500";
 
     if (!isSubmitted) {
-      if (selectedChoiceId === choiceId) {
+      if (selectedChoiceIds.includes(choiceId)) {
         return `${baseClass} border-slate-900 bg-slate-100`;
       }
 
       return `${baseClass} border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50`;
     }
 
-    if (choiceId === question.correctChoiceId) {
+    if (correctIds.includes(choiceId)) {
       return `${baseClass} border-green-600 bg-green-50`;
     }
 
-    if (choiceId === selectedChoiceId && !isCorrect) {
+    if (selectedChoiceIds.includes(choiceId) && !isCorrect) {
       return `${baseClass} border-red-600 bg-red-50`;
     }
 
@@ -238,9 +238,45 @@ export function QuestionPlayer({
       <section className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-lg font-bold text-slate-950">{resolvedLabels.choicesTitle}</h2>
 
-        <div className="space-y-3">
+        {multiple ? (
+          <fieldset className="min-w-0" disabled={isSubmitted} aria-describedby={`${groupId}-rule`}>
+            <legend className="sr-only">{resolvedLabels.multiplePrompt}</legend>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-bold text-blue-700" aria-hidden="true">{resolvedLabels.multiplePrompt}</p>
+              <p className="text-sm text-slate-600" aria-live="polite">
+                {resolvedLabels.multipleSelected} {selectedChoiceIds.length}/2
+              </p>
+            </div>
+            <p id={`${groupId}-rule`} className="mb-3 text-sm text-slate-700">{resolvedLabels.multipleRule}</p>
+            <div className="space-y-3">
+              {question.choices.map((choice) => {
+                const selected = selectedChoiceIds.includes(choice.choiceId);
+                const correct = correctIds.includes(choice.choiceId);
+                const capped = selectedChoiceIds.length === limit && !selected;
+                return (
+                  <label key={choice.choiceId} className={`${getChoiceClassName(choice.choiceId)} grid min-h-11 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 focus-within:ring-2 focus-within:ring-slate-500 ${!isSubmitted && capped ? "text-slate-600" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      disabled={isSubmitted || capped}
+                      onChange={() => handleSelectChoice(choice.choiceId)}
+                      className="h-4 w-4 accent-slate-800"
+                    />
+                    <span className="font-bold">{choice.choiceId}</span>
+                    <span className={`wrap-anywhere ${questionBodyTypography}`}>{choice.text}</span>
+                    {isSubmitted && (correct || selected) ? (
+                      <small className="col-start-3 font-semibold">
+                        {correct ? "✓ " + resolvedLabels.correctAnswerLabel.replace(/[：:]\s*$/, "") : "× " + resolvedLabels.yourAnswerLabel.replace(/[：:]\s*$/, "")}
+                      </small>
+                    ) : null}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        ) : <div className="space-y-3">
           {question.choices.map((choice) => {
-            const isSelected = selectedChoiceId === choice.choiceId;
+            const isSelected = selectedChoiceIds.includes(choice.choiceId);
 
             return (
               <button
@@ -262,16 +298,16 @@ export function QuestionPlayer({
               </button>
             );
           })}
-        </div>
+        </div>}
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <button
             type="button"
             className="rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
             onClick={handleSubmit}
-            disabled={!selectedChoiceId || isSubmitted}
+            disabled={selectedChoiceIds.length !== limit || isSubmitted}
           >
-            {resolvedLabels.submitLabel}
+            {multiple ? resolvedLabels.multipleSubmit : resolvedLabels.submitLabel}
           </button>
 
           {isSubmitted ? (
@@ -280,14 +316,14 @@ export function QuestionPlayer({
               className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
               onClick={handleRetry}
             >
-              {resolvedLabels.retryLabel}
+              {multiple ? resolvedLabels.multipleRetry : resolvedLabels.retryLabel}
             </button>
           ) : null}
         </div>
       </section>
 
       {isSubmitted ? (
-        <section className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-live={multiple ? "polite" : undefined}>
           <h2 className="mb-4 text-lg font-bold text-slate-950">{resolvedLabels.resultTitle}</h2>
 
           <div
@@ -304,11 +340,15 @@ export function QuestionPlayer({
             <p className="mt-2 text-sm leading-6 text-slate-800">
               {resolvedLabels.yourAnswerLabel}
               <span className="font-bold">
-                {selectedChoice
-                  ? `${selectedChoice.choiceId}. ${selectedChoice.text}`
-                  : resolvedLabels.unselectedLabel}
+                {multiple ? question.choices.filter((choice) => selectedChoiceIds.includes(choice.choiceId)).map((choice) => choice.choiceId).join(", ") : formatChoices(selectedChoiceIds) || resolvedLabels.unselectedLabel}
               </span>
             </p>
+            {multiple ? (
+              <p className="mt-1 text-sm text-slate-800">
+                {resolvedLabels.correctAnswerLabel}
+                <strong>{question.choices.filter((choice) => correctIds.includes(choice.choiceId)).map((choice) => choice.choiceId).join(", ")}</strong>
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -331,10 +371,8 @@ export function QuestionPlayer({
           <div className="mt-5">
             <p className="mb-5 rounded-xl border border-green-600 bg-green-50 p-4 text-sm leading-6 text-slate-900">
               {resolvedLabels.correctAnswerLabel}
-              <span className="font-bold">
-                {correctChoice
-                  ? `${correctChoice.choiceId}. ${correctChoice.text}`
-                  : question.correctChoiceId}
+              <span className="font-bold" data-correct-choices={multiple ? true : undefined}>
+                {formatChoices(correctIds) || question.correctChoiceId}
               </span>
             </p>
 

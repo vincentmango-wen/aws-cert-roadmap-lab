@@ -17,7 +17,8 @@ export type QuestionCategory =
   | "Guidelines for Responsible AI"
   | "Security, Compliance, and Governance for AI Solutions";
 
-export type ChoiceId = "A" | "B" | "C" | "D";
+export type SingleChoiceId = "A" | "B" | "C" | "D";
+export type ChoiceId = SingleChoiceId | "E";
 
 export type QuestionChoice = {
   choiceId: ChoiceId;
@@ -35,7 +36,6 @@ export type Question = {
   difficulty: QuestionDifficulty;
   question: string;
   choices: QuestionChoice[];
-  correctChoiceId: ChoiceId;
   explanation: string;
   choiceExplanations?: Partial<Record<ChoiceId, string>>;
   /**
@@ -54,7 +54,10 @@ export type Question = {
   published: boolean;
   createdAt: string;
   updatedAt: string;
-};
+} & (
+  | { questionType?: "single"; correctChoiceId: SingleChoiceId; correctChoiceIds?: never }
+  | { questionType: "multiple"; correctChoiceIds: [ChoiceId, ChoiceId]; correctChoiceId?: never }
+);
 
 export type QuestionCategorySummary = {
   category: QuestionCategory;
