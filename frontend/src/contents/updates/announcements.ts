@@ -1587,5 +1587,156 @@ export const announcements: Announcement[] = [{
         }
       }
     ]
+  },
+  {
+    "id": "elb-glossary-correction-481",
+    "eventKind": "update",
+    "category": "glossary",
+    "date": "2026-12-16",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "更正 ELB：新增 ELB for Envoy 說明",
+        "summary": "ELB for Envoy 是 AWS 託管的開源 Envoy 代理，適合需要自訂驗證、請求轉換或遷移自管 Envoy 的工作負載。目前只在部分 AWS 區域提供。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "詞條原先寫成 ELB 只有四種類型。ALB、NLB、GWLB、CLB 是常見類型，不是完整清單。ELB for Envoy 是 AWS 託管的開源 Envoy 代理，適用於自訂驗證、請求轉換與自管 Envoy 遷移，目前只在部分 AWS 區域提供。既有 ALB／NLB 的選擇說明不變，也不代表考試範圍新增。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS 正式推出公告"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/elasticloadbalancing/elbproxy/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS ELB for Envoy 產品說明"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ja": {
+        "title": "ELB 用語解説の修正：ELB for Envoy",
+        "summary": "ELB for Envoy は AWS が管理するオープンソースの Envoy プロキシで、カスタム認証やリクエスト変換、自己管理の Envoy からの移行に適している。一部の AWS リージョンで利用できる。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "従来の用語解説では、ELB は四種類に限られると記載していた。ALB、NLB、GWLB、CLB は代表例であり、すべての種類を網羅するものではない。ELB for Envoy は AWS が管理するオープンソースの Envoy プロキシで、カスタム認証、リクエスト変換、自己管理の Envoy からの移行に適している。一部の AWS リージョンで利用できる。従来の ALB／NLB の選定ガイドや試験範囲は変更しない。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS の一般提供開始のお知らせ"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/elasticloadbalancing/elbproxy/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS ELB for Envoy の製品情報"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "ELB glossary correction: ELB for Envoy",
+        "summary": "ELB for Envoy is an AWS-managed open-source Envoy proxy suited to custom authentication, request transformation, and migrations from self-managed Envoy. It is available in selected AWS Regions.",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "The glossary previously stated that ELB had only four types. ALB, NLB, GWLB, and CLB are common types, not an exhaustive list. ELB for Envoy provides AWS-managed open-source Envoy proxies for custom authentication, request transformation, and migrations from self-managed Envoy. It is available in selected AWS Regions. Existing ALB/NLB selection guidance is unchanged; this is not an expansion of exam scope."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS general availability announcement"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/elasticloadbalancing/elbproxy/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS ELB for Envoy product documentation"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "path": "/terms",
+        "labels": {
+          "zh": "查看詞條",
+          "ja": "用語を見る",
+          "en": "View glossary entry"
+        }
+      }
+    ]
   }
 ];
