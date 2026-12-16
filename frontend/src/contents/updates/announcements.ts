@@ -1523,5 +1523,69 @@ export const announcements: Announcement[] = [{
         }
       }
     ]
+  },
+  {
+    "id": "elb-glossary-correction-481",
+    "eventKind": "update",
+    "category": "glossary",
+    "date": "2026-12-16",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "更正 ELB：新增 ELB for Envoy 說明",
+        "summary": "ELB for Envoy 是 AWS 託管的開源 Envoy 代理，適合需要自訂驗證、請求轉換或遷移自管 Envoy 的工作負載。目前只在部分 AWS 區域提供。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "ELB for Envoy 是 AWS 託管的開源 Envoy 代理，適合需要自訂驗證、請求轉換或遷移自管 Envoy 的工作負載。目前只在部分 AWS 區域提供。"
+              }
+            ]
+          }
+        ]
+      },
+      "ja": {
+        "title": "ELB 用語解説の修正：ELB for Envoy",
+        "summary": "ELB for Envoy は AWS が管理するオープンソースの Envoy プロキシで、カスタム認証やリクエスト変換、自己管理の Envoy からの移行に適している。一部の AWS リージョンで利用できる。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "ELB for Envoy は AWS が管理するオープンソースの Envoy プロキシで、カスタム認証やリクエスト変換、自己管理の Envoy からの移行に適している。一部の AWS リージョンで利用できる。"
+              }
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "ELB glossary correction: ELB for Envoy",
+        "summary": "ELB for Envoy is an AWS-managed open-source Envoy proxy suited to custom authentication, request transformation, and migrations from self-managed Envoy. It is available in selected AWS Regions.",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "ELB for Envoy is an AWS-managed open-source Envoy proxy suited to custom authentication, request transformation, and migrations from self-managed Envoy. It is available in selected AWS Regions."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "path": "/terms",
+        "labels": {
+          "zh": "查看詞條",
+          "ja": "用語を見る",
+          "en": "View glossary entry"
+        }
+      }
+    ]
   }
 ];
