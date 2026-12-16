@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-02"
+updatedAt: "2026-12-16"
 ---
 
 # GitHub Actions OIDCでAWSデプロイを安全にする
@@ -49,9 +49,9 @@ OIDC方式で発行される認証情報は、ジョブの実行中だけ有効�
 
 AWS側で用意するものは2つです。IDプロバイダーとして `token.actions.githubusercontent.com` を登録すること、そして信頼ポリシー付きのIAMロールを作ることです。
 
-## 信頼ポリシーの実例
+## 信頼ポリシーの例
 
-信頼ポリシーは次の形になります。`OWNER/REPO` と AWS アカウントIDは自分の値に置き換えます。
+ジョブで `aws-production` 環境を使う場合の一般例です。`<ACCOUNT_ID>`、`OWNER/REPO`、ワークフロー名は自分の値に置き換えます。ワークフローの `role-to-assume` には自分のロール ARN（`arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>`）を指定します。
 
 ```json
 {
@@ -60,13 +60,15 @@ AWS側で用意するものは2つです。IDプロバイダーとして `token.
     {
       "Effect": "Allow",
       "Principal": {
-        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+        "Federated": "arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"
       },
       "Action": "sts:AssumeRoleWithWebIdentity",
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:ref:refs/heads/master"
+          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:environment:aws-production",
+          "token.actions.githubusercontent.com:ref": "refs/heads/master",
+          "token.actions.githubusercontent.com:workflow": "Deploy Frontend"
         }
       }
     }
@@ -74,24 +76,9 @@ AWS側で用意するものは2つです。IDプロバイダーとして `token.
 }
 ```
 
-`aud`（audience）は `sts.amazonaws.com` に固定します。`sub`（subject）が「誰が引き受けられるか」を決める中核です。
+`aud` は AWS STS を対象とし、`sub` はリポジトリと環境を照合します。この環境ベースの `sub` にブランチ名は含まれないため、独立した `ref` 条件で `master` を照合します。`workflow` は YAML ファイル名ではなくワークフロー名を照合します。4 つの `StringEquals` 条件すべてに完全一致する必要があります。
 
-このプロジェクトでは、本番ブランチは `master` として扱います。そのため `sub` 条件も `refs/heads/master` に合わせます。
-
-## sub の書式を間違えない
-
-`sub` はトリガーの種類によって形が変わります。ここを取り違えると、意図しない経路からロールを引き受けられてしまいます。
-
-| 発火元 | sub の値 |
-|---|---|
-| 特定ブランチへの push | `repo:OWNER/REPO:ref:refs/heads/master` |
-| 特定タグ | `repo:OWNER/REPO:ref:refs/tags/v1.0.0` |
-| プルリクエスト | `repo:OWNER/REPO:pull_request` |
-| GitHub Environment 指定 | `repo:OWNER/REPO:environment:production` |
-
-とくに注意すべきなのは、`repo:OWNER/REPO:*` のようなワイルドカードを `StringLike` で許可してしまう書き方です。これはフォークからのプルリクエストを含む広い範囲を許すことになり、OIDCに切り替えた意味が薄れます。ブランチを固定できるなら `StringEquals` で完全一致にします。
-
-なお、以前はIDプロバイダー登録時に GitHub 側の証明書サムプリントを手で設定する必要がありましたが、現在の AWS は主要なOIDCプロバイダーの証明書を信頼済みCAで検証するため、サムプリントの更新に追随し続ける必要はなくなっています。古い手順書を参考にする場合はこの点に注意します。
+環境を指定しないジョブでは、ブランチ、タグ、プルリクエストなどに応じて `sub` の形式が異なります。環境を指定したジョブにブランチ形式の `sub` を流用したり、リポジトリ配下をワイルドカードで一律に許可したりしないようにします。
 
 ## 最小権限にする
 
@@ -137,20 +124,18 @@ permissions:
 | 症状 | よくある原因 |
 |---|---|
 | `Credentials could not be loaded` | ワークフローに `id-token: write` がない |
-| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | 信頼ポリシーの `sub` がブランチ名やリポジトリ名と一致していない |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | 信頼ポリシーの `sub` がリポジトリや環境に一致していない、または `aud`、`ref`、`workflow` が条件と異なる |
 | `AccessDenied` が S3 sync で出る | `s3:ListBucket` をバケットARNに付けていない |
 | Invalidation だけ失敗する | CloudFront は グローバルサービスのため、ARN の指定やリージョン指定を誤りやすい |
 
 ## このプロジェクトでの流れ
 
-1. `master` ブランチへ push する
-2. GitHub Actions が起動する
-3. Lint、型チェック、Next.js の build を実行する
-4. OIDC で AWS IAM ロールを引き受ける
-5. `out/` を S3 へ sync する
-6. CloudFront Invalidation を実行する
+1. `dev` → `master` の本番リリース PR をレビューし、リリース対象のコミットを確認する。
+2. `master` から `Deploy Frontend` を手動で実行し（`workflow_dispatch`）、承認済みのリリース PR とコミットを指定する。push だけではデプロイは始まらない。
+3. ワークフローが候補を検証し、Next.js をビルドする。
+4. デプロイジョブは `aws-production` 環境を使い、OIDC で IAM ロールを引き受け、`out/` を S3 に同期し、CloudFront のキャッシュを無効化する。
 
-ビルドが失敗した時点でジョブが止まるため、AWS 側の認証情報を取得する前に落ちます。認証の直前に検証を置くのは、権限を使う時間を短くするうえでも合理的です。
+GitHub の `aws-production` 環境は `master` だけを許可し、タグは許可せず、必須レビュー担当者は設定していません。リリース PR のレビューは必要ですが、環境で二度目の手動承認は行いません。
 
 ## 試験・実務でのポイント
 
@@ -170,3 +155,11 @@ permissions:
 
 - [IAMの基本をCloud Practitioner向けに整理する](/blog/clf-iam-basics)
 - [AWSポートフォリオでサーバーレス構成を選ぶ理由](/blog/aws-portfolio-serverless-architecture)
+
+## 訂正内容
+
+### 2026-12-16
+
+旧版では `master` への push を本番デプロイのトリガーとし、ブランチを `sub` に含めると誤って説明していました。リリース PR のレビュー後に手動実行する手順に訂正し、環境ベースの `sub` はリポジトリと環境を照合し、ブランチとワークフロー名は別条件で照合する例を示しました。デプロイや権限設定は変更していません。
+
+[GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) · [AWS IAM condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html) · [Project deploy workflow](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/1eea0426d73b8169d003e8f12cdb969f88785d4f/.github/workflows/deploy-frontend.yml)

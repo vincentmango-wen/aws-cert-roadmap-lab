@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-02"
+updatedAt: "2026-12-16"
 ---
 
 # Secure AWS Deployments from GitHub Actions with OIDC
@@ -36,9 +36,36 @@ Even for personal projects, if you publish them as a portfolio, you should be ca
 
 ## How OIDC Works
 
-When a GitHub Actions workflow runs, GitHub issues an OIDC token. On the AWS side, you configure a GitHub OIDC Provider and a Trust Policy so that only a specific repository and branch can assume the IAM role.
+With `id-token: write` set, `aws-actions/configure-aws-credentials` can obtain a GitHub OIDC token and send it to AWS STS. AWS checks the token and the IAM role’s trust policy before issuing temporary credentials.
 
-In this project, the production branch is `master`. The `sub` condition in the Trust Policy is therefore set to match `refs/heads/master`.
+## Example Trust Policy
+
+This generic example assumes a job uses the `aws-production` environment. Replace `<ACCOUNT_ID>`, `OWNER/REPO`, and the example workflow name with your own values. Set the workflow’s `role-to-assume` to your role ARN (`arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>`).
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:environment:aws-production",
+          "token.actions.githubusercontent.com:ref": "refs/heads/master",
+          "token.actions.githubusercontent.com:workflow": "Deploy Frontend"
+        }
+      }
+    }
+  ]
+}
+```
+
+`aud` identifies AWS STS as the audience, while `sub` matches the repository and environment. The environment-based subject shown here does not contain the branch name, so a separate `ref` condition matches `master`. The `workflow` claim matches the workflow name, not its YAML filename. All four `StringEquals` conditions require an exact match.
 
 ## Apply Least Privilege
 
@@ -48,12 +75,12 @@ Permissions that are not needed for the deployment — such as IAM operations, D
 
 ## Deployment Flow in This Project
 
-1. Push to the `master` branch
-2. GitHub Actions starts
-3. Build Next.js
-4. Assume the AWS IAM role via OIDC
-5. Sync `out/` to S3
-6. Run a CloudFront invalidation
+1. Review the `dev` → `master` production release PR and confirm the commit approved for release.
+2. Manually run `Deploy Frontend` from `master` (`workflow_dispatch`) with the approved release PR and commit. A push does not trigger the deployment.
+3. The workflow verifies the candidate and builds Next.js.
+4. The deployment job uses the `aws-production` environment, assumes the IAM role via OIDC, syncs `out/` to S3, and invalidates the CloudFront cache.
+
+GitHub’s `aws-production` environment permits only `master`, allows no tags, and has no required environment reviewers. Release PR review is still a prerequisite; there is no second manual environment approval.
 
 ## Key Points for Exams and Real Work
 
@@ -72,3 +99,11 @@ Permissions that are not needed for the deployment — such as IAM operations, D
 
 - [IAM Basics for Cloud Practitioner](/blog/clf-iam-basics)
 - [Why a Serverless Architecture Fits an AWS Portfolio](/blog/aws-portfolio-serverless-architecture)
+
+## Corrections
+
+### 2026-12-16
+
+The previous version incorrectly described a push to `master` as the production trigger and put the branch in `sub`. This update documents manual deployment after release PR review and shows how an environment-based `sub` matches the repository and environment while separate conditions match the branch and workflow name. This is a documentation correction, not a deployment or permissions change.
+
+[GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) · [AWS IAM condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html) · [Project deploy workflow](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/1eea0426d73b8169d003e8f12cdb969f88785d4f/.github/workflows/deploy-frontend.yml)
