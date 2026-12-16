@@ -2647,7 +2647,7 @@
     "explanation": "根本原因は、インスタンスというライフサイクルの短いリソースに状態を持たせていることです。セッション情報をElastiCacheやDynamoDBといった共有データストアへ外部化してアプリケーション層をステートレスにすれば、どのインスタンスが終了してもセッションは失われません。",
     "choiceExplanations": {
       "A": "スティッキーセッションは同じインスタンスへ転送し続けるだけで、そのインスタンスが終了すればセッションは失われます。障害時のログアウトは解消せず、負荷の偏りという別の問題も生みます。",
-      "B": "EBSボリュームは単一のインスタンスにアタッチされ、単一のアベイラビリティーゾーンに固定されます。インスタンスが終了すればそのセッションを他のインスタンスから読むことはできません。",
+      "B": "不正解です。この選択肢では各インスタンスに専用の EBS ブロックストレージをアタッチします。インスタンス間でセッションを共有できず、置き換え先のインスタンスが元のセッションを自動的に引き継ぐこともありません。",
       "C": "正解です。状態を外部化することで、インスタンスを「いつでも捨てられる」使い捨てのリソースとして扱えるようになります。",
       "D": "最小台数を上げてもインスタンス障害やヘルスチェック失敗による置き換えは起こります。コストが増えるだけで根本解決になりません。"
     },
@@ -2673,7 +2673,7 @@
     "published": true,
     "createdAt": "2026-07-31",
     "updatedAt": "2026-07-31",
-    "practicalNote": "Auto Scaling を前提にしたアーキテクチャでは、インスタンスは「いつ終了してもよいもの」として設計する必要がある。スケールインの対象になる、ヘルスチェック失敗で置き換えられる、AZ 障害で消えるといった事象は正常系の一部であり、そのたびにユーザー影響が出る構成は水平スケールの前提を満たしていない。セッション情報やアップロード中の一時ファイルのように「そのインスタンスにしかない状態」を持たせないこと、すなわちアプリケーション層をステートレスにすることが基本設計になる。\n\nセッションの外部化先としてよく使われるのが Amazon ElastiCache（Redis / Valkey / Memcached）と Amazon DynamoDB である。ElastiCache はインメモリで応答が速く、TTL によるセッション期限管理も自然に書ける。Redis 系はレプリケーションと自動フェイルオーバー（Multi-AZ）に対応するため、キャッシュ層自体の可用性も確保できる。DynamoDB はサーバーレスでキャパシティ管理が不要、TTL 属性による自動削除に対応し、グローバルテーブルを使えばリージョンをまたいだセッション共有も可能になる。一方、ALB のスティッキーセッション（セッションアフィニティ）は既存アプリの暫定対処としては使えるが、インスタンス障害時のセッション消失は解決せず、特定インスタンスへ負荷が偏る副作用がある点を理解しておく。同様に、共有が必要なファイルは EBS ではなく Amazon EFS や S3 に置く。\n\nSAA-C03 では「スケールインのたびにログアウトされる」「インスタンスが置き換わるとカートの中身が消える」といった症状から、状態の外部化（ElastiCache / DynamoDB）を選ばせる出題が定番である。誤答にはスティッキーセッションの有効化、最小台数の引き上げ、EBS へのセッション保存が並ぶ。EBS が単一 AZ・単一インスタンスにひも付くリソースであるという性質は、この判断の決め手になる。",
+    "practicalNote": "Auto Scaling を前提にしたアーキテクチャでは、インスタンスは「いつ終了してもよいもの」として設計する必要がある。スケールインの対象になる、ヘルスチェック失敗で置き換えられる、AZ 障害で消えるといった事象は正常系の一部であり、そのたびにユーザー影響が出る構成は水平スケールの前提を満たしていない。セッション情報やアップロード中の一時ファイルのように「そのインスタンスにしかない状態」を持たせないこと、すなわちアプリケーション層をステートレスにすることが基本設計になる。\n\nセッションの外部化先としてよく使われるのが Amazon ElastiCache（Redis / Valkey / Memcached）と Amazon DynamoDB である。ElastiCache はインメモリで応答が速く、TTL によるセッション期限管理も自然に書ける。Redis 系はレプリケーションと自動フェイルオーバー（Multi-AZ）に対応するため、キャッシュ層自体の可用性も確保できる。DynamoDB はサーバーレスでキャパシティ管理が不要、TTL 属性による自動削除に対応し、グローバルテーブルを使えばリージョンをまたいだセッション共有も可能になる。一方、ALB のスティッキーセッション（セッションアフィニティ）は既存アプリの暫定対処としては使えるが、インスタンス障害時のセッション消失は解決せず、特定インスタンスへ負荷が偏る副作用がある点を理解しておく。同様に、共有が必要なファイルは EBS ではなく Amazon EFS や S3 に置く。\n\nSAA-C03 では「スケールインのたびにログアウトされる」「インスタンスが置き換わるとカートの中身が消える」といった症状から、状態の外部化（ElastiCache / DynamoDB）を選ばせる出題が定番である。誤答にはスティッキーセッションの有効化、最小台数の引き上げ、EBS へのセッション保存が並ぶ。判断のポイントは、すべての EBS ボリュームが単一 AZ に限定されることではなく、選択肢 B では各インスタンスに専用のブロックストレージをアタッチし、セッションを共有データストアへ移していないことです。単一 AZ の EBS ボリュームは、同じ AZ のインスタンスにアタッチします。Amazon EBS Multi-AZ volumes は同じ AWS リージョン内の二つの AZ にアクティブとスタンバイのレプリカを持ち、利用者がフェイルオーバーを開始します。同時に読み書きできるのはアクティブ側のみであり、セッション用の共有ストレージではありません。詳しくは関連用語の Amazon EBS を参照してください。\n\n訂正内容（2026-12-16）：従来はすべての EBS ボリュームを単一 AZ として説明していました。専用ブロックストレージと共有データストアの違い、および Multi-AZ の仕組みを明確にしました。問題文、選択肢、正解 C は変更していません。",
     "officialDocs": [
       {
         "label": "Amazon ElastiCache（AWS公式）",
@@ -5039,10 +5039,22 @@
         "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedServices": [
+      "organizations",
+      "iam"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "organizations",
+      "iam",
+      "policy",
+      "governance"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5087,10 +5099,20 @@
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "vpc-endpoint",
+      "iam"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "s3",
+      "vpc-endpoint",
+      "bucket-policy",
+      "security"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5135,10 +5157,17 @@
         "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "ecr",
+      "inspector"
+    ],
     "relatedTerms": [],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "security",
+      "monitoring",
+      "audit"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5183,10 +5212,19 @@
         "url": "https://docs.aws.amazon.com/macie/latest/user/data-classification.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "kms"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "s3",
+      "object-storage",
+      "security",
+      "compliance"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5231,10 +5269,17 @@
         "url": "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "acm",
+      "elb"
+    ],
     "relatedTerms": [],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "alb",
+      "encryption-in-transit",
+      "security"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5283,10 +5328,22 @@
         "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-resource-policies-examples.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedServices": [
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "vpc-endpoint",
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "api-gateway-vs-alb-vs-cloudfront"
+    ],
+    "tags": [
+      "api-gateway",
+      "vpc-endpoint",
+      "privatelink",
+      "security"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5331,10 +5388,22 @@
         "url": "https://docs.aws.amazon.com/config/latest/developerguide/required-tags.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedServices": [
+      "aws-config"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "rds"
+    ],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "aws-config",
+      "compliance",
+      "monitoring",
+      "governance"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5379,10 +5448,19 @@
         "url": "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "iam"
+    ],
     "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "sts",
+      "role",
+      "authentication"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5427,10 +5505,19 @@
         "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "dynamodb",
+      "partition-key",
+      "iam",
+      "least-privilege"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5475,10 +5562,20 @@
         "url": "https://docs.aws.amazon.com/en_en/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "aurora",
+      "rds"
+    ],
     "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedComparisons": [
+      "multi-az-vs-read-replica"
+    ],
+    "tags": [
+      "aurora",
+      "read-replica",
+      "failover",
+      "multi-az"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5523,10 +5620,19 @@
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "s3",
+      "replication",
+      "multi-region",
+      "monitoring"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5571,10 +5677,19 @@
         "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-fast-snapshot-restore.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ec2"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "ebs",
+      "availability-zone",
+      "backup",
+      "performance"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5619,10 +5734,18 @@
         "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "eventbridge"
+    ],
     "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedComparisons": [
+      "sns-vs-sqs-vs-eventbridge"
+    ],
+    "tags": [
+      "integration",
+      "retention",
+      "disaster-recovery"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5667,10 +5790,19 @@
         "url": "https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-shift.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "elb"
+    ],
     "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "alb",
+      "availability-zone",
+      "resilience",
+      "failover"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5715,10 +5847,17 @@
         "url": "https://docs.aws.amazon.com/eks/latest/best-practices/application.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "ec2"
+    ],
     "relatedTerms": [],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "ec2",
+      "availability-zone",
+      "multi-az",
+      "high-availability"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5763,10 +5902,19 @@
         "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "aws-backup"
+    ],
+    "relatedTerms": [
+      "ebs"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "aws-backup",
+      "backup",
+      "cross-account",
+      "retention"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5811,10 +5959,19 @@
         "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "ec2"
+    ],
+    "relatedTerms": [
+      "ebs"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "ec2",
+      "replication",
+      "disaster-recovery",
+      "restore-testing"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5859,10 +6016,19 @@
         "url": "https://docs.aws.amazon.com/step-functions/latest/dg/redrive-executions.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "step-functions"
+    ],
     "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "step-functions",
+      "workflow",
+      "retry",
+      "resilience"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5907,10 +6073,19 @@
         "url": "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "lambda",
+      "api-gateway",
+      "latency",
+      "capacity-planning"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -5959,10 +6134,19 @@
         "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/create-dra-linked-data-repo.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "fsx"
+    ],
+    "relatedTerms": [
+      "s3",
+      "ec2"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "s3",
+      "storage",
+      "performance"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6007,10 +6191,17 @@
         "url": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "kinesis"
+    ],
     "relatedTerms": [],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "kinesis",
+      "streaming",
+      "throughput",
+      "performance"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6055,10 +6246,17 @@
         "url": "https://docs.aws.amazon.com/efs/latest/ug/performance.html#throughput-modes"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "efs"
+    ],
     "relatedTerms": [],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "efs",
+      "storage",
+      "throughput",
+      "performance"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6103,10 +6301,20 @@
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "s3",
+      "kms"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "s3",
+      "kms",
+      "encryption",
+      "cost"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6151,10 +6359,18 @@
         "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "ecr"
+    ],
+    "relatedTerms": [
+      "cloudtrail"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "lifecycle",
+      "retention",
+      "cost"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6199,10 +6415,16 @@
         "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "rds"
+    ],
     "relatedTerms": [],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "rds",
+      "cost",
+      "database"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6247,10 +6469,19 @@
         "url": "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "efs"
+    ],
     "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "efs",
+      "lifecycle",
+      "storage-class",
+      "cost"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6295,10 +6526,17 @@
         "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "dynamodb"
+    ],
     "relatedTerms": [],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "dynamodb",
+      "cost",
+      "scalability",
+      "pay-as-you-go"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6343,10 +6581,19 @@
         "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html"
       }
     ],
-    "relatedServices": [],
+    "relatedServices": [
+      "cloudwatch"
+    ],
     "relatedTerms": [],
-    "relatedComparisons": [],
-    "tags": [],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "cloudwatch",
+      "logs",
+      "retention",
+      "cost"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6391,10 +6638,19 @@
         "url": "https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "athena"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "athena",
+      "analytics",
+      "query",
+      "cost"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
@@ -6439,10 +6695,19 @@
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
       }
     ],
-    "relatedServices": [],
-    "relatedTerms": [],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
     "relatedComparisons": [],
-    "tags": [],
+    "tags": [
+      "s3",
+      "billing",
+      "policy",
+      "cost"
+    ],
     "published": true,
     "createdAt": "2026-12-16",
     "updatedAt": "2026-12-16"
