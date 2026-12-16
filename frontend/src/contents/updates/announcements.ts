@@ -1579,7 +1579,7 @@ export const announcements: Announcement[] = [{
     },
     "links": [
       {
-        "path": "/questions/saa-040",
+        "path": "/questions/saa",
         "labels": {
           "zh": "查看 SAA-040",
           "ja": "SAA-040 を見る",

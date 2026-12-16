@@ -348,7 +348,7 @@ it.each(["ja", "en", "zh"] as const)("publishes the SAA-040 EBS correction once,
   expect(view(date)).toHaveLength(1);
   expect(view(date)[0]).toMatchObject({
     category: "question-bank", eventKind: "update", date, changeNotes: { status: "available" },
-    links: [{ href: `${prefix}/questions/saa-040` }],
+    links: [{ href: `${prefix}/questions/saa` }],
   });
   const items = JSON.parse(fs.readFileSync(path.join(process.cwd(), `contents/questions/saa-c03.${locale}.json`), "utf8"));
   const question = items.find((item: { questionId: string }) => item.questionId === "saa-040");
