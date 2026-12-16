@@ -18,6 +18,7 @@ import {
   isExistingArchitectureForLocale,
 } from "@/lib/termGuards";
 import { filterValidOfficialDocs } from "@/lib/official-doc";
+import { TermPracticalCallout } from "./TermPracticalCallout";
 
 type TermDetailContentProps = {
   locale: TermDetailLocale;
@@ -183,9 +184,16 @@ export function TermDetailContent({ locale, term }: TermDetailContentProps) {
           )}
         </Section>
 
-        {term.practicalNote ? (
+        {term.practicalNote || term.practicalCallout ? (
           <Section title={labels.practicalNoteTitle}>
-            <p className="whitespace-pre-line leading-8">{term.practicalNote}</p>
+            {term.practicalCallout ? (
+              <TermPracticalCallout callout={term.practicalCallout} officialDocs={term.officialDocs} />
+            ) : null}
+            {term.practicalNote ? (
+              <p className={`whitespace-pre-line leading-8${term.practicalCallout ? " mt-4" : ""}`}>
+                {term.practicalNote}
+              </p>
+            ) : null}
           </Section>
         ) : null}
 

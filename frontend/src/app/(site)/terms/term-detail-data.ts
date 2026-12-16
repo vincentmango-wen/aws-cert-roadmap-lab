@@ -21,6 +21,15 @@ export type DifficultyLevel = "beginner" | "intermediate" | "advanced";
 
 export type ExamScope = "CLF-C02" | "SAA-C03";
 
+export type PracticalCallout = {
+  title: string;
+  milestones: { date: string; text: string }[];
+  note?: string;
+  actionTitle: string;
+  actionText: string;
+  references?: OfficialDoc[];
+};
+
 export type AwsTerm = {
   termId: string;
   name: string;
@@ -40,6 +49,7 @@ export type AwsTerm = {
   costNotes?: string[];
   securityNotes?: string[];
   practicalNote?: string;
+  practicalCallout?: PracticalCallout;
   officialDocs?: OfficialDoc[];
   updatedAt: string;
   locale?: TermDetailLocale;

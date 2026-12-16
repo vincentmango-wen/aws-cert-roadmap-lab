@@ -49,9 +49,9 @@
       "使用 DNS 驗證以避免過期",
       "勿將私鑰外洩"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-16",
     "locale": "zh",
-    "practicalNote": "ACM 是用於簽發與管理 SSL/TLS 憑證的服務，與 CloudFront、ALB、API Gateway\n等 AWS 服務整合，可輕鬆設定 HTTPS 通訊。實務上最常用的場景是將使用獨有網域的\n網站轉為 HTTPS。針對在 Route 53 取得的網域，透過 ACM 簽發公開憑證並綁定至\nCloudFront 或 ALB 的監聽器,即可完成包含憑證自動更新在內的 HTTPS 配送。當憑證有效\n期限接近時,AWS 端會自動更新,因此相較於自行管理憑證的方式,能從結構上減少憑證\n過期事故,這是其最大的優勢。\n\n使用 ACM 時需要注意憑證的區域限制。綁定至 ALB 的憑證必須在與 ALB 相同的區域\n簽發。另一方面,綁定至 CloudFront 的憑證,由於 CloudFront 屬於全球服務的性質,\n必須在 us-east-1(北維吉尼亞)簽發。在錯誤區域簽發的憑證無法從 CloudFront 的\n發布中選取,是初學者容易卡關的地方。此外,ACM 簽發的憑證有公開憑證與私有憑證\n兩種,面向網際網路時使用公開憑證,面向內部系統時則使用以 ACM Private CA 簽發\n的私有憑證,需依用途區分使用。\n\n在 CLF-C02 / SAA-C03 中,題目會以「用於 HTTPS 化的服務是什麼」「CloudFront\n用的憑證要在哪個區域簽發」等形式出題。驗證方式 DNS 驗證與電子郵件驗證的差異\n也是常考點,DNS 驗證若與 Route 53 結合,可完成包含自動更新在內的全流程,因此\n實務上推薦採用 DNS 驗證。",
+    "practicalNote": "ACM 是用於簽發與管理 SSL/TLS 憑證的服務，與 CloudFront、ALB、API Gateway\n等 AWS 服務整合，可輕鬆設定 HTTPS 通訊。實務上最常用的場景是將使用獨有網域的\n網站轉為 HTTPS。針對在 Route 53 取得的網域，透過 ACM 簽發公開憑證並綁定至\nCloudFront 或 ALB 的監聽器,即可完成包含憑證自動更新在內的 HTTPS 配送。當憑證有效\n期限接近時,AWS 端會自動更新,因此相較於自行管理憑證的方式,能從結構上減少憑證\n過期事故,這是其最大的優勢。\n\n使用 ACM 時需要注意憑證的區域限制。綁定至 ALB 的憑證必須在與 ALB 相同的區域\n簽發。另一方面,綁定至 CloudFront 的憑證,由於 CloudFront 屬於全球服務的性質,\n必須在 us-east-1(北維吉尼亞)簽發。在錯誤區域簽發的憑證無法從 CloudFront 的\n發布中選取,是初學者容易卡關的地方。此外,ACM 簽發的憑證有公開憑證與私有憑證\n兩種,面向網際網路時使用公開憑證,面向內部系統時則使用以 ACM Private CA 簽發\n的私有憑證,需依用途區分使用。\n\n在 CLF-C02 / SAA-C03 中,題目會以「用於 HTTPS 化的服務是什麼」「CloudFront\n用的憑證要在哪個區域簽發」等形式出題。驗證方式 DNS 驗證與電子郵件驗證的差異\n也是常考點,DNS 驗證若與 Route 53 結合,可完成包含自動更新在內的全流程,因此\n實務上推薦採用 DNS 驗證。\n\nHTTP 驗證僅透過 CloudFront 的 Distribution Tenants 功能提供，不支援萬用字元網域；一般仍建議使用 DNS 驗證。",
     "officialDocs": [
       {
         "label": "AWS Certificate Manager (AWS 官方)",
@@ -64,8 +64,54 @@
       {
         "label": "使用 DNS 驗證簽發 ACM 憑證 (AWS 官方文件)",
         "url": "https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/dns-validation.html"
+      },
+      {
+        "label": "ACM email validation",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-validation.html"
+      },
+      {
+        "label": "ACM email-to-DNS migration",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-to-dns-overview.html"
+      },
+      {
+        "label": "ACM HTTP validation",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/http-validation.html"
+      },
+      {
+        "label": "ACM 電子郵件驗證停用時程",
+        "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/"
       }
-    ]
+    ],
+    "practicalCallout": {
+      "title": "公開憑證電子郵件驗證將停用",
+      "milestones": [
+        {
+          "date": "2027-01-01",
+          "text": "新 AWS 區域不再提供電子郵件驗證。"
+        },
+        {
+          "date": "2027-03-31",
+          "text": "所有區域不再接受以電子郵件驗證提出的新憑證申請。"
+        },
+        {
+          "date": "2027-09-30",
+          "text": "所有區域停止續期仍使用電子郵件驗證的憑證。"
+        }
+      ],
+      "note": "已簽發憑證不會在停用日立即失效。",
+      "actionTitle": "已在用？原地改用 DNS 驗證",
+      "actionText": "符合資格的憑證可透過 ACM 改用 DNS，不必重新綁定服務。在 DNS 加入 ACM 指定的 CNAME；所有網域驗證通過後，憑證 ARN 不變。",
+      "references": [
+        {
+          "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/",
+          "label": "AWS 停用時程"
+        },
+        {
+          "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-to-dns-overview.html",
+          "label": "AWS 轉換指南"
+        }
+      ]
+    }
   },
   {
     "termId": "api-gateway",
