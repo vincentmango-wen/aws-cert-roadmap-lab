@@ -12,6 +12,7 @@ import type { BlogPostMeta } from "../../types/blog";
 export const blogPosts: BlogPostMeta[] = [
   {
     postId: "blog-001",
+    examCodes: ["CLF-C02"],
     slug: "aws-cloud-practitioner-roadmap",
     title: "AWS Cloud Practitionerの勉強方法",
     description:
@@ -102,6 +103,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-006",
+    examCodes: ["CLF-C02"],
     slug: "clf-shared-responsibility-model",
     title: "AWS責任共有モデルを初心者向けに整理する",
     description:
@@ -120,6 +122,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-007",
+    examCodes: ["CLF-C02"],
     slug: "clf-aws-global-infrastructure",
     title: "AWSグローバルインフラストラクチャを初心者向けに解説",
     description:
@@ -138,6 +141,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-008",
+    examCodes: ["CLF-C02"],
     slug: "clf-aws-pricing-basics",
     title: "AWS料金の基本をCloud Practitioner向けに整理する",
     description:
@@ -156,6 +160,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-009",
+    examCodes: ["CLF-C02"],
     slug: "clf-iam-basics",
     title: "IAMの基本をCloud Practitioner向けに整理する",
     description:
@@ -174,6 +179,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-010",
+    examCodes: ["CLF-C02"],
     slug: "clf-monitoring-cloudwatch-basics",
     title: "CloudWatchの基本をCloud Practitioner向けに解説",
     description:
@@ -192,6 +198,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-011",
+    examCodes: ["SAA-C03"],
     slug: "saa-multi-az-high-availability",
     title: "SAAで重要なMulti-AZ高可用性設計を整理する",
     description:
@@ -210,6 +217,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-012",
+    examCodes: ["SAA-C03"],
     slug: "saa-vpc-public-private-subnet",
     title: "VPCのPublic SubnetとPrivate SubnetをSAA向けに整理する",
     description:
@@ -228,6 +236,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-013",
+    examCodes: ["SAA-C03"],
     slug: "saa-s3-cloudfront-oac-design",
     title: "S3とCloudFront OACで安全に静的サイトを配信する設計",
     description:
@@ -246,6 +255,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-014",
+    examCodes: ["SAA-C03"],
     slug: "saa-database-selection-rds-dynamodb",
     title: "SAA向けにRDSとDynamoDBの選び方を整理する",
     description:
@@ -264,6 +274,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-015",
+    examCodes: ["SAA-C03"],
     slug: "saa-decoupling-sqs-sns-eventbridge",
     title: "SQS・SNS・EventBridgeで疎結合設計を理解する",
     description:
@@ -282,6 +293,7 @@ export const blogPosts: BlogPostMeta[] = [
   },
   {
     postId: "blog-016",
+    examCodes: ["CLF-C02", "SAA-C03"],
     slug: "s3-beginner-object-storage",
     title: "Amazon S3とは？オブジェクトストレージを初心者向けに解説",
     description:
@@ -482,6 +494,7 @@ export const blogPosts: BlogPostMeta[] = [
 },
   {
     postId: "blog-027",
+    examCodes: ["AIF-C01"],
     slug: "agentcore-guardrails-vs-tool-authorization",
     title: "AgentCore のツール認可と Guardrails：照会の可否と表示の可否は別",
     description: "架空の注文照会を通じて、ツール認可と応答フィルタリングの役割を区別します。",

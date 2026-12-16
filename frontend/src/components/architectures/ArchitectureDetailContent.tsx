@@ -2,6 +2,7 @@
  * Localized architecture-detail page body, called through thin wrappers from ja/en/zh routes. Mirrors
  * ComparisonDetailContent.
  */
+import { ExamTag } from "@/components/certifications/ExamTag";
 import Link from "next/link";
 import {
   architectureDetailLabelsByLocale,
@@ -110,12 +111,7 @@ export function ArchitectureDetailContent({
             </span>
 
             {architecture.examScopes.map((examScope) => (
-              <span
-                key={examScope}
-                className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"
-              >
-                {examScope}
-              </span>
+              <ExamTag key={examScope} code={examScope} />
             ))}
           </div>
 

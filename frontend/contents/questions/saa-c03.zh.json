@@ -4998,5 +4998,1718 @@
     "published": true,
     "createdAt": "2026-12-11",
     "updatedAt": "2026-12-11"
+  },
+  {
+    "questionId": "saa-079",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "一家出版集團在同一個 AWS Organizations 組織單位管理多個沙盒帳戶。各帳戶的管理員仍須處理日常工作，但不得有成員帳戶的 IAM 使用者或本地建立的 IAM 角色刪除指定的稽核儲存貯體。即使本地管理員加上寬鬆的身分政策，限制也必須有效。哪種設計符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在沙盒 OU 套用 SCP，明確拒絕刪除指定的稽核儲存貯體。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在目前包含各帳戶管理員的 IAM 群組套用拒絕政策。"
+      },
+      {
+        "choiceId": "C",
+        "text": "請各帳戶將限制政策複製到目前使用的管理員角色。"
+      },
+      {
+        "choiceId": "D",
+        "text": "對管理帳戶套用只允許稽核團隊刪除儲存貯體的 SCP。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "正解是 A。套用到成員帳戶所在組織單位的 SCP 明確拒絕會優先於身分政策的允許，不影響其他正常權限。",
+    "choiceExplanations": {
+      "A": "正確。這項 OU 層級的拒絕即使遇到本地的身分允許，仍能限制涵蓋的成員帳戶主體。",
+      "B": "IAM 群組不能涵蓋新建的角色或群組以外的使用者。",
+      "C": "複製的身分政策只限制套用的主體，並非組織層級的控制。",
+      "D": "SCP 的允許不會授權，也不限制管理帳戶內的主體。"
+    },
+    "practicalNote": "先辨識最小的保護範圍。此處用 s3:DeleteBucket 保護儲存貯體本身，並非禁止刪除個別物件版本或變更保留設定。如果需求還包括這些操作，要另列出各自的動作，不要憑動作名稱推測它涵蓋整套保護。\n\n正式套到目標組織單位前，先用可替換的成員帳戶試跑。用不同的授權身分確認無法刪除儲存貯體，但日常工作仍可執行。也要核對既有的帳戶管理自動化，避免把合法作業一併擋掉。\n\nSCP 是權限上限，不會授予權限。受允許的工作仍需原本的身分或資源政策。管理帳戶與服務連結角色另有適用規則，不要把 SCP 說成對所有呼叫者一視同仁。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Service control policies (SCPs)",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      }
+    ],
+    "relatedServices": [
+      "organizations",
+      "iam"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "organizations",
+      "iam",
+      "policy",
+      "governance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-080",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "一家影像公司將兩個內部團隊的檔案放在同一個私有 S3 儲存貯體。每個團隊都需要固定且能獨立管理的存取入口，只能從自己的 VPC 提出請求，也只能存取自己的前綴。儲存貯體必須維持共用，且每個團隊已有 S3 VPC 端點。哪種設計符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "保留儲存貯體端點，為每個團隊設定指向該端點的不同 DNS 別名。"
+      },
+      {
+        "choiceId": "B",
+        "text": "建立兩個網際網路來源的 S3 存取點，只各自限制前綴與團隊角色。"
+      },
+      {
+        "choiceId": "C",
+        "text": "為各團隊建立 VPC 來源的 S3 存取點，依前綴限制政策，並協調儲存貯體、端點與角色政策。"
+      },
+      {
+        "choiceId": "D",
+        "text": "共用一個限制為第一個團隊 VPC 的存取點，依角色授予各自前綴的權限。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "正解是 C。兩個 VPC 來源存取點分別強制各自的網路來源，也能以各自的政策限制物件範圍。",
+    "choiceExplanations": {
+      "A": "DNS 別名不會建立獨立的 S3 政策，也不會強制請求使用指定 VPC。",
+      "B": "前綴和角色限制本身不會要求請求來自團隊 VPC。",
+      "C": "正確。個別存取點都有 VPC 來源與自己的政策，底層儲存貯體仍共用。",
+      "D": "一個指定 VPC 的存取點無法同時接收兩個獨立指定 VPC 的請求。"
+    },
+    "practicalNote": "寫政策前先畫出授權路徑：應用程式角色、VPC 端點、存取點，最後是儲存貯體。讓應用程式使用正確的存取點別名或 ARN，並核對每份政策中的資源識別碼與實際要呼叫的 S3 動作相符。\n\n指定 VPC 的條件只限制透過該存取點送出的請求。它不會自動擋住直接使用儲存貯體或其他入口的授權。驗證時使用相同角色分別測試正確來源、別的前綴，以及從不同 VPC 使用同一個入口。\n\n單用端點和管理多個存取點解決的問題不同。端點提供私有網路路徑，而且也有自己的政策；存取點則是可為應用群組獨立維護的 S3 入口。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：VPC-restricted S3 access points",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "vpc-endpoint",
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "vpc-endpoint",
+      "bucket-policy",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-081",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "一家地圖服務公司每次發布只建置一次正式映像，並放在私有 Amazon ECR 儲存庫。資安團隊需要同時檢查作業系統與程式語言套件；如果未重新推送的合格映像出現新公開漏洞，也要看到結果。團隊不能自行維護掃描器，或只為找漏洞而排程重建映像。哪種設計符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "對正式儲存庫啟用 ECR 基本推送掃描，並在每次發布後看結果。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用 ECR 與 Amazon Inspector 的增強掃描，為正式儲存庫設定持續掃描篩選。"
+      },
+      {
+        "choiceId": "C",
+        "text": "啟用 ECR 增強推送掃描，僅在發布流程推送映像時檢查。"
+      },
+      {
+        "choiceId": "D",
+        "text": "鎖定 ECR 的映像標籤，並用 AWS CloudTrail 查看儲存庫變更紀錄。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "正解是 B。增強掃描涵蓋兩種套件，持續掃描也能在映像沒有重新推送時更新合格的結果。",
+    "choiceExplanations": {
+      "A": "基本掃描不具備所需的兩類套件涵蓋範圍，也不會持續掃描。",
+      "B": "正確。增強掃描涵蓋兩類套件，持續掃描篩選能讓合格映像持續納入檢查。",
+      "C": "推送掃描會在推送時涵蓋較多類型，但之後不會持續檢查。",
+      "D": "標籤鎖定與 CloudTrail 解決變更控管問題，不是掃描套件漏洞。"
+    },
+    "practicalNote": "明確設定儲存庫篩選條件，確認正式環境的映像沒有被放在僅推送時掃描的範圍，或完全不在增強掃描範圍內。也應確認合格條件與重新掃描期間；持續掃描並不表示會永久監控所有封存的映像。\n\n發現項目用於分類和處理，並不等於已修補。指派負責人確認受影響的套件是否實際使用，適合時用更新的基底映像重新建置，再走平常的發布檢查。對新的映像確認狀態，不要假設舊映像的報告會直接消失。\n\n掃描和完整性要分開考慮。標籤不可變有助於保留某個發布標籤的意義，但無法分析套件內容，也不會追蹤新披露的漏洞。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Amazon ECR enhanced scanning",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr",
+      "inspector"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "security",
+      "monitoring",
+      "audit"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-082",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "一家研究合作社把固定批次的合作文件放在兩個私有 S3 儲存貯體。合規團隊要對這兩個貯體的支援物件執行一次內容檢查，並依內建敏感資料樣式產生發現項目。全域抽樣方案及修改物件都不在範圍內。哪種做法符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "啟用 Amazon Macie 自動敏感資料探索，依賴每日抽樣。"
+      },
+      {
+        "choiceId": "B",
+        "text": "用 AWS Config 規則檢查兩個儲存貯體的公開存取和加密。"
+      },
+      {
+        "choiceId": "C",
+        "text": "把 S3 資料事件送到 AWS CloudTrail 追蹤，並檢查事件內容。"
+      },
+      {
+        "choiceId": "D",
+        "text": "執行一次 Amazon Macie 敏感資料探索工作，範圍只包含兩個儲存貯體。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "正解是 D。可限定工作只檢查指定儲存貯體，並用受管資料識別碼檢查物件內容，不必修改文件。",
+    "choiceExplanations": {
+      "A": "自動探索會抽樣，不能取代指定批次的目標檢查。",
+      "B": "AWS Config 檢查組態，無法辨識物件是否包含敏感值。",
+      "C": "CloudTrail 記錄操作，不會檢查文件內容或比對敏感資料樣式。",
+      "D": "正確。以工作的範圍與受管資料識別碼決定實際要分析的內容。"
+    },
+    "practicalNote": "開始工作前先界定已完成上傳的固定批次，讓結果能對應確定的資料範圍。選擇符合預期資料型態的受管資料識別碼，完成後確認涵蓋情形。區分不支援、無法讀取或跳過的物件，以及完成檢查但沒有發現的物件。\n\n對已加密的物件，確認 Macie 具備適用的解密權限，也應預先了解掃描範圍與費用。這類特定批次的工作和以抽樣取得整體可見性的自動探索，用途不同，不能把兩者的結果視為等價。\n\n發現項目可能含有敏感中繼資料，應指定有權追查的人員。必要時用物件識別資訊協作，不隨意轉傳原始內容。限制公開存取很重要，但不能取代內容檢查。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Amazon Macie discovery jobs",
+        "url": "https://docs.aws.amazon.com/macie/latest/user/data-classification.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "kms"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "object-storage",
+      "security",
+      "compliance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-083",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "一家批發商透過 Application Load Balancer 提供公開的 HTTPS 訂購網站，並使用已匯入 AWS Certificate Manager 的外部憑證。客戶契約要求替換憑證必須由同一家外部憑證授權單位簽發。團隊要在到期前完成更新，並保留原本的 ACM 憑證 ARN 和監聽器關聯。哪種做法符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "向 ACM 申請公開憑證，再用新憑證取代監聽器的預設憑證。"
+      },
+      {
+        "choiceId": "B",
+        "text": "向外部憑證授權單位取得相容的新憑證，再重新匯入以取代 ACM 內同一筆憑證。"
+      },
+      {
+        "choiceId": "C",
+        "text": "把外部的新憑證當作另一筆憑證匯入，再讓監聽器使用新 ARN。"
+      },
+      {
+        "choiceId": "D",
+        "text": "保留 ACM 內已匯入的憑證，新增 DNS 驗證紀錄後等待受管續約。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "正解是 B。重新匯入到既有憑證項目會保留 ARN 與整合服務的關聯。",
+    "choiceExplanations": {
+      "A": "這會改用 ACM 簽發的憑證，並更換憑證 ARN。",
+      "B": "正確。重新匯入可使用原外部發行者，保留同一筆 ARN 及監聽器關聯。",
+      "C": "另外匯入會產生新的 ARN，即使之後網站能使用新憑證也不符條件。",
+      "D": "ACM 不會為從外部發行者匯入的憑證自動續約。"
+    },
+    "practicalNote": "應提早設定到期提醒，預留外部憑證授權單位簽發相容憑證的時間。重新匯入前核對憑證與私密金鑰是否相符、主機名稱及鏈結是否正確，也要查看 ACM 重新匯入的限制。直接變更金鑰類型或其他特性可能不符合要求。\n\n在負載平衡器所在的區域，用原有 ARN 重新匯入。事後應從公開服務端點核對實際呈現的新憑證與名稱，確認用戶端可正常建立 TLS 連線。保留關聯不等於已替每個主機名稱完成驗證。\n\n向 ACM 申請新憑證與重新匯入外部憑證是不同工作。此題的選擇取決於發行者要求、ARN 是否須維持，以及誰要負責續約。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Import certificates into AWS Certificate Manager",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html"
+      }
+    ],
+    "relatedServices": [
+      "acm",
+      "elb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "alb",
+      "encryption-in-transit",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-084",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "一家科學出版社在 Amazon API Gateway 上提供內部文件查詢 API。只有經指定 VPC 介面端點的用戶端工作負載可連線，而且不得有對外公開的 API 入口。團隊希望保留 API Gateway 的受管 REST API 功能，不把請求處理移到負載平衡器。哪種設計符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立私有 REST API，使用 execute-api 介面端點，並用 API 資源政策只允許該端點。"
+      },
+      {
+        "choiceId": "B",
+        "text": "建立區域型 REST API，透過 VPC link 將 API 接到私有後端。"
+      },
+      {
+        "choiceId": "C",
+        "text": "保留區域型 REST API，並要求所有方法都由已驗證的 IAM 呼叫者使用。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將公開 CloudFront 分佈放在區域型 REST API 前，再傳送私用標頭至 API。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "正解是 A。私有 REST API 透過介面 VPC 端點接收用戶端流量，也可用資源政策限定到指定端點。",
+    "choiceExplanations": {
+      "A": "正確。此設計不提供公開 API 入口，且可限定指定的端點。",
+      "B": "VPC link 控制 API Gateway 到後端的路徑，不能限制用戶端入口。",
+      "C": "要求身分驗證不會把公用區域端點變成私有網路入口。",
+      "D": "透過公開分佈與標頭，不能要求用戶端流量經指定的介面端點。"
+    },
+    "practicalNote": "先把用戶端入口與後端整合分開畫。私有 API 規範用戶端如何到達 API Gateway；VPC link 可讓 API Gateway 連到私有後端，卻不會自動關閉對外的用戶端入口。若需同時控制兩側，應分別核對介面端點與 API 的政策。\n\n從指定端點用已授權的身分完成正向測試，另外從不同端點確認請求被拒絕。也要在允許的 VPC 確認名稱解析，因為私有 DNS 設定會影響預設 API 網域的解析結果。\n\n有需要時維持方法層級的授權。能從私有路徑到達 API，不代表已授予呼叫者所有應用程式操作的權限。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Private REST APIs in API Gateway",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-private-apis.html"
+      },
+      {
+        "label": "AWS 官方文件：API Gateway resource policy examples",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-resource-policies-examples.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "vpc-endpoint",
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "api-gateway-vs-alb-vs-cloudfront"
+    ],
+    "tags": [
+      "api-gateway",
+      "vpc-endpoint",
+      "privatelink",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-085",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "一家區域鐵路營運商要找出監控範圍內缺少 Owner 標籤的所有 EC2 執行個體和 RDS 資料庫。稽核人員需要受管的資源層級合規檢視，也要涵蓋已存在的資源。這階段只監控，即使缺標籤也不能阻擋正常建立資源。哪種設計符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "以組織政策拒絕未附 Owner 標籤的資源建立請求。"
+      },
+      {
+        "choiceId": "B",
+        "text": "以 CloudTrail 篩選新資源建立事件，檢查是否有 Owner 標籤。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在 AWS Cost Explorer 使用成本分配標籤，以沒有標籤的費用當作資源清單。"
+      },
+      {
+        "choiceId": "D",
+        "text": "讓 AWS Config 記錄兩種資源，並啟用指定 Owner 鍵名的受管 required-tags 規則。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "正解是 D。AWS Config 記錄資源組態，受管規則辨識缺少標籤的資源而不會禁止建立。",
+    "choiceExplanations": {
+      "A": "這個方案會阻擋部分資源建立，不符合初期只監控的要求。",
+      "B": "查詢新建事件不涵蓋既有資源和之後移除標籤的情況。",
+      "C": "費用分組無法提供兩種資源所需的逐一合規檢視。",
+      "D": "正確。受管規則可評估已記錄的資源是否具備指定標籤。"
+    },
+    "practicalNote": "先確認稽核的每個區域都已讓 AWS Config 記錄相關資源類型。設定規則範圍，並各挑一個有標籤與缺標籤的資源測試。確認個別資源可查詢，也要查看補標籤後的最新組態是否反映為合規。\n\n本階段要偵測，不是預防。建立資源漏標時仍可運作；若以後改成強制，應另設計並核對各服務是否支援建立時加標籤，以及既有工具如何處理限制。\n\n啟用大量自動補標記之前，先決定如何處理發現項目。Owner 理應指向確實負責的團隊或人員，若一律填入預設值，可能通過表面規則，卻還是無法讓稽核人員追查到正確負責人。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：AWS Config required-tags rule",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/required-tags.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-config"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "rds"
+    ],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "aws-config",
+      "compliance",
+      "monitoring",
+      "governance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-086",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "一家陶瓷製造商在 AWS 之外的自有伺服器執行非互動的庫存工作。伺服器已有公司憑證授權單位簽發的 X.509 憑證，程式需要能讀取特定 AWS 資源的短期 IAM 角色憑證。營運人員不能每次登入，也不在主機上儲存 AWS 存取金鑰。哪種設計符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為每台伺服器建立 IAM 使用者，並自動輪替儲存在伺服器的 AWS 存取金鑰。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將伺服器註冊為 IAM Identity Center 使用者，每次執行前由營運人員重新登入。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將公司 CA 登記為 IAM Roles Anywhere 信任錨點，讓工作負載取得暫時角色憑證。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以 CA 的 DNS 名稱設定 IAM OIDC 提供者，再將既有的 X.509 憑證當作 OIDC 權杖。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "正解是 C。IAM Roles Anywhere 可讓 AWS 之外的工作負載使用受信任 CA 簽發的 X.509 憑證取得短期角色憑證。",
+    "choiceExplanations": {
+      "A": "持續輪替長期金鑰仍要把 AWS 存取金鑰存到主機上。",
+      "B": "此方法仰賴營運人員互動登入。",
+      "C": "正確。可沿用現有 PKI，不需人員登入即可取得暫時的 IAM 角色憑證。",
+      "D": "X.509 憑證不是 OIDC 權杖，單有 CA 的 DNS 名稱也不能實作 OIDC 聯合身分。"
+    },
+    "practicalNote": "先限定信任錨點和角色設定檔的工作範圍，辨識哪些憑證身分可以取得哪些角色，而不是讓同一發行者簽出的任何有效憑證都能執行所有工作。雖然不再存放 AWS 長期存取金鑰，X.509 憑證與它對應的私密金鑰仍須妥善保護。\n\n由應用程式的憑證提供機制按需取得暫時憑證。驗證角色只能完成所需的操作，無法對無關的資源進行相同操作，再以實際的非互動模式測試過期與重新取得憑證。\n\n憑證更換和事件處理也要納入維運。短期 AWS 憑證只降低一類金鑰風險，仍需要良好的 PKI 管理與最小權限。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：What is IAM Roles Anywhere?",
+        "url": "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "sts",
+      "role",
+      "authentication"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-087",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "一家設計公司用同一張 DynamoDB 資料表儲存客戶草稿，且 TenantId 是字串分割區索引鍵。短期 IAM 工作階段已有可信任的 TenantId 主體標籤，用戶端只需 GetItem 和 BatchGetItem。沒有其他政策授予這些工作階段 DynamoDB 存取權。新的身分型政策須在任一批次索引鍵屬於其他租戶時拒絕整批請求，且不能新增服務或拆表。哪種政策符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "允許兩項讀取動作，使用 ForAllValues:StringEquals 比對 dynamodb:LeadingKeys 與可信任的主體標籤。"
+      },
+      {
+        "choiceId": "B",
+        "text": "允許兩項讀取動作，使用 ForAnyValue:StringEquals 比對 dynamodb:LeadingKeys 與可信任的主體標籤。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在 dynamodb:Attributes 包含 TenantId 屬性名稱時，允許兩項讀取動作。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在資料表的 TenantId 資源標籤符合可信任的主體標籤時，允許兩項讀取動作。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "正解是 A。dynamodb:LeadingKeys 表示請求中的分割區索引鍵值，ForAllValues 可核對批次內的每一個值。",
+    "choiceExplanations": {
+      "A": "正確。所有索引鍵都需符合工作階段的租戶值，才允許這兩項讀取。",
+      "B": "只驗證至少一個相符，不能得知其他請求索引鍵是否屬於同一個租戶。",
+      "C": "核對的是屬性名稱，不是項目的租戶值。",
+      "D": "資料表的標籤作用於整張表，無法區分單一項目的歸屬。"
+    },
+    "practicalNote": "先確認呼叫者不能任意指定或修改主體標籤中的租戶值。政策預設應拒絕，且要盤點同張表是否另有不受限制的允許；這類允許可能破壞預期邊界。也只開放支援此條件、且應用程式確實需要的操作。\n\n用同一個受信任租戶的工作階段測試單筆同租戶讀取及整批同租戶讀取，再測試兩個不同租戶的混合批次必須被拒絕。確認缺少可信租戶值的其他身分也不能透過別的授權讀取資料。不要用畫面篩選或投影欄位取代租戶隔離。\n\nLeadingKeys 是分割區索引鍵，不是排序索引鍵。屬性篩選可限制允許存取的欄位名稱，卻不能取代依租戶值控制項目存取。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：DynamoDB IAM condition keys",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "partition-key",
+      "iam",
+      "least-privilege"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-088",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "售票平台使用預先佈建的 Aurora MySQL 叢集，寫入執行個體與兩個健康讀取執行個體分布在三個可用區域。其中一個讀取執行個體已通過寫入負載測試，另一個僅供報表使用，應保留為次選。平台要求一般自動容錯移轉優先升級通過測試者，且寫入執行個體更換後不必修改應用程式的連線字串。哪一種設計符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將報表執行個體設為層級 0，通過測試者設為層級 3；寫入仍使用叢集端點。"
+      },
+      {
+        "choiceId": "B",
+        "text": "兩個讀取執行個體都設為層級 0，應用程式連到通過測試者的執行個體端點。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將通過測試者設為層級 0，報表執行個體設為層級 3；寫入仍使用叢集端點。"
+      },
+      {
+        "choiceId": "D",
+        "text": "兩個讀取執行個體設為同一層級，並把寫入導向涵蓋兩者的自訂端點。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "C 同時指定升級的優先順序，並透過叢集端點連到當前主要執行個體。",
+    "choiceExplanations": {
+      "A": "A 反而優先升級報表執行個體。",
+      "B": "B 兩者優先順序相同，而且應用程式綁定特定執行個體。",
+      "C": "正確。C 優先選擇通過負載測試者，仍保留報表執行個體為候選。",
+      "D": "D 沒有設定優先順序，也不保證寫入會送往主要執行個體。"
+    },
+    "practicalNote": "Aurora 將升級候選的順序與應用程式使用的位址分開管理。預先佈建的讀取執行個體使用較小的層級數字會優先，並應在不同可用區域保留其他候選。相同層級會再考量執行個體大小，因此不能代表明確的偏好；升級也要以候選仍合格為前提。\n\n應用程式寫入使用叢集端點，但仍要能重新建立連線，不可假設既有連線在切換時保持。檢查連線池重新解析與建立連線的行為，並觀察升級後的新寫入是否成功。將報表流量使用的端點和寫入端點分開管理。\n\n在隔離環境演練容錯移轉，核對實際升級的執行個體，並測量從用戶端到資料庫恢復寫入的時間。跨區配置、升級優先順序與固定主機名稱都不能保證零中斷。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Aurora high availability and promotion tiers",
+        "url": "https://docs.aws.amazon.com/en_en/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+      }
+    ],
+    "relatedServices": [
+      "aurora",
+      "rds"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "multi-az-vs-read-replica"
+    ],
+    "tags": [
+      "aurora",
+      "read-replica",
+      "failover",
+      "multi-az"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-089",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "法律出版商已有兩個開啟版本控制的 S3 儲存貯體，且跨區域複寫已正常運作。新合約要求符合條件的新物件適用 AWS 公開的 15 分鐘複寫服務水準協議，並能監看複寫延遲，不必執行另一套複製服務。既有物件不在本次範圍。架構師應採取哪一項變更？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "用每日 S3 Batch Replication 工作取代即時複寫規則，並查看完成報告。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用 S3 Transfer Acceleration，並在來源儲存貯體發生緩慢上傳時發出警示。"
+      },
+      {
+        "choiceId": "C",
+        "text": "保留原本的複寫規則並設定複寫指標，不調整複寫時間選項。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在現行複寫規則啟用 S3 Replication Time Control，並監看複寫指標。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D 為符合條件的新物件加入複寫時效的服務水準協議，並可監看延遲。",
+    "choiceExplanations": {
+      "A": "A 是排程批次作業，不是新物件的受管 15 分鐘複寫協議。",
+      "B": "B 加速用戶端上傳，不提供儲存貯體間的複寫時效協議。",
+      "C": "C 能觀察延遲，但不提供時效協議。",
+      "D": "正確。D 保留即時複寫，並啟用相關服務水準協議與監控。"
+    },
+    "practicalNote": "物件到達來源儲存貯體後才開始計算複寫時間，因此不要把用戶端的上傳延遲混入。RTC 是即時複寫規則的選項，服務水準協議須符合 AWS 條款，不是每個物件都必定在指定秒數內完成。先確認規則的前綴或標籤篩選正確，也要核對兩端的存取權。\n\n啟用後觀察複寫延遲和等候處理的資料量。驗收時應寫入符合規則、具代表性的樣本物件，檢查複寫狀態並在充分觀察後查看指標。單一樣本成功只能證明路徑可用，無法證明整體符合協議。\n\n日後若需補做既有物件，另外安排回填。估算時同時檢查複寫儲存、請求、傳輸與 RTC 費用，不能將目的地視為在所有情況下都與來源同步。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：S3 Replication Time Control",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "replication",
+      "multi-region",
+      "monitoring"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-090",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "基因分析實驗室要以 EBS 快照執行復原演練。替代 EC2 執行個體會在預先指定的可用區域啟動，隨即對整個磁碟進行隨機讀取驗證。磁碟區建立之後沒有時間預先掃描資料。哪一種設計能讓符合條件的磁碟區從第一次讀取起就提供完整的佈建效能？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在目標可用區域還原一般磁碟區，驗證前改用更大型的 EC2 執行個體。"
+      },
+      {
+        "choiceId": "B",
+        "text": "針對快照在目標可用區域啟用快速快照還原，等候功能就緒後，在可用的建立點數內建立磁碟區。"
+      },
+      {
+        "choiceId": "C",
+        "text": "針對快照在來源可用區域啟用快速快照還原，但在目標可用區域建立磁碟區。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以指定的初始化速率建立磁碟區，初始化尚未結束便開始隨機讀取驗證。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "B 在實際建立磁碟區的可用區域設定快速快照還原。",
+    "choiceExplanations": {
+      "A": "A 不會消除資料首次讀取的初始化延遲。",
+      "B": "正確。B 讓符合條件且有建立點數的磁碟區免除首次存取的初始化。",
+      "C": "C 在錯誤的可用區域啟用功能。",
+      "D": "D 啟動驗證時資料仍在初始化。"
+    },
+    "practicalNote": "規劃應以快照及磁碟區的目的可用區域為準，而非來源磁碟區所在位置。建立復原磁碟區前，先確認快速快照還原已可用。系統以建立點數限制享有完整效益的磁碟區數量，因此先把可用點數和預計同時還原的數量相比。\n\n檢查新磁碟區是否確實以快速方式還原，並以接近實際負載的冷讀取驗證。暖機後的測試會掩蓋第一次讀取的成本。佈建的 IOPS 和輸送量也須在官方文件所列的完整效益範圍內。\n\n按照每個快照和可用區域追蹤費用，演練後安排停用，換了快照也要重新確認。若允許在交付之前完成初始化，指定初始化速率是另一種選擇。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：EBS fast snapshot restore",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-fast-snapshot-restore.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ec2"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ebs",
+      "availability-zone",
+      "backup",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-091",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "機場營運團隊使用 EventBridge 自訂事件匯流排處理行李狀態事件，多數事件已成功交付。對於接下來收到的事件，下游重建讀取資料時，必須能選擇往前 14 天內的部分時段，包含原先已成功交付的事件。產生端無法重送，重播必須沿用原匯流排的規則。哪一種設計符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為目標設定 SQS 無效信件佇列，並把佇列內容當成所有成功和失敗交付的紀錄。"
+      },
+      {
+        "choiceId": "B",
+        "text": "增加 EventBridge 目標重試次數，再於規則修改後重試所有成功交付的事件。"
+      },
+      {
+        "choiceId": "C",
+        "text": "建立至少保留 14 天的 EventBridge 封存，透過來源匯流排重播指定時段。"
+      },
+      {
+        "choiceId": "D",
+        "text": "從原匯流排建立 EventBridge 封存，但將事件直接重播到不同的復原匯流排。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "C 不論原始交付成敗都能保存符合條件的事件，並在來源匯流排依時段重播。",
+    "choiceExplanations": {
+      "A": "A 保存失敗交付，無法提供完整的事件歷史。",
+      "B": "B 重試機制處理有效期限內的失敗，不會重播成功交付的事件。",
+      "C": "正確。C 會封存符合條件的事件，並在原匯流排重播選定時段。",
+      "D": "D 將事件重播至封存功能不支援的目的地。"
+    },
+    "practicalNote": "封存必須在有復原需求的事件到來之前啟用。當同一匯流排包含無關流量，可篩選需保存的事件類型，並讓保留期限涵蓋最長的重建時窗。符合條件的事件，即使原本已成功交付，也可封存。重播只會送回來源匯流排。\n\n重建時先選小範圍，核對規則是否把事件送到預期的消費者。若其他消費者不得重複執行副作用，應用重播中繼資料區別復原與即時事件。下游應可安全重複處理，也不要假設重播一定依原始到達順序。\n\n重播後應和權威業務資料比對重建結果。目標重試和無效信件佇列仍可處理交付失敗，但不能取代用於保存已成功交付事件的封存。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：EventBridge event archiving and replay",
+        "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html"
+      }
+    ],
+    "relatedServices": [
+      "eventbridge"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "sns-vs-sqs-vs-eventbridge"
+    ],
+    "tags": [
+      "integration",
+      "retention",
+      "disaster-recovery"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-092",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "賽事結果 API 在同一區域的三個可用區域使用支援 ARC 且已啟用該功能的 Application Load Balancer。一個可用區域出現間歇性故障，目標健康檢查仍然通過；其餘可用區域已預先擴充容量。維運團隊需要暫時只避開該區，且不更改公開主機名稱。應如何處理？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在該負載平衡器上針對受影響的可用區域啟動 ARC zonal shift，並監看健康區域直到取消或到期。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將既有 Route 53 別名改成容錯移轉記錄，主要和次要都指向同一個跨區負載平衡器。"
+      },
+      {
+        "choiceId": "C",
+        "text": "縮短目標健康檢查間隔，繼續將流量送到每個通過檢查的目標。"
+      },
+      {
+        "choiceId": "D",
+        "text": "建立指向同一個負載平衡器的加權 DNS 記錄，降低受影響可用區域的請求權重。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "A 能讓支援的資源暫時避開指定可用區域，且不需更換主機名稱。",
+    "choiceExplanations": {
+      "A": "正確。A 只避開指定區域，改由其他健康區域承接流量。",
+      "B": "B 選擇 DNS 端點，不能挑出單一資源背後不同的可用區域。",
+      "C": "C 無法可靠辨識本題中持續通過健康檢查的故障。",
+      "D": "D 改變的是 DNS 記錄的權重，無法控制同一負載平衡器內的區域。"
+    },
+    "practicalNote": "可用區域運作不良卻仍通過目標健康檢查時，可在受支援的資源上使用 zonal shift。操作前核實負載平衡器與可用區域。移轉流量不會自動補足容量，因此先確認其餘可用區域能吸收所有必要流量。\n\n切換期間觀察請求延遲、錯誤、容量飽和，以及新請求的分布。不要假設所有既有連線都會同時消失。設定到期時間，讓值班工程師有明確的時機判斷是否延長或取消。\n\n等受影響的可用區域確認恢復後再讓流量回流。這是同一 AWS 區域內的故障緩解措施，不能取代用於整個區域故障的復原設計。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：ARC zonal shift",
+        "url": "https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-shift.html"
+      }
+    ],
+    "relatedServices": [
+      "elb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "alb",
+      "availability-zone",
+      "resilience",
+      "failover"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-093",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "地圖服務在三個可用區域的 EKS 工作節點上執行六個相同的 Pod。三個區域都有足夠的合格容量，但目前多數 Pod 集中在同一區域。團隊允許同區執行多個 Pod。排程新 Pod 時，如果放入後的目標區域比目前符合資格且 Pod 最少的區域多出超過一個同標籤 Pod，就不得使用該位置。如果沒有符合條件的位置，新 Pod 必須維持待排程。應採用哪一項設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用節點主機名稱為分散維度並設定 maxSkew 為 1，不另外設定可用區域條件。"
+      },
+      {
+        "choiceId": "B",
+        "text": "對同標籤的 Pod 使用可用區域層級的強制反親和性。"
+      },
+      {
+        "choiceId": "C",
+        "text": "設定可用區域拓樸分散，將 maxSkew 設成 1，違反條件時使用 ScheduleAnyway。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用符合工作負載標籤的拓樸分散條件，以 topology.kubernetes.io/zone 為維度，並設定 maxSkew 為 1 和 DoNotSchedule。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D 使用拓撲分散限制，依可用區域套用 maxSkew: 1。排程器比較新 Pod 放入後的目標區域與目前符合資格且同標籤 Pod 最少的區域。DoNotSchedule 會拒絕差距超過 1 的位置，但不會移動既有 Pod。例如原本是 4／1／1，可以排成 4／2／1，因為目標區域的 2 和目前最少的 1 相差 1。\n\nKubernetes 官方文件：Pod Topology Spread Constraints",
+    "choiceExplanations": {
+      "A": "A 限制節點層級的分散，未限制各區域的數量差。",
+      "B": "B 每個區域最多放一個同標籤 Pod，無法容納六個。",
+      "C": "C 偏好均衡，但仍允許排入不符合條件的位置。",
+      "D": "正確。D 會在新排程時強制套用可用區域層級的數量限制。"
+    },
+    "practicalNote": "合格的分散範圍取決於節點標籤和 Pod 的其他排程條件。先確認每個合格節點都有可用區域標籤，也要確認選擇器只比對本工作負載。跨區限制數量差可讓每區放兩個副本，不同於一個區域只能放一份的強制反親和性。\n\n若寧可等待也不接受不平衡，使用 DoNotSchedule。若偏好分散但必須持續擴充，則可用軟性條件，不過無法保證數量差的上限。設計時應把容量不足後的取捨說清楚。\n\n滾動部署後核對各區實際執行的副本數，以及待排程事件。也要測量故障之後其他區域的可用容量。排程規則不會新增節點，也不會移動已經執行中的 Pod。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：EKS application availability and topology spread",
+        "url": "https://docs.aws.amazon.com/eks/latest/best-practices/application.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "ec2",
+      "availability-zone",
+      "multi-az",
+      "high-availability"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-094",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "帳務團隊用 AWS Backup 保護支援的 EBS 工作負載。團隊可在事故前設定並接受跨帳戶共享。生產帳戶無法存取時，指定的復原帳戶須直接從共用保存庫進行還原，不必臨時等待複製。即使是保存庫管理員，也不得縮短已建立復原點的保留期限。哪一種設計符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "把備份複製到 AWS Backup 邏輯隔離保存庫，再用 AWS RAM 將保存庫分享給指定的復原帳戶。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將備份留在設定治理模式鎖定的一般保存庫，並給復原團隊一個生產帳戶的操作角色。"
+      },
+      {
+        "choiceId": "C",
+        "text": "手動匯出快照並保留在生產帳戶，只將操作手冊分享給指定的復原帳戶。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以合規模式鎖定生產帳戶的一般保存庫，並要求生產帳戶的操作人員在故障時才複製備份。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "A 結合復原點的合規保留保護與指定復原帳戶的直接還原能力。",
+    "choiceExplanations": {
+      "A": "正確。A 鎖定保留期限，且允許獲授權的帳戶從共用保存庫還原。",
+      "B": "B 依賴生產帳戶，而且治理模式不是題目要求的不可縮短保護。",
+      "C": "C 分享操作手冊不會授予存取受保護復原點的權限。",
+      "D": "D 雖保護保留期限，仍要等到故障時在生產帳戶執行複製。"
+    },
+    "practicalNote": "先確認資源類型、區域及加密設定適用於邏輯隔離保存庫。將複製納入例行備份前，依組織義務選定適當保留範圍。指定復原帳戶和還原權限也要預先安排，而不是等到故障時臨時組裝權限。\n\n分享保存庫不等於分享全部生產權限。應以獨立的復原身分實測還原並確認磁碟區可用。操作手冊也應補上還原後既定的目的環境和掛載步驟。\n\n以最近可用的復原點檢核資料損失目標，再測量交付可用資源所需時間。邏輯隔離保存庫保護的是備份，不會自動啟動替代工作負載。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：AWS Backup logically air-gapped vault",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-backup"
+    ],
+    "relatedTerms": [
+      "ebs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "aws-backup",
+      "backup",
+      "cross-account",
+      "retention"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-095",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "製造商在自有機房運行一批會持續變動的伺服器，應用程式狀態保留在本機磁碟。AWS 必須持續複寫伺服器磁碟，在演練或災難時才以 EC2 啟動復原執行個體，不維持另一套常駐正式環境。公司可在支援的來源伺服器安裝複寫代理程式。哪一種設計符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "每日夜間以 AWS DataSync 傳送應用程式目錄，再啟動通用 AMI 並掛載複製檔案。"
+      },
+      {
+        "choiceId": "B",
+        "text": "用 AWS Elastic Disaster Recovery 持續把伺服器磁碟複寫至 AWS 暫存區，並按需啟動復原執行個體。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用 AWS Application Migration Service 執行一次性切換，並在遷移完成後停止複寫。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只將組態檔備份至 S3，在故障時使用 Systems Manager 自動化建立替代執行個體。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "B 結合持續的區塊層級複寫與按需啟動演練或復原執行個體。",
+    "choiceExplanations": {
+      "A": "A 無法持續複寫伺服器磁碟，也不能還原完整主機。",
+      "B": "正確。B 以暫存區接收複寫，在演練或災難時啟動復原執行個體。",
+      "C": "C 遷移後停止複寫，無法持續保護地端系統。",
+      "D": "D 只有部分組態檔，沒有完整且持續變動的伺服器狀態。"
+    },
+    "practicalNote": "將暫存環境視為復原依賴，而不是正在執行的正式環境複本。先查來源平台支援狀態，再安裝代理程式並以平常的磁碟變更量測複寫延遲。在主控台看到伺服器不代表初次同步已結束。\n\n演練前先設定啟動所需的子網路、執行個體規格和安全控制。把演練放在隔離的網路，防止復原執行個體寫回正式系統或送出重複請求。完成啟動後，檢查相依服務、登入、應用資料與路由。\n\n記下實測的復原點和復原時間，不能把基礎設施開機當成完整復原。也應驗證如何回到預定的運行位置，以及兩種方向各由誰啟動。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：AWS Elastic Disaster Recovery overview",
+        "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2"
+    ],
+    "relatedTerms": [
+      "ebs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ec2",
+      "replication",
+      "disaster-recovery",
+      "restore-testing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-096",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "媒體檔案室使用 Standard Step Functions 工作流程，先登記證據，再驗證中繼資料，最後傳送封裝檔。最近一次執行因相依服務暫時不可用而在驗證工作失敗，該服務現在已恢復。該次執行符合 redrive 條件，必須沿用原輸入且不能重跑已成功的登記步驟。該如何操作？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "以原始輸入重新啟動同一個狀態機，建立一次新的執行。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在狀態機加入重試，並等待已失敗的執行自行恢復。"
+      },
+      {
+        "choiceId": "C",
+        "text": "以相同輸入啟動新的 Express 執行，仍由重做登記開始。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在相依服務恢復後，對符合條件的失敗 Standard 執行進行 redrive。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "D 使用相同輸入自失敗步驟繼續，並保留成功步驟的結果。",
+    "choiceExplanations": {
+      "A": "A 由狀態機起點重新跑，未保留已完成的工作。",
+      "B": "B 不會讓已經失敗結束的這次執行自動重啟。",
+      "C": "C 建立新執行且明確會重做登記。",
+      "D": "正確。D 從不成功的步驟繼續，保留已成功的登記結果。"
+    },
+    "practicalNote": "先區分工作流程仍在執行時的暫時錯誤，以及執行已失敗結束後的復原。重試及錯誤處理作用於執行中的流程；redrive 則用原輸入繼續符合資格的失敗 Standard 執行，保留已成功的結果。依賴此機制前應確認執行狀態和官方資格條件。\n\n等相依服務恢復，再由執行歷史找出未完成的狀態。已成功的狀態不會重跑，但失敗狀態的外部操作仍有可能已部分完成。應為外部操作設計適當的冪等性。\n\n核對新增的執行歷史，並向下游確認登記未重複且最終封裝檔可用。將驗證結果寫入復原程序，不要只看到執行狀態就認定業務已恢復。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Step Functions redrive",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/redrive-executions.html"
+      }
+    ],
+    "relatedServices": [
+      "step-functions"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "step-functions",
+      "workflow",
+      "retry",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-097",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "一座表演場館用 API Gateway 同步呼叫 Java Lambda 函數，供觀眾查詢座位保留狀態。負載測試顯示，延遲尖峰只出現在新的執行環境初始化時，初始化後的處理速度已足夠。入場前的並行請求量可以預估，團隊想事先備妥執行環境，且保留現有 API 與函數程式碼。哪項設定符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為函數設定保留並行，API 整合仍呼叫未指定版本或別名的函數 ARN。"
+      },
+      {
+        "choiceId": "B",
+        "text": "對指向已發布版本的別名設定預置並行，讓 API Gateway 呼叫該別名。"
+      },
+      {
+        "choiceId": "C",
+        "text": "延長函數逾時時間，讓 API 整合維持呼叫目前的函數版本。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在 API Gateway 啟用回應快取，以各筆座位保留識別碼作為快取索引鍵。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "正解是 B。預置並行會先初始化執行環境。API 整合必須呼叫配置這批容量的同一個別名。",
+    "choiceExplanations": {
+      "A": "保留並行可留出容量，但不會預先初始化執行環境。",
+      "B": "正確。請求透過正確的別名使用已初始化的容量，在預估負載內可減少初始化延遲，不必改程式碼。",
+      "C": "延長逾時只放寬執行期限，不會消除處理函式開始前的延遲。",
+      "D": "快取可能加速重複查詢，但新的保留識別碼仍會呼叫後端，可能遇到初始化。"
+    },
+    "practicalNote": "彩排時先把初始化時間和處理函式的執行時間分開量測。預置並行針對前者，不會加速已經就緒的處理函式。即使某些請求可由快取回應，必須重新處理的請求仍需要可用的執行環境。\n\n依尖峰請求速率和實測執行時間估算所需並行數，再以接近實際入場情況的流量驗證。在 API 真正使用的別名設定容量，並在活動前確認配置完成。超出容量的請求仍可能使用隨需環境，且受可用並行數限制，不應把這項設定當成延遲保證。\n\n預置的容量即使使用率低也要付費。可在可預測的時段前排程擴增，觀察使用率與溢出量，活動結束後再調低。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Lambda provisioned concurrency",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "api-gateway",
+      "latency",
+      "capacity-planning"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-098",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "一家製圖公司用多台 Linux EC2 平行繪製地形，程式必須讀寫同一套檔案系統，不能改用物件 API。原始素材已在現行 Amazon S3 儲存貯體，新加入的素材必須能以檔案讀取，不另跑複製工作。產出寫到另一個目錄，新檔須非同步送到另一個 S3 前綴，且團隊不維護同步程式。兩個前綴與檔案系統都在同一區域。哪項設計符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在各工作節點掛載 Amazon EFS，再用 AWS DataSync 每天各跑一次匯入與匯出。"
+      },
+      {
+        "choiceId": "B",
+        "text": "每台機器掛載自己的 Amazon EBS 磁碟區，再用部署於各台的腳本下載素材、上傳結果。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用 FSx for Lustre 自動匯入輸入前綴，另外用團隊維護的腳本每晚匯出結果。"
+      },
+      {
+        "choiceId": "D",
+        "text": "選擇支援資料儲存庫關聯的 FSx for Lustre SSD 部署，分別設定自動匯入及自動匯出。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "正解是 D。使用與 S3 連結的高效能共用檔案系統，透過兩組資料儲存庫關聯分別匯入新素材的中繼資料，以及非同步匯出新結果。",
+    "choiceExplanations": {
+      "A": "EFS 可共用資料，但每日複製不會在新素材加入後自動呈現。",
+      "B": "各機器的 EBS 無法提供同一個檔案命名空間，且此做法需要另外維護同步腳本。",
+      "C": "雖然能自動處理輸入，但自行維護輸出腳本不符合要求。",
+      "D": "正確。不同 FSx 目錄對應不同 S3 前綴，輸入和輸出能各自運作，不需另寫複製工作。"
+    },
+    "practicalNote": "S3 保留原始素材與完成的結果，Lustre 作為運算期間的工作檔案系統。建立輸入關聯時先匯入既有素材的中繼資料，再對新物件自動匯入。匯入中繼資料不是把檔案內容全部預先讀進來；如果初次讀取速度很重要，可先評估要不要預載常用素材。\n\n使用沒有重疊的檔案系統路徑和 S3 前綴，為輸入和輸出分別選擇需要的匯入、匯出事件。新增檔案與刪除檔案不必採同一政策。匯出是非同步的，當本機寫入完成，不能立刻認定同一份檔案已進入持久儲存庫。\n\n建立前確認部署類型支援資料儲存庫關聯，並核對自動匯入兩端是否在同一個區域。終止運算或移除檔案系統前，先核對要保留的結果已匯出。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：FSx for Lustre data repository overview",
+        "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/overview-dra-data-repo.html"
+      },
+      {
+        "label": "AWS 官方文件：Linking FSx for Lustre to S3",
+        "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/create-dra-linked-data-repo.html"
+      }
+    ],
+    "relatedServices": [
+      "fsx"
+    ],
+    "relatedTerms": [
+      "s3",
+      "ec2"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "storage",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-099",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "一家鐵路公司已用 Amazon Kinesis Data Streams 的一個佈建分片收集狀態資料，寫入沒有遭到節流。三個獨立應用程式都必須持續讀取完整的每秒 0.8 MB 資料，其中一個落後並開始追趕時，不可占用其他應用程式可用的讀取容量。不能改動生產端、增加分片或另建轉送服務。哪項做法符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "三個應用程式都繼續用 GetRecords，以更短的固定間隔輪詢。"
+      },
+      {
+        "choiceId": "B",
+        "text": "保留 GetRecords，把讀取批次調大，並為各應用程式設定獨立的檢查點資料表。"
+      },
+      {
+        "choiceId": "C",
+        "text": "把各應用程式分別註冊為增強型扇出消費者，讓三者各自訂閱現有分片。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只註冊一個增強型扇出消費者，讓三個應用程式輪流從該訂閱讀取。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "正解是 C。每個註冊的增強型扇出消費者都有獨立的分片讀取吞吐量，可取得完整資料而不爭用共用輪詢容量。",
+    "choiceExplanations": {
+      "A": "輪詢更頻繁不會改變共用上限，而三個應用程式合計需要每秒 2.4 MB。",
+      "B": "讀取批次和檢查點的調整可改善處理或復原流程，但不會產生專用配額。",
+      "C": "正確。各消費者每個分片獨立提供最高每秒 2 MB，足以處理本情境，不必改生產端或增加轉送服務。",
+      "D": "三個應用程式輪流讀取同一訂閱，不能各自持續收到全部資料。"
+    },
+    "practicalNote": "先分別量測各消費者落後的時間，並確認生產端寫入正常。即使一筆資料只寫一次，每新增一個要讀完整串流的輪詢消費者，就會多一份讀取負載。本情境的三份負載已超過單一分片的共用容量。調整讀取批次或檢查點，都不等於讓讀取配額獨立。\n\n增強型扇出會向註冊的消費者推送紀錄。每個應用程式各自註冊並訂閱同一分片，測試讓其中一個暫時落後再追趕，確認其餘應用程式仍緊跟最新進度。若工作節點算力不足、目的端寫入過慢，應用程式仍可能落後，不能只看串流的讀取吞吐量。\n\n也要確認註冊數上限和當下的計價。讀取容量獨立並不代表生產端寫入容量增加，無法解決寫入分割索引鍵過度集中的問題。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Kinesis enhanced fan-out throughput",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "kinesis",
+      "streaming",
+      "throughput",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-100",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "一個掃描文件的專案使用一般用途效能模式的區域型 Amazon EFS 檔案系統，作為掃描檔的暫存區。活躍資料量不多，但工作會突然湧入，耗盡 Bursting 吞吐量的額度。團隊要保留原本的掛載路徑，讓吞吐量自動因應尖峰，不指定固定吞吐量，也不多存舊檔。應採取哪項變更？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將現有檔案系統切換到 Elastic 吞吐量模式，保留既有的 EFS 掛載設定。"
+      },
+      {
+        "choiceId": "B",
+        "text": "改用 Provisioned 吞吐量，依上個月觀察到的尖峰設定固定吞吐量。"
+      },
+      {
+        "choiceId": "C",
+        "text": "繼續使用 Bursting，把較舊的掃描檔留在 EFS Standard，以提高依儲存量計算的基準。"
+      },
+      {
+        "choiceId": "D",
+        "text": "保留 Bursting，在各工作節點的子網路配置額外的掛載目標，以增加額度。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "正解是 A。Elastic 吞吐量會隨使用狀況自動調整，不累計或消耗突增額度。這只變更現有檔案系統的吞吐量模式。",
+    "choiceExplanations": {
+      "A": "正確。Elastic 不靠突增額度運作，也不必設定目標容量或額外保留檔案。",
+      "B": "雖然不依賴突增額度，但仍須指定固定吞吐量，無法隨需求自動調整。",
+      "C": "保留較多 Standard 資料可影響基準，但仍使用額度機制，且不符不保留額外舊檔的要求。",
+      "D": "掛載目標提供網路存取，不會增加額度或變更吞吐量模式。"
+    },
+    "practicalNote": "EFS 用掛載目標提供用戶端的網路存取，檔案系統的吞吐量模式則決定資料讀寫容量。增加掛載目標不會為同一個檔案系統產生額外的突增額度。調整模式之前，先確認突增額度是否耗盡，以及瓶頸究竟是檔案系統吞吐量、用戶端網路，還是大量小檔案的存取型態。\n\n當流量難以預測，又不能長期設定固定速率或保留多餘資料時，適合考慮 Elastic。仍要查閱區域與用戶端的上限；自動調整不是無限擴充。如果需求是可預測且持續的固定速率，才評估要佈建多少吞吐量。\n\n切換後，讓接近真實的掃描尖峰跑一輪，確認吞吐量與計費的讀寫量。容量能自動調整不代表存取免費，也別忘了核對暫存檔仍依原有規則移除。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：EFS throughput modes",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/performance.html#throughput-modes"
+      }
+    ],
+    "relatedServices": [
+      "efs"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "efs",
+      "storage",
+      "throughput",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-101",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "一家設計工作室每月向一個 Amazon S3 一般用途儲存貯體寫入數百萬個小型縮圖。公司規範要求繼續使用現有的客戶受管 AWS KMS 金鑰，稽核團隊接受儲存貯體層級的加密內容。團隊希望減少新上傳造成的 KMS 請求，但不能改應用程式或重寫舊物件。哪項變更符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立第二把客戶受管的 KMS 金鑰，讓新上傳輪流使用兩把金鑰。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將預設加密改成 SSE-S3，並保留原 KMS 金鑰供舊物件讀取。"
+      },
+      {
+        "choiceId": "C",
+        "text": "保留以現有金鑰進行的 SSE-KMS，並在儲存貯體加密設定啟用 S3 Bucket Key。"
+      },
+      {
+        "choiceId": "D",
+        "text": "保留 SSE-KMS 設定並使用 S3 Transfer Acceleration 縮短上傳時間。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "S3 Bucket Key 用短效的儲存貯體層級金鑰產生物件資料金鑰，減少 KMS 呼叫，同時保留核准的金鑰與 SSE-KMS。",
+    "choiceExplanations": {
+      "A": "使用兩把金鑰不會改變逐物件的處理方式，而且新物件必須沿用原金鑰。",
+      "B": "新寫入改用 SSE-S3 就不會使用指定的客戶受管 KMS 金鑰。",
+      "C": "正確。儲存貯體層級設定可減少新物件的 KMS 請求，不必改寫應用程式。",
+      "D": "傳輸加速改變網路路徑，不改變 SSE-KMS 的金鑰請求機制。"
+    },
+    "practicalNote": "先辨認想降低的是哪一項帳單。大量小型檔案即使總容量不高，也可能對 KMS 產生不少請求。啟用 S3 Bucket Key 著眼於降低 KMS 請求，不是降低 S3 儲存、傳輸或一般 S3 請求的單價。\n\n不要把官方估計的最大節省比例當作固定結果。以實際呼叫者、請求分布和檔案新舊程度量測一段代表性期間。現有檔案並不會因為儲存貯體預設值變更，就自動套用新方式。\n\n先用實際的角色驗證上傳與下載。若金鑰政策用加密內容限制存取，須核對是否接受儲存貯體的 ARN，並確認稽核紀錄的粒度仍可接受。沿用同一把金鑰不等於沿用原本逐物件發出請求的方式。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Amazon S3 Bucket Keys",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "kms"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "kms",
+      "encryption",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-102",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "一家出版團隊把正式版與持續整合產生的測試映像儲存在私有 Amazon ECR 儲存庫。只有測試映像的標籤以 ci- 開頭，每個映像只有一個標籤。團隊要依推送時間保留最新的 20 個測試映像供復原，不可影響正式映像，還要在啟用自動清理前預覽刪除名單。應採哪種做法？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "預覽政策並設定超過 20 天的 ci- 測試映像到期。"
+      },
+      {
+        "choiceId": "B",
+        "text": "預覽並套用只選取 ci- 標籤的 ECR 生命週期到期規則，將映像數量門檻設為 20。"
+      },
+      {
+        "choiceId": "C",
+        "text": "預覽並套用門檻為 20 的映像數量規則，套用至儲存庫的所有標籤。"
+      },
+      {
+        "choiceId": "D",
+        "text": "對 ci- 標籤啟用不可變與推送掃描，以移除多餘的映像。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "依映像數量設定 ci- 前綴規則，可在保留最新 20 個後，將其他相符的舊映像設為到期。ECR 預覽可在套用前確認影響對象。",
+    "choiceExplanations": {
+      "A": "每天建置數量會變動，依日期清理不能確保保留最新 20 個。",
+      "B": "正確。規則只涵蓋測試映像，可預覽，也符合欲保留的數量。",
+      "C": "有可能刪到正式映像，也未單獨計算測試映像。",
+      "D": "標籤不可變與推送掃描不會自動讓舊映像到期。"
+    },
+    "practicalNote": "若復原需求以版本數衡量，保留天數就不是合適的控制方式。建置密集時，20 天可產生數百個映像；建置較少時則可能只有幾個。設定保留數量可讓團隊把清理規則和每次可回退的版本數直接對應。\n\n在預覽時檢查正式與測試映像兩邊的標籤。確認被選中的都是符合規則的最舊映像，不是正在運行或需要保留的版本。如果未來同一份映像可能同時有正式與測試標籤，應重新檢查規則優先順序與期限。\n\n套用後等服務處理，再用 CloudTrail 核對生命週期事件。請另外觀察實際儲存用量，因為映像可能共用映像層，刪除幾個版本不代表儲存空間一定按相同比例下降。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Amazon ECR lifecycle policies",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr"
+    ],
+    "relatedTerms": [
+      "cloudtrail"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lifecycle",
+      "retention",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-103",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "一家博物館在週二與週四使用私有的單一可用區域 Amazon RDS for PostgreSQL 資料庫執行個體測試更新。團隊需要沿用相同端點和前一次測試留下的資料，可以在預定測試前等待資料庫啟動。最長閒置間隔為五天。哪個方案能在這段期間降低執行個體時數費用，又不必重建資料庫？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "每次測試後刪除執行個體，測試前用最新快照和新的識別名稱還原。"
+      },
+      {
+        "choiceId": "B",
+        "text": "持續運行資料庫，但在沒有測試時停用測試用戶端的資料庫連線。"
+      },
+      {
+        "choiceId": "C",
+        "text": "讓資料庫維持可用狀態，並在閒置期間停用自動備份。"
+      },
+      {
+        "choiceId": "D",
+        "text": "每次測試後停止資料庫，下一次測試前再啟動同一個執行個體。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "暫停支援的 RDS 資料庫時，可保留資料及端點。停止期間不計執行個體時數費用，但儲存相關費用仍然存在。",
+    "choiceExplanations": {
+      "A": "從快照還原會重新建立執行個體；改用新名稱也會改變端點。",
+      "B": "禁止用戶端連線不會停止資料庫執行個體時數計費。",
+      "C": "停用備份不會減少執行個體時數，也會影響復原能力。",
+      "D": "正確。停止及啟動同一個執行個體可保留資料及端點，五天也未超過七天上限。"
+    },
+    "practicalNote": "適用前提是團隊能確認閒置時段沒有任何應用程式需要連線。暫停後不再收取資料庫執行個體時數費用，但佈建的儲存空間及需要計費的備份仍有費用。不要把停止當成完全免費，也不要為了消除帳單明細而關閉必要備份。\n\n啟動與停止不會瞬間完成。應預留時間，確認資料庫到達可用狀態，並通過基本連線測試，再讓使用者開始測試。自動化也要區分已送出啟動請求和已成功啟動，並讓測試負責人能看到實際狀態。\n\n連續停止七天後，RDS 會自動啟動執行個體以便維護。遇到長假或空檔變長，要重新核對排程與帳單。本做法適合保留同一份測試環境，不是讓資料庫永久停止的手段。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Stopping an Amazon RDS DB instance",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
+      }
+    ],
+    "relatedServices": [
+      "rds"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "rds",
+      "cost",
+      "database"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-104",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "一家地圖公司把進行中和暫停的專案保存在同一套區域型 Amazon EFS 檔案系統。30 天沒有使用的檔案要移到較便宜的儲存類別，但所有檔案仍須能經現有 NFS 掛載和原路徑讀取。長期閒置後第一次讀取檔案內容時，要觸發移轉，將檔案移回 Standard 供後續反覆處理。哪項設定可在不改程式的前提下達成？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "設定 30 天後轉入 EFS Infrequent Access，並在首次存取時轉回 Standard。"
+      },
+      {
+        "choiceId": "B",
+        "text": "設定 30 天後轉入 EFS Infrequent Access，但停用轉回 Standard 的規則。"
+      },
+      {
+        "choiceId": "C",
+        "text": "把冷檔案複製到 Amazon S3 Standard-IA，並以物件網址連結替換原檔。"
+      },
+      {
+        "choiceId": "D",
+        "text": "把冷檔案移到 EFS One Zone 檔案系統，讓後續讀取使用另一個掛載位置。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "EFS 生命週期管理可設定檔案轉入較低成本的類別，也能在重新讀取時移回 Standard，不影響原本的 NFS 掛載位置或檔案路徑。",
+    "choiceExplanations": {
+      "A": "正確。兩個轉換規則分別負責降低冷資料成本與恢復熱門資料，不必改路徑。",
+      "B": "關閉回轉規則後，讀到冷檔也不會因這次讀取轉回 Standard。",
+      "C": "將檔案改成指向 S3 的連結，無法保留原本的 NFS 檔案讀取方式。",
+      "D": "移到另一套檔案系統及掛載位置，不符合保留原路徑的要求。"
+    },
+    "practicalNote": "如果工作類型會隨專案進度改變，讓同一個檔案系統在不同儲存類別間移轉，可以避免修改所有讀取程式。驗證時至少準備一個持續使用的檔案和一個長期閒置、之後又回頭使用的檔案，觀察兩者的差異。\n\nEFS 用服務內部的存取計時來判斷，不是看作業系統上可見的 POSIX 存取時間。列出目錄等中繼資料操作也不等於讀取檔案內容。應明確設定要不要在存取時回到 Standard。\n\n評估成本時同時觀察各類別儲存用量與存取冷資料的費用。適合的移轉門檻與冷卻期間及再次活躍的頻率有關。不要為了調整儲存類別，把區域型檔案系統換成另一套單一可用區域的檔案系統。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Amazon EFS lifecycle management",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+      }
+    ],
+    "relatedServices": [
+      "efs"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "efs",
+      "lifecycle",
+      "storage-class",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-105",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "一家抽票平台把報名狀態存放在單一 Amazon DynamoDB 資料表。請求的突發時段無法預測，且有時連續數天沒有任何請求。量測過的尖峰在 DynamoDB 隨需擴展與資料表配額範圍內。團隊不能為沒用到的佈建輸送量付費，也不想維護容量排程。哪個設定符合兩項需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用佈建模式，將容量固定為量測到的最大尖峰。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用佈建模式搭配 Auto Scaling，依需求變化調整佈建容量並照佈建量支付。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用隨需模式，讓 DynamoDB 按實際流量擴展支援的讀寫請求。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用佈建模式，並為每日最大輸送量購買預留容量。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "隨需模式按請求計算輸送量費用，而不是按預先配置的容量計費。題目中的流量在支援範圍內，也不必手動排程。",
+    "choiceExplanations": {
+      "A": "以尖峰容量作為固定值，兩次尖峰之間會有已付費的閒置量。",
+      "B": "自動擴展改的是佈建容量，不會把佈建模式改成按請求計費。",
+      "C": "正確。隨需模式符合閒置時不支付輸送量費用的要求，也不必設定容量排程。",
+      "D": "預留容量仍是容量承諾，無法做到只在有請求時付費。"
+    },
+    "practicalNote": "先將資料表帳單分為輸送量、儲存與選用功能。沒有讀寫請求時，隨需模式不計輸送量費用，但儲存既有資料或保留備份仍可能產生成本。不要把閒置輸送量費用為零理解成整張表免費。\n\n計算讀寫成本前，使用代表性的流量和資料大小。讀取一致性、項目大小與索引都可能改變用量，不能直接拿報名人數估算帳單。突然增加的請求也要核對服務配額和既有尖峰，不應假設隨需可以瞬間承接無上限的流量。\n\n若日後流量轉為長期穩定，再比較佈建模式是否能節省成本。重點不是哪個模式永遠較便宜，而是這個案例不需要先買一份大部分時間用不到的容量。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：DynamoDB on-demand capacity mode",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "cost",
+      "scalability",
+      "pay-as-you-go"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-106",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "一家機器人實驗室準備建立兩個 Amazon CloudWatch Logs 日誌群組。警報日誌仍須支援指標篩選器；診斷日誌量大，但只須偶爾執行支援的 Logs Insights 查詢。兩個群組必須保留一樣長的時間。團隊要降低診斷日誌的擷取成本，又不影響警報功能。哪個設計符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "警報群組使用 Standard，診斷群組使用原稱 Infrequent Access 的 Essentials。"
+      },
+      {
+        "choiceId": "B",
+        "text": "兩個群組都使用 Essentials，並在警報群組上設定現有的指標篩選器。"
+      },
+      {
+        "choiceId": "C",
+        "text": "兩個群組都使用 Standard，並縮短診斷群組的保留期限以降低擷取費用。"
+      },
+      {
+        "choiceId": "D",
+        "text": "警報群組使用 Standard，診斷群組使用 Delivery，並保留原本的查詢和保留期限。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "Standard 支援指標篩選器。Essentials 的擷取單價較低，也能執行支援的 Logs Insights 查詢，適合不依賴 Standard 專屬能力的診斷日誌。",
+    "choiceExplanations": {
+      "A": "正確。警報功能保留在 Standard，診斷群組則可採用較低的擷取單價。",
+      "B": "Essentials 不支援指標篩選器，警報群組無法沿用這個設定。",
+      "C": "縮短保留期限不會降低擷取單價，也不符合相同保留期限的要求。",
+      "D": "Delivery 不支援 Logs Insights，且保留期限固定。"
+    },
+    "practicalNote": "規劃時先問每組日誌要支援哪一種工作。用來產生告警的日誌有即時功能需求，不只是需要偶爾查到。若某些日誌只在調查時使用，可以列出日常查詢所需的指令，核對低擷取成本類別是否支援。\n\n已建立的 CloudWatch Logs 日誌群組無法直接更改類別。新建群組後，應先用代表性事件測試寫入、查詢和警報，再切換流量。也要分別設定兩組的保留期限；保留天數影響儲存期間，不會降低每 GB 的擷取單價。\n\n計算節省金額時分開觀察擷取、儲存與查詢。Essentials 是 Infrequent Access 的新名稱。巡檢或報表若依賴類別字串，應檢查工具如何處理新舊名稱，而不是把類別改名解讀成帳單或支援能力的變更。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Amazon CloudWatch Logs log classes",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "cloudwatch",
+      "logs",
+      "retention",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-107",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "一所大學以兩個 Amazon Athena 工作群組分別處理學生和教師查詢。學生任一次查詢掃描超過 10 GB 時，系統必須自動取消，教師的查詢行為則不變。這項限制必須涵蓋各種查詢用戶端，不要求學生修改 SQL。哪種設定能符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為學生工作群組建立 10 GB 的累計用量門檻，達到後以 Amazon SNS 傳送通知。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在學生工作群組設定每次查詢 10 GB 的掃描量控制，不修改教師群組。"
+      },
+      {
+        "choiceId": "C",
+        "text": "依掃描 10 GB 的價格設定每月 Athena 費用的 AWS Budgets 通知。"
+      },
+      {
+        "choiceId": "D",
+        "text": "提供有分割區篩選條件的共用 SQL 範本，請學生在每次查詢中保留該條件。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Athena 的每次查詢用量控制會取消超過掃描量上限的查詢。此設定只影響指定的工作群組。",
+    "choiceExplanations": {
+      "A": "群組累計用量門檻用於通知，不會限制單筆查詢的掃描量。",
+      "B": "正確。由服務針對指定工作群組強制套用，使用不同用戶端也受同一個單筆上限約束。",
+      "C": "每月費用通知不能取消某一筆查詢。",
+      "D": "分割區篩選可減少掃描，但不能在所有用戶端強制執行固定的單筆門檻。"
+    },
+    "practicalNote": "設定前要釐清希望保護的是一次查詢還是一群查詢的累計支出。每次查詢掃描量控制適合防止單一查詢無限制掃描；工作群組統計門檻則是通知營運者，不能取代單筆的取消規則。\n\n取消不代表完全沒有費用。取消前已經掃描的資料仍可能計費。驗收應用可控制的小型資料，比對查詢結果和所使用的工作群組；若學生可切到別的工作群組，就需要透過權限設計補上限制，而不是只修改用戶端預設值。\n\n分割區篩選、欄式格式與明確指定所需欄位，能降低正常查詢的掃描量，但無法保證每筆臨時查詢都符合上限。讓資料設計降低正常成本，再由服務端限制處理少數意外情況。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Amazon Athena data usage controls",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html"
+      }
+    ],
+    "relatedServices": [
+      "athena"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "athena",
+      "analytics",
+      "query",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-108",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "一家地理研究機構從私有的 Amazon S3 一般用途儲存貯體共享大型地圖，檔案使用 S3 Standard。合作機構皆可用自己的 AWS 帳戶驗證身分，並接受請求與下載費用。發行方仍要支付儲存費，且不允許為合作機構另外建立檔案副本。哪種方案可把成功請求與下載的費用轉給合作機構？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "以發行方的 IAM 角色簽發 S3 GET 預先簽署網址給合作機構。"
+      },
+      {
+        "choiceId": "B",
+        "text": "讓合作機構在下載前擔任發行方 AWS 帳戶內的 IAM 角色。"
+      },
+      {
+        "choiceId": "C",
+        "text": "啟用 S3 Transfer Acceleration，讓合作機構用自己的角色連至加速端點。"
+      },
+      {
+        "choiceId": "D",
+        "text": "啟用 Requester Pays，授權合作機構帳戶內的角色，並要求明確同意支付請求費用。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "Requester Pays 讓已驗證且接受費用的請求者支付成功請求和資料下載費，儲存費仍由儲存貯體擁有者支付。",
+    "choiceExplanations": {
+      "A": "網址由發行方身分簽署，無法用合作機構自己的身分歸屬費用。",
+      "B": "擔任的角色仍屬發行方帳戶，不能讓費用歸屬到合作機構帳戶。",
+      "C": "傳輸加速只改變網路路徑，不會修改付款方設定。",
+      "D": "正確。合作機構以自己的身分同意費用，且檔案可保留在原儲存貯體。"
+    },
+    "practicalNote": "先把付款方與能否存取分成兩件事。啟用 Requester Pays 不會自動開放讀取，合作機構仍須有適當權限，且下載工具需要明確帶上同意付費的設定。這裡不依賴匿名網址，合作機構都能用自己的 AWS 身分簽署請求。\n\n正式對外提供前，可找合作方做一小次有共識的驗證。檢查下載工具有沒有帶付款確認，並確認計費落在預期帳戶。若使用擔任角色的方式，付款歸屬要看角色所屬帳戶，不是使用者原本隸屬的帳戶。\n\n發行方仍須把儲存費納入預算。本例直接從 S3 Standard 下載，不涉及封存還原。若未來要更換儲存類別或擴大使用方式，應再確認請求、資料擷取與下載的計費例外，避免把所有相鄰費用都當成由請求者負擔。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Amazon S3 Requester Pays",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "billing",
+      "policy",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
   }
 ]

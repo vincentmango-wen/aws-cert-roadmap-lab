@@ -28,6 +28,12 @@ updatedAt: "2026-12-16"
 
 OIDC 方式讓 GitHub Actions 臨時擔任 AWS IAM Role。因為不必把長期存取金鑰存放在 GitHub，所以可以降低外洩風險。
 
+## OIDC 是什麼？
+
+OIDC（OpenID Connect）是一種讓系統驗證身分的標準。在這個流程中，GitHub Actions 的工作（job）向 GitHub 要一枚短效身分權杖，再交給 AWS STS。AWS 確認權杖符合 IAM 角色的信任條件後，回傳短期的角色憑證。部署工作用這組憑證呼叫 AWS，因此不必把長期 AWS 存取金鑰存進 GitHub Secrets。
+
+[GitHub：OpenID Connect](https://docs.github.com/en/actions/concepts/security/openid-connect) · [AWS STS：交換身分權杖](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html)
+
 ## 問題在哪裡
 
 把 AWS_ACCESS_KEY_ID 和 AWS_SECRET_ACCESS_KEY 存在 GitHub Secrets，雖然運用上很簡單，但長期存取金鑰一旦外洩，造成的風險很大。
