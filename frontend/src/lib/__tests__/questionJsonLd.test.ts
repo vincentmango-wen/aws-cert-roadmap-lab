@@ -12,7 +12,7 @@ import clfJa from "../../../contents/questions/clf-c02.ja.json";
 
 const clfQuestions = clfJa as Question[];
 
-const baseQuestion: Question = {
+const baseQuestion: Extract<Question, { correctChoiceId: string }> = {
   questionId: "test-001",
   exam: "CLF-C02",
   category: "Cloud Concepts",
@@ -70,6 +70,27 @@ function getQuestionNode(jsonLd: Record<string, unknown>): QuestionNode {
 }
 
 describe("buildQuestionQuizJsonLd", () => {
+  it.each(["ja", "en", "zh"] as const)("emits both correct choices in choice order for %s", (locale) => {
+    const { correctChoiceId, ...data } = baseQuestion;
+    expect(correctChoiceId).toBe("C");
+    const question: Question = {
+      ...data,
+      questionType: "multiple",
+      correctChoiceIds: ["E", "B"],
+      choices: [...data.choices, { choiceId: "E", text: "Distinct fifth option" }],
+    };
+    const json = buildQuestionQuizJsonLd(question, locale);
+    const node = getQuestionNode(json);
+    expect(json.inLanguage).toBe(locale);
+    expect(node.eduQuestionType).toBe("Multiple response");
+    expect(node.answerCount).toBe(2);
+    expect(node.acceptedAnswer).toEqual([
+      expect.objectContaining({ position: 1, text: question.choices[1].text }),
+      expect.objectContaining({ position: 4, text: "Distinct fifth option" }),
+    ]);
+    expect(node.suggestedAnswer.map((answer) => answer.position)).toEqual([0, 2, 3]);
+  });
+
   it("(1) correctChoiceId becomes acceptedAnswer and remaining choices become suggestedAnswer", () => {
     const jsonLd = buildQuestionQuizJsonLd(baseQuestion, "ja");
     const node = getQuestionNode(jsonLd);
@@ -292,7 +313,7 @@ describe("buildQuestionQuizJsonLd", () => {
 });
 
 function buildQuestionJsonLdWith(
-  overrides: Partial<Question>,
+  overrides: Partial<Extract<Question, { correctChoiceId: string }>>,
 ): Record<string, unknown> {
   return buildQuestionQuizJsonLd({ ...baseQuestion, ...overrides }, "ja");
 }

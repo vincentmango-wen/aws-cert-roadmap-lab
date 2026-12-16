@@ -220,15 +220,13 @@ function expectedVerbatimFields(question) {
     fields.push({ name: `officialDocs.label(${doc.url})`, value: doc.label });
   }
 
-  const correctChoice = (question.choices ?? []).find(
-    (choice) => choice.choiceId === question.correctChoiceId,
-  );
-
-  if (correctChoice) {
-    fields.push({
-      name: `choices.${question.correctChoiceId}.text`,
-      value: correctChoice.text,
-    });
+  const multiple = question.questionType === "multiple";
+  const correctIds = multiple ? question.correctChoiceIds : [question.correctChoiceId];
+  for (const id of correctIds) {
+    const correctChoice = (question.choices ?? []).find((choice) => choice.choiceId === id);
+    if (correctChoice) {
+      fields.push({ name: `choices.${id}.text`, value: multiple ? `${id}. ${correctChoice.text}` : correctChoice.text, answerSummary: multiple });
+    }
   }
 
   return fields;
@@ -357,7 +355,11 @@ function checkVerbatim(group, questionsById, violations) {
     }
 
     for (const field of expectedVerbatimFields(question)) {
-      if (row.text.includes(normalizeWhitespace(field.value))) continue;
+      // A result option also appears among choices. Check the answer summary itself for multiple answers,
+      // excluding both JSON-LD and script payloads so a missing visible answer does not pass.
+      const summary = row.html.match(/<span\b[^>]*\bdata-correct-choices(?:=["'][^"']*["'])?[^>]*>([\s\S]*?)<\/span>/i)?.[1];
+      const rendered = field.answerSummary ? extractVisibleText(summary ?? "") : row.text;
+      if (rendered.includes(normalizeWhitespace(field.value))) continue;
       violations.push(
         `${row.file}: ${field.name} is not present in the static HTML`,
       );

@@ -14,6 +14,7 @@
  * To comply with the prohibition on marking up invisible content, emit only text that QuestionPlayer
  * always includes in static HTML.
  */
+import { getCorrectChoiceIds } from "@/lib/question-answers";
 import { filterValidOfficialDocs } from "@/lib/official-doc";
 import { createAbsoluteUrl, type SeoLocale } from "@/lib/seo";
 import type { ChoiceId, ExamCode, Question } from "@/types/question";
@@ -126,38 +127,28 @@ export function buildQuestionQuizJsonLd(
 ): Record<string, unknown> {
   const url = createQuestionDetailUrl(question.questionId, locale);
 
-  const correctIndex = question.choices.findIndex(
-    (choice) => choice.choiceId === question.correctChoiceId,
-  );
-  const correctChoice =
-    correctIndex === -1 ? undefined : question.choices[correctIndex];
-
-  const acceptedComments: Record<string, unknown>[] = [];
-  if (correctChoice) {
-    const correctChoiceExplanation = resolveChoiceExplanation(
-      question,
-      correctChoice.choiceId,
-    );
-    if (correctChoiceExplanation) {
-      acceptedComments.push(createComment(correctChoiceExplanation));
-    }
-  }
-  if (isNonEmpty(question.explanation)) {
-    acceptedComments.push(createComment(question.explanation));
-  }
-
-  const acceptedAnswer = correctChoice
-    ? {
+  const correctIds = getCorrectChoiceIds(question);
+  const correctChoices = question.choices
+    .map((choice, index) => ({ choice, index }))
+    .filter(({ choice }) => correctIds.includes(choice.choiceId))
+    .map(({ choice, index }) => {
+      const choiceExplanation = resolveChoiceExplanation(question, choice.choiceId);
+      const comments = [
+        ...(choiceExplanation ? [createComment(choiceExplanation)] : []),
+        ...(isNonEmpty(question.explanation) ? [createComment(question.explanation)] : []),
+      ];
+      return {
         "@type": "Answer",
-        position: correctIndex,
-        text: correctChoice.text,
-        ...(acceptedComments.length > 0 ? { comment: acceptedComments } : {}),
-      }
-    : undefined;
+        position: index,
+        text: choice.text,
+        ...(comments.length > 0 ? { comment: comments } : {}),
+      };
+    });
+  const acceptedAnswer = question.questionType === "multiple" ? correctChoices : correctChoices[0];
 
   const suggestedAnswer = question.choices
     .map((choice, index) => ({ choice, index }))
-    .filter(({ choice }) => choice.choiceId !== question.correctChoiceId)
+    .filter(({ choice }) => !correctIds.includes(choice.choiceId))
     .map(({ choice, index }) => {
       const explanation = resolveChoiceExplanation(question, choice.choiceId);
 
@@ -172,9 +163,9 @@ export function buildQuestionQuizJsonLd(
   const questionPart: Record<string, unknown> = {
     "@type": "Question",
     "@id": `${url}#question`,
-    eduQuestionType: "Multiple choice",
+    eduQuestionType: question.questionType === "multiple" ? "Multiple response" : "Multiple choice",
     text: question.question,
-    answerCount: 1,
+    answerCount: correctChoices.length || 1,
     ...(acceptedAnswer ? { acceptedAnswer } : {}),
     ...(suggestedAnswer.length > 0 ? { suggestedAnswer } : {}),
   };

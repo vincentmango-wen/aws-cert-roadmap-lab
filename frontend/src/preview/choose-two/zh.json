@@ -1,0 +1,287 @@
+[
+  {
+    "questionId": "saa-901",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "一家批發市場把所有庫存異動發布到同一個 Amazon SNS Standard 主題。訊息已有 changeType 屬性。一個 HTTPS 訂閱者只應收到召回通知，而且營運團隊必須保留符合條件、但 SNS 無法傳給該訂閱者的通知。其他訂閱收到的事件不得改變。哪兩項變更能符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為 HTTPS 訂閱啟用原始訊息傳遞。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在該訂閱設定篩選政策，依訊息屬性 changeType 比對召回值。"
+      },
+      {
+        "choiceId": "C",
+        "text": "用 SNS 主題存取政策限制只能發布召回通知。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在接收端應用程式自己的處理佇列設定 Amazon SQS 無效信件佇列。"
+      },
+      {
+        "choiceId": "E",
+        "text": "在 HTTPS 訂閱的重新導向政策直接指定具備必要寫入權限的 Amazon SQS 無效信件佇列。"
+      }
+    ],
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ],
+    "explanation": "訂閱層的篩選政策先挑出召回通知，再由 SNS 嘗試傳送。訂閱層的無效信件佇列保留符合條件但傳遞失敗的通知。",
+    "choiceExplanations": {
+      "A": "不正確。原始傳遞改變訊息包裝，不決定哪些事件符合篩選。",
+      "B": "正確。訂閱可直接比對既有屬性，不影響其他訂閱。",
+      "C": "不正確。發布端的主題限制會影響其他訂閱收到的事件，不是訂閱篩選。",
+      "D": "不正確。應用程式的處理佇列在下游，無法保留 SNS 尚未傳給 HTTPS 訂閱者的通知。",
+      "E": "正確。這個重新導向政策處理指定訂閱的 SNS 傳遞失敗。"
+    },
+    "practicalNote": "遭篩除的訊息是刻意不傳遞，不算傳遞失敗，也不會送進訂閱的無效信件佇列。",
+    "officialDocs": [
+      {
+        "label": "訊息篩選",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html"
+      },
+      {
+        "label": "訂閱無效信件佇列",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-dead-letter-queues.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-902",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "一個物流應用程式使用 AWS AppConfig 的自由格式設定檔管理派送。團隊已有可在上線前查核跨欄位規則的 Lambda 驗證器，以及能偵測派送失敗率飆升的 CloudWatch 警示。他們必須在任何用戶端取得設定前擋下不合法的設定，也要能在部署監控期間自動回復格式合法、但影響派送的設定。哪兩項作法能符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "把 Lambda 驗證器附加到該設定檔。"
+      },
+      {
+        "choiceId": "B",
+        "text": "延長用戶端輪詢設定的間隔。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用線性部署策略，但不設定警示監控。"
+      },
+      {
+        "choiceId": "D",
+        "text": "為 AppConfig 環境設定警示監控，使用可讀取警示狀態的角色，並加入部署後觀察時間。"
+      },
+      {
+        "choiceId": "E",
+        "text": "只在設定檔變更時發出 SNS 通知，不設定 AppConfig 部署監控。"
+      }
+    ],
+    "correctChoiceIds": [
+      "A",
+      "D"
+    ],
+    "explanation": "設定檔驗證器在部署前擋下不合法的資料。透過環境層的 CloudWatch 監控，通過驗證但造成派送異常的設定，在部署或觀察期間仍能自動回復。",
+    "choiceExplanations": {
+      "A": "正確。AppConfig 會在部署前呼叫設定的驗證器來查核資料。",
+      "B": "不正確。輪詢間隔只影響用戶端取得設定的時機，不負責驗證或回復。",
+      "C": "不正確。逐步部署可以限制影響範圍，但本身不會因既有警示觸發自動回復。",
+      "D": "正確。環境監控讓 AppConfig 知道警示狀態；觀察時間可在部署到所有目標後繼續監控。",
+      "E": "不正確。通知可提醒營運人員，但不會成為 AppConfig 的回復規則。"
+    },
+    "practicalNote": "設定資料格式合法，不代表能在真實流量下正常運作。資料驗證和服務健康監控各有不同用途。",
+    "officialDocs": [
+      {
+        "label": "部署與設定驗證",
+        "url": "https://docs.aws.amazon.com/appconfig/latest/userguide/deploying-feature-flags.html"
+      },
+      {
+        "label": "自動回復",
+        "url": "https://docs.aws.amazon.com/appconfig/latest/userguide/monitoring-deployments.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-903",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "一家博物館把一次性入場憑證存在單一區域的 DynamoDB 資料表中，且已啟用 TTL。稽核團隊要保留每筆由 TTL 服務刪除項目刪除前的完整資料。手動刪除不存檔，其他串流紀錄也不能觸發 Lambda。哪兩項設定能符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "把串流檢視類型設為 KEYS_ONLY。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只篩選 eventName 是 REMOVE 的紀錄。"
+      },
+      {
+        "choiceId": "C",
+        "text": "啟用 DynamoDB Streams，將檢視類型設為 OLD_IMAGE。"
+      },
+      {
+        "choiceId": "D",
+        "text": "篩選到期時間戳記早於現在的項目。"
+      },
+      {
+        "choiceId": "E",
+        "text": "在 Lambda 事件來源對應中，篩選 userIdentity.type 為 Service 且 userIdentity.principalId 為 dynamodb.amazonaws.com 的紀錄。"
+      }
+    ],
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ],
+    "explanation": "舊映像提供項目刪除前的完整資料。DynamoDB 會在本區域的 TTL 刪除紀錄寫入服務身分，因此事件來源對應可先篩選，不必為其他紀錄呼叫 Lambda。",
+    "choiceExplanations": {
+      "A": "不正確。只有索引鍵，無法取得被刪項目的完整資料。",
+      "B": "不正確。手動和 TTL 刪除都會產生 REMOVE 紀錄。",
+      "C": "正確。OLD_IMAGE 提供項目刪除前的完整狀態。",
+      "D": "不正確。超過到期時間的項目仍可被手動刪除，因此不能只用時間戳記判斷是否由 TTL 服務刪除。",
+      "E": "正確。這兩個服務身分欄位可識別原始串流上的 TTL 刪除。"
+    },
+    "practicalNote": "若使用全域資料表，不應依賴複寫到其他區域的 TTL 刪除紀錄保有這些欄位。本題使用 TTL 刪除實際發生的區域。",
+    "officialDocs": [
+      {
+        "label": "TTL 串流紀錄",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/time-to-live-ttl-streams.html"
+      },
+      {
+        "label": "DynamoDB Streams",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-904",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "一項影片修復服務使用 200 GiB 的 gp3 EBS 資料卷，採預設 3,000 IOPS 和 125 MiB/s。測試顯示資料卷必須支援至少 6,000 IOPS 和 300 MiB/s。現有容量足夠，所連接的執行個體可持續支援兩個目標，且儲存類型必須保持 gp3。團隊應調整哪兩項設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "把資料卷擴大到 600 GiB，不指定新的效能設定。"
+      },
+      {
+        "choiceId": "B",
+        "text": "把資料卷的 IOPS 設為至少 6,000。"
+      },
+      {
+        "choiceId": "C",
+        "text": "把資料移到更大的 gp2 資料卷。"
+      },
+      {
+        "choiceId": "D",
+        "text": "把資料卷的輸送量設為至少 300 MiB/s。"
+      },
+      {
+        "choiceId": "E",
+        "text": "增加執行個體的 EBS 頻寬，不改資料卷設定。"
+      }
+    ],
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ],
+    "explanation": "gp3 可分別調整配置的 IOPS 和輸送量，不必增加容量。這兩個設定都必須達到測得的需求。",
+    "choiceExplanations": {
+      "A": "不正確。只增加 gp3 容量，不會提高這兩個已配置的效能數值。",
+      "B": "正確。這會將資料卷的 IOPS 提升至所需數值。",
+      "C": "不正確。改用 gp2 不符合保留 gp3 的要求。",
+      "D": "正確。這會將資料卷的輸送量提升至所需數值。",
+      "E": "不正確。執行個體已具備足夠頻寬，只改執行個體不會調高資料卷的設定。"
+    },
+    "practicalNote": "判斷瓶頸前，先確認執行個體端的 EBS 限額。本題已明確排除此瓶頸。",
+    "officialDocs": [
+      {
+        "label": "一般用途 SSD 資料卷",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+      },
+      {
+        "label": "修改 EBS 資料卷",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-905",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "一組 EC2 建置主機位於雙堆疊私有子網路，已透過 NAT 閘道使用 IPv4 連外。新的套件登錄服務具有公開 IPv6 位址。團隊必須允許原生 IPv6 對外連線及回應流量，禁止網際網路主機透過閘道主動建立 IPv6 連線，並保留既有 IPv4 路由。子網路和安全規則已就緒。需要哪兩項網路變更？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在 VPC 建立僅輸出網際網路閘道。"
+      },
+      {
+        "choiceId": "B",
+        "text": "把既有 IPv4 的 0.0.0.0/0 路由換成指向一般網際網路閘道。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在相關私有子網路的路由表內，將 ::/0 指向僅輸出網際網路閘道。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將 ::/0 指向現有的 IPv4 NAT 閘道，且不進行轉換。"
+      },
+      {
+        "choiceId": "E",
+        "text": "將閘道型 VPC 端點作為所有網際網路 IPv6 目的地的預設路由。"
+      }
+    ],
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ],
+    "explanation": "僅輸出網際網路閘道具有狀態，可允許 IPv6 對外連線和回應流量，但不允許由網際網路主動建立連線。將 IPv6 預設路由指向該閘道，並保留原有 IPv4 路由。",
+    "choiceExplanations": {
+      "A": "正確。它提供題目要求的 IPv6 僅輸出閘道。",
+      "B": "不正確。更換 IPv4 預設路由違反保留原有 IPv4 路由的要求。",
+      "C": "正確。私有子網路路由表要把原生 IPv6 網際網路流量導向新的僅輸出閘道。",
+      "D": "不正確。NAT64 讓 IPv6 用戶端經轉換存取 IPv4 目的地，不能當作原生存取此公開 IPv6 位址的方式。",
+      "E": "不正確。閘道型 VPC 端點僅供支援的服務，不是任意公開 IPv6 目的地的路由。"
+    },
+    "practicalNote": "雙堆疊子網路需分別設定 IPv4 和 IPv6 的預設路由，僅輸出網際網路閘道只適用於 IPv6。",
+    "officialDocs": [
+      {
+        "label": "僅輸出網際網路閘道",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
+      },
+      {
+        "label": "IPv6 路由範例",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  }
+]

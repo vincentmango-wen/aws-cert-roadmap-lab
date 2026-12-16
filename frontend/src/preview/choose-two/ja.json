@@ -1,0 +1,287 @@
+[
+  {
+    "questionId": "saa-901",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "卸売市場は在庫の変更を同じ Amazon SNS Standard トピックに発行している。メッセージにはすでに changeType 属性がある。ある HTTPS サブスクライバーには回収通知だけを送信し、SNS がその購読先に配信できない該当通知は運用チームが保管する。他のサブスクリプションが受け取るイベントは変更しない。要件を満たす変更はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "HTTPS サブスクリプションで Raw メッセージ配信を有効にする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "サブスクリプションのフィルターポリシーでメッセージ属性 changeType の回収値を照合する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "SNS トピックのアクセスポリシーで回収通知のみ発行できるようにする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "受信アプリの処理キューに Amazon SQS デッドレターキューを設定する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "HTTPS サブスクリプションの再処理ポリシーに、必要な書き込み権限を備えた Amazon SQS デッドレターキューを直接設定する。"
+      }
+    ],
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ],
+    "explanation": "購読フィルターで回収通知を選んでから SNS が配信を試みる。SNS が該当する宛先に配信できなかった通知は、サブスクリプションのデッドレターキューに保存する。",
+    "choiceExplanations": {
+      "A": "誤り。Raw 配信はメッセージの形式を変えるが、フィルター対象は指定しない。",
+      "B": "正解。既存の属性を購読単位で照合し、他のサブスクリプションには影響しない。",
+      "C": "誤り。トピックで発行を制限すると他の購読先にも影響し、購読フィルターにはならない。",
+      "D": "誤り。アプリの処理キューは下流にあり、HTTPS 宛先への SNS 配信失敗は保持できない。",
+      "E": "正解。この再処理ポリシーは指定したサブスクリプションの SNS 配信失敗を処理する。"
+    },
+    "practicalNote": "フィルターで除外された通知は意図的な未配信であり、配信失敗としてデッドレターキューには送られない。",
+    "officialDocs": [
+      {
+        "label": "メッセージフィルタリング",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html"
+      },
+      {
+        "label": "購読のデッドレターキュー",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-dead-letter-queues.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-902",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "配送アプリは AWS AppConfig のフリーフォーム設定プロファイルで出荷設定を管理している。ロールアウト前に項目間のルールを確認できる Lambda バリデーターと、出荷失敗の急増を検知する既存の CloudWatch アラームがある。不正な設定はクライアントが取得する前に拒否し、形式は正しくても出荷に悪影響を与える設定は、デプロイの監視期間中に自動で戻す必要がある。どのアクションが要件を満たすか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "設定プロファイルに Lambda バリデーターを関連付ける。"
+      },
+      {
+        "choiceId": "B",
+        "text": "クライアントが設定を取得するポーリング間隔を延長する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "直線的なデプロイ戦略を使用するが、アラーム監視は設定しない。"
+      },
+      {
+        "choiceId": "D",
+        "text": "アラーム状態を取得できるロールで AppConfig 環境のアラーム監視を設定し、ベイク時間も設ける。"
+      },
+      {
+        "choiceId": "E",
+        "text": "設定変更を SNS で通知するだけで、AppConfig のデプロイ監視は設定しない。"
+      }
+    ],
+    "correctChoiceIds": [
+      "A",
+      "D"
+    ],
+    "explanation": "プロファイルのバリデーターが不正な設定をデプロイ前に拒否する。環境の CloudWatch 監視により、検証には通っても配送に障害を引き起こす設定を、デプロイ中やベイク時間中にロールバックできる。",
+    "choiceExplanations": {
+      "A": "正解。AppConfig はデプロイ前に指定したバリデーターで設定データを検証する。",
+      "B": "誤り。ポーリング間隔は設定の取得時期にのみ影響し、検証やロールバックは行わない。",
+      "C": "誤り。段階的な配信は影響範囲を狭めるが、それだけでは既存のアラームに自動で応答しない。",
+      "D": "正解。環境の監視がアラームの状態を AppConfig に伝える。ベイク時間により全ターゲットに配信した後も監視を継続できる。",
+      "E": "誤り。運用担当者への通知には使えるが、自動ロールバックは設定されない。"
+    },
+    "practicalNote": "形式上有効な設定でも実トラフィックでは問題が起こり得る。値の検証とアプリケーションの正常性監視は役割が異なる。",
+    "officialDocs": [
+      {
+        "label": "設定のデプロイと検証",
+        "url": "https://docs.aws.amazon.com/appconfig/latest/userguide/deploying-feature-flags.html"
+      },
+      {
+        "label": "自動ロールバック",
+        "url": "https://docs.aws.amazon.com/appconfig/latest/userguide/monitoring-deployments.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-903",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "博物館は使い切りの入場パスを単一リージョンの DynamoDB テーブルに保存している。TTL は有効である。監査チームは TTL サービスが削除した項目の削除直前の完全な内容を保管する必要がある。手動削除は保管せず、他のストリームレコードで Lambda を呼び出してはならない。どの設定が要件を満たすか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ストリームビューを KEYS_ONLY に設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "eventName が REMOVE のレコードだけを抽出する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "DynamoDB Streams のビューを OLD_IMAGE にして有効化する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "有効期限が現在時刻より前の項目でフィルターする。"
+      },
+      {
+        "choiceId": "E",
+        "text": "Lambda のイベントソースマッピングで userIdentity.type が Service、かつ userIdentity.principalId が dynamodb.amazonaws.com のレコードを抽出する。"
+      }
+    ],
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ],
+    "explanation": "旧イメージには項目の削除直前の完全な内容がある。DynamoDB はこのリージョンで発生した TTL 削除のレコードにサービス ID を設定するため、Lambda の呼び出し前にイベントソースマッピングで除外できる。",
+    "choiceExplanations": {
+      "A": "誤り。キーだけでは削除された項目の完全な内容を取得できない。",
+      "B": "誤り。手動削除も TTL 削除も REMOVE レコードを生成する。",
+      "C": "正解。OLD_IMAGE は項目の削除直前の完全な状態を提供する。",
+      "D": "誤り。有効期限を過ぎた項目も手動で削除できるため、時刻だけでは TTL サービスの削除とは判断できない。",
+      "E": "正解。これらのサービス ID フィールドは、元のストリームで TTL サービスによる削除を判別できる。"
+    },
+    "practicalNote": "グローバルテーブルでは、別リージョンにレプリケートされた TTL 削除でこのフィールドに依存してはならない。この問題は TTL 削除が起きたリージョンを対象とする。",
+    "officialDocs": [
+      {
+        "label": "TTL のストリームレコード",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/time-to-live-ttl-streams.html"
+      },
+      {
+        "label": "DynamoDB Streams",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-904",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "映像修復サービスは 200 GiB の EBS gp3 データボリュームを、既定値の 3,000 IOPS と 125 MiB/s で使用している。テストでは最低 6,000 IOPS と 300 MiB/s が必要と判明した。容量は十分で、接続先のインスタンスは両方の目標値を維持できる。ボリュームタイプは gp3 のままとする。どの設定を変更するべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ボリュームを 600 GiB に拡張し、性能の設定は変更しない。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ボリュームの IOPS を 6,000 以上に設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "より大容量の gp2 ボリュームにデータを移す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ボリュームのスループットを 300 MiB/s 以上に設定する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "ボリュームの設定は変更せず、インスタンスの EBS 帯域幅を増やす。"
+      }
+    ],
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ],
+    "explanation": "gp3 では容量を増やさずにプロビジョンド IOPS とスループットを個別に変更できる。それぞれ計測した要件を満たす値に設定する。",
+    "choiceExplanations": {
+      "A": "誤り。gp3 の容量を増やすだけでは、設定した二つの性能値は上がらない。",
+      "B": "正解。ボリュームの IOPS 上限を必要な値まで引き上げる。",
+      "C": "誤り。gp2 への変更は gp3 を維持する条件に反する。",
+      "D": "正解。ボリュームのスループット上限を必要な値まで引き上げる。",
+      "E": "誤り。インスタンス側には十分な帯域があり、インスタンスだけ変更してもボリュームの設定値は上がらない。"
+    },
+    "practicalNote": "ボリュームのボトルネックを疑う前に、インスタンス側の EBS 帯域制限も確認する。本問ではインスタンスはボトルネックではない。",
+    "officialDocs": [
+      {
+        "label": "汎用 SSD ボリューム",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+      },
+      {
+        "label": "EBS ボリュームを変更",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-905",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "EC2 のビルドフリートはデュアルスタックのプライベートサブネットで稼働し、IPv4 では既存の NAT ゲートウェイでインターネットに接続している。新しいパッケージレジストリには公開 IPv6 アドレスがある。ネイティブ IPv6 の発信通信とその応答は許可し、インターネット側からゲートウェイを経由して IPv6 接続を開始できないようにする。既存の IPv4 ルーティングは維持し、サブネットとセキュリティルールは IPv6 対応済みである。どの変更が必要か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "VPC にエグレス専用インターネットゲートウェイを作成する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "既存の IPv4 0.0.0.0/0 ルートを通常のインターネットゲートウェイ宛てに変更する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "対象のプライベートサブネットのルートテーブルで ::/0 をエグレス専用インターネットゲートウェイ宛てに設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "::/0 を既存の IPv4 用 NAT ゲートウェイ宛てに設定し、変換を行わない。"
+      },
+      {
+        "choiceId": "E",
+        "text": "任意のインターネット上の IPv6 宛先へのデフォルトルートに、ゲートウェイ型 VPC エンドポイントを使用する。"
+      }
+    ],
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ],
+    "explanation": "エグレス専用インターネットゲートウェイはステートフルで、IPv6 の外向き通信と応答を許可する一方、インターネットからの接続開始を許可しない。IPv6 の既定経路のみ切り替え、IPv4 ルートは維持する。",
+    "choiceExplanations": {
+      "A": "正解。必要な IPv6 の外向き専用ゲートウェイを用意できる。",
+      "B": "誤り。既存の IPv4 デフォルトルートを維持する要件に反する。",
+      "C": "正解。各ルートテーブルがネイティブ IPv6 のインターネット通信を新しいゲートウェイへ向ける必要がある。",
+      "D": "誤り。NAT64 は IPv6 クライアントから IPv4 宛先へ変換して接続するもので、公開 IPv6 アドレスへのネイティブ接続ではない。",
+      "E": "誤り。ゲートウェイ型 VPC エンドポイントは対応サービス向けで、任意の公開 IPv6 宛先には利用できない。"
+    },
+    "practicalNote": "デュアルスタックでは IPv4 と IPv6 のデフォルトルートを別々に設計する。エグレス専用インターネットゲートウェイは IPv6 専用である。",
+    "officialDocs": [
+      {
+        "label": "エグレス専用インターネットゲートウェイ",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
+      },
+      {
+        "label": "IPv6 ルーティング例",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  }
+]

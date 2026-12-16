@@ -1,0 +1,287 @@
+[
+  {
+    "questionId": "saa-901",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "A wholesale market publishes all inventory changes to one Amazon SNS Standard topic. Messages already carry a changeType message attribute. An HTTPS subscriber should receive only recall notices, and the operations team must retain matching notices that SNS cannot deliver to that subscriber. Other subscriptions must continue to receive their current events. Which two changes meet these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Set raw message delivery on the HTTPS subscription."
+      },
+      {
+        "choiceId": "B",
+        "text": "Set a subscription filter policy for the recall value of changeType using message attributes."
+      },
+      {
+        "choiceId": "C",
+        "text": "Apply an SNS topic access policy that accepts publications only for recalls."
+      },
+      {
+        "choiceId": "D",
+        "text": "Configure an Amazon SQS dead-letter queue on the receiving application’s own processing queue."
+      },
+      {
+        "choiceId": "E",
+        "text": "Attach a permitted Amazon SQS dead-letter queue directly to the HTTPS subscription’s redrive policy."
+      }
+    ],
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ],
+    "explanation": "Subscription filtering selects the recalls before SNS attempts delivery. Attaching a dead-letter queue to the SNS subscription preserves matching messages that SNS cannot deliver to this endpoint.",
+    "choiceExplanations": {
+      "A": "Incorrect. Raw delivery changes the payload envelope, not which events match.",
+      "B": "Correct. A subscription filter can match the existing attribute without changing other subscriptions.",
+      "C": "Incorrect. A publisher restriction at the topic would affect other subscriptions' inputs and is not a subscriber filter.",
+      "D": "Incorrect. A consumer's processing queue is downstream. Its dead-letter queue cannot capture a failure before SNS delivers to the HTTPS subscriber.",
+      "E": "Correct. This redrive policy handles SNS delivery failures for that specific subscription."
+    },
+    "practicalNote": "A filtered-out message is intentionally not delivered. It is not a delivery failure and does not enter the subscription's dead-letter queue.",
+    "officialDocs": [
+      {
+        "label": "Message filtering",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html"
+      },
+      {
+        "label": "Subscription dead-letter queues",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-dead-letter-queues.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-902",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "A shipping application uses an AWS AppConfig freeform configuration profile for dispatch settings. A Lambda validator can enforce a cross-field rule before rollout, and an existing CloudWatch alarm detects a spike in failed dispatches. The team must reject invalid configurations before any client gets them and automatically revert valid but harmful configurations while deployment is still monitored. Which two actions meet these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Attach the Lambda validator to the configuration profile."
+      },
+      {
+        "choiceId": "B",
+        "text": "Increase the client configuration polling interval."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use a linear deployment strategy without any alarm monitor."
+      },
+      {
+        "choiceId": "D",
+        "text": "Configure the AppConfig environment to monitor the alarm with a role that can read its state, and include a bake time."
+      },
+      {
+        "choiceId": "E",
+        "text": "Use an SNS notification when the profile changes, without configuring AppConfig deployment monitoring."
+      }
+    ],
+    "correctChoiceIds": [
+      "A",
+      "D"
+    ],
+    "explanation": "A profile validator blocks invalid configuration before rollout. Environment-level CloudWatch monitoring allows AppConfig to roll back a configuration that passes validation but harms dispatches during deployment or its bake time.",
+    "choiceExplanations": {
+      "A": "Correct. AppConfig invokes the configured validator to check configuration data before deploying it.",
+      "B": "Incorrect. Polling affects when clients retrieve settings, not validity checks or automatic rollback.",
+      "C": "Incorrect. Gradual rollout limits exposure but does not respond automatically to the existing alarm by itself.",
+      "D": "Correct. The environment monitor gives AppConfig the alarm signal. Bake time extends monitoring after the rollout reaches all targets.",
+      "E": "Incorrect. A notification can inform operators but is not an AppConfig rollback policy."
+    },
+    "practicalNote": "A configuration can be valid but still harmful under real traffic. Validate data and monitor application health as separate safeguards.",
+    "officialDocs": [
+      {
+        "label": "Configuration deployment and validation",
+        "url": "https://docs.aws.amazon.com/appconfig/latest/userguide/deploying-feature-flags.html"
+      },
+      {
+        "label": "Automatic rollback",
+        "url": "https://docs.aws.amazon.com/appconfig/latest/userguide/monitoring-deployments.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-903",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "A museum stores one-time visitor passes in a DynamoDB table in a single Region. TTL is already enabled. The audit team needs to archive the full last image of each item that the TTL service deletes, but it must not archive manual deletions or invoke its Lambda for other stream records. Which two settings meet these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Set the stream view to KEYS_ONLY."
+      },
+      {
+        "choiceId": "B",
+        "text": "Filter only for eventName equal to REMOVE."
+      },
+      {
+        "choiceId": "C",
+        "text": "Enable DynamoDB Streams with OLD_IMAGE."
+      },
+      {
+        "choiceId": "D",
+        "text": "Filter for items whose expiration timestamp is earlier than the current time."
+      },
+      {
+        "choiceId": "E",
+        "text": "In the Lambda event source mapping, filter for userIdentity.type equal to Service and userIdentity.principalId equal to dynamodb.amazonaws.com."
+      }
+    ],
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ],
+    "explanation": "The old image contains the full item before deletion. DynamoDB supplies the service identity on TTL deletes in this Region, so the event source mapping can filter them before Lambda is invoked.",
+    "choiceExplanations": {
+      "A": "Incorrect. Keys alone do not give the archival function the full deleted item.",
+      "B": "Incorrect. Both manual and TTL deletions produce REMOVE records.",
+      "C": "Correct. OLD_IMAGE supplies the full last state of a deleted item.",
+      "D": "Incorrect. An expired item can be manually deleted too, so its timestamp alone cannot identify the TTL service as the deleter.",
+      "E": "Correct. These service-identity fields distinguish TTL-driven deletes on the source stream."
+    },
+    "practicalNote": "For global tables, do not rely on these fields on copies of a TTL deletion in other Regions. This scenario uses the Region where the TTL deletion occurs.",
+    "officialDocs": [
+      {
+        "label": "Time to Live stream records",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/time-to-live-ttl-streams.html"
+      },
+      {
+        "label": "DynamoDB Streams",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-904",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "A video restoration service uses a 200 GiB gp3 EBS data volume with the default 3,000 IOPS and 125 MiB/s. Tests show the volume must support at least 6,000 IOPS and 300 MiB/s. Its current size is sufficient, the attached instance can sustain both targets, and the storage type must stay gp3. Which two settings should the team change?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Increase the volume to 600 GiB without specifying new performance settings."
+      },
+      {
+        "choiceId": "B",
+        "text": "Set the volume IOPS to at least 6,000."
+      },
+      {
+        "choiceId": "C",
+        "text": "Move the data to a larger gp2 volume."
+      },
+      {
+        "choiceId": "D",
+        "text": "Set the volume throughput to at least 300 MiB/s."
+      },
+      {
+        "choiceId": "E",
+        "text": "Increase the instance's EBS bandwidth without changing the volume settings."
+      }
+    ],
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ],
+    "explanation": "gp3 lets the team modify the provisioned IOPS and throughput without increasing size. Both limits must exceed their independently measured requirements.",
+    "choiceExplanations": {
+      "A": "Incorrect. Additional gp3 capacity alone does not raise either of the configured performance settings.",
+      "B": "Correct. This raises the volume IOPS limit to the measured requirement.",
+      "C": "Incorrect. A gp2 move fails the requirement to keep gp3.",
+      "D": "Correct. This raises the volume throughput limit to the measured requirement.",
+      "E": "Incorrect. The instance already has sufficient capacity, so an instance change would not raise either volume setting."
+    },
+    "practicalNote": "Verify the attachment's own bandwidth ceilings before attributing a bottleneck to the volume. Here the instance is explicitly not the bottleneck.",
+    "officialDocs": [
+      {
+        "label": "General Purpose SSD volumes",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+      },
+      {
+        "label": "Modify EBS volumes",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  },
+  {
+    "questionId": "saa-905",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "questionType": "multiple",
+    "question": "An EC2 build fleet runs in dual-stack private subnets and already reaches the internet over IPv4 using a NAT gateway. Its new package registry has a public IPv6 address. The team must allow native outbound IPv6 and its response traffic, prevent internet hosts from initiating IPv6 connections via the gateway, and preserve existing IPv4 routing. Subnets and security rules are already ready for IPv6. Which two networking changes are required?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create an egress-only internet gateway in the VPC."
+      },
+      {
+        "choiceId": "B",
+        "text": "Replace the existing IPv4 0.0.0.0/0 route with a route to a standard internet gateway."
+      },
+      {
+        "choiceId": "C",
+        "text": "In each relevant private subnet route table, point ::/0 to the egress-only internet gateway."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create a route for ::/0 to the existing IPv4 NAT gateway without translation."
+      },
+      {
+        "choiceId": "E",
+        "text": "Use a gateway VPC endpoint as a default route for arbitrary IPv6 internet destinations."
+      }
+    ],
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ],
+    "explanation": "An egress-only internet gateway is stateful and supports outbound IPv6 and response traffic without allowing internet-initiated connections. Route IPv6 default traffic to that gateway and leave IPv4 routing unchanged.",
+    "choiceExplanations": {
+      "A": "Correct. This provides the required outbound-only IPv6 gateway.",
+      "B": "Incorrect. Changing the existing IPv4 default route fails the requirement to preserve IPv4 routing.",
+      "C": "Correct. The private subnet route tables must send native IPv6 internet traffic to the new egress-only gateway.",
+      "D": "Incorrect. NAT64 is a translation path for reaching IPv4 destinations from IPv6 clients. It is not native access to this public IPv6 address.",
+      "E": "Incorrect. A gateway VPC endpoint routes supported service traffic, not arbitrary public IPv6 destinations."
+    },
+    "practicalNote": "When using dual-stack subnets, treat IPv4 and IPv6 default routes separately. The egress-only internet gateway applies only to IPv6.",
+    "officialDocs": [
+      {
+        "label": "Egress-only internet gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
+      },
+      {
+        "label": "IPv6 routing examples",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html"
+      }
+    ],
+    "published": false,
+    "createdAt": "2026-12-16",
+    "updatedAt": "2026-12-16"
+  }
+]
