@@ -20,6 +20,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { getCorrectChoiceIds } from "@/lib/question-answers";
 import { filterValidOfficialDocs } from "@/lib/official-doc";
 import type { Question } from "@/types/question";
 
@@ -90,6 +91,29 @@ const RENDERED: { locale: QuestionPlayerLocale; question: Question; html: string
   );
 
 describe("QuestionPlayer initial-render HTML (equivalent to SSG output)", () => {
+  it.each(["ja", "en", "zh"] as const)("renders five checkboxes and both answers in collapsed HTML (%s)", (locale) => {
+    const source = RENDERED.find((row) => row.locale === locale)!.question;
+    const { correctChoiceId, correctChoiceIds, questionType, ...data } = source;
+    expect(questionType).toBeUndefined();
+    expect(correctChoiceId).toBeDefined();
+    expect(correctChoiceIds).toBeUndefined();
+    const fixture: Question = {
+      ...data,
+      questionId: "fixture-choose-two",
+      questionType: "multiple",
+      correctChoiceIds: ["E", "B"],
+      choices: [...data.choices, { choiceId: "E", text: "Unique fixture option E" }],
+    };
+    const html = renderInitialMarkup(fixture, locale);
+    expect(html.match(/type="checkbox"/g)).toHaveLength(5);
+    expect(html).toContain(questionPlayerLabelsByLocale[locale].multiplePrompt);
+    expect(html).toContain(questionPlayerLabelsByLocale[locale].multipleRule);
+    expect(html).toMatch(/<details(?![^>]*\sopen[\s=>])/);
+    const summary = html.match(/data-correct-choices="true">([^<]+)<\/span>/)?.[1];
+    expect(decodeHtml(summary ?? "")).toContain(`B. ${fixture.choices[1].text}`);
+    expect(summary).toContain("E. Unique fixture option E");
+  });
+
   it("uses the same-language AIF exam path for breadcrumbs and return navigation", () => {
     const aif = RENDERED.filter(({ question }) => question.exam === "AIF-C01");
     expect(aif).toHaveLength(aifJa.length + aifEn.length + aifZh.length);
@@ -127,16 +151,13 @@ describe("QuestionPlayer initial-render HTML (equivalent to SSG output)", () => 
         expectations.push({ field: `officialDocs[${doc.url}].label`, value: doc.label });
       }
 
-      const correctChoice = question.choices.find(
-        (choice) => choice.choiceId === question.correctChoiceId,
-      );
-      if (correctChoice) {
-        expectations.push({
-          field: "correctChoice",
-          value: `${correctChoice.choiceId}. ${correctChoice.text}`,
-        });
-      } else {
-        violations.push(`${id}: correctChoiceId=${question.correctChoiceId} が choices に存在しない`);
+      for (const choiceId of getCorrectChoiceIds(question)) {
+        const choice = question.choices.find((candidate) => candidate.choiceId === choiceId);
+        if (choice) {
+          expectations.push({ field: `correctChoice.${choiceId}`, value: `${choiceId}. ${choice.text}` });
+        } else {
+          violations.push(`${id}: correct choice ${choiceId} is missing from choices`);
+        }
       }
 
       for (const { field, value } of expectations) {
