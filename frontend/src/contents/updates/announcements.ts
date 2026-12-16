@@ -1525,6 +1525,70 @@ export const announcements: Announcement[] = [{
     ]
   },
   {
+    "id": "saa-040-ebs-scope-correction-484",
+    "eventKind": "update",
+    "category": "question-bank",
+    "date": "2026-12-16",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "更正 SAA-040：EBS 磁碟區與工作階段儲存",
+        "summary": "釐清專用 EBS 區塊儲存不會共用工作階段，以及 Multi-AZ 主備與使用者發起的容錯移轉。正解 C 不變。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "更正說明（2026-12-16）：原說明將所有 EBS 磁碟區概括為單一可用區域。已釐清專用區塊儲存與共用資料存放區的差異，以及 Multi-AZ 的主備行為。題幹、選項和正解 C 不變。"
+              }
+            ]
+          }
+        ]
+      },
+      "ja": {
+        "title": "SAA-040 の訂正：EBS ボリュームとセッション保存",
+        "summary": "専用の EBS ブロックストレージはセッションを共有しないことと、Multi-AZ のアクティブ／スタンバイ構成および利用者によるフェイルオーバーを明記しました。正解 C は変わりません。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "訂正内容（2026-12-16）：従来はすべての EBS ボリュームを単一 AZ として説明していました。専用ブロックストレージと共有データストアの違い、および Multi-AZ の仕組みを明確にしました。問題文、選択肢、正解 C は変更していません。"
+              }
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "SAA-040 correction: EBS volumes and session storage",
+        "summary": "Clarifies why dedicated EBS block storage does not share session state and how Multi-AZ active/standby replicas and user-initiated failover work. The correct answer remains C.",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "Correction (2026-12-16): The earlier explanation described all EBS volumes as single-AZ. This clarifies dedicated block storage versus a shared data store and how Multi-AZ failover works. The question, choices, and correct answer C are unchanged."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/saa",
+        "labels": {
+          "zh": "查看 SAA-040",
+          "ja": "SAA-040 を見る",
+          "en": "View SAA-040"
+        }
+      }
+    ]
+  },
+  {
     "id": "elb-glossary-correction-481",
     "eventKind": "update",
     "category": "glossary",
@@ -1540,7 +1604,36 @@ export const announcements: Announcement[] = [{
             "children": [
               {
                 "type": "text",
-                "value": "ELB for Envoy 是 AWS 託管的開源 Envoy 代理，適合需要自訂驗證、請求轉換或遷移自管 Envoy 的工作負載。目前只在部分 AWS 區域提供。"
+                "value": "詞條原先寫成 ELB 只有四種類型。ALB、NLB、GWLB、CLB 是常見類型，不是完整清單。ELB for Envoy 是 AWS 託管的開源 Envoy 代理，適用於自訂驗證、請求轉換與自管 Envoy 遷移，目前只在部分 AWS 區域提供。既有 ALB／NLB 的選擇說明不變，也不代表考試範圍新增。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS 正式推出公告"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/elasticloadbalancing/elbproxy/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS ELB for Envoy 產品說明"
+                  }
+                ]
               }
             ]
           }
@@ -1555,7 +1648,36 @@ export const announcements: Announcement[] = [{
             "children": [
               {
                 "type": "text",
-                "value": "ELB for Envoy は AWS が管理するオープンソースの Envoy プロキシで、カスタム認証やリクエスト変換、自己管理の Envoy からの移行に適している。一部の AWS リージョンで利用できる。"
+                "value": "従来の用語解説では、ELB は四種類に限られると記載していた。ALB、NLB、GWLB、CLB は代表例であり、すべての種類を網羅するものではない。ELB for Envoy は AWS が管理するオープンソースの Envoy プロキシで、カスタム認証、リクエスト変換、自己管理の Envoy からの移行に適している。一部の AWS リージョンで利用できる。従来の ALB／NLB の選定ガイドや試験範囲は変更しない。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS の一般提供開始のお知らせ"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/elasticloadbalancing/elbproxy/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS ELB for Envoy の製品情報"
+                  }
+                ]
               }
             ]
           }
@@ -1570,7 +1692,36 @@ export const announcements: Announcement[] = [{
             "children": [
               {
                 "type": "text",
-                "value": "ELB for Envoy is an AWS-managed open-source Envoy proxy suited to custom authentication, request transformation, and migrations from self-managed Envoy. It is available in selected AWS Regions."
+                "value": "The glossary previously stated that ELB had only four types. ALB, NLB, GWLB, and CLB are common types, not an exhaustive list. ELB for Envoy provides AWS-managed open-source Envoy proxies for custom authentication, request transformation, and migrations from self-managed Envoy. It is available in selected AWS Regions. Existing ALB/NLB selection guidance is unchanged; this is not an expansion of exam scope."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS general availability announcement"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/elasticloadbalancing/elbproxy/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS ELB for Envoy product documentation"
+                  }
+                ]
               }
             ]
           }
