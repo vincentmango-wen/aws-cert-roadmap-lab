@@ -9,15 +9,16 @@
  * 1. No correctChoiceId exceeds 40% of answers. Four choices ideally have 25% each; 20 of 50 leaves room
  * beyond a balanced 12-13 while catching the old 90%/56% bias.
  * 2. Every A/B/C/D choice is correct at least once.
- * 3. Every question lists choices in A,B,C,D order in every locale. questions-locale-parity.test.ts (4)
- * checks only the set, so this adds ordering coverage.
+ * 3. Question choices follow canonical A–D or A–E order.
+ * The letter-share and coverage checks only count single-answer questions.
  *
  * Cross-locale correctChoiceId equality is already covered by IMMUTABLE_FIELDS in
  * questions-locale-parity.test.ts (3); do not duplicate it here.
  */
 import { describe, expect, it } from "vitest";
 
-import type { ChoiceId, Question } from "@/types/question";
+import { MULTIPLE_CHOICE_IDS, SINGLE_CHOICE_IDS } from "@/lib/question-answers";
+import type { SingleChoiceId, Question } from "@/types/question";
 
 import clfEn from "../../../../contents/questions/clf-c02.en.json";
 import clfJa from "../../../../contents/questions/clf-c02.ja.json";
@@ -29,7 +30,7 @@ import aifEn from "../../../../contents/questions/aif-c01.en.json";
 import aifJa from "../../../../contents/questions/aif-c01.ja.json";
 import aifZh from "../../../../contents/questions/aif-c01.zh.json";
 
-const CHOICE_IDS: ChoiceId[] = ["A", "B", "C", "D"];
+const CHOICE_IDS = SINGLE_CHOICE_IDS;
 
 /**
  * Maximum share for the most frequent correct-answer letter. Four-choice questions ideally have 25% per
@@ -51,10 +52,10 @@ const FILES: FileEntry[] = [
   { name: "aif-c01.zh", questions: aifZh as Question[] },
 ];
 
-const countByChoiceId = (questions: Question[]): Record<ChoiceId, number> => {
-  const counts: Record<ChoiceId, number> = { A: 0, B: 0, C: 0, D: 0 };
+const countByChoiceId = (questions: Question[]): Record<SingleChoiceId, number> => {
+  const counts: Record<SingleChoiceId, number> = { A: 0, B: 0, C: 0, D: 0 };
   for (const q of questions) {
-    if (CHOICE_IDS.includes(q.correctChoiceId)) {
+    if (q.questionType !== "multiple" && CHOICE_IDS.includes(q.correctChoiceId)) {
       counts[q.correctChoiceId] += 1;
     }
   }
@@ -62,7 +63,7 @@ const countByChoiceId = (questions: Question[]): Record<ChoiceId, number> => {
 };
 
 const formatCounts = (
-  counts: Record<ChoiceId, number>,
+  counts: Record<SingleChoiceId, number>,
   total: number,
 ): string =>
   CHOICE_IDS.map(
@@ -74,7 +75,7 @@ describe("questions answer distribution", () => {
     const violations: string[] = [];
 
     for (const { name, questions } of FILES) {
-      const total = questions.length;
+      const total = questions.filter((q) => q.questionType !== "multiple").length;
       expect(total, `[${name}] must not be empty`).toBeGreaterThan(0);
 
       const counts = countByChoiceId(questions);
@@ -104,7 +105,7 @@ describe("questions answer distribution", () => {
       for (const id of CHOICE_IDS) {
         if (counts[id] === 0) {
           violations.push(
-            `[${name}] correctChoiceId="${id}" never occurs — ${formatCounts(counts, questions.length)}`,
+            `[${name}] correctChoiceId="${id}" never occurs — ${formatCounts(counts, questions.filter((q) => q.questionType !== "multiple").length)}`,
           );
         }
       }
@@ -116,15 +117,34 @@ describe("questions answer distribution", () => {
     ).toHaveLength(0);
   });
 
-  it("(3) choices are listed in A,B,C,D order in every file", () => {
+  it("audits multiple-response answer pairs separately from single-answer letters", () => {
+    const allowedPairs = new Set<string>(MULTIPLE_CHOICE_IDS.flatMap((first, index) =>
+      MULTIPLE_CHOICE_IDS.slice(index + 1).map((second) => first + second),
+    ));
+    for (const { name, questions } of FILES) {
+      const pairs = new Map<string, number>();
+      for (const question of questions) {
+        if (question.questionType !== "multiple") continue;
+        const key = [...question.correctChoiceIds].sort().join("");
+        pairs.set(key, (pairs.get(key) ?? 0) + 1);
+      }
+      // Validate legitimate combinations but do not impose arbitrary pair quotas.
+      for (const [key, count] of pairs) {
+        expect(allowedPairs.has(key), `${name}: invalid pair ${key} on ${count} item(s)`).toBe(true);
+      }
+    }
+  });
+
+  it("(3) choices are listed in canonical order for their type", () => {
     const violations: string[] = [];
 
     for (const { name, questions } of FILES) {
       for (const q of questions) {
         const ids = q.choices.map((c) => c.choiceId);
-        if (ids.join(",") !== CHOICE_IDS.join(",")) {
+        const expected = q.questionType === "multiple" ? MULTIPLE_CHOICE_IDS : CHOICE_IDS;
+        if (ids.join(",") !== expected.join(",")) {
           violations.push(
-            `[${name}] questionId=${q.questionId} — choices order is [${ids.join(",")}], expected [A,B,C,D]`,
+            `[${name}] questionId=${q.questionId} — choices order is [${ids.join(",")}], expected [${expected.join(",")}]`,
           );
         }
       }
