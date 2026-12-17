@@ -21,6 +21,8 @@ updatedAt: "2026-11-09"
 
 適用範圍：Lambda event source mapping 消費 SQS；主例使用 Standard queue，同區域部署。
 
+![同一筆訂單已扣款，但結果尚未存下。重送時不要再次扣款，先用同一業務鍵查核原結果。](/images/blog/lambda-sqs-safe-retries-idempotency/retry-scenario.zh-240.jpg)
+
 ## 從「又收到一次訂單」開始
 
 虛構商店收到訂單 O-731 的付款事件。支付端已完成扣款，Lambda 卻在寫回結果前中斷。訊息再次出現時，直接重跑扣款可能造成重複收費；直接丟棄則可能把尚未完成的交易當作成功。
@@ -43,6 +45,8 @@ DynamoDB 的 attribute_not_exists 條件可防止兩個 worker 同時建立同�
 這是應用設計，不是單靠一個 lock 就能保證付款一次。外部付款端必須支援同一業務 idempotency key，或能查詢既有交易。若「付款成功、COMPLETE 尚未寫入」時斷線，重試應先以相同鍵查詢／取得既有結果。若下游無法冪等或查詢，就保留不確定狀態交人工核對；不要把租約到期當成可安全重做的證明。保留期應涵蓋最大重送及對帳窗口，TTL 清除不能當成準時解鎖機制。
 
 ## 部分批次失敗
+
+![m1、m3 已成功。啟用部分批次回應後，這一批只回傳失敗的 m2，讓它重試。](/images/blog/lambda-sqs-safe-retries-idempotency/partial-batch.zh-240.jpg)
 
 假設批次包含 m1、m2、m3，只有 m2 尚未成功。開啟 mapping 的 ReportBatchItemFailures，並回傳：
 

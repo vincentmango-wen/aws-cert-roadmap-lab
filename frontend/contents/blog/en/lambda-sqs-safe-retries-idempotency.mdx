@@ -21,6 +21,8 @@ updatedAt: "2026-11-09"
 
 Scope: a Lambda event source mapping consuming SQS, with a Standard queue in the main example and resources in the same Region.
 
+![The same order was charged, but the result was not saved. On redelivery, use the same business key to check the result instead of charging again.](/images/blog/lambda-sqs-safe-retries-idempotency/retry-scenario.en-240.jpg)
+
 ## An order arrives again
 
 A fictional store receives a payment event for order O-731. The payment provider charges the customer, but Lambda stops before saving the result. Charging again on redelivery risks a duplicate payment; discarding the event risks treating unfinished work as complete.
@@ -43,6 +45,8 @@ A DynamoDB attribute_not_exists condition prevents competing workers from creati
 This is an application design, not an exactly-once payment guarantee from a lock. The payment provider needs the same business idempotency key or a way to query an existing transaction. After a crash between payment and COMPLETE, retrieve or reconcile the existing result with that key. If the provider supports neither, retain an uncertain state for investigation. Lease expiry alone does not make another charge safe. Retention must cover the longest redrive and reconciliation window; asynchronous TTL deletion is not a punctual unlock mechanism.
 
 ## Return individual batch failures
+
+![Messages m1 and m3 succeeded. With partial batch responses enabled, return only failed m2 for retry.](/images/blog/lambda-sqs-safe-retries-idempotency/partial-batch.en-240.jpg)
 
 For messages m1, m2 and m3, suppose only m2 is unfinished. Enable ReportBatchItemFailures on the mapping and return:
 
