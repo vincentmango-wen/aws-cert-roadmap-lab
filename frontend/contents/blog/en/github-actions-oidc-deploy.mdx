@@ -123,6 +123,8 @@ For permissions, substitute sandbox resource names, run [IAM Access Analyzer pol
 
 ## Designing a Deployment Flow
 
+![Check the approved build artifact, deploy with temporary credentials obtained through OIDC, then verify that users receive the expected content.](/images/blog/github-actions-oidc-deploy/verified-deployment-flow.en-240.jpg)
+
 Set the production release conditions before choosing which workflow events should start a run. Starting a workflow is not the same as authorizing an artifact for production. A GitHub environment can restrict eligible deployment branches and set any required reviews; the deployment job must name that environment. Available protection rules depend on repository visibility and the GitHub plan. Review changes to the workflow file itself so someone cannot quietly remove a check or loosen the release conditions.
 
 Keep an identifiable build artifact so the deployment job can compare its revision and target against what was approved. Only then let it exchange the OIDC token for temporary credentials. After deployment, compare what users see through CloudFront with a page or asset in the approved artifact. If the final check fails, report that the write succeeded but delivery is still unverified, rather than calling the release successful or granting broader permissions and retrying.

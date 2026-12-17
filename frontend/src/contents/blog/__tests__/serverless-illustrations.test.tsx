@@ -51,7 +51,8 @@ const illustratedPosts = [
   [
     "github-actions-oidc-deploy",
     [
-      "oidc-short-lived-session"
+      "oidc-short-lived-session",
+      "verified-deployment-flow"
     ]
   ],
   [
