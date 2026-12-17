@@ -82,17 +82,19 @@ it("retains 81 existing and three new unique localized blog URLs and restriction
     .toMatchObject({ index: false });
 });
 
-it.each(["en", "zh", "ja"] as const)("preserves the original OIDC correction and keeps the tutorial generic in %s", (locale) => {
+it.each(["en", "zh", "ja"] as const)("keeps one consolidated OIDC correction and a generic tutorial in %s", (locale) => {
   const localized = loadBlogContent(locale, "github-actions-oidc-deploy");
   const content = localized?.content ?? "";
   const corrections = parseCorrectionNotes(content, locale);
   expect(corrections).toMatchObject({
     errors: [],
-    entries: [{ date: "2026-12-16" }, { date: "2026-12-17" }],
+    entries: [{ date: "2026-12-16" }],
   });
-  const historicalSource = "https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/1eea0426d73b8169d003e8f12cdb969f88785d4f/.github/workflows/deploy-frontend.yml";
-  expect(JSON.stringify(corrections.entries[0])).toContain(historicalSource);
-  expect(JSON.stringify(corrections.entries[1])).not.toContain(historicalSource);
+  const note = JSON.stringify(corrections.entries[0]);
+  expect(note).toContain("sub");
+  expect(note).toContain("https://docs.github.com/en/actions/reference/security/oidc");
+  expect(note).toContain("https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html");
+  expect(note).not.toContain("/.github/workflows/deploy-frontend.yml");
   const code = /\x60\x60\x60json\n([\s\S]+?)\n\x60\x60\x60/.exec(content)?.[1];
   expect(code).toBeDefined();
   const tutorial = content.split(/^### 2026-12-16$/m)[0];
