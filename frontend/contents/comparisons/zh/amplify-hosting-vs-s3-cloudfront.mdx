@@ -1,0 +1,72 @@
+---
+comparisonId: "cmp-018"
+slug: "amplify-hosting-vs-s3-cloudfront"
+title: "Next.js 託管比較：Amplify Hosting 與 S3 加 CloudFront"
+description: "區分靜態匯出與收到請求時才渲染的網站，判斷該選 Amplify Hosting 還是 S3 加 CloudFront。"
+category: "Compute"
+level: "beginner"
+examScopes: ["CLF-C02", "SAA-C03"]
+services: ["amplify", "s3", "cloudfront"]
+tags: ["hosting", "ssr", "comparison"]
+priority: "medium"
+published: true
+publishedAt: "2026-12-17"
+locale: "zh"
+---
+
+# Next.js 託管比較：Amplify Hosting 與 S3 加 CloudFront
+
+## 選擇重點
+
+先問一個問題：每次收到請求時，伺服器都需要產生 HTML 嗎？本站用 `output: "export"` 產生靜態檔案，放在 Amazon S3 並透過 Amazon CloudFront 對外傳送。教材只隨發布更新，又想保留既有的發布與快取控制時，維持靜態傳送即可。新站若主要需要 Git 分支建置與預覽，可以先評估 Amplify Hosting 的靜態託管。
+
+## 比較表
+
+| 需求 | AWS Amplify Hosting | Amazon S3 加 Amazon CloudFront |
+|---|---|---|
+| 在建置時產生 HTML、JavaScript、CSS | 託管靜態產物，可連接 Git 來管理各分支的建置與部署。 | 由團隊的發布流程建置並上傳，CloudFront 傳送 S3 物件。 |
+| 收到請求才產生 HTML | 選擇支援 Next.js SSR 的託管環境，核對適用的版本與功能。 | S3 儲存物件，CloudFront 負責傳送。Next.js SSR 還需要另外的運算來源。 |
+| 發布與快取由誰管理 | 託管服務提供主機和 CDN；團隊仍要設定分支、環境、版本相容性與發布門檻。 | 團隊負責上傳產物、快取規則、錯誤路由與回復。 |
+
+## 入門說明
+
+靜態匯出在建置時就產生檔案。瀏覽器仍可執行 JavaScript 或呼叫 API，但託管端回傳 HTML 時不需要執行 Next.js。伺服器端渲染（SSR）則在收到請求後執行 Next.js，再回傳 HTML。
+
+## 考綱與判斷重點
+
+考試範圍請見 AWS Amplify 詞條連結的官方指南。練習設計時，先辨別 HTML 能一次建好供多人讀取，還是需要依該次請求的資料產生，再選託管方式。服務列入考綱不表示框架的每項功能都在範圍內。
+
+## 實務選型
+
+### 隨教材發布更新的網站
+
+AWS Cert Roadmap Lab 用 S3 加 CloudFront 傳送靜態匯出產物。OAC（來源存取控制）可讓 CloudFront 讀取私有的一般 S3 儲存貯體來源，不適用於 S3 網站端點。團隊已能維護發布、快取、回復流程時，就保留這個架構。新建靜態網站若主要需要分支預覽，可以用 Amplify Hosting 的 Git 整合來建置與部署各分支。[AWS：私有 S3 來源](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)・[AWS：分支部署](https://docs.aws.amazon.com/amplify/hosting/userguide/multi-environments.html)
+
+### 每次請求都要產生登入者專屬 HTML 的儀表板
+
+如果回傳的第一份 HTML 就要反映登入者身分以及收到請求時才取得的資料，可優先評估託管 SSR，並逐項確認必要功能。Amplify Hosting compute 和 Amplify Gen 3 的 Next.js 支援表是分開的。Gen 3 指南列出支援 Next.js 15.5.15 以上版本、建議 16.2 以上版本；不能把這項說明套用成 Amplify Hosting compute 的版本保證。S3 加 CloudFront 的架構則需為需要 SSR 的頁面另接運算來源。[AWS：Amplify Hosting compute](https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html)・[AWS：Amplify Gen 3 的 Next.js 支援](https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html)
+
+## 常見誤解
+
+- **「CloudFront 會幫我們執行 Next.js 伺服器。」** CDN 傳送物件，和提供完整的 Next.js 伺服器執行環境，是兩件事。
+- **「使用 Amplify Hosting 就得導入 Amplify 後端。」** 可只使用託管，有後端需求時才加。[AWS：Amplify Hosting 總覽](https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html)
+- **「任何 Next.js 版本和功能都一樣支援。」** 選定執行環境前，先核對使用的產品世代與功能支援表。[AWS：Gen 3 與 Amplify Hosting 的差別](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-gen3-vs-amplify-hosting.html)
+
+## 總結
+
+本站以現有 S3 加 CloudFront 架構繼續提供靜態匯出內容。主要需要 Git 分支預覽時，可選託管的靜態方案；只有需要收到請求後才在伺服器產生 HTML，才選擇支援該功能的 SSR 執行環境。
+
+## AWS 官方參考
+
+- [什麼是 Amplify Hosting？](https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html)
+- [透過功能分支部署](https://docs.aws.amazon.com/amplify/hosting/userguide/multi-environments.html)
+- [Amplify Hosting compute 的 Next.js 支援](https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html)
+- [Amplify Gen 3 的 Next.js 支援](https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html)
+- [Amplify Gen 3 與 Amplify Hosting 的差別](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-gen3-vs-amplify-hosting.html)
+- [使用 CloudFront OAC 限制對 Amazon S3 來源的存取](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+## 相關用語
+
+- [AWS Amplify](/zh/terms/amplify)
+- [Amazon S3](/zh/terms/s3)
+- [Amazon CloudFront](/zh/terms/cloudfront)

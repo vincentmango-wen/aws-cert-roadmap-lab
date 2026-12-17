@@ -1,0 +1,72 @@
+---
+comparisonId: "cmp-018"
+slug: "amplify-hosting-vs-s3-cloudfront"
+title: "Next.js on Amplify Hosting vs. S3 and CloudFront"
+description: "Decide between Amplify Hosting and S3 with CloudFront by separating static export from request-time rendering."
+category: "Compute"
+level: "beginner"
+examScopes: ["CLF-C02", "SAA-C03"]
+services: ["amplify", "s3", "cloudfront"]
+tags: ["hosting", "ssr", "comparison"]
+priority: "medium"
+published: true
+publishedAt: "2026-12-17"
+locale: "en"
+---
+
+# Next.js on Amplify Hosting vs. S3 and CloudFront
+
+## Selection at a glance
+
+Ask one question first: does the server need to produce HTML on each request? This site uses `output: "export"` and serves its generated files from Amazon S3 through Amazon CloudFront. For a documentation site that only changes at release time, keep that static delivery model if you want direct control over the existing release and cache behavior. For a new project that mainly wants Git-driven build and preview deployment, start by evaluating Amplify Hosting's static option.
+
+## Comparison table
+
+| Requirement | AWS Amplify Hosting | Amazon S3 + Amazon CloudFront |
+|---|---|---|
+| Build-time HTML, JavaScript, and CSS | Serve a static build; Git integration can manage build and branch deployments. | Your release process builds and uploads files; CloudFront serves the S3 objects. |
+| HTML generated on request | Use a supported hosting environment for Next.js SSR. Check the matching version and feature matrix. | S3 stores objects and CloudFront delivers them. Request-time Next.js SSR requires a separate compute origin. |
+| Release and cache responsibilities | Managed hosting and CDN; the team still configures branches, environments, version compatibility, and release gates. | The team owns artifact upload, cache behavior, error routing, and recovery. |
+
+## Beginner context
+
+A static export generates files during the build. The browser can still run JavaScript or fetch an API, but that does not require the hosting origin to execute Next.js when returning HTML. In request-time server-side rendering (SSR), a server runtime executes Next.js logic before sending HTML.
+
+## Exam guide and decision cues
+
+Use the guides linked in the AWS Amplify glossary to confirm exam scope. For design practice, identify whether the HTML can be built once or needs request-specific data before choosing a hosting environment. A service appearing in an exam guide does not imply support for every framework feature.
+
+## How to choose in practice
+
+### A site that updates when new lessons are released
+
+The AWS Cert Roadmap Lab serves the static export from S3 via CloudFront. OAC (origin access control) lets CloudFront access a private regular S3 bucket origin; it does not work with an S3 website endpoint. If your team already operates the release, cache behavior, and recovery flow, keep this design. For a new static site where branch previews are the main need, Amplify Hosting's Git integration can manage the build and deploy per branch. [AWS: private S3 origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html) · [AWS: branch deployments](https://docs.aws.amazon.com/amplify/hosting/userguide/multi-environments.html)
+
+### An authenticated dashboard with personalized HTML on every request
+
+If the initial HTML must reflect the signed-in user and data fetched at request time, evaluate managed SSR, and confirm support for each required feature. The Amplify Hosting compute guide and the Amplify Gen 3 Next.js guide are separate support matrices. The Gen 3 guide documents Next.js 15.5.15 and later, with 16.2 or later recommended; that statement is not a version guarantee for Amplify Hosting compute. With S3 and CloudFront you would need a separate compute origin for the pages that require SSR. [AWS: Amplify Hosting compute](https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html) · [AWS: Next.js in Amplify Gen 3](https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html)
+
+## Common misconceptions
+
+- **“CloudFront runs the Next.js server for us.”** Delivering objects through a CDN does not provide a full Next.js server runtime.
+- **“Amplify Hosting requires an Amplify backend.”** Hosting alone is an option; add a backend only if the application needs one. [AWS: Amplify Hosting overview](https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html)
+- **“Every Next.js release and feature is supported the same way.”** Check the applicable product generation and feature matrix before selecting a runtime. [AWS: comparing Gen 3 and Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-gen3-vs-amplify-hosting.html)
+
+## Summary
+
+Keep the Lab on S3 and CloudFront for its existing static export. Choose a managed static option if Git-based previews are the main need. Choose a supported SSR runtime only when the request really needs server-generated HTML.
+
+## Official AWS references
+
+- [What is AWS Amplify Hosting?](https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html)
+- [Feature branch deployments](https://docs.aws.amazon.com/amplify/hosting/userguide/multi-environments.html)
+- [Next.js support in Amplify Hosting compute](https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html)
+- [Next.js support in Amplify Gen 3](https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html)
+- [Differences between Amplify Gen 3 and Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-gen3-vs-amplify-hosting.html)
+- [Restrict access to an Amazon S3 origin with CloudFront OAC](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+## Related terms
+
+- [AWS Amplify](/en/terms/amplify)
+- [Amazon S3](/en/terms/s3)
+- [Amazon CloudFront](/en/terms/cloudfront)
