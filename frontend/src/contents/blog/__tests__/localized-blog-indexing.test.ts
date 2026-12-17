@@ -3,6 +3,7 @@ import { loadBlogContent } from "../../../app/(site)/blog/blog-content-loader";
 import { createBlogDetailMetadataInput } from "../../../app/(site)/blog/blog-detail-data";
 import sitemap, { getBlogSitemapRoutes } from "../../../app/sitemap";
 import { createPageMetadata } from "../../../lib/seo";
+import { parseCorrectionNotes } from "../../updates/corrections";
 
 const previousSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 process.env.NEXT_PUBLIC_SITE_URL = "https://www.aws-cert-roadmap-lab.com";
@@ -29,7 +30,7 @@ const cases = [
   ["cloudfront-beginner-cdn", "2026-08-20"],
   ["aws-portfolio-serverless-architecture", "2026-08-20"],
   ["aws-budgets-cost-guardrail", "2026-08-02"],
-  ["github-actions-oidc-deploy", "2026-08-02"],
+  ["github-actions-oidc-deploy", "2026-12-16"],
   ["serverless-contact-api-flow", "2026-08-20"],
   ["lambda-cloudwatch-logs-check", "2026-12-12"],
 ] as const;
@@ -79,4 +80,23 @@ it("retains 81 existing and three new unique localized blog URLs and restriction
     .toMatchObject({ index: false, follow: true });
   expect(createPageMetadata(createBlogDetailMetadataInput("zh", "not-a-real-article")).robots)
     .toMatchObject({ index: false });
+});
+
+it.each(["en", "zh", "ja"] as const)("records the OIDC correction and illustrates only placeholder claims in %s", (locale) => {
+  const localized = loadBlogContent(locale, "github-actions-oidc-deploy");
+  const content = localized?.content ?? "";
+  expect(parseCorrectionNotes(content, locale)).toMatchObject({
+    errors: [],
+    entries: [{ date: "2026-12-16" }],
+  });
+  const code = /\x60\x60\x60json\n([\s\S]+?)\n\x60\x60\x60/.exec(content)?.[1];
+  expect(code).toBeDefined();
+  expect(JSON.parse(code!).Statement[0].Condition.StringEquals).toEqual({
+    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+    "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:environment:aws-production",
+    "token.actions.githubusercontent.com:ref": "refs/heads/master",
+    "token.actions.githubusercontent.com:workflow": "Deploy Frontend",
+  });
+  expect(JSON.parse(code!).Statement[0].Principal.Federated)
+    .toBe("arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com");
 });
