@@ -13,3 +13,9 @@ Used UI UX Designer layout, grid and hierarchy and design handoff. Composition d
 Assets use 2× progressive JPEG variants for 240, 288 and 560 CSS pixels. Each placement and localized alt sentence is editable in [the design data](../../../scripts/illustrations/blog-501-design.json). The existing heading and article text are preserved. Build and render evidence is recorded in the PR.
 
 Regenerate with `python3 scripts/illustrations/blog-501.py`, using the same Noto Sans CJK and Pillow setup as the [shared guidelines](../blog-illustration-guidelines.md).
+
+### blog-023 follow-up: generic deployment verification (#521 / PR #527)
+
+- Source: the deployment-flow section of the revised OIDC article (ZH, JA, EN). The lifecycle of the token remains in the first illustration; the second illustrates what to verify before and after using credentials.
+- Composition selected with UI UX Designer: three numbered checkpoints, stacked at both mobile widths and horizontal at desktop. The approved build artifact is the input to the action; the reader-facing result is a separate verification step. Sequence is indicated by arrows and numbers as well as color. Labels and alt text are localized in `scripts/illustrations/blog-501-design.json`.
+- Scope: no project-specific triggers, refs, environment names, release schedule, or identifiers. The [review discussion](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/pull/527) describes the approved replacement direction. Screenshots and encoded sizes are recorded with PR #527.

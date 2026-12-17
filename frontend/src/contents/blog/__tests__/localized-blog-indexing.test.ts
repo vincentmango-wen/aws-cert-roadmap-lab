@@ -23,14 +23,14 @@ const cases = [
   ["saa-s3-cloudfront-oac-design", "2026-08-20"],
   ["saa-database-selection-rds-dynamodb", "2026-08-02"],
   ["saa-decoupling-sqs-sns-eventbridge", "2026-11-09"],
-  ["s3-beginner-object-storage", "2026-08-20"],
+  ["s3-beginner-object-storage", "2026-12-17"],
   ["lambda-beginner-serverless", "2026-08-20"],
   ["apigateway-beginner-http-api", "2026-08-20"],
   ["dynamodb-beginner-nosql", "2026-08-20"],
   ["cloudfront-beginner-cdn", "2026-08-20"],
   ["aws-portfolio-serverless-architecture", "2026-08-20"],
   ["aws-budgets-cost-guardrail", "2026-08-02"],
-  ["github-actions-oidc-deploy", "2026-12-16"],
+  ["github-actions-oidc-deploy", "2026-12-17"],
   ["serverless-contact-api-flow", "2026-08-20"],
   ["lambda-cloudwatch-logs-check", "2026-12-12"],
 ] as const;
@@ -82,21 +82,55 @@ it("retains 81 existing and three new unique localized blog URLs and restriction
     .toMatchObject({ index: false });
 });
 
-it.each(["en", "zh", "ja"] as const)("records the OIDC correction and illustrates only placeholder claims in %s", (locale) => {
+it.each(["en", "zh", "ja"] as const)("preserves the original OIDC correction and keeps the tutorial generic in %s", (locale) => {
   const localized = loadBlogContent(locale, "github-actions-oidc-deploy");
   const content = localized?.content ?? "";
-  expect(parseCorrectionNotes(content, locale)).toMatchObject({
+  const corrections = parseCorrectionNotes(content, locale);
+  expect(corrections).toMatchObject({
     errors: [],
-    entries: [{ date: "2026-12-16" }],
+    entries: [{ date: "2026-12-16" }, { date: "2026-12-17" }],
   });
+  const historicalSource = "https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/1eea0426d73b8169d003e8f12cdb969f88785d4f/.github/workflows/deploy-frontend.yml";
+  expect(JSON.stringify(corrections.entries[0])).toContain(historicalSource);
+  expect(JSON.stringify(corrections.entries[1])).not.toContain(historicalSource);
   const code = /\x60\x60\x60json\n([\s\S]+?)\n\x60\x60\x60/.exec(content)?.[1];
   expect(code).toBeDefined();
+  const tutorial = content.split(/^### 2026-12-16$/m)[0];
+  expect(tutorial).not.toMatch(/\/\.github\/workflows\/deploy-frontend\.yml|\baws-production\b/u);
   expect(JSON.parse(code!).Statement[0].Condition.StringEquals).toEqual({
     "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-    "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:environment:aws-production",
-    "token.actions.githubusercontent.com:ref": "refs/heads/master",
-    "token.actions.githubusercontent.com:workflow": "Deploy Frontend",
+    "token.actions.githubusercontent.com:sub": "repo:<OWNER>/<REPOSITORY>:environment:<ENVIRONMENT_NAME>",
+    "token.actions.githubusercontent.com:ref": "refs/heads/<DEPLOY_BRANCH>",
+    "token.actions.githubusercontent.com:workflow": "<WORKFLOW_NAME>",
   });
   expect(JSON.parse(code!).Statement[0].Principal.Federated)
     .toBe("arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com");
+});
+
+it.each(["en", "zh", "ja"] as const)("keeps the OIDC grants separate and limited to placeholders in %s", (locale) => {
+  const content = loadBlogContent(locale, "github-actions-oidc-deploy")?.content ?? "";
+  const examples = [...content.matchAll(/\x60\x60\x60json\n([\s\S]+?)\n\x60\x60\x60/g)].map((match) => JSON.parse(match[1]));
+  expect(examples).toHaveLength(2);
+  const rules = examples[1].Statement;
+  expect(examples[1].Version).toBe("2012-10-17");
+  expect(rules).toEqual([
+    {
+      Sid: "InspectDeploymentBucket",
+      Effect: "Allow",
+      Action: ["s3:GetBucketLocation", "s3:ListBucket"],
+      Resource: "arn:aws:s3:::<SITE_BUCKET>",
+    },
+    {
+      Sid: "SyncDeploymentObjects",
+      Effect: "Allow",
+      Action: ["s3:PutObject", "s3:DeleteObject"],
+      Resource: "arn:aws:s3:::<SITE_BUCKET>/*",
+    },
+    {
+      Sid: "RefreshOneDistribution",
+      Effect: "Allow",
+      Action: ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      Resource: "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>",
+    },
+  ]);
 });

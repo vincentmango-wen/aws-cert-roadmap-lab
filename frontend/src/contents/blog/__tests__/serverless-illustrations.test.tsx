@@ -52,7 +52,7 @@ const illustratedPosts = [
     "github-actions-oidc-deploy",
     [
       "oidc-short-lived-session",
-      "pinned-manual-release"
+      "verified-deployment-flow"
     ]
   ],
   [
@@ -74,13 +74,16 @@ const illustratedPosts = [
 describe.each(illustratedPosts.map(([slug, illustrations]) => ({ slug, illustrations })))(
   "$slug illustrations",
   ({ slug, illustrations }) => {
-    it.each(locales)("renders both %s figures with localized alt and responsive JPEGs", (locale) => {
+    it.each(locales)("renders the expected %s figures with localized alt and responsive JPEGs", (locale) => {
       const post = getBlogPostBySlug(locale, slug)!;
       const html = renderToStaticMarkup(
         <BlogPostContent locale={locale} post={post} labels={blogDetailLabelsByLocale[locale]} />,
       );
       const figures = [...html.matchAll(/<figure[^>]*>[\s\S]*?<\/figure>/g)].map(([figure]) => figure);
-      expect(figures).toHaveLength(2);
+      expect(figures).toHaveLength(illustrations.length);
+      if (slug === "github-actions-oidc-deploy") {
+        expect(html).not.toContain("pinned-manual-release");
+      }
       let localeBytes = 0;
       for (const [index, illustration] of illustrations.entries()) {
         const base = `/images/blog/${slug}/${illustration}.${locale}`;
