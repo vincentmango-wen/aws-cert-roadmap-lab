@@ -172,6 +172,32 @@ it.each(["ja", "en", "zh"] as const)("publishes the CLF-013 CloudTrail correctio
   expect(question.officialDocs.map((doc: { url: string }) => doc.url)).toEqual([historyGuide, s3Guide]);
 });
 
+it.each(["ja", "en", "zh"] as const)("publishes exactly one SAA-040 correction for EBS and DynamoDB TTL in %s", locale => {
+  const date = "2026-12-17";
+
+  const view = (today: string) => aggregateUpdates({ articles: [], announcements, today, isPublicPath: isPublicUpdatesPath })
+    .itemsByLocale[locale].filter(item => item.id.startsWith("announcement:saa-040-"));
+  expect(view("2026-12-16")).toEqual([]);
+  expect(view("2026-12-18")).toHaveLength(1);
+  const items = view(date);
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({
+    id: "announcement:saa-040-ebs-scope-correction-484", category: "question-bank", eventKind: "update", date, changeNotes: { status: "available", entry: { date } },
+    links: [{ href: `${locale === "ja" ? "" : `/${locale}`}/questions/saa` }],
+  });
+  const notes = JSON.stringify(items[0].changeNotes);
+  expect(notes).toContain("https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html");
+  expect(notes).toMatch(/EBS[\s\S]+MREC[\s\S]+MRSC/);
+  for (const doc of ["TTL.html", "global-tables-mrec.html", "global-tables-mrsc.html", "ttl-expired-items.html"]) {
+    expect(notes).toContain(`https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/${doc}`);
+  }
+  const bank = JSON.parse(fs.readFileSync(path.join(process.cwd(), `contents/questions/saa-c03.${locale}.json`), "utf8"));
+  const question = bank.find((value: { questionId: string }) => value.questionId === "saa-040");
+  expect(question).toMatchObject({ published: true, correctChoiceId: "C" });
+  expect(question.practicalNote).toMatch(/MREC[\s\S]+MRSC[\s\S]+2026-12-16[\s\S]+2026-12-17/);
+  expect(question.practicalNote).toContain("Amazon EBS Multi-AZ volumes");
+});
+
 it("uses explicit announcement events and complete localized update notes", () => {
   expect(run(announcements).itemsByLocale.zh[0]).toMatchObject({ eventKind: "new", changeNotes: { status: "not-applicable" } });
   expect(run([make()]).itemsByLocale.en[0]).toMatchObject({ eventKind: "update", changeNotes: { status: "available", entry: { date: "2026-11-09", blocks: [{ type: "paragraph", children: [{ type: "text", value: "Complete update" }] }] } } });
@@ -339,12 +365,12 @@ it("publishes only the approved ten-question SAA-C03 addition through the locali
   }
 });
 
-it.each(["ja", "en", "zh"] as const)("publishes the SAA-040 EBS correction once, with its localized links, in %s", (locale) => {
-  const date = "2026-12-16";
+it.each(["ja", "en", "zh"] as const)("preserves the SAA-040 EBS correction history and localized link, in %s", (locale) => {
+  const date = "2026-12-17";
   const prefix = locale === "ja" ? "" : `/${locale}`;
   const view = (today: string) => aggregateUpdates({ articles: [], announcements, today, isPublicPath: isPublicUpdatesPath })
     .itemsByLocale[locale].filter(item => item.id === "announcement:saa-040-ebs-scope-correction-484");
-  expect(view("2026-12-15")).toEqual([]);
+  expect(view("2026-12-16")).toEqual([]);
   expect(view(date)).toHaveLength(1);
   expect(view(date)[0]).toMatchObject({
     category: "question-bank", eventKind: "update", date, changeNotes: { status: "available" },
@@ -355,5 +381,5 @@ it.each(["ja", "en", "zh"] as const)("publishes the SAA-040 EBS correction once,
   expect(question).toMatchObject({ correctChoiceId: "C", updatedAt: "2026-07-31" });
   expect(question.relatedTerms).toContain("ebs");
   expect(question.practicalNote).toContain("Amazon EBS Multi-AZ volumes");
-  expect(question.practicalNote).toContain(date);
+  expect(question.practicalNote).toContain("2026-12-16");
 });
