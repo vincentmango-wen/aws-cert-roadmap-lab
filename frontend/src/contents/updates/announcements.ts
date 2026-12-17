@@ -1528,7 +1528,7 @@ export const announcements: Announcement[] = [{
     "id": "saa-040-ebs-scope-correction-484",
     "eventKind": "update",
     "category": "question-bank",
-    "date": "2026-12-16",
+    "date": "2026-12-17",
     "published": true,
     "translations": {
       "zh": {
