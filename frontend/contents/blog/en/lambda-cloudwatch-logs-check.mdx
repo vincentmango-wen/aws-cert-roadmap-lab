@@ -45,6 +45,8 @@ Log streams are split by execution unit or time window. Find the most recent exe
 
 ## Logs You Should Emit
 
+![Log outcomes, error types and correlation IDs, but omit messages, full email addresses and credentials.](/images/blog/lambda-cloudwatch-logs-check/safe-operational-logs.en-240.jpg)
+
 Logs that are safe and useful to emit include: successful processing, the field name that failed validation, DynamoDB save failures, `requestId`, and `contactId`.
 
 For example, a log line such as `INFO contact submitted contactId=contact-xxxx` is helpful during investigation.
@@ -62,6 +64,8 @@ Choose a retention period that matches troubleshooting and data-management needs
 With [account-level retention policies](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies), a finite retention period must be at least 30 days. Policies are scoped to a Region and can match groups by name prefix. `RETROACTIVE` can cover matching existing groups; `NEW_ONLY` applies only to new groups. When account-level policies overlap, the longest wins, and never expiring is treated as the longest. The winning policy replaces the log group’s own retention even if the group was configured to keep logs longer. Before creating or changing a policy, [preview the impact with `dryRun`](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html) to identify groups whose retention would be shortened.
 
 ## Incident Investigation Flow
+
+![Use the API Gateway response status and requestId to find the relevant CloudWatch Logs entry and narrow down the error.](/images/blog/lambda-cloudwatch-logs-check/incident-request-correlation.en-240.jpg)
 
 1. Check the error message in the frontend
 2. Check the API Gateway status code
