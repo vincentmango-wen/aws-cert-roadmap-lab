@@ -99,6 +99,20 @@ it.each(["en", "zh", "ja"] as const)("publishes the independent expiry example i
   expect(metadata.alternates?.canonical).toBe(`https://www.aws-cert-roadmap-lab.com${route}`);
 });
 
+it.each(["en", "zh", "ja"] as const)("links to two published non-blog learning resources in %s", (locale) => {
+  const content = loadBlogContent(locale, "aws-login-sign-in-duration-vs-sts-session")?.content ?? "";
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  const learningLinks = Array.from(content.matchAll(/\]\(([^)]+)\)/g), ([, href]) => href)
+    .filter((href) => /^\/(?:en\/|zh\/)?(?:comparisons|questions|terms|architecture)\//.test(href));
+  const expected = [
+    `${prefix}/comparisons/iam-user-vs-role-vs-policy`,
+    `${prefix}/questions/clf-010`,
+  ];
+  expect(learningLinks).toEqual(expect.arrayContaining(expected));
+  const publishedPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  expect(expected.every((href) => publishedPaths.has(href))).toBe(true);
+});
+
 it.each(["en", "zh", "ja"] as const)("keeps one consolidated OIDC correction and a generic tutorial in %s", (locale) => {
   const localized = loadBlogContent(locale, "github-actions-oidc-deploy");
   const content = localized?.content ?? "";
