@@ -1,6 +1,8 @@
 # Choose two practice-question authoring template
 
-Use this shared template for original three-language practice content after the #465 format/player PR **and this template PR** are merged into dev and verified. Until then, every new daily question remains single-answer. After activation, each daily batch of 30 has 25 single-answer questions and 5 Choose two questions (about 17%). This is a site editorial target, not an AWS exam composition or grading claim.
+Before writing or reviewing new items, read the [question-bank rulebook](../question-bank/rulebook.md) for current requirements and batch targets.
+
+Use this shared template for original three-language Choose two practice content. The batch mix in the rulebook is a site editorial target, not an AWS exam composition or grading claim.
 
 ## 1. Stem and requirements
 
