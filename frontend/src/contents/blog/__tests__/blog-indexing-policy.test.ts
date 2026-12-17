@@ -75,7 +75,7 @@ function countMatches(content: string, pattern: RegExp): number {
 }
 
 function extractMarkdownLinks(content: string): string[] {
-  return [...content.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)].map(
+  return [...content.matchAll(/(?<!!)\[[^\]]+\]\(([^)]+)\)/g)].map(
     (match) => match[1],
   );
 }
@@ -163,6 +163,11 @@ function expectInternalLinkExists(slug: string, href: string): void {
   ).toBe(true);
 }
 
+it("counts page links but not image sources when testing blog indexing", () => {
+  expect(extractMarkdownLinks("![Figure](/images/blog/example.jpg)\n[Related](/terms/s3)"))
+    .toEqual(["/terms/s3"]);
+});
+
 describe("blog indexing policy for Search Console noindex remediation", () => {
   const sitemapPathnames = getBlogSitemapRoutes().map(
     (route) => route.pathname,
@@ -213,9 +218,8 @@ describe("blog indexing policy for Search Console noindex remediation", () => {
             countMatches(body, /^##\s+/gm),
             `${slug} needs enough second-level sections`,
           ).toBeGreaterThanOrEqual(7);
-          expect(body.length, `${slug} body is still too thin`).toBeGreaterThanOrEqual(
-            5200,
-          );
+          const editorialBody = body.replace(/^!\[[^\]]*\]\([^)]+\)\s*$/gm, "");
+          expect(editorialBody.length, `${slug} body is still too thin`).toBeGreaterThanOrEqual(5200);
           expect(
             officialDocLinks.length,
             `${slug} needs at least two AWS docs links`,

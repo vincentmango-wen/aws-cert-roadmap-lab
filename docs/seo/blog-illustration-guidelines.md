@@ -30,14 +30,20 @@ Write an alt sentence for the figure's intent, not a list of its decorative obje
 
 ## Generation and review
 
-Use the existing local Python + Pillow approach in `scripts/illustrations/`. For this pilot, with Noto Sans CJK Regular and Bold installed under `/usr/share/fonts/opentype/noto/`:
+Design every blog figure with **UI UX Designer** (`uiuxdesigner`) before rendering. Start with the article’s teaching goal, then choose a composition that makes its actual relationship, sequence, decision, comparison, or quantity visible. Reuse the palette, fonts, grid, and named service symbols as appropriate, but do not apply one composition template to all articles. A new title, color, or icon does not count as a different composition.
+
+Keep a design record under `docs/seo/blog-illustration-designs/issue-<number>.md`. Identify the source section, teaching goal, composition, the three locales, and review evidence. Link the approved preview or its review thread and record the rendered evidence in the corresponding PR. Keep editable labels and placement with the generator in `scripts/illustrations/`.
+
+Use the existing local Python + Pillow approach in `scripts/illustrations/`. Use the shared service symbols and colors from `blog-diagram-style.py` and the pilot font and wrapping helpers. With Noto Sans CJK Regular and Bold installed under `/usr/share/fonts/opentype/noto/`:
 
 ```sh
 python3 scripts/illustrations/blog-497-pilot.py --output /tmp/blog-497-preview
 python3 scripts/illustrations/blog-497-pilot.py
+python3 scripts/illustrations/blog-498.py --output /tmp/blog-498-preview
+python3 scripts/illustrations/blog-498.py
 ```
 
-No generation is required by the site build. Review the three locales at desktop and both mobile breakpoints, confirm alt and correct image source, and report the actual compressed bytes for each changed article (all committed variants). Keep authoring scripts editable; commit only the site variants, not contact sheets or raster preview PDFs.
+No generation is required by the site build. Review the three locales at desktop and both mobile breakpoints, confirm alt and correct image source (the Markdown punctuation scanner skips image nodes; separately pass localized Traditional Chinese alt strings through its prose rules), and report the actual compressed bytes for each changed article (all committed variants). Keep authoring scripts editable; commit only the site variants, not contact sheets or raster preview PDFs.
 
 - blog-026: order redelivery after the introduction, partial batch response beneath its heading.
 - blog-006: shared responsibility after the introduction, the EC2/Lambda boundary beneath its heading.
