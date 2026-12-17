@@ -25,7 +25,7 @@ describe("AIF-C01 batch #369", () => {
     const originalBatch = questions.filter((q) => originalIdSet.has(q.questionId));
     expect(originalBatch.map((q) => q.questionId)).toEqual(originalIds);
     expect(categories.map((category) => originalBatch.filter((q) => q.category === category).length)).toEqual(counts);
-    expect(questions.every((q) => q.exam === "AIF-C01" && q.choices.length === 4 &&
+    expect(originalBatch.every((q) => q.exam === "AIF-C01" && q.choices.length === 4 &&
       q.choices.filter((choice) => choice.choiceId === q.correctChoiceId).length === 1 &&
       Object.keys(q.choiceExplanations ?? {}).length === 4 && (q.officialDocs?.length ?? 0) > 0)).toBe(true);
     expect(new Set(getPublishedQuestionsByLocale(locale).map((q) => q.questionId)).size).toBe(getPublishedQuestionsByLocale(locale).length);
@@ -42,7 +42,7 @@ describe("AIF-C01 batch #369", () => {
     expect(Object.keys(aifListMetadata(locale).alternates?.languages ?? {}).sort()).toEqual(["en", "ja", "x-default", "zh-Hant"]);
     expect(getAvailableLocalesForPathname(listRoute)).toEqual(expect.arrayContaining(["ja", "en", "zh"]));
     expect(getAvailableLocalesForPathname(`${prefix}/questions/aif-c01-001`)).toEqual(expect.arrayContaining(["ja", "en", "zh"]));
-    for (const question of questions) {
+    for (const question of originalBatch) {
       const quiz = buildQuestionQuizJsonLd(question, locale);
       expect(quiz.educationalAlignment).toContainEqual(expect.objectContaining({ targetName: "AWS Certified AI Practitioner (AIF-C01)" }));
       expect(quiz.hasPart).toMatchObject([{ acceptedAnswer: { text: question.choices.find((c) => c.choiceId === question.correctChoiceId)?.text } }]);
@@ -61,8 +61,8 @@ describe("AIF-C01 batch #369", () => {
   });
 
   it("keeps answer, choice, category and difficulty structure equivalent across locales", () => {
-    const shape = (locale: "ja" | "en" | "zh") => getPublishedAifQuestionsByLocale(locale).map(({ questionId, correctChoiceId, category, domain, difficulty, choices }) =>
-      ({ questionId, correctChoiceId, category, domain, difficulty, choices: choices.map((c) => c.choiceId) }));
+    const shape = (locale: "ja" | "en" | "zh") => getPublishedAifQuestionsByLocale(locale).map(({ questionId, correctChoiceId, correctChoiceIds, category, domain, difficulty, choices }) =>
+      ({ questionId, correctChoiceId, correctChoiceIds, category, domain, difficulty, choices: choices.map((c) => c.choiceId) }));
     expect(shape("zh")).toEqual(shape("ja"));
     expect(shape("en")).toEqual(shape("ja"));
   });
@@ -109,5 +109,38 @@ describe("AIF-C01 daily batch #457", () => {
       .itemsByLocale[locale].filter((item) => item.id === `announcement:${noticeId}`);
     expect(get("2026-12-13")).toEqual([]);
     expect(get(date)).toMatchObject([{ links: [{ href: createAifQuestionsListPath(locale) }] }]);
+  });
+});
+
+describe("AIF-C01 daily batch #510", () => {
+  const ids = Array.from({ length: 30 }, (_, index) => `aif-c01-${String(index + 61).padStart(3, "0")}`);
+  const idSet = new Set(ids);
+  const chooseTwo = new Set(["aif-c01-066", "aif-c01-073", "aif-c01-082", "aif-c01-086", "aif-c01-090"]);
+  it.each(["ja", "en", "zh"] as const)("exports 30 new questions with the expected 25/5 split in %s", (locale) => {
+    const batch = getPublishedAifQuestionsByLocale(locale).filter((question) => idSet.has(question.questionId));
+    const routes = new Set(getQuestionStaticParams(locale).map(({ questionId }) => questionId));
+    expect(batch.map(({ questionId }) => questionId)).toEqual(ids);
+    expect(categories.map(category => batch.filter(question => question.category === category).length)).toEqual([6, 7, 9, 4, 4]);
+    expect(batch.filter(question => question.questionType === "multiple").map(({ questionId }) => questionId)).toEqual([...chooseTwo]);
+    for (const question of batch) {
+      expect(routes.has(question.questionId)).toBe(true);
+      const quiz = buildQuestionQuizJsonLd(question, locale);
+      if (question.questionType === "multiple") {
+        const answers = question.choices.filter(choice => question.correctChoiceIds.includes(choice.choiceId));
+        expect(question.choices.map(({ choiceId }) => choiceId)).toEqual(["A", "B", "C", "D", "E"]);
+        expect(answers).toHaveLength(2);
+        for (const relations of [question.relatedServices, question.relatedTerms, question.relatedComparisons, question.tags]) {
+          expect(relations?.length).toBeGreaterThan(0);
+        }
+        expect(quiz.hasPart).toMatchObject([{ answerCount: 2, acceptedAnswer: answers.map(({ text }) => ({ text })) }]);
+      } else {
+        expect(question.choices.map(({ choiceId }) => choiceId)).toEqual(["A", "B", "C", "D"]);
+        expect(quiz.hasPart).toMatchObject([{ answerCount: 1, acceptedAnswer: { text: question.choices.find(choice => choice.choiceId === question.correctChoiceId)?.text } }]);
+      }
+    }
+    const publicResults = aggregateUpdates({ articles: [], announcements, today: "2026-12-17", isPublicPath: isPublicUpdatesPath });
+    expect(publicResults.itemsByLocale[locale].filter(item => item.id === "announcement:aif-c01-061-090")).toMatchObject([
+      { eventKind: "new", links: [{ href: createAifQuestionsListPath(locale) }] },
+    ]);
   });
 });
