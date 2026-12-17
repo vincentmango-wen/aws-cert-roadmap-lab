@@ -1833,5 +1833,240 @@ export const announcements: Announcement[] = [{
         }
       }
     ]
+  },
+  {
+    "id": "saa-040-dynamodb-ttl-correction-531",
+    "eventKind": "update",
+    "category": "question-bank",
+    "date": "2026-12-17",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "更正 SAA-040：DynamoDB TTL 與工作階段到期",
+        "summary": "釐清哪些 DynamoDB 資料表支援 TTL，以及為何應用程式需要自行判斷工作階段是否已到期。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "更正說明（2026-12-17）：原實務備註將 DynamoDB TTL 與跨區域工作階段共享並列，但未區分全域資料表的一致性模式。單一區域資料表與 MREC 全域資料表支援 TTL，MRSC 全域資料表則不支援。TTL 刪除是非同步的，若工作階段必須準時失效，應用程式應自行檢查到期時間戳記。題幹、選項和正解 C 不變。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS DynamoDB TTL 說明"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MREC 全域資料表"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MRSC 全域資料表"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ttl-expired-items.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS 已到期資料項目處理指南"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ja": {
+        "title": "SAA-040 の訂正：DynamoDB TTL とセッションの有効期限",
+        "summary": "DynamoDB で TTL を利用できるテーブルの種類と、厳密な有効期限はアプリケーションで別途判定する必要がある理由を明記しました。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "訂正内容（2026-12-17）：従来の実務メモでは、DynamoDB の TTL とリージョン間のセッション共有を、グローバルテーブルの整合性モードを区別せずに説明していました。TTL は単一リージョンのテーブルと MREC グローバルテーブルで利用できますが、MRSC グローバルテーブルでは利用できません。TTL による削除は非同期なので、厳密な有効期限が必要な場合はアプリケーションでタイムスタンプを確認します。問題文、選択肢、正解 C は変更していません。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS DynamoDB TTL"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MREC グローバルテーブル"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MRSC グローバルテーブル"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ttl-expired-items.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS 期限切れ項目の取り扱い"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "SAA-040 correction: DynamoDB TTL and session expiry",
+        "summary": "Clarifies which DynamoDB table modes support TTL and why the application must enforce exact session expiry independently of TTL deletion.",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "Correction (2026-12-17): The practical note previously described DynamoDB TTL and cross-Region session sharing without distinguishing global-table consistency modes. TTL is supported on single-Region tables and MREC global tables, but not on MRSC global tables. TTL deletion is asynchronous, so applications should check the expiry timestamp when exact session expiry is required. The question, choices, and correct answer C are unchanged."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS DynamoDB TTL"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MREC global tables"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MRSC global tables"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ttl-expired-items.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS guidance on expired items"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/saa",
+        "labels": {
+          "zh": "查看 SAA-040",
+          "ja": "SAA-040 を見る",
+          "en": "View SAA-040"
+        }
+      }
+    ]
   }
 ];
