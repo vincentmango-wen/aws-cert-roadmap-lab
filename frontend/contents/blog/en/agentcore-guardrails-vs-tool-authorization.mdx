@@ -23,6 +23,8 @@ updatedAt: "2026-11-20"
 
 Imagine a signed-in shopper at a fictional store in the Tokyo Region (`ap-northeast-1`) using a support assistant with only a read-only `getOrderStatus(orderId)` tool. The assistant cannot edit orders, issue refunds, or send email. The model can propose an order lookup, but a proposal is not authorization. The service gets the customer ID from verified authentication and checks ownership against the authoritative order system. It does not trust a model-supplied `customerId` or treat a shared Gateway IAM service identity as proof of who the shopper is.
 
+![An order lookup proposal is not authorization: check verified ownership before executing and inspect the result separately before displaying it.](/images/blog/agentcore-guardrails-vs-tool-authorization/two-checks.en-240.jpg)
+
 | Check | Question | What denial means |
 | --- | --- | --- |
 | Before the call: tool authorization | May this customer look up this order? | Do not execute the lookup tool |
@@ -33,6 +35,8 @@ Imagine a signed-in shopper at a fictional store in the Tokyo Region (`ap-northe
 Customer A asks about Customer B's order. This design verifies identity and ownership before the lookup runs and denies the call if they do not match. It does not fetch the record and then try to hide it. AgentCore Policy can evaluate rules before an AgentCore Gateway allows its tool requests. When ownership requires information beyond tool arguments, get it from a trusted service or enforce the check in the backend. Do not trust the model's claim about the owner.
 
 ## Case 2: The customer's own order is allowed, but the email is not shown
+
+![In this example, a matching Gateway suppressOutput rule withholds the entire result after the authorized tool has run.](/images/blog/agentcore-guardrails-vs-tool-authorization/suppress-output.en-240.jpg)
 
 Customer A asks about their own order. Authorization passes, and the read-only tool runs, but its result mistakenly includes an email address. If the AgentCore Gateway policy detects the email through a guardrail and its `suppressOutput` condition matches, the Gateway withholds the entire tool response from the caller. It does not send the shipping status with only the email masked. The assistant says it cannot display the result. The tool already ran and is not rolled back.
 
