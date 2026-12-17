@@ -82,16 +82,21 @@ it("retains 81 existing and three new unique localized blog URLs and restriction
     .toMatchObject({ index: false });
 });
 
-it.each(["en", "zh", "ja"] as const)("records the OIDC correction and illustrates only placeholder claims in %s", (locale) => {
+it.each(["en", "zh", "ja"] as const)("preserves the original OIDC correction and keeps the tutorial generic in %s", (locale) => {
   const localized = loadBlogContent(locale, "github-actions-oidc-deploy");
   const content = localized?.content ?? "";
-  expect(parseCorrectionNotes(content, locale)).toMatchObject({
+  const corrections = parseCorrectionNotes(content, locale);
+  expect(corrections).toMatchObject({
     errors: [],
-    entries: [{ date: "2026-12-16" }],
+    entries: [{ date: "2026-12-16" }, { date: "2026-12-17" }],
   });
+  const historicalSource = "https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/1eea0426d73b8169d003e8f12cdb969f88785d4f/.github/workflows/deploy-frontend.yml";
+  expect(JSON.stringify(corrections.entries[0])).toContain(historicalSource);
+  expect(JSON.stringify(corrections.entries[1])).not.toContain(historicalSource);
   const code = /\x60\x60\x60json\n([\s\S]+?)\n\x60\x60\x60/.exec(content)?.[1];
   expect(code).toBeDefined();
-  expect(content).not.toMatch(/\/\.github\/workflows\/deploy-frontend\.yml|\baws-production\b/u);
+  const tutorial = content.split(/^### 2026-12-16$/m)[0];
+  expect(tutorial).not.toMatch(/\/\.github\/workflows\/deploy-frontend\.yml|\baws-production\b/u);
   expect(JSON.parse(code!).Statement[0].Condition.StringEquals).toEqual({
     "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
     "token.actions.githubusercontent.com:sub": "repo:<OWNER>/<REPOSITORY>:environment:<ENVIRONMENT_NAME>",
