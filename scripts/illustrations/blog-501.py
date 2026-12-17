@@ -43,13 +43,15 @@ L={
 'Accept':'API 是否允許此前端來源？|API はフロントのオリジンを許可？|Does the API allow this origin?', 'Yes':'是|はい|Yes','No':'否|いいえ|No','Legend':'圖為簡化示意|図は簡略化した例|Simplified diagram',
 }
 LANGS=('zh','ja','en')
+OUTPUT_HEIGHTS={240:320,288:292,560:220}
+PAPER_COLOR='#fffbf2'
+FRAME_COLOR='#e5d4b3'
 def tr(s,l):return L.get(s,s).split('|')[LANGS.index(l)] if s in L else s
 class Scene:
  def __init__(self,width,l,title):
   self.width=width; self.l=l; self.s=2; self.m=width<500
   self.H=290 if self.m else 205
-  self.i=Image.new('RGB',(width*2,self.H*2),'#fffbf2');self.d=ImageDraw.Draw(self.i)
-  self.box(1,1,width-2,self.H-2,'#fffbf2','#e5d4b3',14)
+  self.i=Image.new('RGB',(width*2,self.H*2),PAPER_COLOR);self.d=ImageDraw.Draw(self.i)
   self.text(width/2,26,title,16 if self.m else 22,INK,True,w=width-25,h=36)
  @property
  def w(self):return self.width
@@ -223,7 +225,12 @@ def figure(k,t,l,w):
     n(x,y,167,40,t1,BLUE,False)
     if i<2:a([(x+166,y+20),(x+195,y+20),(x+195,y+40)],BLUE)
    txt(365,72,'requestId',14,PURPLE,True,w=150);txt(434,113,'CloudWatch',12,PURPLE,w=128)
- return s.i
+ # Center the approved artwork without rescaling labels or linework.
+ width,height=w*2,OUTPUT_HEIGHTS[w]*2
+ framed=Image.new('RGB',(width,height),PAPER_COLOR)
+ framed.paste(s.i,(0,(height-s.i.height)//2))
+ ImageDraw.Draw(framed).rounded_rectangle((2,2,width-2,height-2),radius=28,outline=FRAME_COLOR,width=2)
+ return framed
 
 def main():
  O.mkdir(parents=True,exist_ok=True)
@@ -242,7 +249,7 @@ def main():
       if target.stat().st_size<=cap:break
      assert target.stat().st_size<=cap,target
      with Image.open(target) as jpeg:
-      assert jpeg.width==width*2 and jpeg.info.get('progressive')
+      assert jpeg.size==(width*2,OUTPUT_HEIGHTS[width]*2) and jpeg.info.get('progressive')
       jpeg.verify()
      total+=target.stat().st_size
   assert total<=int(1048576*.97)

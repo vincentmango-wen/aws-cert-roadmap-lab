@@ -24,6 +24,8 @@ updatedAt: "2026-08-20"
 
 静的サイトをAWSで公開するなら、S3 + CloudFrontは基本構成です。ただし、S3バケットを直接公開する設計は避けます。
 
+![閲覧者は CloudFront に接続し、S3 は指定ディストリビューションからの署名付きオリジン要求を許可します。](/images/blog/saa-s3-cloudfront-oac-design/private-origin.ja-240.jpg)
+
 ## 結論
 
 S3は非公開にし、CloudFront OACを使ってCloudFrontからのみS3オブジェクトを取得できるようにします。ユーザーはCloudFront経由でHTTPSアクセスします。
@@ -37,6 +39,8 @@ S3バケットをパブリック公開すると、意図しないファイル公
 OACはOrigin Access Controlの略です。CloudFrontがS3オリジンにアクセスするための仕組みです。CloudFrontはS3へのリクエストに署名し、S3バケットポリシーではCloudFrontサービスプリンシパルと対象Distributionに限定したアクセスを許可します。利用者がS3のURLへ直接アクセスしても、バケットを公開していなければオブジェクトを取得できません。[CloudFrontでOACを使用してS3オリジンへのアクセスを制限する方法](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)は、ポリシーの条件を確認する際の正本です。
 
 ## 構成の流れ
+
+![CloudFront に有効なキャッシュがあればそのまま返し、なければこの例では S3 から取得します。](/images/blog/saa-s3-cloudfront-oac-design/cache-branches.ja-240.jpg)
 
 1. ユーザーが独自ドメインまたはCloudFrontドメインへアクセスする
 2. CloudFrontがリクエストを受ける

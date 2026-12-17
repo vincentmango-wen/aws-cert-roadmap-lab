@@ -1,0 +1,482 @@
+[
+  {
+    "id": "blog-011",
+    "slug": "saa-multi-az-high-availability",
+    "figures": [
+      {
+        "key": "az-failure",
+        "position": {
+          "en": "Introduction",
+          "ja": "Introduction",
+          "zh": "Introduction"
+        },
+        "locales": {
+          "ja": {
+            "title": "単一 AZ への依存",
+            "steps": [
+              "1 つの AZ に集約",
+              "その AZ で障害",
+              "別の AZ に処理先を用意"
+            ],
+            "alt": "単一 AZ の構成ではその AZ の障害で処理が止まるため、別の AZ に処理先を用意します。"
+          },
+          "en": {
+            "title": "Plan for an AZ failure",
+            "steps": [
+              "Workload in one AZ",
+              "That AZ fails",
+              "Prepare another AZ"
+            ],
+            "alt": "An outage can stop a workload in one Availability Zone, so provide a target in another zone."
+          },
+          "zh": {
+            "title": "避免單一 AZ 依賴",
+            "steps": [
+              "工作集中在一個 AZ",
+              "該 AZ 故障",
+              "預備另一個 AZ"
+            ],
+            "alt": "工作若集中在單一可用區域，該區故障就可能中斷服務，因此在另一個區域預備處理資源。"
+          }
+        }
+      },
+      {
+        "key": "alb-asg",
+        "position": {
+          "en": "ALB and Auto Scaling",
+          "ja": "ALBとAuto Scaling",
+          "zh": "ALB 與 Auto Scaling"
+        },
+        "locales": {
+          "ja": {
+            "title": "Web 層の冗長化",
+            "steps": [
+              "ALB がリクエストを受信",
+              "正常な EC2 に転送",
+              "Auto Scaling が台数を調整"
+            ],
+            "alt": "ALB は複数の AZ の正常な EC2 に転送し、Auto Scaling はインスタンス数を調整します。"
+          },
+          "en": {
+            "title": "A resilient web tier",
+            "steps": [
+              "ALB accepts requests",
+              "Route to healthy EC2 targets",
+              "Auto Scaling adjusts capacity"
+            ],
+            "alt": "ALB routes to healthy EC2 targets across zones, while Auto Scaling adjusts instance capacity."
+          },
+          "zh": {
+            "title": "讓 Web 層具備備援",
+            "steps": [
+              "ALB 接收請求",
+              "轉送到健康的 EC2",
+              "Auto Scaling 調整台數"
+            ],
+            "alt": "ALB 將流量轉送到跨可用區域的健康 EC2，Auto Scaling 則調整執行個體數量。"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "blog-012",
+    "slug": "saa-vpc-public-private-subnet",
+    "figures": [
+      {
+        "key": "subnet-layout",
+        "position": {
+          "en": "Introduction",
+          "ja": "Introduction",
+          "zh": "Introduction"
+        },
+        "locales": {
+          "ja": {
+            "title": "VPC 内の配置",
+            "steps": [
+              "インターネットから接続",
+              "公開サブネットの ALB",
+              "非公開サブネットのアプリ"
+            ],
+            "alt": "インターネットからの接続を公開サブネットの ALB で受け、非公開サブネットのアプリに転送します。"
+          },
+          "en": {
+            "title": "Place resources in a VPC",
+            "steps": [
+              "Internet-facing entry point",
+              "ALB in public subnets",
+              "App in private subnets"
+            ],
+            "alt": "An internet-facing ALB in public subnets forwards traffic to application targets in private subnets."
+          },
+          "zh": {
+            "title": "VPC 內的資源配置",
+            "steps": [
+              "網際網路發起連線",
+              "公有子網路的 ALB",
+              "私有子網路的應用程式"
+            ],
+            "alt": "公有子網路中的對外 ALB 接收網際網路連線，再轉送至私有子網路中的應用程式。"
+          }
+        }
+      },
+      {
+        "key": "private-egress",
+        "position": {
+          "en": "What is a Private Subnet",
+          "ja": "Private Subnetとは",
+          "zh": "什麼是 Private Subnet"
+        },
+        "locales": {
+          "ja": {
+            "title": "非公開サブネットから外へ",
+            "steps": [
+              "EC2 が通信を開始",
+              "パブリック NAT Gateway",
+              "Internet Gateway を経由"
+            ],
+            "alt": "非公開サブネットの EC2 が開始した通信は、設定した経路でパブリック NAT Gateway と Internet Gateway を経由します。"
+          },
+          "en": {
+            "title": "Private subnet egress",
+            "steps": [
+              "EC2 starts a connection",
+              "Public NAT Gateway",
+              "Through Internet Gateway"
+            ],
+            "alt": "A route lets EC2 in a private subnet initiate outbound traffic through a public NAT Gateway and an Internet Gateway."
+          },
+          "zh": {
+            "title": "私有子網路對外連線",
+            "steps": [
+              "EC2 主動發起連線",
+              "經公有 NAT Gateway",
+              "再經 Internet Gateway"
+            ],
+            "alt": "設定路由後，私有子網路中的 EC2 可經公有 NAT Gateway 和 Internet Gateway 主動對外連線。"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "blog-013",
+    "slug": "saa-s3-cloudfront-oac-design",
+    "figures": [
+      {
+        "key": "private-origin",
+        "position": {
+          "en": "Introduction",
+          "ja": "Introduction",
+          "zh": "Introduction"
+        },
+        "locales": {
+          "ja": {
+            "title": "非公開 S3 への配信経路",
+            "steps": [
+              "閲覧者は CloudFront へ",
+              "OAC がオリジン要求に署名",
+              "S3 は指定した配信元を許可"
+            ],
+            "alt": "閲覧者は CloudFront に接続し、S3 は指定ディストリビューションからの署名付きオリジン要求を許可します。"
+          },
+          "en": {
+            "title": "Keep the S3 origin private",
+            "steps": [
+              "Viewers connect to CloudFront",
+              "OAC signs origin requests",
+              "S3 permits that distribution"
+            ],
+            "alt": "Viewers use CloudFront, and the private S3 bucket allows signed origin requests from that specific distribution."
+          },
+          "zh": {
+            "title": "保持 S3 來源為私有",
+            "steps": [
+              "讀者連到 CloudFront",
+              "OAC 為來源請求簽章",
+              "S3 允許指定分佈存取"
+            ],
+            "alt": "讀者透過 CloudFront 存取網站，私有 S3 儲存貯體只允許指定分佈提出的簽章來源請求。"
+          }
+        }
+      },
+      {
+        "key": "cache-branches",
+        "position": {
+          "en": "Request Flow",
+          "ja": "構成の流れ",
+          "zh": "架構流程"
+        },
+        "locales": {
+          "ja": {
+            "title": "キャッシュの分岐",
+            "steps": [
+              "CloudFront が要求を受信",
+              "ヒット：キャッシュから返す",
+              "ミス：S3 から取得"
+            ],
+            "alt": "CloudFront に有効なキャッシュがあればそのまま返し、なければこの例では S3 から取得します。"
+          },
+          "en": {
+            "title": "Two cache paths",
+            "steps": [
+              "CloudFront receives a request",
+              "Hit: serve cached object",
+              "Miss: fetch from S3"
+            ],
+            "alt": "CloudFront serves a valid cached object on a hit; in this example a miss is fetched from S3."
+          },
+          "zh": {
+            "title": "快取命中與未命中",
+            "steps": [
+              "CloudFront 收到請求",
+              "命中：回傳快取物件",
+              "未命中：向 S3 取件"
+            ],
+            "alt": "CloudFront 命中有效快取時直接回傳物件，在此範例中未命中則向 S3 取得物件。"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "blog-014",
+    "slug": "saa-database-selection-rds-dynamodb",
+    "figures": [
+      {
+        "key": "database-fork",
+        "position": {
+          "en": "Introduction",
+          "ja": "Introduction",
+          "zh": "Introduction"
+        },
+        "locales": {
+          "ja": {
+            "title": "要件から選ぶデータベース",
+            "steps": [
+              "必要なアクセス方法を確認",
+              "SQL・結合なら RDS",
+              "キーで取得するなら DynamoDB"
+            ],
+            "alt": "SQL の結合が必要なら RDS を、キー中心のアクセスなら DynamoDB を検討します。"
+          },
+          "en": {
+            "title": "Pick by access needs",
+            "steps": [
+              "Identify the access pattern",
+              "SQL and joins: consider RDS",
+              "Key access: consider DynamoDB"
+            ],
+            "alt": "Consider RDS for SQL joins and DynamoDB when access is primarily by key."
+          },
+          "zh": {
+            "title": "依存取需求選資料庫",
+            "steps": [
+              "先確認存取模式",
+              "SQL 與聯結：考慮 RDS",
+              "依鍵存取：考慮 DynamoDB"
+            ],
+            "alt": "需要 SQL 聯結時可考慮 RDS，以鍵為主的存取則可考慮 DynamoDB。"
+          }
+        }
+      },
+      {
+        "key": "form-write",
+        "position": {
+          "en": "When DynamoDB is a good fit",
+          "ja": "DynamoDBが向いているケース",
+          "zh": "適合使用 DynamoDB 的情境"
+        },
+        "locales": {
+          "ja": {
+            "title": "フォームを保存する例",
+            "steps": [
+              "フォームを送信",
+              "Lambda が PutItem を実行",
+              "ContactsTable に保存"
+            ],
+            "alt": "サイトのフォーム送信は、Lambda が PutItem で ContactsTable に保存し、複雑な結合は不要です。"
+          },
+          "en": {
+            "title": "Store a form submission",
+            "steps": [
+              "Visitor submits the form",
+              "Lambda calls PutItem",
+              "Save to ContactsTable"
+            ],
+            "alt": "For this site, Lambda writes the form submission to ContactsTable with PutItem without requiring relational joins."
+          },
+          "zh": {
+            "title": "儲存一筆表單資料",
+            "steps": [
+              "讀者送出表單",
+              "Lambda 呼叫 PutItem",
+              "寫入 ContactsTable"
+            ],
+            "alt": "本站由 Lambda 透過 PutItem 將表單資料寫入 ContactsTable，無須做複雜的關聯查詢。"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "blog-015",
+    "slug": "saa-decoupling-sqs-sns-eventbridge",
+    "figures": [
+      {
+        "key": "service-roles",
+        "position": {
+          "en": "Introduction",
+          "ja": "Introduction",
+          "zh": "Introduction"
+        },
+        "locales": {
+          "ja": {
+            "title": "疎結合で使う 3 サービス",
+            "steps": [
+              "SQS：仕事をキューに保持",
+              "SNS：購読先に配信",
+              "EventBridge：ルールで振り分け"
+            ],
+            "alt": "SQS は処理待ちの仕事を保持し、SNS は購読先に配信し、EventBridge はルールに従ってイベントを振り分けます。"
+          },
+          "en": {
+            "title": "Three decoupling roles",
+            "steps": [
+              "SQS queues pending work",
+              "SNS fans out to subscribers",
+              "EventBridge routes by rules"
+            ],
+            "alt": "SQS queues work, SNS sends a message to subscribers, and EventBridge routes events according to matching rules."
+          },
+          "zh": {
+            "title": "解耦的三種角色",
+            "steps": [
+              "SQS 暫存待處理工作",
+              "SNS 分送給多個訂閱者",
+              "EventBridge 依規則路由"
+            ],
+            "alt": "SQS 暫存工作，SNS 分送訊息給訂閱端，EventBridge 則透過相符規則路由事件。"
+          }
+        }
+      },
+      {
+        "key": "sqs-duplicate",
+        "position": {
+          "en": "The Role of SQS",
+          "ja": "SQSの役割",
+          "zh": "SQS 的角色"
+        },
+        "locales": {
+          "ja": {
+            "title": "SQS Standard の再配信",
+            "steps": [
+              "ワーカーが仕事を処理",
+              "同じメッセージの再配信",
+              "結果を重複させない設計"
+            ],
+            "alt": "SQS Standard は同じメッセージを再配信する場合があるため、ワーカーは重複実行で同じ副作用を起こさないようにします。"
+          },
+          "en": {
+            "title": "Handle SQS redelivery",
+            "steps": [
+              "Worker processes the job",
+              "Standard may redeliver it",
+              "Avoid duplicate side effects"
+            ],
+            "alt": "An SQS Standard message can be delivered again, so the worker should make repeated processing safe."
+          },
+          "zh": {
+            "title": "處理 SQS 重複投遞",
+            "steps": [
+              "工作程式處理請求",
+              "Standard 可能再次投遞",
+              "避免重複產生結果"
+            ],
+            "alt": "SQS Standard 可能再次投遞同一則訊息，工作程式應能安全地重複處理。"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "blog-027",
+    "slug": "agentcore-guardrails-vs-tool-authorization",
+    "figures": [
+      {
+        "key": "two-checks",
+        "position": {
+          "en": "One support assistant, two checks",
+          "ja": "同じサポート担当、異なる二つのチェック",
+          "zh": "同一位客服助理，兩道不同的關卡"
+        },
+        "locales": {
+          "ja": {
+            "title": "実行と表示は別の判断",
+            "steps": [
+              "注文照会を提案",
+              "実行前に本人と所有者を確認",
+              "表示前に結果を検査"
+            ],
+            "alt": "注文照会の提案は認可ではなく、照会前の所有者確認と結果の表示前検査は別に行います。"
+          },
+          "en": {
+            "title": "Two independent checks",
+            "steps": [
+              "Propose an order lookup",
+              "Before lookup: verify ownership",
+              "Before display: check output"
+            ],
+            "alt": "An order lookup proposal is not authorization: check verified ownership before executing and inspect the result separately before displaying it."
+          },
+          "zh": {
+            "title": "執行和顯示分開判斷",
+            "steps": [
+              "提出查詢訂單的建議",
+              "查詢前驗證訂單歸屬",
+              "顯示前檢查輸出"
+            ],
+            "alt": "提出訂單查詢不代表已授權，執行前要驗證訂單歸屬，顯示前另行檢查結果。"
+          }
+        }
+      },
+      {
+        "key": "suppress-output",
+        "position": {
+          "en": "Case 2: The customer's own order is allowed, but the email is not shown",
+          "ja": "ケース 2：自分の注文は照会できるが、メールアドレスは表示しない",
+          "zh": "案例二：自己的訂單查得到，但電子郵件不顯示"
+        },
+        "locales": {
+          "ja": {
+            "title": "ツールの応答全体を抑止",
+            "steps": [
+              "本人の注文で照会を許可",
+              "結果のメールを検出",
+              "応答全体を抑止：実行済み"
+            ],
+            "alt": "この例では Gateway の suppressOutput 条件が一致すると、実行済みツールの応答全体を返しません。"
+          },
+          "en": {
+            "title": "Withhold the whole result",
+            "steps": [
+              "Authorized lookup runs",
+              "Guardrail detects an email",
+              "Matching rule withholds result"
+            ],
+            "alt": "In this example, a matching Gateway suppressOutput rule withholds the entire result after the authorized tool has run."
+          },
+          "zh": {
+            "title": "不回傳整份工具結果",
+            "steps": [
+              "已授權的查詢完成",
+              "防護機制偵測到電子郵件",
+              "符合規則就不回傳結果"
+            ],
+            "alt": "這個例子的 Gateway suppressOutput 規則符合條件時，不回傳整份已執行的工具結果。"
+          }
+        }
+      }
+    ]
+  }
+]
