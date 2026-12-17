@@ -1,48 +1,13 @@
-import { stat, writeFile } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { recoveryCopy, recoveryDestinations, renderRecoveryPanel } from "../src/components/not-found/recovery.mjs";
 
 const outDir = path.resolve("out");
-const pagePaths = { ja: "404.html", en: "en/404.html", zh: "zh/404.html" };
-
-// Static, trusted copy only. Do not add viewer input to these documents.
-const copy = Object.freeze({
-  zh: { lang: 'zh-Hant', title: '找不到頁面', description: '網址可能已更動，或頁面已被移除。請從下方連結繼續學習。',
-    skip: '跳至主要內容', home: '/zh', homeLabel: '返回首頁', terms: '/zh/terms', termsLabel: '瀏覽術語', questions: '/zh/questions', questionsLabel: '練習試題' },
-  en: { lang: 'en', title: 'Page not found', description: 'The address may have changed, or the page may have been removed. Continue learning with the links below.',
-    skip: 'Skip to main content', home: '/en', homeLabel: 'Back to home', terms: '/en/terms', termsLabel: 'Explore terms', questions: '/en/questions', questionsLabel: 'Practice questions' },
-  ja: { lang: 'ja', title: 'ページが見つかりません', description: 'URLが変更されたか、ページが削除された可能性があります。下のリンクから学習を続けてください。',
-    skip: '本文へ移動', home: '/', homeLabel: 'トップへ戻る', terms: '/terms', termsLabel: '用語集を見る', questions: '/questions', questionsLabel: '模擬問題を解く' },
-});
-
-function renderPanel(locale) {
-  if (!Object.hasOwn(copy, locale)) throw new RangeError('Unsupported locale');
-  const c = copy[locale];
-  // All content is static; no request URL or origin error is interpolated into HTML.
-  return `<!doctype html>
-<html lang="${c.lang}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>${c.title} | AWS Cert Roadmap Lab</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#172b46;font-family:system-ui,sans-serif;line-height:1.65}
-main{width:min(42rem,calc(100% - 2rem));margin:clamp(1rem,7vh,5rem) auto;padding:clamp(1.25rem,4vw,3rem);background:white;border:1px solid #d5deeb;border-radius:1.25rem}
-.mark{width:4rem;height:4rem;color:#52749b}h1{font-size:clamp(1.5rem,5vw,2rem);line-height:1.4;overflow-wrap:anywhere;margin:.5rem 0 1rem}
-.code{font-size:.9rem;letter-spacing:.12em;color:#465b76;margin:.75rem 0}p{max-width:36rem}a{color:#134a7b;text-underline-offset:.2em}
-.primary{display:block;width:fit-content;max-width:100%;padding:.75rem 1.25rem;background:#174f7e;color:white;border-radius:.65rem;font-weight:650;text-decoration:none;margin:1.5rem 0 1rem}
-nav{display:flex;gap:.5rem 1.5rem;flex-wrap:wrap}nav a{padding:.6rem 0;min-height:44px}
-:focus-visible{outline:3px solid #a64b00;outline-offset:4px}.skip{position:absolute;left:1rem;top:-8rem;background:white;padding:.75rem}.skip:focus{top:1rem}
-</style></head>
-<body><a class="skip" href="#main">${c.skip}</a>
-<main id="main" tabindex="-1">
-<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M10 52h44M20 48V12h28l-7 9 7 9H20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<p class="code">404</p><h1>${c.title}</h1><p>${c.description}</p>
-<a href="${c.home}" class="primary">${c.homeLabel}</a>
-<nav><a href="${c.terms}">${c.termsLabel}</a><a href="${c.questions}">${c.questionsLabel}</a></nav>
-</main></body></html>`;
-}
-
-function exportFileFor(href) {
-  return href === "/" ? "index.html" : href.slice(1) + ".html";
-}
+const locales = [
+  { locale: "ja", home: "index.html", output: "404.html" },
+  { locale: "en", home: "en.html", output: "en/404.html" },
+  { locale: "zh", home: "zh.html", output: "zh/404.html" },
+];
 
 async function requireExport(relativePath) {
   const file = await stat(path.join(outDir, relativePath), { throwIfNoEntry: false });
@@ -51,14 +16,76 @@ async function requireExport(relativePath) {
   }
 }
 
-const locales = Object.keys(pagePaths);
-await requireExport(pagePaths.ja); // Do not write outside a successful Next export.
-for (const locale of locales) {
-  const { home, terms, questions } = copy[locale];
-  for (const href of [home, terms, questions]) {
-    await requireExport(exportFileFor(href));
-  }
+function requireMatch(value, pattern, label) {
+  const match = value.match(pattern);
+  if (!match) throw new Error(`Expected generated site shell: ${label}`);
+  return match;
 }
-for (const locale of locales) {
-  await writeFile(path.join(outDir, pagePaths[locale]), renderPanel(locale) + "\n", "utf8");
+
+function staticHeader(header) {
+  const button = requireMatch(header, /<button\b[^>]*aria-controls="site-navigation"[^>]*>[\s\S]*?<\/button>/, "navigation trigger");
+  const panel = requireMatch(header, /<div\b[^>]*id="site-navigation"[^>]*>[\s\S]*<\/div>(?=<\/div><\/div>\s*<\/header>$)/, "navigation panel");
+
+  // Reuse the responsive site markup and styles; make the menu operable without hydration.
+  const summary = button[0].replace(/^<button\b/, "<summary")
+    .replace(/ (?:type|aria-controls|aria-expanded)="[^"]*"/gu, "")
+    .replace(/<\/button>$/, "</summary>");
+  const content = panel[0].replace(/ id="site-navigation"/u, "").replace(/ data-expanded="[^"]*"/u, "")
+    // The Home link is current in the source document, not on an error page.
+    .replace(/(<a\b[^>]*__primaryLink[^>]*?) aria-current="page"/u,
+      (_, link) => link.replace("bg-slate-900 text-white focus-visible:outline-white",
+        "text-slate-700 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-slate-900"));
+  const desktop = content.replace(/^<div\b([^>]*) class="/u, '<div$1 class="nf503-static-desktop ');
+  return header.replace(button[0] + panel[0],
+    () => `<details class="nf503-menu">${summary}${content}</details>${desktop}`);
+}
+
+async function readShell(home) {
+  // Restrict extraction to this build's exported homes; never include viewer input or hydration.
+  await requireExport(home);
+  const html = await readFile(path.join(outDir, home), "utf8");
+  const links = [...new Set([...html.matchAll(/<link rel="stylesheet" href="(\/_next\/static\/[\w~./-]+\.css)"[^>]*>/gu)].map((match) => match[1]))];
+  if (!links.length) throw new Error(`Expected same-origin stylesheet links in ${home}`);
+  for (const href of links) await requireExport(href.slice(1));
+  const wrapper = requireMatch(html, /<div\b[^>]*class="[^"]*__siteLayout[^"]*"[^>]*>/u, "layout wrapper")[0];
+  const header = requireMatch(html, /<header\b[^>]*__header[^>]*>[\s\S]*?<\/header>/u, "header")[0];
+  const footer = requireMatch(html, /<footer\b[^>]*>[\s\S]*?<\/footer>(?=<\/div>)/u, "footer")[0];
+  const main = requireMatch(html, /<main\b[^>]*id="main-content"[^>]*>\s*<div\b[^>]*>/u, "main")[0];
+  const frame = wrapper + header + footer + main;
+  if (/<(?:script|iframe|link|style)\b|\son[a-z]+\s*=|\ssrc="(?:https?:)?\/\//iu.test(frame)) {
+    throw new Error(`Unexpected resource or behavior in generated site shell: ${home}`);
+  }
+  return { links, wrapper, header: staticHeader(header), footer, main };
+}
+
+const css = await readFile(new URL("../src/components/not-found/recovery.css", import.meta.url), "utf8");
+const menuCss = `
+.nf503-menu summary { list-style: none; cursor: pointer; }
+.nf503-menu summary::-webkit-details-marker { display: none; }
+.nf503-menu[open] > div { position: absolute; right: 0; top: 100%; }
+.nf503-static-desktop { display: none !important; }
+@media (min-width: 1200px) and (min-height: 320px) {
+  .nf503-menu { display: none; }
+  .nf503-static-desktop { display: flex !important; }
+}
+`;
+
+await requireExport("404.html"); // Do not write outside a successful Next export.
+const documents = [];
+for (const { locale, home, output } of locales) {
+  for (const href of recoveryDestinations(locale)) await requireExport(href.slice(1) + ".html");
+  const { links, wrapper, header, footer, main } = await readShell(home);
+  const { lang, title } = recoveryCopy[locale];
+  const sheets = links.map((href) => `<link rel="stylesheet" href="${href}">`).join("");
+  const doc = `<!doctype html>
+<html lang="${lang}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>${title} | AWS Cert Roadmap Lab</title>
+${sheets}<style>${css}${menuCss}</style></head>
+<body>${wrapper}${header}${main}${renderRecoveryPanel(locale)}</div></main>${footer}</div></body></html>
+`;
+  documents.push({ output, doc });
+}
+for (const { output, doc } of documents) {
+  await writeFile(path.join(outDir, output), doc, "utf8");
 }
