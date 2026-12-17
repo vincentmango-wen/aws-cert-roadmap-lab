@@ -1528,49 +1528,289 @@ export const announcements: Announcement[] = [{
     "id": "saa-040-ebs-scope-correction-484",
     "eventKind": "update",
     "category": "question-bank",
-    "date": "2026-12-16",
+    "date": "2026-12-17",
     "published": true,
     "translations": {
       "zh": {
-        "title": "更正 SAA-040：EBS 磁碟區與工作階段儲存",
-        "summary": "釐清專用 EBS 區塊儲存不會共用工作階段，以及 Multi-AZ 主備與使用者發起的容錯移轉。正解 C 不變。",
+        "title": "更正 SAA-040：EBS 儲存範圍與 DynamoDB TTL",
+        "summary": "釐清 EBS 磁碟區不是跨執行個體的工作階段共用儲存，以及哪些 DynamoDB 資料表支援 TTL。正解 C 不變。",
         "updateNotes": [
           {
             "type": "paragraph",
             "children": [
               {
                 "type": "text",
-                "value": "更正說明（2026-12-16）：原說明將所有 EBS 磁碟區概括為單一可用區域。已釐清專用區塊儲存與共用資料存放區的差異，以及 Multi-AZ 的主備行為。題幹、選項和正解 C 不變。"
+                "value": "原解析將 EBS 磁碟區一概描述為單一可用區域。專用的 EBS 區塊儲存不是用於跨執行個體共用工作階段的資料存放區。EBS Multi-AZ 磁碟區在同一區域內採主備複寫，由使用者發起容錯移轉，不等同於共用儲存。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "原實務備註未區分 DynamoDB 全域資料表的一致性模式。單一區域資料表與 MREC 全域資料表支援 TTL，MRSC 全域資料表則不支援。TTL 刪除是非同步的，工作階段需要準時失效時，應用程式必須自行檢查到期時間戳記。題幹、選項和正解 C 不變。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS EBS Multi-AZ 磁碟區"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS DynamoDB TTL 說明"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MREC 全域資料表"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MRSC 全域資料表"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ttl-expired-items.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS 已到期資料項目處理指南"
+                  }
+                ]
               }
             ]
           }
         ]
       },
       "ja": {
-        "title": "SAA-040 の訂正：EBS ボリュームとセッション保存",
-        "summary": "専用の EBS ブロックストレージはセッションを共有しないことと、Multi-AZ のアクティブ／スタンバイ構成および利用者によるフェイルオーバーを明記しました。正解 C は変わりません。",
+        "title": "SAA-040 の訂正：EBS の保存範囲と DynamoDB TTL",
+        "summary": "EBS ボリュームがインスタンス間のセッション共有ストレージではないことと、DynamoDB で TTL を使える条件を明記しました。正解 C は変わりません。",
         "updateNotes": [
           {
             "type": "paragraph",
             "children": [
               {
                 "type": "text",
-                "value": "訂正内容（2026-12-16）：従来はすべての EBS ボリュームを単一 AZ として説明していました。専用ブロックストレージと共有データストアの違い、および Multi-AZ の仕組みを明確にしました。問題文、選択肢、正解 C は変更していません。"
+                "value": "従来の解説は、すべての EBS ボリュームが単一 AZ に限られると説明していました。専用の EBS ブロックストレージは、インスタンス間でセッションを共有するためのデータストアではありません。EBS Multi-AZ ボリュームは同一リージョン内でアクティブ／スタンバイのレプリカを持ち、利用者がフェイルオーバーを開始します。共有ストレージとは異なります。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "従来の実務メモは DynamoDB グローバルテーブルの整合性モードを区別していませんでした。TTL は単一リージョンのテーブルと MREC グローバルテーブルで利用できますが、MRSC グローバルテーブルでは利用できません。TTL による削除は非同期のため、厳密なセッション期限はアプリケーションでタイムスタンプを確認します。問題文、選択肢、正解 C は変更していません。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS EBS Multi-AZ ボリューム"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS DynamoDB TTL"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MREC グローバルテーブル"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MRSC グローバルテーブル"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ttl-expired-items.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS 期限切れ項目の取り扱い"
+                  }
+                ]
               }
             ]
           }
         ]
       },
       "en": {
-        "title": "SAA-040 correction: EBS volumes and session storage",
-        "summary": "Clarifies why dedicated EBS block storage does not share session state and how Multi-AZ active/standby replicas and user-initiated failover work. The correct answer remains C.",
+        "title": "SAA-040 correction: EBS storage scope and DynamoDB TTL",
+        "summary": "Clarifies why EBS volumes are not shared session storage and which DynamoDB table modes support TTL. The correct answer remains C.",
         "updateNotes": [
           {
             "type": "paragraph",
             "children": [
               {
                 "type": "text",
-                "value": "Correction (2026-12-16): The earlier explanation described all EBS volumes as single-AZ. This clarifies dedicated block storage versus a shared data store and how Multi-AZ failover works. The question, choices, and correct answer C are unchanged."
+                "value": "The earlier explanation treated all EBS volumes as single-AZ. Dedicated EBS block storage is not a data store for sharing sessions across instances. EBS Multi-AZ volumes use active and standby replicas within one Region and require user-initiated failover; this is not shared storage."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "The earlier practical note did not distinguish DynamoDB global table consistency modes. Single-Region tables and MREC global tables support TTL; MRSC global tables do not. TTL deletes items asynchronously, so the application must check expiry timestamps if sessions must expire on time. The question, answer choices, and correct answer C are unchanged."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS EBS Multi-AZ volumes"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS DynamoDB TTL"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MREC global tables"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MRSC global tables"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ttl-expired-items.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS guidance on expired items"
+                  }
+                ]
               }
             ]
           }
