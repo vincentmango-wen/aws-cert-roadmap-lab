@@ -10,11 +10,15 @@ import {
 } from "../i18n/seo/sitemap";
 import { isPublishedLocale, isSealedPathname } from "../i18n/release-gate";
 import { blogPosts } from "@/contents/blog/blogPosts";
+import { getBlogListAlternateLocales, getBlogPageParams } from "./(site)/blog/blog-page-data";
 import { getPublishedBlogPosts } from "./(site)/blog/blog-detail-data";
 import { loadBlogContent } from "./(site)/blog/blog-content-loader";
 import { locales, getAvailableLocalesForPathname } from "../i18n/locales";
 
 export const dynamic = "force-static";
+
+// Set to true to include only existing, public Blog pagination URLs (page 2 onward).
+const INCLUDE_BLOG_PAGINATION_IN_SITEMAP = false;
 
 type SitemapRouteInput = LocalizedSitemapRouteInput;
 
@@ -257,6 +261,21 @@ export function getBlogSitemapRoutes(): SitemapRouteInput[] {
   });
 }
 
+export function getBlogPaginationSitemapRoutes(
+  includePagination = INCLUDE_BLOG_PAGINATION_IN_SITEMAP,
+): SitemapRouteInput[] {
+  if (!includePagination) return [];
+
+  const pages = new Set(locales.flatMap((locale) => getBlogPageParams(locale).map(
+    ({ pageNumber }) => Number(pageNumber),
+  )));
+  return Array.from(pages).flatMap((page): SitemapRouteInput[] => {
+    const availableLocales = getBlogListAlternateLocales(page);
+    if (availableLocales.length === 0) return [];
+    return [{ pathname: `/blog/page/${page}`, availableLocales, priority: 0.8, changeFrequency: "weekly" }];
+  });
+}
+
 function deduplicateByUrl(items: SitemapItem[]): SitemapItem[] {
   const itemMap = new Map<string, SitemapItem>();
 
@@ -291,6 +310,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...getComparisonSitemapRoutes(),
     ...getArchitectureSitemapRoutes(),
     ...getBlogSitemapRoutes(),
+    ...getBlogPaginationSitemapRoutes(),
   ];
 
   const sitemapItems = routes.flatMap((route) => {
@@ -301,8 +321,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
         if (item.alternates?.languages) delete item.alternates.languages["x-default"];
       }
     }
-    if (route.pathname === "/updates") {
-      // This index has no recorded modification date; do not substitute build time.
+    if (route.pathname === "/updates" || route.pathname.startsWith("/blog/page/")) {
+      // These indexes have no recorded modification date; do not substitute build time.
       for (const item of items) delete item.lastModified;
     }
     return items;
