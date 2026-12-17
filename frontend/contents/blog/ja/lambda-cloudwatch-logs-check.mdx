@@ -45,6 +45,8 @@ Lambdaを実行すると、通常 `/aws/lambda/関数名` のロググループ�
 
 ## 出してよいログ
 
+![ログには処理結果、エラー種別、照合用 ID を記録し、本文とメール全文、認証情報は記録しません。](/images/blog/lambda-cloudwatch-logs-check/safe-operational-logs.ja-240.jpg)
+
 出してよいログは、処理成功、バリデーションエラーのフィールド名、DynamoDB保存失敗、requestId、contactIdなどです。
 
 例として、`INFO contact submitted contactId=contact-xxxx` のようなログは調査に役立ちます。
@@ -62,6 +64,8 @@ Lambdaを実行すると、通常 `/aws/lambda/関数名` のロググループ�
 [アカウントレベルの保持ポリシー](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies)はリージョンごとに設定し、有限の保持期間は最短 30 日です。ロググループ名のプレフィックスで対象を絞れます。`RETROACTIVE` は条件に合う既存グループにも適用でき、`NEW_ONLY` は新規グループだけに適用されます。アカウントレベルのポリシーが重複する場合は最長の期間が優先され、無期限が最長として扱われます。採用されたポリシーは、ロググループ自体の保持期間がより長い場合もその設定を上書きします。ポリシーの作成や変更前に [`dryRun` で影響を確認](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html)し、保持期間が短くなるグループを把握します。
 
 ## 障害調査の流れ
+
+![応答ステータスから CloudWatch Logs の対象 requestId を探し、エラー種別で絞り込みます。](/images/blog/lambda-cloudwatch-logs-check/incident-request-correlation.ja-240.jpg)
 
 1. フロントエンドのエラーメッセージを確認する
 2. API Gatewayのステータスコードを確認する

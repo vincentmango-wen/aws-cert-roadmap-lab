@@ -45,6 +45,8 @@ Log Stream 會依執行單位或時間單位區分。找出最近的執行紀錄
 
 ## 可以輸出的日誌
 
+![日誌記錄處理結果、錯誤類型與追蹤識別碼，不記正文、完整信箱或憑證。](/images/blog/lambda-cloudwatch-logs-check/safe-operational-logs.zh-240.jpg)
+
 可以輸出的日誌包括：處理成功訊息、驗證錯誤的欄位名稱、DynamoDB 儲存失敗、requestId、contactId 等。
 
 舉例來說，像 `INFO contact submitted contactId=contact-xxxx` 這類日誌對調查很有幫助。
@@ -62,6 +64,8 @@ Log Stream 會依執行單位或時間單位區分。找出最近的執行紀錄
 [帳戶層保留政策](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies)以區域為單位設定，有限期的設定最短為 30 天，可依日誌群組名稱前綴篩選。`RETROACTIVE` 可涵蓋符合條件的既有群組，`NEW_ONLY` 只適用新群組。多項帳戶層政策重疊時，採用保留期限最長的政策，無限期保留視為最長。即使群組原本設定的期限更長，勝出的政策也會覆寫群組設定。建立或變更政策前，先用 [`dryRun` 預覽影響](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html)，確認哪些群組的期限會縮短。
 
 ## 故障調查流程
+
+![從 API Gateway 狀態碼著手，在 CloudWatch Logs 用 requestId 找紀錄，再按錯誤類型縮小調查範圍。](/images/blog/lambda-cloudwatch-logs-check/incident-request-correlation.zh-240.jpg)
 
 1. 確認前端的錯誤訊息
 2. 確認 API Gateway 的狀態碼
