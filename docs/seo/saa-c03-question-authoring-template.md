@@ -1,16 +1,18 @@
 # SAA-C03 question authoring template
 
+Before writing or reviewing new items, read the [question-bank rulebook](../question-bank/rulebook.md) for current requirements and batch targets.
+
 Use this template for new, independently authored SAA-C03 questions after maintainer approval. It does not require rewriting published questions. See the [content policy](content-policy.md) and [translation quality checklist](../checklist/P5-062-translation-quality-checklist.md).
 
 ## Write the question
 
-1. **Open with the situation.** Identify the organization and the current workload or architecture. Include scale, an incident, or a constraint only if it affects the decision. Aim for 3–5 sentences, with the decision last. Japanese reference targets are approximately 150–205 characters for the stem and 45–75 characters per option. For Traditional Chinese and English, keep comparable detail and sentence structure without padding to match Japanese character counts.
+1. **Open with the situation.** Identify the organization and the current workload or architecture. Include scale, an incident, or a constraint only if it affects the decision. Aim for 3–5 sentences, with the decision last. Soft Japanese scenario-writing targets are approximately 150–205 characters for the stem and 45–75 characters per option. For Traditional Chinese and English, keep comparable detail and sentence structure without padding to match Japanese character counts.
 2. **State two or three requirements that shape the decision.** Combine the functional goal with limits on security, availability, cost, performance, or operating effort. Quantify a limit when it helps decide the answer; avoid decorative numbers or constraints that only appear in the explanation.
 3. **Ask for one decision.** End with a neutral question such as “Which solution meets these requirements?” Use “lowest cost” or “least operational effort” only when the stem supplies enough facts to make that comparison.
 4. **Write four complete designs (A–D).** Each option should say what the team would build or configure and how it would work. Use similarly specific, credible options: a neighboring feature, an operational workaround, or a solution that meets some requirements but not all. Do not make the correct answer stand out by length or wording.
 5. **Tie each distractor to a named condition.** Check every option against every stated requirement. Exactly one option must meet them all. For each wrong choice, quote or closely restate the requirement it breaks. If two choices work under the stated assumptions, clarify the stem or rewrite an option.
-6. **Keep mixed-workload single-answer items complete.** A stem can combine workloads, such as production and development, if every option gives a complete design for both. Select exactly one option with the existing `correctChoiceId` field. For Choose two items, use the [shared authoring template](./multiple-response-question-authoring-template.md) only after both #465 PRs merge into dev and are verified. Choose two has no partial credit.
-7. **Explain the decision.** Start with the correct choice; explain how it satisfies the requirements; show why each other choice fails; then give a one-line distinction between the easily confused designs. Use the existing `explanation`, `choiceExplanations`, `practicalNote`, and `officialDocs` fields where applicable. Prefer primary AWS documentation and state relevant limits and assumptions.
+6. **Keep mixed-workload single-answer items complete.** A stem can combine workloads, such as production and development, if every option gives a complete design for both. Select exactly one option with the existing `correctChoiceId` field. For Choose two items, use the [shared authoring template](./multiple-response-question-authoring-template.md) with the question type and batch target specified by the rulebook. Choose two has no partial credit.
+7. **Explain the decision.** Start with the correct choice; explain how it satisfies the requirements; show why each other choice fails; then give a one-line distinction between the easily confused designs. Use the existing `explanation`, `choiceExplanations`, `practicalNote`, and `officialDocs` fields required by the rulebook. Prefer primary AWS documentation and state relevant limits and assumptions.
 
 ### Review before submission
 
