@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-12-16"
+updatedAt: "2026-12-17"
 ---
 
 # 使用 GitHub Actions OIDC 安全部署到 AWS
@@ -75,9 +75,49 @@ OIDC（OpenID Connect）是一種讓系統驗證身分的標準。在這個流�
 
 ## 採用最小權限
 
-給 GitHub Actions 使用的 Role，只授予部署所需的權限：上傳到 S3、刪除 S3 內的檔案、執行 CloudFront Invalidation。
+本站固定版本將審查發行候選內容和正式寫入分開。部署工作先核對已核准且合併的版本與產物，再取得 AWS 憑證，把靜態匯出的檔案同步到 S3，向 CloudFront 提出快取失效請求，等完成後再核對公開頁面。這個順序讓未通過檢查的程式碼與產物拿不到正式寫入憑證。建置成功不等於可以部署；檔案已上傳，也不代表使用者已看到正確的版本。
 
-至於 IAM 操作、DynamoDB 刪除、EC2 操作等與部署無關的權限，則不予授予。
+信任政策和權限政策要分開看。前一節的信任政策回答「哪一個 GitHub 工作可以換取暫時憑證」，IAM 角色獨立附加的權限政策則回答「拿到憑證後可以對哪些 AWS 資源做什麼」。例如，工作可以成功取得角色，但若權限政策沒有涵蓋目標 CloudFront 分配，仍會收到 `AccessDenied`。這時放寬 `sub` 並不能解決問題；反過來，增加 S3 權限也不能修正 STS 信任條件不符。
+
+以下用固定版本的唯讀檢查和部署動作示範如何劃分權限，不是本站正式環境的政策匯出。尖括號裡都是預留值。範例假設將本機靜態匯出同步到同一帳號的一個 S3 來源桶，只操作一個 CloudFront 分配，且未使用自訂 KMS 金鑰或 ACL。應依自己的環境逐項核對，不直接貼用到正式環境。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InspectDeploymentBucket",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation", "s3:ListBucket"],
+      "Resource": "arn:aws:s3:::<SITE_BUCKET>"
+    },
+    {
+      "Sid": "SyncDeploymentObjects",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::<SITE_BUCKET>/*"
+    },
+    {
+      "Sid": "RefreshOneDistribution",
+      "Effect": "Allow",
+      "Action": ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+    }
+  ]
+}
+```
+
+`GetBucketLocation` 用於唯讀確認來源桶所在區域，`ListBucket` 用於比對桶內現有的物件鍵和匯出檔案；兩者指定的是桶 ARN，而不是物件 ARN。寫入與刪除則只允許在該桶內的物件上執行。固定版本使用 `--delete` 移除舊路由，所以範例需要 `DeleteObject`，但不授予刪除指定版本的 `DeleteObjectVersion` 或修改桶政策的權限。若自己的站點不需要清除舊檔，就一併拿掉刪除選項和權限。即使 OIDC 通過，對錯誤的目標執行含刪除的同步仍可能移除檔案，所以部署前要獨立核對目標和產物。
+
+CloudFront 建立失效請求需要 `CreateInvalidation`，等待完成的步驟會用 `GetInvalidation` 查狀態，兩者只針對同一個分配。部署角色的寫入權限，與 CloudFront 透過來源存取控制讀取 S3 的權限是兩回事。範例未授予其他來源桶、IAM、DynamoDB 或 EC2 的操作權限，也不涵蓋自訂 KMS 或額外上傳選項。若設定確實需要其他操作，再依證據個別加權限，不用管理者權限取代查證。
+
+可對照 AWS 官方的 [S3 動作及資源](https://docs.aws.amazon.com/service-authorization/latest/reference/list_s3.html)、[CloudFront 動作及資源](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudfront.html)、[S3 同步選項](https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html)及[等待失效完成的指令](https://docs.aws.amazon.com/cli/latest/reference/cloudfront/wait/invalidation-completed.html)。
+
+## 如何驗證兩段權限
+
+驗證時把「能不能拿到角色」和「拿到後能不能修改」分兩次確認。固定版本提供選用的唯讀就緒檢查：用工作階段政策拒絕寫入，只核對取得的角色和來源桶區域。固定版本以 `AWS_OIDC_READ_ONLY_OK` 標記這項檢查通過。這只表示信任與目標核對通過，不能證明上傳、刪除或快取失效已完成。在隔離環境，可用不符合條件的分支或環境做反例，預期是無法取得部署工作階段。如果 GitHub 環境限制先擋住請求，應記成 GitHub 阻擋，不能寫成 AWS STS 已拒絕。
+
+驗證權限政策時，先換成測試資源，再用 [IAM Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html) 檢查結構和用法、用 [IAM 政策模擬器](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html) 比對預期結果。指定測試桶的物件應符合上傳許可；其他桶的物件或其他分配則不應符合這份範例的允許條件。模擬不等於實際可部署。若已另行核准在隔離環境發布，先用 `--dryrun --delete` 預覽同步和刪除清單，再做實際操作。最後應看到失效狀態為 `Completed`，並能在公開網址核對指定頁面或資產與核准的產物一致。紀錄通過與否和可公開的測試產物識別即可，不要印出權杖、憑證或正式環境的識別值。以上是可重現的驗收步驟與預期結果，不代表為這篇文章另做了正式環境測試。
 
 ## 本專案的流程
 

@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-12-16"
+updatedAt: "2026-12-17"
 ---
 
 # Secure AWS Deployments from GitHub Actions with OIDC
@@ -75,9 +75,49 @@ This generic example assumes a job uses the `aws-production` environment. Replac
 
 ## Apply Least Privilege
 
-The IAM role used by GitHub Actions is granted only the permissions needed to upload to S3, delete files in S3, and create a CloudFront invalidation.
+The project's pinned workflow separates the job that checks a release candidate from the job that modifies the origin. The deploy job checks that the built artifact matches the approved, merged tree before obtaining AWS credentials. It then syncs the static export to S3, creates one CloudFront invalidation, waits for it to finish, and checks the pages served through CloudFront. This sequence leaves unapproved build input without AWS write credentials. A successful build is not permission to deploy, and a successful upload is not evidence that the CDN serves the new revision.
 
-Permissions that are not needed for the deployment — such as IAM operations, DynamoDB deletions, or EC2 actions — are not granted.
+Trust and permissions answer different questions. The trust policy above restricts which GitHub job can obtain an STS session. A separate identity-based permissions policy on the role controls which AWS resources that session can work with. For example, an approved job can still receive `AccessDenied` if its permissions do not cover the target distribution. Widening `sub` cannot fix that denial, and granting more S3 operations cannot fix an STS trust mismatch.
+
+The following illustration maps the pinned workflow's readiness and deployment operations to bucket, object and distribution resources. It is not a copy of any production policy. All identifiers in angle brackets are placeholders. It assumes a single same-account S3 origin for a local static export, no custom KMS key or ACL, and one CloudFront distribution. Review your own resources and configuration before adapting it.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InspectDeploymentBucket",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation", "s3:ListBucket"],
+      "Resource": "arn:aws:s3:::<SITE_BUCKET>"
+    },
+    {
+      "Sid": "SyncDeploymentObjects",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::<SITE_BUCKET>/*"
+    },
+    {
+      "Sid": "RefreshOneDistribution",
+      "Effect": "Allow",
+      "Action": ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+    }
+  ]
+}
+```
+
+`GetBucketLocation` supports the workflow's read-only check of the target region. `ListBucket` supports comparing the export with the existing keys. Both need the bucket ARN, not the object ARN. The sync's put and delete actions apply only to objects in that bucket. `DeleteObject` is included because the pinned workflow uses `--delete` to remove stale routes; it does not grant `DeleteObjectVersion` or permission to modify the bucket policy. Without a real need to remove stale files, omit both the flag and the delete permission in your own design. A mis-targeted synchronization with deletion enabled could remove files even if OIDC succeeded, so the artifact and target checks matter as much as the trust policy.
+
+CloudFront needs both `CreateInvalidation` and `GetInvalidation`: the first starts the request, and the waiter needs the second to read its progress. Both target the same distribution. The permissions to write origin objects are not the same as the CloudFront origin access control that allows CloudFront to read them. This example does not grant broad access to other buckets, IAM, DynamoDB or EC2, and does not claim to cover SSE-KMS or extra upload options. Add permissions only for a supported operation demanded by your configuration, not by attaching administrator access.
+
+See the action and resource tables for [S3](https://docs.aws.amazon.com/service-authorization/latest/reference/list_s3.html) and [CloudFront](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudfront.html), the [S3 sync flag definitions](https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html), and the [invalidation waiter](https://docs.aws.amazon.com/cli/latest/reference/cloudfront/wait/invalidation-completed.html).
+
+## How to Verify the Two Boundaries
+
+There are two distinct checks. The pinned workflow's optional read-only readiness path assumes the role under a session policy that denies writes and checks the caller role and bucket region. On success the pinned version reports `AWS_OIDC_READ_ONLY_OK`. This is a check of trust and target matching; a successful readiness result does not prove that uploading, deletion or invalidation will work. In a sandbox, a job with an unexpected branch or environment should fail to obtain the deployment session. If it does not reach STS because a GitHub environment gate stops it first, report that separately; do not report an observed STS denial.
+
+For permissions, substitute sandbox resource names, run [IAM Access Analyzer policy validation](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html), and compare expected permissions using the [IAM policy simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html). A sandbox origin object should match the put action, and an unrelated bucket object or distribution should not match any allow in this sample. The simulator is not proof of live behavior. In a separately authorized sandbox release, preview the sync with `--dryrun --delete` to inspect the deletion list before any writes. Check the invalidation reaches `Completed`, then compare a known page or asset against the approved artifact. Keep only pass/fail results and a safe test artifact identifier; do not log the token, credentials or private production identifiers. These are reproducible checks and expected results, not claims of new production tests for this article.
 
 ## Deployment Flow in This Project
 

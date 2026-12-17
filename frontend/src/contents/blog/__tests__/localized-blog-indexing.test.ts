@@ -23,14 +23,14 @@ const cases = [
   ["saa-s3-cloudfront-oac-design", "2026-08-20"],
   ["saa-database-selection-rds-dynamodb", "2026-08-02"],
   ["saa-decoupling-sqs-sns-eventbridge", "2026-11-09"],
-  ["s3-beginner-object-storage", "2026-08-20"],
+  ["s3-beginner-object-storage", "2026-12-17"],
   ["lambda-beginner-serverless", "2026-08-20"],
   ["apigateway-beginner-http-api", "2026-08-20"],
   ["dynamodb-beginner-nosql", "2026-08-20"],
   ["cloudfront-beginner-cdn", "2026-08-20"],
   ["aws-portfolio-serverless-architecture", "2026-08-20"],
   ["aws-budgets-cost-guardrail", "2026-08-02"],
-  ["github-actions-oidc-deploy", "2026-12-16"],
+  ["github-actions-oidc-deploy", "2026-12-17"],
   ["serverless-contact-api-flow", "2026-08-20"],
   ["lambda-cloudwatch-logs-check", "2026-12-12"],
 ] as const;
@@ -99,4 +99,32 @@ it.each(["en", "zh", "ja"] as const)("records the OIDC correction and illustrate
   });
   expect(JSON.parse(code!).Statement[0].Principal.Federated)
     .toBe("arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com");
+});
+
+it.each(["en", "zh", "ja"] as const)("keeps the OIDC grants separate and limited to placeholders in %s", (locale) => {
+  const content = loadBlogContent(locale, "github-actions-oidc-deploy")?.content ?? "";
+  const examples = [...content.matchAll(/\x60\x60\x60json\n([\s\S]+?)\n\x60\x60\x60/g)].map((match) => JSON.parse(match[1]));
+  expect(examples).toHaveLength(2);
+  const rules = examples[1].Statement;
+  expect(examples[1].Version).toBe("2012-10-17");
+  expect(rules).toEqual([
+    {
+      Sid: "InspectDeploymentBucket",
+      Effect: "Allow",
+      Action: ["s3:GetBucketLocation", "s3:ListBucket"],
+      Resource: "arn:aws:s3:::<SITE_BUCKET>",
+    },
+    {
+      Sid: "SyncDeploymentObjects",
+      Effect: "Allow",
+      Action: ["s3:PutObject", "s3:DeleteObject"],
+      Resource: "arn:aws:s3:::<SITE_BUCKET>/*",
+    },
+    {
+      Sid: "RefreshOneDistribution",
+      Effect: "Allow",
+      Action: ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      Resource: "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>",
+    },
+  ]);
 });

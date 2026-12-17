@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-12-16"
+updatedAt: "2026-12-17"
 ---
 
 # GitHub Actions OIDCでAWSデプロイを安全にする
@@ -88,18 +88,49 @@ AWS側で用意するものは2つです。IDプロバイダーとして `token.
 
 ## 最小権限にする
 
-GitHub Actions用ロールには、S3へのアップロード、S3内ファイル削除、CloudFront Invalidationに必要な権限だけを付与します。`aws s3 sync --delete` を使う場合、必要な権限は次の通りです。
+この記事が参照する固定版では、リリース候補の確認と本番への書き込みを別のジョブに分けています。デプロイ側は承認済み・マージ済みのツリーとビルド成果物が一致することを確認してから、AWS の一時クレデンシャルを取得します。その後に静的エクスポートを S3 に同期し、CloudFront の無効化を作成して完了を待ち、配信されているページを照合します。この順序にするのは、審査を通っていない入力に AWS の書き込み権限を渡さないためです。ビルド成功はデプロイの許可ではなく、同期成功だけでは利用者に新しい版が配信された証拠にはなりません。
 
-| アクション | 対象リソース | 用途 |
-|---|---|---|
-| `s3:ListBucket` | `arn:aws:s3:::BUCKET` | sync が差分を取るために一覧を読む |
-| `s3:PutObject` | `arn:aws:s3:::BUCKET/*` | ファイルのアップロード |
-| `s3:DeleteObject` | `arn:aws:s3:::BUCKET/*` | `--delete` で不要ファイルを消す |
-| `cloudfront:CreateInvalidation` | 該当ディストリビューションのARN | キャッシュの無効化 |
+信頼ポリシーは「どの GitHub ジョブが STS セッションを取得できるか」を決め、ロールに付けるアイデンティティベースの権限ポリシーは「取得したセッションがどの AWS リソースで何ができるか」を決めます。例えばロール引き受けに成功しても、対象の CloudFront ディストリビューションが権限の対象外なら `AccessDenied` になります。このエラーは `sub` を広げても直りません。逆に信頼条件が合わない場合は S3 権限を追加してもロールを引き受けられません。
 
-`s3:ListBucket` の対象がバケット本体のARN（末尾に `/*` を付けない）である点は間違えやすい箇所です。オブジェクト操作系は `/*` 付き、バケット操作系は `/*` なしで指定します。
+次は固定版にある読み取り専用の確認とデプロイ操作を、必要なバケット・オブジェクト・ディストリビューションに対応づけた説明用の例です。本番ポリシーを転記したものではなく、山括弧の識別子はすべてプレースホルダーです。同一アカウント内の一つの S3 オリジンにローカルの静的出力を送り、一つの CloudFront ディストリビューションを使い、カスタム KMS キーや ACL は使わない前提です。実際に使う場合は自分の構成を確認してください。
 
-IAM操作、DynamoDB削除、EC2操作など、デプロイに不要な権限は付与しません。CloudFront の Invalidation 権限も、`Resource: "*"` ではなくディストリビューションARNに絞れます。
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InspectDeploymentBucket",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation", "s3:ListBucket"],
+      "Resource": "arn:aws:s3:::<SITE_BUCKET>"
+    },
+    {
+      "Sid": "SyncDeploymentObjects",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::<SITE_BUCKET>/*"
+    },
+    {
+      "Sid": "RefreshOneDistribution",
+      "Effect": "Allow",
+      "Action": ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+    }
+  ]
+}
+```
+
+`GetBucketLocation` は読み取り専用の準備確認でリージョンを照合するため、`ListBucket` は既存のオブジェクトキーと静的出力を比べるための権限です。どちらもオブジェクト ARN ではなくバケット ARN に指定します。書き込みと削除は同じバケット内のオブジェクト ARN のみに適用します。固定版の同期は古いルートを取り除くために `--delete` を使うので `DeleteObject` を示していますが、個別バージョンを消す `DeleteObjectVersion` やバケットポリシーの変更は許可していません。自分の構成で不要なら削除フラグと権限を両方外します。OIDC が成功しても誤った場所に削除を伴う同期を実行するとファイルを失うため、成果物と対象の事前照合は省略しません。
+
+CloudFront の無効化を作るには `CreateInvalidation`、完了待ちで状態を読むには `GetInvalidation` が必要で、対象は一つのディストリビューションに限定しています。デプロイロールの書き込み許可と、CloudFront がオリジンアクセスコントロール経由で S3 を読み取る許可は別です。この例は他のバケットや IAM・DynamoDB・EC2 の操作を許可せず、SSE-KMS や追加のアップロード設定も扱いません。必要な追加操作がある場合だけ公式資料を確認して権限を追加し、管理者権限で代用しないようにします。
+
+公式資料で [S3 のアクションとリソース](https://docs.aws.amazon.com/service-authorization/latest/reference/list_s3.html)、[CloudFront のアクションとリソース](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudfront.html)、[S3 同期のフラグ](https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html)、[無効化の完了待ち](https://docs.aws.amazon.com/cli/latest/reference/cloudfront/wait/invalidation-completed.html)を確認できます。
+
+## 二つの境界を検証する
+
+ロールの取得と、取得後に許される操作を分けて検証します。固定版には任意の読み取り専用チェックがあり、書き込みを拒否するセッションポリシーでロールを引き受け、得られたロールとバケットのリージョンを照合します。固定版ではこの確認の成功を `AWS_OIDC_READ_ONLY_OK` と記録します。これは信頼条件と対象が合うことの確認で、アップロード・削除・無効化の成功を示すものではありません。隔離環境で想定外のブランチまたは Environment を使うと、デプロイセッションを取得できないことが負の確認になります。GitHub の Environment 設定で先に止まった場合は、AWS STS が拒否したとは記録せず、どの段階で止まったかを分けます。
+
+権限ポリシーは、テスト用リソースに置き換えたうえで [IAM Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html) で構造を確認し、[IAM ポリシーシミュレーター](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html) で期待結果を照合します。対象オブジェクトへのアップロードが許可に一致し、別のバケットのオブジェクトや別のディストリビューションにはこの例の許可が一致しないことを確認します。シミュレーターは実環境の結果そのものではありません。別途許可を得た隔離環境で同期する場合は `--dryrun --delete` で削除候補を先に確認します。無効化が `Completed` になった後、公開 URL のページやアセットが承認済み成果物に一致することが最終確認です。記録には成否と公開可能な成果物の識別子だけを残し、トークンやクレデンシャル、本番の固有識別子は出しません。ここでは検証手順と期待結果を示しており、記事のために本番で新しく検証したという意味ではありません。
 
 ## ワークフロー側で必要な設定
 
