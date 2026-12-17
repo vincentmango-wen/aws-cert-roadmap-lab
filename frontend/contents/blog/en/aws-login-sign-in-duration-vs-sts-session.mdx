@@ -1,0 +1,78 @@
+---
+postId: "blog-029"
+slug: "aws-login-sign-in-duration-vs-sts-session"
+title: "AWS sign-in duration versus STS credential lifetime"
+description: "Use two timestamps to diagnose sign-in and STS expiration. Work through a read-only sandbox example, IAM role limits, and the one-hour role chaining rule."
+category: "Security"
+tags: ["AWS Sign-In", "AWS STS", "IAM", "AWS CLI"]
+targetKeywords: ["AWS sign-in duration", "STS AssumeRole credential expiration"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-17"
+updatedAt: "2026-12-17"
+---
+
+# AWS sign-in duration versus STS credential lifetime
+
+At nine in the morning you sign in with the AWS CLI and separately request a set of temporary credentials for a read-only diagnostic role. Fifteen minutes later your sign-in profile still works, but a process using that original set of credentials starts failing. Both observations can be true. Before extending any timeout, determine which identity the failing process uses, who issued its credentials, and whether that process can obtain replacements.
+
+![Two timelines compare a refreshable AWS Sign-In session with separately expiring STS credentials.](/images/blog/aws-login-sign-in-duration-vs-sts-session/timeline.en-240.jpg)
+
+This article covers OAuth-based AWS Sign-In for supported clients such as the AWS CLI with `aws login`, AWS SDKs, and MCP clients. It contrasts that sign-in with a separate AWS STS `AssumeRole` request. The timestamps below describe a proposed sandbox exercise, not production configuration or measured results.
+
+## Which clock has run out?
+
+**The sign-in session** tracks how long an authorized client can refresh access without asking the person to authenticate again. Administrators can configure up to 90 days for supported flows, identities, and clients. It is a configurable ceiling, not everyone's default. For a role without a separately configured sign-in duration, the role's existing `MaxSessionDuration` is the documented fallback. That fallback does not make the settings interchangeable.
+
+**An OAuth access token** is shorter-lived. While sign-in is active, a supported client can use a refresh token to obtain a new access token. Think of replacing a badge, not extending the old badge. A client that does not support refresh, is blocked by policy, or has lost its sign-in session cannot rely on a previously successful login.
+
+**The specific credentials returned by STS** have their own expiration. A profile that supports refresh may request a replacement set from STS; that does not change the expiration of the set already issued. A separate process that keeps using the original access key, secret key, and session token can fail even while the sign-in profile is healthy. Diagnose the failing process, not just the terminal that can still run commands.
+
+## Role limits and role chaining
+
+An IAM role's `MaxSessionDuration` is configurable from one to twelve hours, with a one-hour default. A direct `AssumeRole` call uses `DurationSeconds` to request this particular session. It has a 900-second minimum and must not exceed the target role's limit. If you omit it, the API defaults to one hour instead of automatically selecting the role's maximum. A role with a four-hour maximum can still issue a 15-minute session.
+
+Role chaining means using credentials from one role to assume another. The new session is limited to one hour regardless of the target role's higher maximum. A two-hour request fails rather than quietly dropping to one hour. This matters if your source profile is already role-backed. The 15-minute request below fits that limit, but trust and permission policies still determine whether the role can be assumed. Service-issued credentials for EC2 instance roles and browser console sessions have their own mechanics; do not apply this check to them unchanged.
+
+## Design a sandbox where the two expirations are visible
+
+Use two existing, purpose-specific identities in an approved sandbox. The sign-in profile is for the human and can inspect their own sign-in session. A second role has only the read permission needed by the diagnostic, such as reading one fixture object rather than listing the account's resources. The example uses a configured sign-in duration of 24 hours to avoid a fresh login during the workday, but requests a 15-minute STS session because the diagnostic is short. There is no reason to give that operation the same lifetime as the sign-in.
+
+If both clocks start at 09:00 UTC, the issued STS credentials expire at 09:15. The sign-in remains active until 09:00 the next day in this example. Keep the profiles separate so a successful call with one of them cannot disguise what happened to the other. If the two sessions started at different times, record their issuance times separately. Subtracting one expiration from the other does not give you a credential's lifetime.
+
+## Verify by reading two expiration timestamps
+
+First identify your own sign-in session from the session list in the appropriate identity and region. Keep the ARN private. Query just `expiresAt`, which is epoch seconds. Then use the authorized source profile to make one separate `AssumeRole` request. Return only `Credentials.Expiration`; this does not print credentials or install them in the active shell. Normalize both timestamps to UTC before comparing. Replace the placeholders privately rather than publishing account IDs, ARNs, role names, or session details.
+
+```sh
+aws signin get-session \
+  --session-arn '<SIGN_IN_SESSION_ARN>' \
+  --profile '<SIGN_IN_PROFILE>' --region '<SIGN_IN_REGION>' \
+  --query 'expiresAt' --output text
+
+aws sts assume-role \
+  --role-arn 'arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>' \
+  --role-session-name '<SESSION_NAME>' --duration-seconds 900 \
+  --profile '<SOURCE_PROFILE>' \
+  --query 'Credentials.Expiration' --output text
+```
+
+To verify what happens to the original credentials, use an isolated process in the sandbox that holds the same authorized short-lived set and cannot fall back to another profile. Run the same harmless read-only check before and after expiration. Watch the separate sign-in profile as the control. Repeating `AssumeRole` after expiration tests whether you can get new credentials, not whether the old ones survived. Log only UTC timestamps, test conditions, and outcome classes. Do not publish debug output, cache files, credentials, or identifying screenshots. This article does not claim the exercise ran against a live AWS account.
+
+## Read the failure before changing any limit
+
+- **Expired token:** confirm which set of credentials the failing program actually used. A working login profile may have quietly selected or fetched a different set.
+- **Access denied:** check the effective identity, role trust, and authorization. Longer credentials do not add permissions. A failure before credentials are issued also warrants checking the requested duration and whether the source is an assumed role.
+- **Revoked sign-in:** ending the sign-in session and revoking already issued role credentials are separate actions. Do not assume the former instantly revokes every downstream STS credential. If you need to revoke role credentials, follow the documented procedure; do not test that change in production.
+
+For IAM Identity Center, start with the identity and permission set behind `aws sso login`. For GitHub Actions, examine the workload's OIDC role instead. Do not transfer the example's timings to those flows. See the [IAM basics guide](/en/blog/clf-iam-basics) and [GitHub Actions OIDC deployment guide](/en/blog/github-actions-oidc-deploy) for related examples.
+
+## Official AWS references
+
+- [AWS Security Blog: extend AWS sign-in duration for supported clients](https://aws.amazon.com/blogs/security/extend-aws-sign-in-duration-up-to-90-days-for-aws-cli-sdk-and-mcp/)
+- [AWS Sign-In: manage sign-in sessions](https://docs.aws.amazon.com/signin/latest/userguide/oauth-sign-in-session-management.html)
+- [AWS Sign-In GetSession: expiration field](https://docs.aws.amazon.com/signin/latest/APIReference/API_GetSession.html)
+- [IAM: role settings and both duration controls](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_update-role-settings.html)
+- [AWS STS AssumeRole: duration and role chaining](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html)
+- [IAM: revoke role temporary credentials](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html)
+- [AWS CLI: configure IAM Identity Center](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)

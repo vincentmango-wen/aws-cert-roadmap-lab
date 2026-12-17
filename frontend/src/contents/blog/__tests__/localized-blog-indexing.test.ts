@@ -58,7 +58,7 @@ describe.each(["en", "zh", "ja"] as const)("%s approved blog indexing", (locale)
   });
 });
 
-it("retains 81 existing and three new unique localized blog URLs and restrictions on other content", () => {
+it("retains 81 prior blog URLs and six localized URLs for the Lambda and sign-in articles", () => {
   const entries = sitemap().filter((entry) => new URL(entry.url).pathname.includes("/blog/"));
   const priorSlug = "agentcore-guardrails-vs-tool-authorization";
   const priorPaths = [`/blog/${priorSlug}`, `/en/blog/${priorSlug}`, `/zh/blog/${priorSlug}`];
@@ -68,18 +68,35 @@ it("retains 81 existing and three new unique localized blog URLs and restriction
     "/en/blog/lambda-durable-execution-pause-resume",
     "/zh/blog/lambda-durable-execution-pause-resume",
   ];
+  const signInSlug = "aws-login-sign-in-duration-vs-sts-session";
+  const signInPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${signInSlug}`);
   const paths = entries.map((entry) => new URL(entry.url).pathname);
-  const existingPaths = paths.filter((pathname) => !newPaths.includes(pathname));
+  const existingPaths = paths.filter((pathname) => !newPaths.includes(pathname) && !signInPaths.includes(pathname));
   expect(existingPaths.filter((pathname) => pathname.endsWith(`/${priorSlug}`)).sort()).toEqual(priorPaths.sort());
   expect(existingPaths.filter((pathname) => !priorPaths.includes(pathname))).toHaveLength(78);
   expect(existingPaths).toHaveLength(81);
   expect(paths.filter((pathname) => pathname.endsWith(`/${slug}`)).sort()).toEqual(newPaths.sort());
-  expect(entries).toHaveLength(84);
-  expect(new Set(entries.map((entry) => entry.url)).size).toBe(84);
+  expect(paths.filter((pathname) => pathname.endsWith(`/${signInSlug}`)).sort()).toEqual(signInPaths.sort());
+  expect(entries).toHaveLength(87);
+  expect(new Set(entries.map((entry) => entry.url)).size).toBe(87);
   expect(createPageMetadata({ title: "Private", description: "Private", path: "/en/private", noIndex: true }).robots)
     .toMatchObject({ index: false, follow: true });
   expect(createPageMetadata(createBlogDetailMetadataInput("zh", "not-a-real-article")).robots)
     .toMatchObject({ index: false });
+});
+
+it.each(["en", "zh", "ja"] as const)("publishes the independent expiry example in %s", (locale) => {
+  const slug = "aws-login-sign-in-duration-vs-sts-session";
+  const localized = loadBlogContent(locale, slug);
+  expect(localized?.frontmatter.postId).toBe("blog-029");
+  expect(localized?.content).toContain(`/images/blog/${slug}/timeline.${locale}-240.jpg`);
+  expect(localized?.content).toContain("--query 'expiresAt'");
+  expect(localized?.content).toContain("--query 'Credentials.Expiration'");
+  expect(localized?.content).toContain("arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>");
+  expect(localized?.content).not.toMatch(/arn:aws:[^\s]+:[0-9]{12}:/);
+  const route = `${locale === "ja" ? "" : `/${locale}`}/blog/${slug}`;
+  const metadata = createPageMetadata(createBlogDetailMetadataInput(locale, slug));
+  expect(metadata.alternates?.canonical).toBe(`https://www.aws-cert-roadmap-lab.com${route}`);
 });
 
 it.each(["en", "zh", "ja"] as const)("preserves the original OIDC correction and keeps the tutorial generic in %s", (locale) => {
