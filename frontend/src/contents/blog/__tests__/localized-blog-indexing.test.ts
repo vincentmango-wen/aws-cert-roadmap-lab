@@ -91,11 +91,12 @@ it.each(["en", "zh", "ja"] as const)("records the OIDC correction and illustrate
   });
   const code = /\x60\x60\x60json\n([\s\S]+?)\n\x60\x60\x60/.exec(content)?.[1];
   expect(code).toBeDefined();
+  expect(content).not.toMatch(/\/\.github\/workflows\/deploy-frontend\.yml|\baws-production\b/u);
   expect(JSON.parse(code!).Statement[0].Condition.StringEquals).toEqual({
     "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-    "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:environment:aws-production",
-    "token.actions.githubusercontent.com:ref": "refs/heads/master",
-    "token.actions.githubusercontent.com:workflow": "Deploy Frontend",
+    "token.actions.githubusercontent.com:sub": "repo:<OWNER>/<REPOSITORY>:environment:<ENVIRONMENT_NAME>",
+    "token.actions.githubusercontent.com:ref": "refs/heads/<DEPLOY_BRANCH>",
+    "token.actions.githubusercontent.com:workflow": "<WORKFLOW_NAME>",
   });
   expect(JSON.parse(code!).Statement[0].Principal.Federated)
     .toBe("arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com");

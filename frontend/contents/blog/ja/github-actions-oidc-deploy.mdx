@@ -46,6 +46,8 @@ OIDC方式で発行される認証情報は、ジョブの実行中だけ有効�
 
 ## OIDC方式の仕組み
 
+![AWS STS は OIDC トークンをロールの信頼条件と照合し、許可時に一時認証情報を発行します。](/images/blog/github-actions-oidc-deploy/oidc-short-lived-session.ja-240.jpg)
+
 処理の流れは次の通りです。
 
 1. ワークフローに `permissions: id-token: write` が指定されていると、GitHub がそのジョブ用の OIDC トークン（JWT）を発行する
@@ -57,7 +59,7 @@ AWS側で用意するものは2つです。IDプロバイダーとして `token.
 
 ## 信頼ポリシーの例
 
-ジョブで `aws-production` 環境を使う場合の一般例です。`<ACCOUNT_ID>`、`OWNER/REPO`、ワークフロー名は自分の値に置き換えます。ワークフローの `role-to-assume` には自分のロール ARN（`arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>`）を指定します。
+GitHub Environment でデプロイジョブを制御する一般例です。山括弧で示したアカウント、組織、リポジトリ、環境、ブランチ、ワークフロー名を自分の値に置き換えます。ワークフローの `role-to-assume` には対応するロール ARN（`arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>`）を指定します。
 
 ```json
 {
@@ -72,9 +74,9 @@ AWS側で用意するものは2つです。IDプロバイダーとして `token.
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:environment:aws-production",
-          "token.actions.githubusercontent.com:ref": "refs/heads/master",
-          "token.actions.githubusercontent.com:workflow": "Deploy Frontend"
+          "token.actions.githubusercontent.com:sub": "repo:<OWNER>/<REPOSITORY>:environment:<ENVIRONMENT_NAME>",
+          "token.actions.githubusercontent.com:ref": "refs/heads/<DEPLOY_BRANCH>",
+          "token.actions.githubusercontent.com:workflow": "<WORKFLOW_NAME>"
         }
       }
     }
@@ -82,17 +84,17 @@ AWS側で用意するものは2つです。IDプロバイダーとして `token.
 }
 ```
 
-`aud` は AWS STS を対象とし、`sub` はリポジトリと環境を照合します。この環境ベースの `sub` にブランチ名は含まれないため、独立した `ref` 条件で `master` を照合します。`workflow` は YAML ファイル名ではなくワークフロー名を照合します。4 つの `StringEquals` 条件すべてに完全一致する必要があります。
+`aud` はトークンを AWS STS に渡すことを示し、`sub` はリポジトリと環境を照合します。標準の環境ベースの `sub` にブランチ名は含まれないため、独立した `ref` 条件で照合します。`workflow` は YAML ファイル名ではなくワークフロー名を照合します。4 つの `StringEquals` 条件すべてに完全一致する必要があります。この例は、名前だけを含む subject 形式です。不変の subject を使用するリポジトリでは、所有者とリポジトリの ID も含まれます。形式をカスタマイズしている場合も含め、GitHub が実際に発行する値を確認してから信頼ポリシーを合わせます。
 
 環境を指定しないジョブでは、ブランチ、タグ、プルリクエストなどに応じて `sub` の形式が異なります。環境を指定したジョブにブランチ形式の `sub` を流用したり、リポジトリ配下をワイルドカードで一律に許可したりしないようにします。
 
 ## 最小権限にする
 
-この記事が参照する固定版では、リリース候補の確認と本番への書き込みを別のジョブに分けています。デプロイ側は承認済み・マージ済みのツリーとビルド成果物が一致することを確認してから、AWS の一時クレデンシャルを取得します。その後に静的エクスポートを S3 に同期し、CloudFront の無効化を作成して完了を待ち、配信されているページを照合します。この順序にするのは、審査を通っていない入力に AWS の書き込み権限を渡さないためです。ビルド成功はデプロイの許可ではなく、同期成功だけでは利用者に新しい版が配信された証拠にはなりません。
+静的サイトを例に、ビルドとデプロイを別のジョブに分けます。ビルドジョブは静的成果物を作成するだけで、AWS の書き込み用クレデンシャルは受け取りません。デプロイジョブは承認済みの版、成果物と対象が一致することを確認してから、一時クレデンシャルを取得します。その後に静的出力を S3 に同期し、CloudFront の無効化を作成して完了を待ち、配信されているページを照合します。この順序にするのは、審査を通っていない入力に AWS の書き込み権限を渡さないためです。ビルド成功はデプロイの許可ではなく、同期成功だけでは利用者に新しい版が配信された証拠にはなりません。
 
 信頼ポリシーは「どの GitHub ジョブが STS セッションを取得できるか」を決め、ロールに付けるアイデンティティベースの権限ポリシーは「取得したセッションがどの AWS リソースで何ができるか」を決めます。例えばロール引き受けに成功しても、対象の CloudFront ディストリビューションが権限の対象外なら `AccessDenied` になります。このエラーは `sub` を広げても直りません。逆に信頼条件が合わない場合は S3 権限を追加してもロールを引き受けられません。
 
-次は固定版にある読み取り専用の確認とデプロイ操作を、必要なバケット・オブジェクト・ディストリビューションに対応づけた説明用の例です。本番ポリシーを転記したものではなく、山括弧の識別子はすべてプレースホルダーです。同一アカウント内の一つの S3 オリジンにローカルの静的出力を送り、一つの CloudFront ディストリビューションを使い、カスタム KMS キーや ACL は使わない前提です。実際に使う場合は自分の構成を確認してください。
+次は、上の構成における読み取り専用の確認とデプロイ操作を、必要なバケット・オブジェクト・ディストリビューションに対応づけた説明用の例です。本番ポリシーを転記したものではなく、山括弧の識別子はすべてプレースホルダーです。同一アカウント内の一つの S3 オリジンにローカルの静的出力を送り、一つの CloudFront ディストリビューションを使い、カスタム KMS キーや ACL は使わない前提です。実際に使う場合は自分の構成を確認してください。
 
 ```json
 {
@@ -120,7 +122,7 @@ AWS側で用意するものは2つです。IDプロバイダーとして `token.
 }
 ```
 
-`GetBucketLocation` は読み取り専用の準備確認でリージョンを照合するため、`ListBucket` は既存のオブジェクトキーと静的出力を比べるための権限です。どちらもオブジェクト ARN ではなくバケット ARN に指定します。書き込みと削除は同じバケット内のオブジェクト ARN のみに適用します。固定版の同期は古いルートを取り除くために `--delete` を使うので `DeleteObject` を示していますが、個別バージョンを消す `DeleteObjectVersion` やバケットポリシーの変更は許可していません。自分の構成で不要なら削除フラグと権限を両方外します。OIDC が成功しても誤った場所に削除を伴う同期を実行するとファイルを失うため、成果物と対象の事前照合は省略しません。
+`GetBucketLocation` は読み取り専用の準備確認でリージョンを照合するため、`ListBucket` は既存のオブジェクトキーと静的出力を比べるための権限です。どちらもオブジェクト ARN ではなくバケット ARN に指定します。書き込みと削除は同じバケット内のオブジェクト ARN のみに適用します。古いルートを取り除くために同期で `--delete` を使う構成では `DeleteObject` が必要ですが、個別バージョンを消す `DeleteObjectVersion` やバケットポリシーの変更は許可していません。自分の構成で不要なら削除フラグと権限を両方外します。OIDC が成功しても誤った場所に削除を伴う同期を実行するとファイルを失うため、成果物と対象の事前照合は省略しません。
 
 CloudFront の無効化を作るには `CreateInvalidation`、完了待ちで状態を読むには `GetInvalidation` が必要で、対象は一つのディストリビューションに限定しています。デプロイロールの書き込み許可と、CloudFront がオリジンアクセスコントロール経由で S3 を読み取る許可は別です。この例は他のバケットや IAM・DynamoDB・EC2 の操作を許可せず、SSE-KMS や追加のアップロード設定も扱いません。必要な追加操作がある場合だけ公式資料を確認して権限を追加し、管理者権限で代用しないようにします。
 
@@ -128,7 +130,7 @@ CloudFront の無効化を作るには `CreateInvalidation`、完了待ちで状
 
 ## 二つの境界を検証する
 
-ロールの取得と、取得後に許される操作を分けて検証します。固定版には任意の読み取り専用チェックがあり、書き込みを拒否するセッションポリシーでロールを引き受け、得られたロールとバケットのリージョンを照合します。固定版ではこの確認の成功を `AWS_OIDC_READ_ONLY_OK` と記録します。これは信頼条件と対象が合うことの確認で、アップロード・削除・無効化の成功を示すものではありません。隔離環境で想定外のブランチまたは Environment を使うと、デプロイセッションを取得できないことが負の確認になります。GitHub の Environment 設定で先に止まった場合は、AWS STS が拒否したとは記録せず、どの段階で止まったかを分けます。
+ロールの取得と、取得後に許される操作を分けて検証します。隔離環境では、読み取り専用のテストジョブを分けて GitHub OIDC で想定のロールを引き受けられることと、対象バケットのリージョンを確認します。`GetCallerIdentity` でセッションの身元を照合できるので、トークンや一時クレデンシャルを出す必要はありません。これは信頼条件と対象が合うことの確認で、アップロード・削除・無効化の成功を示すものではありません。想定外のブランチまたは Environment を使うと、デプロイセッションを取得できないことが負の確認になります。GitHub の Environment 設定で先に止まった場合は、AWS STS が拒否したとは記録せず、どの段階で止まったかを分けます。
 
 権限ポリシーは、テスト用リソースに置き換えたうえで [IAM Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html) で構造を確認し、[IAM ポリシーシミュレーター](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html) で期待結果を照合します。対象オブジェクトへのアップロードが許可に一致し、別のバケットのオブジェクトや別のディストリビューションにはこの例の許可が一致しないことを確認します。シミュレーターは実環境の結果そのものではありません。別途許可を得た隔離環境で同期する場合は `--dryrun --delete` で削除候補を先に確認します。無効化が `Completed` になった後、公開 URL のページやアセットが承認済み成果物に一致することが最終確認です。記録には成否と公開可能な成果物の識別子だけを残し、トークンやクレデンシャル、本番の固有識別子は出しません。ここでは検証手順と期待結果を示しており、記事のために本番で新しく検証したという意味ではありません。
 
@@ -165,16 +167,13 @@ permissions:
 | `AccessDenied` が S3 sync で出る | `s3:ListBucket` をバケットARNに付けていない |
 | Invalidation だけ失敗する | CloudFront は グローバルサービスのため、ARN の指定やリージョン指定を誤りやすい |
 
-## このプロジェクトでの流れ
+## 一般的なデプロイフローの設計
 
-以下の手順が当てはまるのは、確認時点の `master` にある [手動デプロイ版（`1eea042`）](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/1eea0426d73b8169d003e8f12cdb969f88785d4f/.github/workflows/deploy-frontend.yml) だけです。同じ日に確認した [`dev` 版（`4a14762`）](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/4a14762dfba36bb988779015d2b3b3b20cf207db/.github/workflows/deploy-frontend.yml) は、毎週日曜 22:00（台湾時間）のスケジュールのみを定義しており、手動実行の入口はありません。この週次デプロイは現在有効になっておらず、将来有効にするには別途承認が必要です。手順を使う前に、対象のバージョンを確認してください。
+本番リリースの条件を決めてから、ワークフローの起動イベントを設定します。イベントは実行を始める条件であり、成果物を本番に出す許可とは別です。GitHub Environment にデプロイ可能なブランチと必要なレビューを設定し、デプロイジョブから同じ Environment を指定できます。利用可能な保護ルールはリポジトリの公開範囲と GitHub のプランによって異なります。条件の緩和や検証の削除を防ぐため、ワークフローファイルの変更自体もレビュー対象にします。
 
-1. `dev` → `master` の本番リリース PR をレビューし、リリース対象のコミットを確認する。
-2. `master` から `Deploy Frontend` を手動で実行し（`workflow_dispatch`）、承認済みのリリース PR とコミットを指定する。push だけではデプロイは始まらない。
-3. ワークフローが候補を検証し、Next.js をビルドする。
-4. デプロイジョブは `aws-production` 環境を使い、OIDC で IAM ロールを引き受け、`out/` を S3 に同期し、CloudFront のキャッシュを無効化する。
+ビルド側は版を識別できる成果物を保存します。デプロイ側で承認済みの版、成果物と対象がそろっていることを確かめてから、OIDC で一時クレデンシャルを取得します。デプロイ後は CloudFront 経由で、利用者が読むページを成果物と照合します。最後の確認に失敗したら「書き込み済み、配信は未確認」と区別し、成功扱いにしたり、権限を広げてやり直したりしません。
 
-GitHub の `aws-production` 環境は `master` だけを許可し、タグは許可せず、必須レビュー担当者は設定していません。リリース PR のレビューは必要ですが、環境で二度目の手動承認は行いません。
+[GitHub：デプロイ環境を管理する](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [AWS STS：呼び出し元を確認する](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html)
 
 ## 試験・実務でのポイント
 
@@ -199,6 +198,6 @@ GitHub の `aws-production` 環境は `master` だけを許可し、タグは許
 
 ### 2026-12-16
 
-旧版では `master` への push を本番デプロイのトリガーとし、ブランチを `sub` に含めると誤って説明していました。リリース PR のレビュー後に手動実行する手順に訂正し、環境ベースの `sub` はリポジトリと環境を照合し、ブランチとワークフロー名は別条件で照合する例を示しました。デプロイや権限設定は変更していません。
+旧版はブランチの更新とデプロイの起動条件を混同し、環境ベースの `sub` にブランチを含めると誤って説明していました。起動はワークフローのイベント設定、デプロイの可否はリリース条件や権限で決まります。一般例では `sub` でリポジトリと環境を照合し、ブランチとワークフロー名は別条件で照合します。デプロイや権限設定は変更していません。
 
-[GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) · [AWS IAM condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html) · [Project deploy workflow](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/1eea0426d73b8169d003e8f12cdb969f88785d4f/.github/workflows/deploy-frontend.yml)
+[GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) · [AWS IAM condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html)
