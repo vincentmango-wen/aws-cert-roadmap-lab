@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-12-16"
+updatedAt: "2026-12-17"
 ---
 
 # 使用 GitHub Actions OIDC 安全部署到 AWS
@@ -48,7 +48,7 @@ OIDC（OpenID Connect）是一種讓系統驗證身分的標準。在這個流�
 
 ## 信任政策範例
 
-以下是假設使用 `aws-production` 環境的通用範例。請以自己的 `<ACCOUNT_ID>`、`OWNER/REPO` 和工作流程名稱取代範例值；工作流程的 `role-to-assume` 使用自己的角色 ARN（`arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>`）。
+以下是以 GitHub Environment 限制部署工作的通用範例。請將尖括號內的帳號、組織、儲存庫、環境、分支和工作流程名稱換成自己的值。工作流程的 `role-to-assume` 指向對應的角色 ARN（`arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>`）。
 
 ```json
 {
@@ -63,9 +63,9 @@ OIDC（OpenID Connect）是一種讓系統驗證身分的標準。在這個流�
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:environment:aws-production",
-          "token.actions.githubusercontent.com:ref": "refs/heads/master",
-          "token.actions.githubusercontent.com:workflow": "Deploy Frontend"
+          "token.actions.githubusercontent.com:sub": "repo:<OWNER>/<REPOSITORY>:environment:<ENVIRONMENT_NAME>",
+          "token.actions.githubusercontent.com:ref": "refs/heads/<DEPLOY_BRANCH>",
+          "token.actions.githubusercontent.com:workflow": "<WORKFLOW_NAME>"
         }
       }
     }
@@ -73,26 +73,63 @@ OIDC（OpenID Connect）是一種讓系統驗證身分的標準。在這個流�
 }
 ```
 
-`aud` 是 AWS STS 的目標服務；`sub` 比對儲存庫和環境。在此環境格式的 `sub` 不包含分支名稱，所以用獨立的 `ref` 比對 `master`，再用 `workflow` 比對工作流程名稱，而不是 YAML 檔名。四個 `StringEquals` 條件都必須完全相符。
+`aud` 代表此權杖要交給 AWS STS；`sub` 比對儲存庫和環境。假設使用 GitHub 的標準環境型 subject 格式，分支不在 `sub` 裡，而是由獨立的 `ref` 條件比對。`workflow` 比對工作流程名稱，不是 YAML 檔名。四個 `StringEquals` 條件都必須完全相符。這個範例採用只帶名稱的 subject 格式。使用不可變 subject 的儲存庫會帶有擁有者和儲存庫 ID。套用信任政策前，先確認 GitHub 實際簽出的 subject；自訂格式也一樣。別把環境型和分支型格式互換，也不要用寬鬆的萬用字元讓不相關的工作取得角色。
 
 ## 採用最小權限
 
-給 GitHub Actions 使用的 Role，只授予部署所需的權限：上傳到 S3、刪除 S3 內的檔案、執行 CloudFront Invalidation。
+以靜態網站為例，可將建置和部署拆成不同工作。建置工作只產生靜態匯出，不拿 AWS 寫入憑證。部署工作先核對核准的版本與建置產物，通過後才取得短效憑證，將指定的靜態檔案同步到 S3，再清除 CloudFront 中的舊快取並核對公開頁面。這個順序讓未通過檢查的輸入接觸不到寫入憑證。建置成功不等於獲准部署；檔案已上傳，也不代表使用者已看到正確版本。
 
-至於 IAM 操作、DynamoDB 刪除、EC2 操作等與部署無關的權限，則不予授予。
+信任政策和權限政策要分開看。前一節的信任政策回答「哪一個 GitHub 工作可以換取暫時憑證」，IAM 角色獨立附加的權限政策則回答「拿到憑證後可以對哪些 AWS 資源做什麼」。例如，工作可以成功取得角色，但若權限政策沒有涵蓋目標 CloudFront 分配，仍會收到 `AccessDenied`。這時放寬 `sub` 並不能解決問題；反過來，增加 S3 權限也不能修正 STS 信任條件不符。
 
-## 本專案的流程
+以下是依上述架構整理的權限政策範例，不是任何正式環境的政策匯出。尖括號裡都是預留值。範例假設將本機靜態匯出同步到同一帳號的一個 S3 來源桶，只操作一個 CloudFront 分配，且未使用自訂 KMS 金鑰或 ACL。請依自己的設定逐項核對，不要直接貼用到正式環境。
 
-![文中固定版本先審查發布 PR 並確認 commit，再從 master 手動部署。預定的週次部署尚未啟用。](/images/blog/github-actions-oidc-deploy/pinned-manual-release.zh-240.jpg)
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InspectDeploymentBucket",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation", "s3:ListBucket"],
+      "Resource": "arn:aws:s3:::<SITE_BUCKET>"
+    },
+    {
+      "Sid": "SyncDeploymentObjects",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::<SITE_BUCKET>/*"
+    },
+    {
+      "Sid": "RefreshOneDistribution",
+      "Effect": "Allow",
+      "Action": ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+    }
+  ]
+}
+```
 
-以下四步只適用於查核時 `master` 的 [手動部署版本（`1eea042`）](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/1eea0426d73b8169d003e8f12cdb969f88785d4f/.github/workflows/deploy-frontend.yml)。同一查核日的 [`dev` 版本（`4a14762`）](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/4a14762dfba36bb988779015d2b3b3b20cf207db/.github/workflows/deploy-frontend.yml) 只定義每週日 22:00（台灣時間）的排程，沒有手動啟動入口。這個週次部署設定目前未啟用，日後要啟用仍需另外核准。請先確認目標版本，再決定是否適用以下步驟。
+`GetBucketLocation` 用於唯讀確認來源桶所在區域，`ListBucket` 用於比對桶內現有的物件鍵和匯出檔案；兩者指定的是桶 ARN，而不是物件 ARN。寫入與刪除則只允許在該桶內的物件上執行。如果設計中用 `--delete` 移除舊路由，範例才需要 `DeleteObject`，但不授予刪除指定版本的 `DeleteObjectVersion` 或修改桶政策的權限。若自己的站點不需要清除舊檔，就一併拿掉刪除選項和權限。即使 OIDC 通過，對錯誤的目標執行含刪除的同步仍可能移除檔案，所以部署前要獨立核對目標和產物。
 
-1. 審查 `dev` → `master` 的正式發布 PR，確認要發布的 commit。
-2. 從 `master` 手動啟動 `Deploy Frontend`（`workflow_dispatch`），指定已核准的發布 PR 和 commit。推送本身不會啟動部署。
-3. 工作流程驗證候選版本並建置 Next.js。
-4. 部署 job 使用 `aws-production` 環境，透過 OIDC 擔任 IAM 角色，將 `out/` 同步到 S3，並執行 CloudFront 快取失效。
+CloudFront 建立失效請求需要 `CreateInvalidation`，等待完成的步驟會用 `GetInvalidation` 查狀態，兩者只針對同一個分配。部署角色的寫入權限，與 CloudFront 透過來源存取控制讀取 S3 的權限是兩回事。範例未授予其他來源桶、IAM、DynamoDB 或 EC2 的操作權限，也不涵蓋自訂 KMS 或額外上傳選項。若設定確實需要其他操作，再依證據個別加權限，不用管理者權限取代查證。
 
-GitHub 的 `aws-production` 環境只允許 `master`，不允許任何 tag，且未設定環境審核者。發布 PR 的審查仍是前置條件，但沒有第二道環境人工核准。
+可對照 AWS 官方的 [S3 動作及資源](https://docs.aws.amazon.com/service-authorization/latest/reference/list_s3.html)、[CloudFront 動作及資源](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudfront.html)、[S3 同步選項](https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html)及[等待失效完成的指令](https://docs.aws.amazon.com/cli/latest/reference/cloudfront/wait/invalidation-completed.html)。
+
+## 如何驗證兩段權限
+
+驗證時把「能不能拿到角色」和「拿到後能不能修改」分兩次確認。先在隔離環境，用獨立的唯讀測試工作確認 GitHub OIDC 能換到預期角色，以及目標桶的區域符合設定。可用 `GetCallerIdentity` 核對工作階段身分，不必印出權杖或暫時憑證。測試成功只表示信任與目標核對通過，不代表上傳、刪除或快取失效成功。再用不符合條件的分支或環境當反例，預期無法取得部署工作階段。如果 GitHub 環境限制先擋住請求，應記成 GitHub 阻擋，不能寫成 AWS STS 已拒絕。
+
+驗證權限政策時，先換成測試資源，再用 [IAM Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html) 檢查結構和用法、用 [IAM 政策模擬器](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html) 比對預期結果。指定測試桶的物件應符合上傳許可；其他桶的物件或其他分配則不應符合這份範例的允許條件。模擬不等於實際可部署。若已另行核准在隔離環境發布，先用 `--dryrun --delete` 預覽同步和刪除清單，再做實際操作。最後應看到失效狀態為 `Completed`，並能在公開網址核對指定頁面或資產與核准的產物一致。紀錄通過與否和可公開的測試產物識別即可，不要印出權杖、憑證或正式環境的識別值。以上是可重現的驗收步驟與預期結果，不代表為這篇文章另做了正式環境測試。
+
+## 一般部署流程怎麼設計
+
+![部署前先核對已核准的建置成品，再以 OIDC 短效憑證部署，最後確認使用者看到的內容與成品一致。](/images/blog/github-actions-oidc-deploy/verified-deployment-flow.zh-240.jpg)
+
+先決定正式發布要滿足的條件，再設定工作流程的觸發事件。觸發事件只決定何時開始執行，不等於允許把產物發布到正式環境。可以把分支限制和所需審核放在 GitHub Environment，並在部署工作裡指定同一環境。哪些保護規則可用，要看儲存庫的可見性和 GitHub 方案。再把工作檔案的修改權限納入審查，避免有人改寫流程以取代檢查或放寬條件。
+
+讓建置工作保存可識別的產物版本，供部署工作在取得寫入憑證前核對。當版本、產物和目標一致時，才用 OIDC 換取短效憑證。部署完成後，確認使用者實際經由 CloudFront 看到的內容符合預期。若最後一步失敗，應記成「已寫入但尚未驗證」，而不是直接報成功或把權限擴大再重跑。
+
+[GitHub：管理部署環境](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [AWS STS：確認呼叫身分](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html)
 
 ## 考試與實務上的重點
 
@@ -119,3 +156,9 @@ GitHub 的 `aws-production` 環境只允許 `master`，不允許任何 tag，且
 舊版把推送到 `master` 誤寫成正式部署的觸發方式，也把分支寫在 `sub` 裡。本文改為說明發布 PR 審查後手動啟動正式部署；有指定環境時，範例以 `sub` 比對儲存庫和環境，以獨立條件比對分支及工作流程名稱。這是文件更正，不變更部署或權限設定。
 
 [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) · [AWS IAM condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html) · [Project deploy workflow](https://github.com/vincentmango-wen/aws-cert-roadmap-lab/blob/1eea0426d73b8169d003e8f12cdb969f88785d4f/.github/workflows/deploy-frontend.yml)
+
+### 2026-12-17
+
+本文改為通用的 OIDC 部署教學。範例改用預留值，並說明如何驗證角色信任條件、最小權限及部署結果，不再以本專案的部署流程作為操作步驟。未變更工作流程或 AWS 權限。
+
+[GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) · [AWS IAM condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html)

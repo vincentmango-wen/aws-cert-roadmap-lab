@@ -31,9 +31,7 @@ L={
 'Entry':'入口|入口|Entry','Handling':'處理與儲存|処理と保存|Handling','Ops':'營運|運用|Operations',
 'Caching':'快取與 CORS|キャッシュと CORS|Cache & CORS','Keys':'IAM 與資料鍵|IAM とデータキー|IAM & data keys','Cost':'日誌與費用|ログとコスト|Logs & cost',
 'Token':'OIDC 權杖|OIDC トークン|OIDC token','Trust':'核對角色信任|ロール信頼を検証|Verify role trust',
-'Temp creds':'短效憑證|一時認証情報|Temporary credentials','Review':'審查 PR 與提交|PR とコミットを確認|Review PR & commit',
-'Manual':'手動啟動|手動実行|Manual dispatch','Update':'建置並更新|ビルドと更新|Build & update',
-'Inactive':'每週排程：尚未上線|週次実行：未公開|Weekly schedule: not live',
+'Temp creds':'短效憑證|一時認証情報|Temporary credentials',
 'Validate':'驗證與蜜罐|入力とハニーポットを検証|Validate & honeypot','Pass':'通過|通過|Pass','Fail':'不通過|不通過|Fail',
 'Reject':'不寫入|保存しない|Do not save','Success':'回傳成功|成功を返す|Return success',
 'Contact data':'聯絡紀錄與訊息|問い合わせの記録・本文|Contact record & message','Log data':'識別碼與錯誤類型|識別子とエラー種別|IDs & error type',
@@ -174,15 +172,23 @@ def figure(k,t,l,w):
    a([(174,101),(385,101)],BLUE);txt(279,86,'Token',13,BLUE,w=170)
    a([(385,126),(174,126)],TEAL);txt(278,148,'Temp creds',13,TEAL,w=190)
    n(389,151,135,34,'Trust',RED,False);a([(455,138),(455,151)],RED)
- elif k==7: # pinned historical timeline vs future banner
-  ps=[(40,76),(40,137),(40,200)] if m else [(114,110),(279,110),(445,110)]
-  s.line(ps,BLUE)
-  for i,(xy,t1,t2) in enumerate(zip(ps,['Review','Manual','Update'],['Release PR','master','S3 + CDN'])):
-   x,y=xy;s.d.ellipse(((x-10)*2,(y-10)*2,(x+10)*2,(y+10)*2),fill=BLUE)
-   txt(x,y,str(i+1),11,'white',True,w=18)
-   if m:txt(W*.58,y-6,t1,12,INK,True,w=W*.61);txt(W*.58,y+15,t2,11,BLUE,w=W*.62)
-   else: txt(x,75,t1,13,INK,True,w=145);txt(x,140,t2,12,BLUE,w=140)
-  y=246 if m else 166;b(15,y,W-30,31,BG[GOLD],GOLD);txt(W/2,y+15,'Inactive',11,GOLD,True,w=W-39)
+ elif k==7: # deployment checklist with independent before/after verification gates
+  labels=next(x for x in A if x['slug']=='github-actions-oidc-deploy')['figures'][1]['locales'][l]['steps']
+  roles=[BLUE,TEAL,PURPLE]
+  if m:
+   ys=(53,131,209)
+   for i,(y,label,c) in enumerate(zip(ys,labels,roles)):
+    b(18,y,W-36,52,BG[c],c)
+    txt(37,y+26,f'0{i+1}',12,c,True,w=25)
+    txt(W/2+10,y+26,label,15,INK,True,w=W-89,h=44)
+    if i<2:a([(W/2,y+52),(W/2,ys[i+1]-3)],LINE)
+  else:
+   xs=(20,206,392)
+   for i,(x,label,c) in enumerate(zip(xs,labels,roles)):
+    b(x,69,148,85,BG[c],c)
+    txt(x+74,87,f'0{i+1}',13,c,True,w=30)
+    txt(x+74,124,label,16,INK,True,w=130,h=52)
+    if i<2:a([(x+149,110),(xs[i+1]-4,110)],LINE)
  elif k==8: # guard branch (not every request is saved)
   if m:
    n(15,57,W-30,37,'API Gateway');a([(W/2,94),(W/2,110)],BLUE)
