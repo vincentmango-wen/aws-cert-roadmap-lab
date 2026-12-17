@@ -4,8 +4,10 @@
  */
 import type { PageMetadataInput } from "@/lib/seo";
 import type { BlogPostMeta } from "@/types/blog";
-import type { Locale } from "@/i18n/locales";
-import { getPublishedBlogPosts } from "./blog-detail-data";
+import { createLocalizedPath, locales, type Locale } from "@/i18n/locales";
+import { isPublishedLocale } from "@/i18n/release-gate";
+import { getTotalPages, getVisibleRange, paginate } from "@/lib/pagination";
+import { getBlogPublishedLocaleMap, getPublishedBlogPosts } from "./blog-detail-data";
 
 export type BlogListLabels = {
   breadcrumbAriaLabel: string;
@@ -23,7 +25,14 @@ export type BlogListLabels = {
   latestSectionDescription: string;
   emptyTitle: string;
   emptyDescription: string;
+  articleLabel: string;
+  newestFirstLabel: string;
   readArticleLabel: string;
+  paginationLabel: string;
+  previousLabel: string;
+  nextLabel: string;
+  pageLabel: (page: number) => string;
+  rangeLabel: (start: number, end: number, total: number) => string;
   introTitle: string;
   introBody: string;
   roadmapCtaLabel: string;
@@ -50,7 +59,14 @@ export const blogPageLabelsByLocale: Record<Locale, BlogListLabels> = {
       "AWS資格学習とポートフォリオ実装に役立つ記事を掲載しています。",
     emptyTitle: "公開記事がありません",
     emptyDescription: "`published: true` の記事を追加してください。",
+    articleLabel: "記事",
+    newestFirstLabel: "新しい順",
     readArticleLabel: "記事を読む →",
+    paginationLabel: "ブログのページ切り替え",
+    previousLabel: "前へ",
+    nextLabel: "次へ",
+    pageLabel: (page) => `${page}ページ`,
+    rangeLabel: (start, end, total) => `${total}件中 ${start}〜${end}件`,
     introTitle: "まずはAWSの全体像から学びたい方へ",
     introBody:
       "ブログ記事とあわせて、AWS用語集、サービス比較、模擬問題、構成図を順番に見ると、資格知識と実装イメージをつなげて理解できます。",
@@ -76,7 +92,14 @@ export const blogPageLabelsByLocale: Record<Locale, BlogListLabels> = {
       "Articles to help with AWS certification study and portfolio implementation.",
     emptyTitle: "No published articles yet",
     emptyDescription: "Add an article with `published: true`.",
+    articleLabel: "Article",
+    newestFirstLabel: "Newest first",
     readArticleLabel: "Read article →",
+    paginationLabel: "Blog pagination",
+    previousLabel: "Previous",
+    nextLabel: "Next",
+    pageLabel: (page) => `Page ${page}`,
+    rangeLabel: (start, end, total) => `${start}–${end} of ${total} articles`,
     introTitle: "Want to start from the AWS big picture?",
     introBody:
       "Read these in order — blog posts, AWS glossary, service comparisons, practice questions, and architecture gallery — to connect exam knowledge with implementation.",
@@ -102,7 +125,14 @@ export const blogPageLabelsByLocale: Record<Locale, BlogListLabels> = {
       "刊載對 AWS 認證學習與作品集實作有幫助的文章。",
     emptyTitle: "尚無已發布的文章",
     emptyDescription: "請新增 `published: true` 的文章。",
+    articleLabel: "文章",
+    newestFirstLabel: "最新發布優先",
     readArticleLabel: "閱讀文章 →",
+    paginationLabel: "部落格分頁",
+    previousLabel: "上一頁",
+    nextLabel: "下一頁",
+    pageLabel: (page) => `第 ${page} 頁`,
+    rangeLabel: (start, end, total) => `第 ${start}–${end} 篇，共 ${total} 篇`,
     introTitle: "想先從 AWS 整體圖開始學習?",
     introBody:
       "把部落格文章與 AWS 術語集、服務比較、模擬題、架構圖依序看過,可以把考試知識和實作體驗連結起來理解。",
@@ -142,16 +172,78 @@ export const blogPageMetadataByLocale: Record<Locale, PageMetadataInput> = {
   },
 };
 
+export const BLOG_POSTS_PER_PAGE = 10;
+
+export function getBlogListPath(locale: Locale, page: number) {
+  return createLocalizedPath(locale, page === 1 ? "/blog" : `/blog/page/${page}`);
+}
+
+export function getBlogPageParams(locale: Locale): { pageNumber: string }[] {
+  const total = getTotalPages(getPublishedBlogPosts(locale).length, BLOG_POSTS_PER_PAGE);
+  return Array.from({ length: total - 1 }, (_, index) => ({ pageNumber: String(index + 2) }));
+}
+
+/** Header language links for static list routes; article entries share the same map. */
+export function getBlogPaginationLocaleMap(
+  articleLocales: Record<string, Locale[]> = getBlogPublishedLocaleMap(),
+): Record<string, Locale[]> {
+  const map: Record<string, Locale[]> = {};
+  const localeCounts: Record<Locale, number> = { ja: 0, en: 0, zh: 0 };
+  for (const availableLocales of Object.values(articleLocales)) {
+    for (const locale of availableLocales) localeCounts[locale] += 1;
+  }
+  for (const locale of locales) {
+    if (!isPublishedLocale(locale)) continue;
+    const count = getTotalPages(localeCounts[locale], BLOG_POSTS_PER_PAGE);
+    for (let page = 2; page <= count; page += 1) {
+      (map[`page/${page}`] ??= []).push(locale);
+    }
+  }
+  return map;
+}
+
+export function getBlogListAlternateLocales(page: number): Locale[] {
+  if (page === 1) return locales.filter(isPublishedLocale);
+  return getBlogPaginationLocaleMap()[`page/${page}`] ?? [];
+}
+
+export function getBlogPaginatedMetadata(locale: Locale, page: number): PageMetadataInput {
+  const base = blogPageMetadataByLocale[locale];
+  const availableLocales = getBlogListAlternateLocales(page);
+  return {
+    ...base,
+    title: `${base.title} | ${blogPageLabelsByLocale[locale].pageLabel(page)}`,
+    path: getBlogListPath(locale, page),
+    enableLanguageAlternates: availableLocales.includes(locale) && availableLocales.length > 1,
+    availableLocales,
+  };
+}
+
 export type BlogPageData = {
   locale: Locale;
   labels: BlogListLabels;
   posts: BlogPostMeta[];
+  page: number;
+  totalPages: number;
+  totalPosts: number;
+  visibleRange: { start: number; end: number };
 };
 
-export function getBlogPageData(locale: Locale): BlogPageData {
+export function getBlogPageData(locale: Locale, page?: 1): BlogPageData;
+export function getBlogPageData(locale: Locale, page: number): BlogPageData | null;
+export function getBlogPageData(locale: Locale, page = 1): BlogPageData | null {
+  const published = getPublishedBlogPosts(locale);
+  const totalPosts = published.length;
+  const totalPages = getTotalPages(totalPosts, BLOG_POSTS_PER_PAGE);
+  if (!Number.isInteger(page) || page < 1 || page > totalPages) return null;
+
   return {
     locale,
     labels: blogPageLabelsByLocale[locale],
-    posts: getPublishedBlogPosts(locale),
+    posts: paginate(published, page, BLOG_POSTS_PER_PAGE),
+    page,
+    totalPages,
+    totalPosts,
+    visibleRange: getVisibleRange(totalPosts, page, BLOG_POSTS_PER_PAGE),
   };
 }

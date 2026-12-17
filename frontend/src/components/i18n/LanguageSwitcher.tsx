@@ -52,7 +52,7 @@ const serverHash = () => "";
 export function LanguageSwitcher({ onNavigate, blogLocales }: LanguageSwitcherProps): ReactElement | null {
   const pathname = usePathname();
   const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
-  const blogSlug = removeLocalePrefix(pathname).match(/^\/blog\/([^/]+)$/)?.[1];
+  const blogSlug = removeLocalePrefix(pathname).match(/^\/blog\/(page\/[1-9][0-9]*|[^/]+)$/)?.[1];
   const availableLocales = blogSlug
     ? (blogLocales[blogSlug] ?? [])
     : getAvailableLocalesForPathname(pathname);
