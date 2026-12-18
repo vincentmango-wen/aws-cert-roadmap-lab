@@ -1,0 +1,52 @@
+# 用 Athena 查詢 S3 分區日誌
+
+## 確認昨天的錯誤，不必讀七天日誌
+
+維運團隊把七天的合成應用程式事件存到 Amazon S3。最常遇到的問題是找出某個 UTC 日期的 5xx 請求數，不是跨天找出一個帳戶的所有活動。先按日分區，並在每筆資料保留原始事件時間。這是一個用假資料推演的原創設計，不代表 AWS 上已有資源、已執行查詢或已有帳單。如果需求是幾秒內收到警報，請把監控告警留在獨立流程，不要把歷史 SQL 查詢當成即時通知。
+
+每筆資料含事件 ID、事件時間和 HTTP 狀態碼。批次處理先把事件時間換算成 UTC 日期，再寫成 Parquet。分區採用事件日期，不採用上傳機器的本地日期或物件抵達的時間。延遲抵達的資料可能要補寫昨天的分區；可另外訂重跑規則，但不可把遲到等同今天發生。若團隊要用其他時區的營業日，也應在資料合約與驗證中明確定義轉換邊界。
+
+## 圖中的資料流與中繼資料流
+
+合成事件依日期寫入 Hive 樣式的 S3 來源前綴，例如 `s3://<input>/logs/dt=2026-12-17/`。Athena 透過 AWS Glue Data Catalog 取得資料表及分區位置，從 S3 讀取符合日期的資料，並把查詢結果寫到分開的 S3 結果前綴。Glue 提供中繼資料，不是把日誌逐筆轉送給 Athena；日期篩選要指定虛擬分區欄位，而不是只對 Parquet 裡的時間戳記做轉換。[AWS：如何對資料分區](https://docs.aws.amazon.com/athena/latest/ug/partitions.html)
+
+在練習中把分區欄位 `dt` 宣告為字串，再獨立宣告 Parquet 裡的欄位。先用已知日期明確註冊分區，並檢查目錄位置和實際路徑一致。S3 上找得到檔案，不表示資料表知道要讀哪個位置。不要讓資料表指向同時包含報表檔案的上層前綴；個別設定來源與結果的讀寫權限、保存期限與清理規則。此例使用團隊自己的 S3 結果位置，不是 Athena 的受管查詢結果。[AWS：資料最佳化](https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html)與 [AWS：查詢結果](https://docs.aws.amazon.com/athena/latest/ug/querying.html)
+
+按日是對應工作方式的取捨，不是每次都最快的設定。所有檔案都放同一個未分區位置，特定日期的調查可能考慮到不相干的物件；每個小時或每個請求 ID 各自分區，又可能產生大量過小的檔案和目錄項目。大多數查詢都是整日，就先選按日。少數需要定位到一小時的事件時，保留按日的分區條件，再以事件時間限制區間。等確認短時間查詢變成常態，才以相同輸入重新量測要不要改分區鍵，而不是猜測哪種結構便宜。
+
+## 練習：先讓兩次結果相同，再比較掃描量
+
+把下面四筆測試資料寫成兩份，分別建立每日分區表與未分區的對照表。兩份使用相同的 Parquet 格式、欄位、每日列分布和壓縮設定；每日至少一檔。不要只把對照組併成一個大檔案，否則也改變了檔案和 Parquet 統計資訊可排除哪些讀取。對照表的 `dt` 是一般欄位，分區表則從分區路徑取得日期。建立分區表時，只在 `PARTITIONED BY` 宣告 `dt`，不要在一般欄位再列一次。Parquet 依欄名讀取時，測試檔案即使實際存有額外欄位，分區表也不必宣告。[AWS：建立資料表](https://docs.aws.amazon.com/athena/latest/ug/create-table.html)與 [AWS：Parquet 欄位對應](https://docs.aws.amazon.com/athena/latest/ug/handling-schema-updates-chapter.html)
+
+| 事件 | UTC 時間 | dt | 狀態 |
+| --- | --- | --- | ---: |
+| a1 | 2026-12-16T23:59:59Z | 2026-12-16 | 503 |
+| b1 | 2026-12-17T00:00:00Z | 2026-12-17 | 503 |
+| b2 | 2026-12-17T12:00:00Z | 2026-12-17 | 200 |
+| c1 | 2026-12-18T00:00:00Z | 2026-12-18 | 503 |
+
+```sql
+SELECT count(*) AS failures
+FROM logs_partitioned
+WHERE dt = '2026-12-17' AND status BETWEEN 500 AND 599;
+```
+
+第二次只把表名換成 `logs_flat`。兩次都應回傳一筆失敗事件；再查不存在的十二月十九日，兩張表都應回傳零。若十二月十七日出現零筆，先檢查目錄、來源前綴及 UTC 換日。若筆數根本不同，就不能比較速度或掃描量。先記錄資料配置、查詢執行 ID 和輸出筆數，再停用結果重用並記下 `DataScannedInBytes`。分區表預期只規劃指定日期；實際掃描差異由檔案分布、統計資訊和執行結果決定，本文不報實測數字。[AWS：查詢掃描統計](https://docs.aws.amazon.com/athena/latest/APIReference/API_QueryExecutionStatistics.html)與 [AWS：查詢結果重用](https://docs.aws.amazon.com/athena/latest/ug/reusing-query-results.html)
+
+小樣本的位元組差異不能直接換算為同等帳單差額。Athena 有不同計價模式，可能適用最低計費量；S3 的儲存及請求也要分開看。若真的要估算費用，先記錄區域、適用計價方式、單位、現行費率與確認日期，不能拿四筆假日誌推估正式帳單。[AWS：Athena 定價](https://aws.amazon.com/athena/pricing/)
+
+## 把看對筆數、排除分區與控管用量分開
+
+只加事件時間條件，並沒有明確指定 Hive 分區欄位。若只需要找某一小時的記錄，同時保留日期條件與事件時間上下界。四筆樣本算對只能證明篩選邏輯在樣本成立，不表示查詢真的排除了其他日誌。可以檢查查詢計畫是否有分區條件，再確認掃描統計。重複執行也可能重用之前的結果，不能只看單次回應快就斷定分區有效。
+
+工作群組可對每次查詢設定掃描量上限；超過時會取消該次查詢。工作群組的時段累計用量則可用 CloudWatch 與 SNS 通知，通知不等於自動停查詢。分開測試取消行為和通知路徑。查詢取消也不代表不用付費；可能留下部分 S3 結果，不可把殘留輸出視為正確報表，應為結果位置設定清理及保留策略。[AWS：工作群組用量控管](https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html)與 [AWS：管理查詢結果](https://docs.aws.amazon.com/athena/latest/ug/querying.html)
+
+學習用角色應只使用指定工作群組及必要的目錄與來源物件，讀寫結果有另一層存取界線。即使某角色不能呼叫 Athena 的結果 API，只要仍能讀結果前綴的 S3 物件，就可能直接拿到檔案。驗收時用不相關的角色確認不能直接讀取結果物件；光看主控台找不到查詢，不足以證明結果沒有外露。[AWS：結果物件存取](https://docs.aws.amazon.com/athena/latest/ug/querying.html)
+
+## 延伸學習
+
+- [Amazon Athena](/terms/athena)：先弄清楚查詢服務，再做兩張表的對照。
+- [AWS Glue](/terms/glue)：複習 Data Catalog，把登錄資料位置和轉換資料分開。
+- [CloudWatch 營運監控架構](/architectures/cloudwatch-monitoring-basic)：比較告警與事後分析，兩條路徑不用合成一個系統。
+
+本文由 [AWS Cert Roadmap Lab 專案](https://github.com/vincentmango-wen/aws-cert-roadmap-lab)撰寫與維護，是原創學習材料，並非 AWS 認證範圍聲明。
