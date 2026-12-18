@@ -4825,51 +4825,57 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "easy",
-    "question": "Lambda 関数の新しいリリースでエラーが増えました。旧バージョンは正常です。最も早く切り戻すための運用はどれですか？",
+    "question": "静的な社内ハンドブックを置くチームは、アップロード用のジョブを保守せず、接続済みの Git ブランチから公開したい。運用の手間を減らせる選択はどれか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "バージョンを分け、旧版を残す"
+        "text": "AWS Amplify Hosting のブランチデプロイ"
       },
       {
         "choiceId": "B",
-        "text": "リリースのたびに唯一の版を上書きする"
+        "text": "S3 へ成果物を毎回手動で配置する"
       },
       {
         "choiceId": "C",
-        "text": "毎回複数の変更を一括で反映する"
+        "text": "コミットごとに CloudFront を無効化する"
       },
       {
         "choiceId": "D",
-        "text": "障害時に旧版を再ビルドする"
+        "text": "Route 53 でドメインを登録する"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "正常だった版を実行できる状態で残すと、再ビルドせずに変更を切り戻せます。",
+    "explanation": "Amplify Hosting は接続した Git ブランチをビルドしてデプロイできる。静的サイトの更新時に手作業で行う工程を減らせる。",
     "choiceExplanations": {
-      "A": "正解。既存の正常な版にトラフィックを戻せます。",
-      "B": "直前のコードをすぐ実行できる状態で残しません。",
-      "C": "複数の変更をまとめると個々の変更を戻しにくくなります。",
-      "D": "障害中にビルドする分、時間と不確実性が増えます。"
+      "A": "正解。接続したブランチのデプロイをマネージドサービスに任せられる。",
+      "B": "手作業での成果物アップロードは、なくしたい運用作業を残す。",
+      "C": "キャッシュの無効化では新しい成果物のビルドやアップロードは行われない。",
+      "D": "ドメイン登録は名前を用意する機能で、デプロイの仕組みではない。"
     },
-    "practicalNote": "検証済みの版をデプロイ可能な状態に保ち、どのエラー指標で切り戻すかを決めます。Lambda のエイリアスを切り替える方法もあります。\n\nステージングでも本番と同じ条件でアラームを設定し、エイリアスを実際に切り戻して応答が回復するまでの時間を測ります。呼び出し元が固定の新バージョンではなくエイリアスを参照しているか確認し、古いコードで扱えない永続データの変更がある場合は、切り戻せる条件をリリース前に決めておきます。",
+    "practicalNote": "まず公開に使わないブランチで接続を試す。小さなコミットの後、生成されたサイトの URL が開けるか、文書内のリンクをたどれるかを確認する。公開ブランチを接続する前に、ビルド出力先、権限、実行条件を確認しておく。\n\nS3 と CloudFront で直接配信する場合も自動化はできるが、成果物をビルドしてアップロードする手順はチームで保守する。キャッシュの無効化や DNS の設定だけでは、新しいコンテンツのビルドは行われない。",
     "officialDocs": [
       {
-        "label": "AWS 公式ドキュメント · Small reversible changes",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/ops-design-principles.html"
+        "label": "AWS 公式ドキュメント：Amplify Hosting feature branch deployments",
+        "url": "https://docs.aws.amazon.com/amplify/hosting/userguide/multi-environments.html"
       }
     ],
     "relatedServices": [
-      "lambda"
+      "amplify",
+      "s3",
+      "cloudfront"
     ],
     "relatedTerms": [
-      "lambda"
+      "amplify",
+      "s3",
+      "cloudfront"
     ],
     "relatedComparisons": [
-      "aws-compute-ec2-lambda-ecs"
+      "amplify-hosting-vs-s3-cloudfront"
     ],
     "tags": [
-      "lambda"
+      "static-site",
+      "deployment",
+      "hosting"
     ],
     "published": true,
     "createdAt": "2026-12-18",
@@ -4939,50 +4945,60 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "easy",
-    "question": "小規模な EC2 利用者が、多数の顧客に向けた AWS のインフラ調達の恩恵を受けます。どの経済原理ですか？",
+    "question": "既存の帳票システムを AWS に移行する際、必要なホストエージェントを使い続けるため、チームはゲスト OS のパッチ適用を引き続き担う。どの実行方式ならその管理権限を維持できるか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "利用者ごとに固定費が増える"
+        "text": "物理設備とゲスト OS の管理を両方任せる"
       },
       {
         "choiceId": "B",
-        "text": "ピークに合わせて設備を購入する"
+        "text": "物理サーバーは引き続き自社で保守する"
       },
       {
         "choiceId": "C",
-        "text": "利用者が物理機器を所有する"
+        "text": "アプリをマネージドの静的ホスティングに置き換える"
       },
       {
         "choiceId": "D",
-        "text": "複数の顧客による規模の経済"
+        "text": "Amazon EC2 でゲスト OS の管理を続ける"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "多数の顧客の需要を集約すると、AWS が提供する変動費の単価を下げられる場合があります。",
+    "explanation": "Amazon EC2 では利用者がゲスト OS の管理権限を維持し、AWS が物理インフラストラクチャを管理する。",
     "choiceExplanations": {
-      "A": "まとめて調達しても、各利用者の固定費が増えるわけではありません。",
-      "B": "需要のピーク向けの購入では調達規模を説明できません。",
-      "C": "EC2 の利用者は物理ハードウェアを所有しません。",
-      "D": "正解。需要を集約すると単位当たりのコストを抑えられます。"
+      "A": "エージェントに必要なゲスト OS の管理権限は、利用者が維持する必要がある。",
+      "B": "物理サーバーを自社で保守する方法では、移行で達成したい目標を満たさない。",
+      "C": "静的サイトホスティングでは、既存のエージェントやその OS は実行できない。",
+      "D": "正解。EC2 でゲスト OS を管理し、物理サーバーの保守は AWS に任せられる。"
     },
-    "practicalNote": "規模の経済はサービス提供者の総取引量に関する考え方です。個々のワークロードの請求額は、実際の単価や使用率と合わせて評価します。\n\n試算では同じ期間と処理量を前提に、必要な台数と稼働時間を比較します。オンプレミス側には機器の購入や稼働していない容量の費用だけでなく、保守担当者の工数も入れます。一方でクラウド側もストレージや通信の単価を分けて計上し、どの費用が需要の変化に合わせて増減するのかを確認します。",
+    "practicalNote": "移行方法を決める前に、エージェントの導入先をベンダー資料で確認する。実際のゲスト OS を監視または設定するエージェントは、コンテナ内でアプリケーションが読み込むライブラリとは異なる。サポート対象の OS とエージェントのバージョンを組み合わせて試す。\n\n仮想マシンで維持するのはゲストの管理権限で、物理機器の所有ではない。ゲスト OS の更新とエージェントの更新も運用計画に含める。将来ホストへのアクセスが不要になれば、マネージドの実行環境をあらためて比較する。",
     "officialDocs": [
       {
-        "label": "AWS 公式ドキュメント · Advantages of cloud computing",
-        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html"
+        "label": "AWS 公式ドキュメント：Amazon EC2 instances and AMIs",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html"
+      },
+      {
+        "label": "AWS 責任共有モデル",
+        "url": "https://aws.amazon.com/compliance/shared-responsibility-model/"
       }
     ],
     "relatedServices": [
-      "ec2"
+      "ec2",
+      "lambda",
+      "fargate"
     ],
     "relatedTerms": [
-      "ec2"
+      "ec2",
+      "lambda",
+      "fargate"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
+      "compute",
+      "migration",
       "ec2"
     ],
     "published": true,
@@ -4995,53 +5011,55 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "RDS のバックアップが成功しました。本番に影響を与えず、実際にデータを復旧できることも確認したいです。何をすべきですか？",
+    "question": "Lambda のワーカーが SQS FIFO キューから在庫調整を処理する。更新の確定後に再試行が起きることがある。同じ調整の重複適用を防ぐにはどう設計するか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "利用可能なバックアップの時刻を一覧にする"
+        "text": "キューのメッセージ保持期間を延ばす"
       },
       {
         "choiceId": "B",
-        "text": "別環境に復元してレコードを検証する"
+        "text": "適用済みのイベント ID を記録して重複を省く"
       },
       {
         "choiceId": "C",
-        "text": "リードレプリカが追いつくのを確認する"
+        "text": "処理を速めるため同時実行数を増やす"
       },
       {
         "choiceId": "D",
-        "text": "保持期間を延ばして新しい設定を確認する"
+        "text": "すべての送信元を一つのメッセージグループにする"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "本番から隔離して復元し、レコードを検証すれば、バックアップから使えるデータを取り戻せることを確認できます。",
+    "explanation": "コンシューマー側で処理を冪等にする。記録したイベント ID を確認すれば、再試行で同じ業務上の更新を適用せずに済む。",
     "choiceExplanations": {
-      "A": "時刻が分かっても、データを利用できるとは限りません。",
-      "B": "正解。本番を置き換えずに、復元可能であることを示せます。",
-      "C": "レプリカの確認ではバックアップの復元を試しません。",
-      "D": "保持期間が長くても復元できるかは分かりません。"
+      "A": "保持期間はメッセージが残る長さを変えるが、更新の重複は防げない。",
+      "B": "正解。適用済みのイベントでは在庫を二度変更しないようにする。",
+      "C": "同時実行数を増やしても、すでに確定した在庫調整は判別できない。",
+      "D": "グループは処理順序に関係するが、確定済みの更新の再実行は防げない。"
     },
-    "practicalNote": "復元したデータに対して代表的な業務クエリを実行し、所要時間を記録します。証跡を保存したら、一時的な試験リソースを削除します。\n\n復元ジョブの成功に加えて、既知のレコードとアプリケーションからの参照結果を照合します。復元できたデータが何時点のものかと、復旧までにかかった時間は別々に記録します。予定した時点まで戻れても復旧に時間がかかりすぎることがあるため、両方の測定値を要件と照らし合わせます。復元の記録は次回の訓練結果と比較できる形で残します。",
+    "practicalNote": "在庫調整に安定した識別子を付け、更新とともに保存する。後から同じ識別子を受け取った場合、再び在庫を減らすのではなく処理済みとして扱う。利用するデータベースが対応する場合は、識別子の記録と在庫更新を不可分の操作として確定する。\n\nテストでは更新確定の直後、メッセージへの応答の前に処理を止め、再試行でも在庫が変わらないことを確認する。FIFO の送信側の重複排除や順序制御だけでは、アプリの副作用が一度だけ起きるとは限らない。",
     "officialDocs": [
       {
-        "label": "AWS 公式ドキュメント · Periodic recovery testing",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel09-bp04.html"
+        "label": "AWS 公式ドキュメント：Amazon SQS event source retry behavior",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
       }
     ],
     "relatedServices": [
-      "aws-backup",
-      "rds"
+      "sqs",
+      "lambda"
     ],
     "relatedTerms": [
-      "aws-backup",
-      "rds"
+      "sqs",
+      "lambda"
     ],
     "relatedComparisons": [
-      "multi-az-vs-read-replica"
+      "sqs-standard-vs-fifo"
     ],
     "tags": [
-      "aws-backup"
+      "fifo",
+      "retry",
+      "sqs"
     ],
     "published": true,
     "createdAt": "2026-12-18",
@@ -5212,7 +5230,7 @@
       "ec2"
     ],
     "relatedComparisons": [
-      "multi-az-vs-read-replica"
+      "rds-vs-dynamodb"
     ],
     "tags": [
       "rds"
@@ -5281,6 +5299,7 @@
       "sqs"
     ],
     "relatedComparisons": [
+      "sns-vs-sqs-vs-eventbridge",
       "sqs-standard-vs-fifo"
     ],
     "tags": [
@@ -5352,51 +5371,55 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "夜間に同じ CloudWatch アラームが鳴っても、担当者によって対応が異なります。承認された手順を引き継ぐためには何が有効ですか？",
+    "question": "小規模チームは Lambda のエラーをダッシュボードで見ているが、夜間は誰も監視していない。合意したしきい値を超えたら当番へ通知するには何を変えるか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "担当シフトごとにダッシュボードを分ける"
+        "text": "既存のダッシュボードに履歴を長く残す"
       },
       {
         "choiceId": "B",
-        "text": "指標の過去データをさらに長く保存する"
+        "text": "CloudTrail でコンソール操作を記録する"
       },
       {
         "choiceId": "C",
-        "text": "確認事項と報告基準を定めた手順書を共有する"
+        "text": "通知付きの CloudWatch メトリクスアラームを設定する"
       },
       {
         "choiceId": "D",
-        "text": "各担当者にインシデントの要約を書いてもらう"
+        "text": "AWS Config で関数の設定を記録する"
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "対応手順書を共有すると、承認された行動と、いつ上位担当者に引き継ぐかを明確にできます。",
+    "explanation": "CloudWatch メトリクスアラームはエラーのしきい値を監視し、担当者がダッシュボードを見ていなくても通知を送れる。",
     "choiceExplanations": {
-      "A": "ダッシュボードはデータを表示しますが対応手順を定めません。",
-      "B": "過去の値は調査に役立ちますが対応を標準化しません。",
-      "C": "正解。共通の手順で、担当が変わっても対応を統一できます。",
-      "D": "事後の要約は進行中の対応の指針になりません。"
+      "A": "ダッシュボードの履歴を伸ばしても、誰かが見ていないと気づかない。",
+      "B": "CloudTrail は API の操作を記録し、アプリのメトリクスのしきい値は判定しない。",
+      "C": "正解。メトリクスアラームでしきい値を評価し、通知アクションを実行できる。",
+      "D": "設定履歴では呼び出しエラーがしきい値を超えたことを通知できない。"
     },
-    "practicalNote": "アラーム対応資料から最新の手順書にアクセスできるようにし、管理者を決めて演習します。対応を止める条件と、次の担当者への引き継ぎ条件も記録します。\n\n手順書を作成していない担当者に訓練で実行してもらいます。どの確認結果で次に進むのか迷った箇所や、アラームを解除するために不足していた証拠を記録します。運用手順を更新したら、古い画面の案内や無効な連絡先が残っていないか確認し、次のシフトから現行版を使えるようにします。",
+    "practicalNote": "代表的な負荷を基にエラーのしきい値と評価期間を決める。当番の連絡先に通知を送り、テスト関数で制御したエラーを発生させ、通知が届くことを確認する。ダッシュボードの更新を目視するだけでは、通知経路を検証したことにはならない。\n\n誰が受け取り、どの画面を開くかを記録する。メトリクスが届いていない状態を、エラーがゼロの状態と混同しない。操作履歴や設定の記録は別の目的に有用だが、ワークロードの指標を監視するアラームの代わりにはならない。",
     "officialDocs": [
       {
-        "label": "AWS 公式ドキュメント · Runbooks for standard activities",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel08-bp01.html"
+        "label": "AWS 公式ドキュメント：CloudWatch metric alarms and notifications",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html"
       }
     ],
     "relatedServices": [
-      "cloudwatch"
+      "cloudwatch",
+      "lambda"
     ],
     "relatedTerms": [
-      "cloudwatch"
+      "cloudwatch",
+      "lambda"
     ],
     "relatedComparisons": [
       "cloudwatch-vs-cloudtrail-vs-config"
     ],
     "tags": [
-      "cloudwatch"
+      "cloudwatch",
+      "monitoring",
+      "operations"
     ],
     "published": true,
     "createdAt": "2026-12-18",
@@ -5493,24 +5516,31 @@
       "C": "対応を同期させても処理能力への依存は共通です。",
       "D": "正解。一方の処理枯渇が両方の店舗に波及するのを防ぎます。"
     },
-    "practicalNote": "分離の境界があっても、背後の共有依存先を使い切れるなら効果は限定的です。ルーティングや監視など共有部分が残っていないか確認します。\n\n演習では片方の店舗だけに処理能力を使い切る負荷をかけ、もう一方には通常のリクエストを送ります。後者の応答時間やエラー率が目標を保つかを測り、共通の依存先で同時に問題が起きていないか確認します。独立したプールの台数だけでなく、障害中に利用者へ何が届いたかを結果として残します。",
+    "practicalNote": "分離の境界があっても、背後の共有依存先を使い切れるなら効果は限定的です。ルーティングや監視など共有部分が残っていないか確認します。\n\n演習では片方の店舗だけに処理能力を使い切る負荷をかけ、もう一方には通常のリクエストを送ります。後者の応答時間やエラー率が目標を保つかを測り、共通の依存先で同時に問題が起きていないか確認します。独立したプールの台数だけでなく、障害中に利用者へ何が届いたかを結果として残します。 ワーカープールごとに専用キューを用意すると、一方の店舗の滞留が他方の処理を止めない。",
     "officialDocs": [
       {
         "label": "AWS 公式ドキュメント · Fault isolation",
         "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel10.html"
+      },
+      {
+        "label": "Amazon SQS による疎結合",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
       }
     ],
     "relatedServices": [
-      "ec2"
+      "sqs",
+      "lambda"
     ],
     "relatedTerms": [
-      "ec2"
+      "sqs",
+      "lambda"
     ],
     "relatedComparisons": [
-      "aws-compute-ec2-lambda-ecs"
+      "sns-vs-sqs-vs-eventbridge"
     ],
     "tags": [
-      "ec2"
+      "decoupling",
+      "queue"
     ],
     "published": true,
     "createdAt": "2026-12-18",
@@ -5772,38 +5802,38 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "normal",
-    "question": "今後 CloudTrail 証跡から配信されるログが、配信後に改変や削除されていないことを監査時に確認するには何を有効化して使いますか？",
+    "question": "監査で一年間の管理イベントを S3 に保存し、今後はコンソールから定期出力しなくても配信されるようにしたい。どの構成が要件を満たすか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "CloudWatch メトリクスフィルター"
+        "text": "CloudTrail イベント履歴のリンクを保存"
       },
       {
         "choiceId": "B",
-        "text": "AWS Config のリソース記録"
+        "text": "AWS Config のリソース記録を設定"
       },
       {
         "choiceId": "C",
-        "text": "CloudTrail ログファイルの整合性検証"
+        "text": "CloudTrail 証跡を作り S3 へ配信"
       },
       {
         "choiceId": "D",
-        "text": "CloudTrail 管理イベントのフィルタリング"
+        "text": "CloudWatch のメトリクスダッシュボードを作成"
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "ログファイルの整合性検証は署名済みダイジェストを生成し、証跡ログの改変や欠落を検出できるようにします。",
+    "explanation": "証跡は選択した管理イベントを S3 に継続配信できる。イベント履歴だけでは過去九十日の確認に限られ、今後の記録の S3 配信は行わない。",
     "choiceExplanations": {
-      "A": "メトリクスフィルターは数値を抽出し、ログファイルを検証しません。",
-      "B": "リソース記録は構成を追跡し、ファイルの整合性は扱いません。",
-      "C": "正解。署名済みダイジェストで証跡ログに改変がないかを検証できます。",
-      "D": "フィルタリングは記録対象を決め、配信後の改変は確認しません。"
+      "A": "リンクを保存しても配信は行われず、保持期間も延びない。",
+      "B": "Config の記録はリソース設定が対象であり、監査イベントの配信ではない。",
+      "C": "正解。証跡で選択した管理イベントを S3 へ継続配信できる。",
+      "D": "ダッシュボードはメトリクスを表示し、監査イベントを保存しない。"
     },
-    "practicalNote": "証明が必要な期間より前に整合性検証を有効にします。ダイジェストが配信されるだけで検証は実行されないため、必要時に検証を実施します。\n\n証跡のうち、検証の対象にする配信期間を先に決めて記録します。ログと対応する署名済みダイジェストを両方保持しておけば、後日、指定した期間を対象に検証できます。不一致や欠落が示された場合は、対象オブジェクトと時刻を確認し、原因が分かるまでは完全性を確認済みとして扱いません。有効化より前の期間にさかのぼってダイジェストが作られると期待せず、検証の対象にできる時間を別途明記します。",
+    "practicalNote": "直近の管理操作を調べるときはイベント履歴を使える。九十日を超えて証跡を残す必要がある場合は、必要な期間が始まる前に証跡を作り、イベントセレクターと対象リージョンが監査範囲に合うかを確認する。\n\n選んだバケットにログが届いていること、アクセス制御とオブジェクトの保存期間が要件に合っていることを別々に確認する。証跡の作成で過去一年分が遡って配信されるわけではない。また、S3 の期限切れ設定で実際の保存期間が短くなっていないかにも注意する。",
     "officialDocs": [
       {
-        "label": "AWS 公式資料：CloudTrail log file integrity validation",
-        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
+        "label": "AWS 公式資料：CloudTrail event history and trails",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/how-cloudtrail-works.html"
       }
     ],
     "relatedServices": [
@@ -5831,54 +5861,55 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "normal",
-    "question": "S3 のデータ所有者は、レビュー中にカスタマーマネージド KMS キーでの新たな暗号化操作を止め、後で元に戻せるようにしたいと考えています。何をしますか？",
+    "question": "EC2 へ HTTPS リクエストは届くが、応答はクライアントに届かない。経路は正常で、セキュリティグループは受信を許可し、サブネットのネットワーク ACL は送信応答を拒否している。何を変更すべきか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "待機期間後にキーを削除する"
+        "text": "セキュリティグループで受信 HTTP を許可"
       },
       {
         "choiceId": "B",
-        "text": "キーマテリアルをローテーションする"
+        "text": "サブネットにインターネットゲートウェイを追加"
       },
       {
         "choiceId": "C",
-        "text": "キーのエイリアスを削除する"
+        "text": "HTTPS リスナーのタイムアウトを延長"
       },
       {
         "choiceId": "D",
-        "text": "キーを一時的に無効にする"
+        "text": "送信側のネットワーク ACL で応答を許可"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "KMS キーを無効にすると、再度有効にするまで、そのキーを必要とする暗号化操作を阻止し、キーマテリアルは保持できます。",
+    "explanation": "ネットワーク ACL はステートレスなので、送信方向の応答も明示的に許可する。ステートフルなセキュリティグループは許可した受信通信への応答を許可する。",
     "choiceExplanations": {
-      "A": "削除が完了したキーは復元することができません。",
-      "B": "ローテーションはキーマテリアルを入れ替えますが、キーは使用できます。",
-      "C": "エイリアスの削除では、参照先のキーは無効になりません。",
-      "D": "正解。キーを無効にすれば使用を止められ、後で有効に戻せます。"
+      "A": "HTTP の受信許可では遮断された応答を送信できない。",
+      "B": "経路を変更してもネットワーク ACL の拒否は解消されない。",
+      "C": "タイムアウトを延長しても拒否されたパケットは通過できない。",
+      "D": "正解。サブネットの送信側ネットワーク ACL で応答を許可する。"
     },
-    "practicalNote": "データキーを保持するリソースには、次に KMS が必要になるまで影響が出ない場合があります。無効化前に依存関係を確認しましょう。\n\nレビュー中にどのワークロードがキーで暗号化または復号を行うかを調べ、停止の影響を事前に検討します。必要な操作が止まる可能性があるため、再有効化の条件と担当者も明確にしておきます。あるアプリで直ちに影響が現れない場合でも、ほかのワークロードに問題がないとはいえません。復旧後は、必要な暗号化や復号の呼び出しを小さい範囲で検証してから、通常運用に戻します。",
+    "practicalNote": "接続の往路と復路を分けて確認する。受信時の宛先は HTTPS ポートだが、応答時の宛先はクライアント側のポートである。セキュリティグループは接続を追跡する一方、サブネットのネットワーク ACL は受信と送信を別々に評価する。\n\n共有サブネットのルールを変更する前に、必要なクライアントのポート範囲と接続元を特定する。許可範囲を絞って変更した後は、通すべき通信だけでなく、拒否が維持されるべき通信も確認する。TCP 接続は往路だけを許可しても成立しない。",
     "officialDocs": [
       {
-        "label": "AWS 公式資料：Enabling and disabling KMS keys",
-        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/enabling-keys.html"
+        "label": "AWS 公式資料：VPC network security controls",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
       }
     ],
     "relatedServices": [
-      "kms",
-      "s3"
+      "vpc",
+      "ec2"
     ],
     "relatedTerms": [
-      "kms",
-      "s3"
+      "vpc",
+      "ec2"
     ],
     "relatedComparisons": [
-      "s3-vs-ebs-vs-efs"
+      "security-group-vs-nacl"
     ],
     "tags": [
-      "kms",
-      "encryption"
+      "security-group",
+      "nacl",
+      "networking"
     ],
     "published": true,
     "createdAt": "2026-12-18",
@@ -5947,54 +5978,67 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "hard",
-    "question": "アーカイブでは対応する対称 KMS キーの定期ローテーションが必要です。古いオブジェクトを書き換えず復号でき、アプリは同じキー識別子を使い続けます。正しい説明はどれですか？",
+    "question": "Lambda 関数は一つの S3 バケットのオブジェクトを読み取り、一つの DynamoDB テーブルに項目を書き込む。逆の操作は禁止する。実行ロールにどの権限を付与するか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "ローテーションには全オブジェクトの書き換えが必要"
+        "text": "バケットへの読み書きとテーブルの読み取り"
       },
       {
         "choiceId": "B",
-        "text": "ローテーションでキー識別子が変わる"
+        "text": "バケットの読み取りとテーブルの読み書き"
       },
       {
         "choiceId": "C",
-        "text": "ローテーション後も以前の素材を復号に使える"
+        "text": "バケットの読み取りとテーブルへの項目書き込み"
       },
       {
         "choiceId": "D",
-        "text": "ローテーションで以前の素材が直ちに削除される"
+        "text": "バケットへの書き込みとテーブルへの項目書き込み"
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "AWS KMS はキー識別子を変えずにキーマテリアルを更新し、既存の暗号文の復号時は適切な以前の素材を自動で選択します。",
+    "explanation": "Lambda 実行ロールには、操作ごとに対象リソースを限定した権限を付与する。信頼関係だけでは S3 や DynamoDB の操作は許可されない。",
     "choiceExplanations": {
-      "A": "ローテーションに既存オブジェクトの書き換えは不要です。",
-      "B": "キーマテリアルが更新されても識別子は変わりません。",
-      "C": "正解。以前のキーマテリアルを保持し、古い暗号文の復号に使えます。",
-      "D": "以前のキーマテリアルは削除されず保持されます。"
+      "A": "禁止のオブジェクト書き込みを許可し、項目の書き込み権限がない。",
+      "B": "禁止されているテーブルの項目の読み取りを許可する。",
+      "C": "正解。必要な操作だけをそれぞれの対象リソースに許可する。",
+      "D": "オブジェクトの読み取りができず、禁止の書き込みを許可する。"
     },
-    "practicalNote": "キーローテーションだけではアーカイブ済みのデータは一括で再暗号化されません。再暗号化の要求は別途定義し、個別に検証します。\n\n最初に、対象キーの種類とキーマテリアルの由来が、予定しているローテーション方式に対応するかを確認します。検証には更新前に作ったテスト用暗号文を残し、更新後も同じキーで復号できることを確かめます。既存のデータキーや暗号文も交換するという要求がある場合は、ローテーション周期の設定とは別に必要な作業を見積もります。古い暗号文を引き続き復号できることと、暗号文が保管先で書き換わることを区別しましょう。",
+    "practicalNote": "実行ロールを変更する前に、アプリケーションの各処理を API 操作と対象リソースに対応づける。S3 オブジェクトの読み取りと DynamoDB テーブルへの項目登録は別の権限である。ロールの信頼ポリシーにサービスの操作を追加するのではない。\n\n実際に近いテスト環境でアプリケーションのロールを使い、必要な読み取りと書き込みが通ることを確認する。逆方向の操作や対象外のリソースへの操作は失敗することも確認する。同じロールに別の広い許可が付いていないかもレビューする。",
     "officialDocs": [
       {
-        "label": "AWS 公式資料：KMS key rotation",
-        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+        "label": "AWS 公式資料：S3 policies for bucket and object access",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security_iam_service-with-iam.html"
+      },
+      {
+        "label": "AWS 公式資料：IAM policy elements",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements.html"
+      },
+      {
+        "label": "AWS 公式資料：Example DynamoDB item permissions",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/iam-policy-example-data-crud.html"
       }
     ],
     "relatedServices": [
-      "kms",
-      "s3"
+      "iam",
+      "lambda",
+      "s3",
+      "dynamodb"
     ],
     "relatedTerms": [
-      "kms",
-      "s3"
+      "iam",
+      "lambda",
+      "s3",
+      "dynamodb"
     ],
     "relatedComparisons": [
-      "s3-vs-ebs-vs-efs"
+      "iam-user-vs-role-vs-policy"
     ],
     "tags": [
-      "kms",
-      "encryption"
+      "iam",
+      "role",
+      "least-privilege"
     ],
     "published": true,
     "createdAt": "2026-12-18",
@@ -6078,54 +6122,52 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "easy",
-    "question": "CloudFront 上の AWS WAF で、許可するかを決めずに新しいルールの一致件数だけを記録したい場合、どのアクションを使いますか？",
+    "question": "CloudFront のダウンロードを、許可された利用者のアクセス期間が過ぎると無効になるリンクで提供したい。どの機能を使うか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "リクエストをブロックする"
+        "text": "CloudFront のキャッシュ無効化"
       },
       {
         "choiceId": "B",
-        "text": "一致をカウントする"
+        "text": "CloudFront の署名付き URL"
       },
       {
         "choiceId": "C",
-        "text": "リクエストを許可する"
+        "text": "長い DNS TTL"
       },
       {
         "choiceId": "D",
-        "text": "クライアントにチャレンジする"
+        "text": "S3 ライフサイクルの期限切れルール"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Count は一致を記録して評価を続けるため、後続ルールやデフォルトアクションでリクエストの扱いを決定できます。",
+    "explanation": "CloudFront の署名付き URL は指定した有効期限で利用者のアクセスを制御する。リンクの期限に合わせてオブジェクトを削除する必要はない。",
     "choiceExplanations": {
-      "A": "Block は評価を終了し、一致するリクエストを拒否します。",
-      "B": "正解。Count は一致を記録し、後続のルールを評価します。",
-      "C": "Allow は一致した時点でルール評価を終了します。",
-      "D": "Challenge はクライアントにトークンの取得を求めることがあります。"
+      "A": "キャッシュの無効化は利用者の権限には影響しない。",
+      "B": "正解。署名付き URL でダウンロードリンクの有効期限を強制できる。",
+      "C": "DNS の TTL は DNS 応答のキャッシュ期間を制御する。",
+      "D": "ライフサイクルはリンクではなくオブジェクトに作用する。"
     },
-    "practicalNote": "新しいルールを強制する前に Count を使います。先に評価される終了アクションが候補ルールの評価を妨げないか、順序も確認します。\n\nサンプルリクエストや Count のメトリクスを確認し、問題のない通信まで候補ルールに一致していないかを調べます。一致件数は、最終的にアプリに到達した件数とは限りません。候補の後に評価される別のルールやデフォルトアクションが、拒否を決める可能性があります。Count の数値をそのままブロックによる影響件数とみなさず、サンプルの最終アクションとルールの評価順を見直してから強制適用を検討します。",
+    "practicalNote": "アクセス制御とキャッシュは分けて考える。キャッシュにファイルがあっても、CloudFront は渡された署名付き URL を確認してから配信できる。リンクの有効期間はキャッシュの TTL ではなく、利用者が必要とする期間に合わせる。\n\n同じリンクを有効期限の前後で試し、対象ファイルにだけアクセスできることを確かめる。別のオリジン URL から制御を迂回できないことも確認する。有効なリンクを受け取った別の人が使える可能性があるため、公開ログに記録しない。",
     "officialDocs": [
       {
-        "label": "AWS 公式資料：AWS WAF rule actions",
-        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-rule-actions.html"
+        "label": "AWS 公式資料：CloudFront signed URLs",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-urls.html"
       }
     ],
     "relatedServices": [
-      "waf",
       "cloudfront"
     ],
     "relatedTerms": [
-      "waf",
       "cloudfront"
     ],
     "relatedComparisons": [
-      "alb-vs-nlb-vs-cloudfront"
+      "api-gateway-vs-alb-vs-cloudfront"
     ],
     "tags": [
-      "waf",
-      "security"
+      "cloudfront",
+      "access-control"
     ],
     "published": true,
     "createdAt": "2026-12-18",
@@ -6313,54 +6355,56 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "hard",
-    "question": "アカウントで S3 ブロックパブリックアクセスの設定を四つとも有効にしています。管理者がバケット側の設定を無効にし、誰でも読めるポリシーを追加しようとすると、何が適用されますか？",
+    "question": "公開 S3 ウェブサイトエンドポイントを CloudFront の配信元にしている。バケットを非公開にし、署名付きオリジンリクエストで配信を続けるにはどの構成を使うか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "より厳しいアカウントの設定が適用される"
+        "text": "通常の S3 オリジンで OAC を使いディストリビューションに読み取りを許可"
       },
       {
         "choiceId": "B",
-        "text": "バケットの設定がアカウントの設定に優先する"
+        "text": "ウェブサイトエンドポイントを維持して OAC を付ける"
       },
       {
         "choiceId": "C",
-        "text": "公開 ACL だけが引き続きブロックされる"
+        "text": "S3 を公開し利用者に署名付き URL を求める"
       },
       {
         "choiceId": "D",
-        "text": "新しいポリシーはアカウントの設定を迂回できる"
+        "text": "同じウェブサイトエンドポイントを別の DNS 名で隠す"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "S3 は公開アクセスの設定のうち最も厳しい組み合わせを適用します。バケット側で無効化しても、より厳しいアカウント設定を上書きできません。",
+    "explanation": "通常の S3 バケットオリジンなら OAC で CloudFront のリクエストに署名できる。ウェブサイトエンドポイントは OAC 非対応で、非公開バケットにはディストリビューションへの許可が必要である。",
     "choiceExplanations": {
-      "A": "正解。アカウントの設定は引き続き公開ポリシーを阻止します。",
-      "B": "バケットの設定で、より厳しいアカウント設定を緩和できません。",
-      "C": "四つの設定は ACL だけでなく公開ポリシーも対象にします。",
-      "D": "S3 は公開ポリシーの処理時にもアカウントの設定を評価します。"
+      "A": "正解。通常の S3 オリジンは、範囲を限定した読み取り許可と OAC を使える。",
+      "B": "S3 ウェブサイトエンドポイントでは OAC を使えない。",
+      "C": "利用者を制限しても、公開バケットには直接アクセスできる。",
+      "D": "DNS 名を変えても配信元に非公開 S3 の読み取り権限は付かない。"
     },
-    "practicalNote": "非公開オリジンではバケットとアカウントの両方を確認します。公開アクセスとは別に、個別のプリンシパルに対する許可も確認します。\n\n非公開の S3 オリジンでは、ブロックパブリックアクセスを維持しつつ、対象を限定した別のポリシーで正規の読み取りを許可できます。公開アクセスを調査する場合は、バケットの画面だけで結論を出さず、どの設定レベルで最も厳しい制限が有効かを確認します。変更後は、正規の読み取りが成功することと、匿名リクエストが拒否されることを別に検証します。一方の結果だけを根拠に、両方の要件を満たしたと判断しません。",
+    "practicalNote": "利用者が要求できるファイルと、CloudFront が配信元から読めるファイルは別々に制御する。バケットを公開せず、想定するディストリビューションに読み取りを限定する。OAC に対応しないウェブサイトエンドポイントではなく、通常のバケットオリジンを使用する。\n\nCloudFront 経由で代表的なオブジェクトが取得でき、匿名の直接リクエストは拒否されることを確認する。配信元を切り替える前にウェブサイト機能のリダイレクトやエラー処理への依存も確認する。OAC は配信元側の制御で、利用者を認可するものではない。",
     "officialDocs": [
       {
-        "label": "AWS 公式資料：Amazon S3 Block Public Access",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+        "label": "AWS 公式資料：CloudFront access to a private S3 origin",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
       }
     ],
     "relatedServices": [
       "s3",
-      "iam"
+      "cloudfront"
     ],
     "relatedTerms": [
       "s3",
-      "iam"
+      "cloudfront"
     ],
     "relatedComparisons": [
       "amplify-hosting-vs-s3-cloudfront"
     ],
     "tags": [
       "s3",
-      "bucket-policy"
+      "cloudfront",
+      "oac",
+      "access-control"
     ],
     "published": true,
     "createdAt": "2026-12-18",
@@ -6501,54 +6545,55 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "normal",
-    "question": "ALB のログイン画面で、一部の送信元 IP が短時間に大量のリクエストを送ります。通常の通信は維持しつつ、繰り返すリクエスト数で制御するにはどの AWS WAF ルールが適切ですか？",
+    "question": "複数の EC2 インターフェイスがあるサブネットで、個別のセキュリティグループは維持し、特定の送信元範囲だけをサブネット全体で明示的に受信拒否したい。どの変更を行うか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "ログインのリクエストをすべて拒否するルール"
+        "text": "全セキュリティグループに拒否ルールを追加"
       },
       {
         "choiceId": "B",
-        "text": "送信元 IP で集計するレートベースのルール"
+        "text": "サブネットのネットワーク ACL に受信拒否ルールを追加"
       },
       {
         "choiceId": "C",
-        "text": "国に基づいて判定するルール"
+        "text": "送信元の範囲をセキュリティグループの許可に追加"
       },
       {
         "choiceId": "D",
-        "text": "固定の User-Agent を拒否するルール"
+        "text": "インターフェイス一つのデフォルト送信経路を削除"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "レートベースのルールは送信元 IP などのキーごとにリクエスト数を計測し、設定したレートを超えたグループにアクションを適用します。",
+    "explanation": "ネットワーク ACL はサブネット境界で送信元範囲を明示的に拒否できる。セキュリティグループは許可ルールだけを使う。",
     "choiceExplanations": {
-      "A": "ログインをすべて拒否すると通常のアクセスも止まります。",
-      "B": "正解。送信元 IP ごとの集計により、レートを超えるリクエストを制御できます。",
-      "C": "国に基づく判定では一定時間の反復リクエストは計測しません。",
-      "D": "User-Agent の判定はヘッダー値を見ており、レートは測りません。"
+      "A": "セキュリティグループでは明示的な拒否を設定できない。",
+      "B": "正解。関連付けたネットワーク ACL がサブネット全体で範囲を拒否する。",
+      "C": "許可ルールの追加では受信の拒否にならない。",
+      "D": "単一の経路変更ではサブネット全体を受信拒否できない。"
     },
-    "practicalNote": "対策前に通常のログイン量を見積もります。共用 IP の利用者が同じ集計に入る場合があるため、その通信を考慮して上限を決めます。\n\n同じウェブ ACL に複数のエンドポイントがあるなら、ログインに関係する通信だけを対象とする条件を検討します。想定される混雑時間帯の集計を見てから、ブロックを適用するかを判断します。レートベースの判定は概算なので、設定値を個々の利用者の厳密な割当として扱いません。共有ネットワークの利用者と多数のリクエストを送る少数の送信元を見分けるには、対象のパスや時間帯もあわせて確認します。",
+    "practicalNote": "サブネット内のすべての対象に適用する制限だけをネットワーク ACL に置く。インターフェイス単位で異なる許可はセキュリティグループで管理する。設定前には ACL が意図したサブネットに関連付けられているかを特定する。\n\n拒否対象の送信元と引き続き許可すべき送信元を別々に試験する。既にあるルールの番号を見て、先に一致する別の条件がないかを確認する。送信方向のルールは独立して応答にも影響するため、許可済みの通信が双方向で成立することも確かめる。",
     "officialDocs": [
       {
-        "label": "AWS 公式資料：AWS WAF rate-based rules",
-        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
+        "label": "AWS 公式資料：VPC network security controls",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
       }
     ],
     "relatedServices": [
-      "waf",
-      "elb"
+      "vpc",
+      "ec2"
     ],
     "relatedTerms": [
-      "waf",
-      "elb"
+      "vpc",
+      "ec2"
     ],
     "relatedComparisons": [
-      "alb-vs-nlb-vs-cloudfront"
+      "security-group-vs-nacl"
     ],
     "tags": [
-      "waf",
-      "layer7"
+      "security-group",
+      "nacl",
+      "networking"
     ],
     "published": true,
     "createdAt": "2026-12-18",
@@ -7170,7 +7215,7 @@
       },
       {
         "choiceId": "B",
-        "text": "1回のLambda呼び出しのタイムアウトを延ばす"
+        "text": "オンデマンドのLambda Event Functionsを一回呼び出す"
       },
       {
         "choiceId": "C",
@@ -7182,18 +7227,18 @@
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "Fargate上のECSタスクなら、チームがEC2ホストを管理せず既存コンテナを実行でき、Lambdaの1回15分の制限も適用されません。",
+    "explanation": "Fargate上のECSタスクはホストを自分で管理せず既存のコンテナを実行できます。オンデマンドのLambda Event Functionsでは一回で35分の処理を終えられません。",
     "choiceExplanations": {
       "A": "正解。FargateならEC2ホスト群を管理せずにECSコンテナを実行できます。",
-      "B": "1回のLambda呼び出しを35分まで設定することはできません。",
+      "B": "オンデマンドのLambda Event Functionsの上限は30分で、必要な35分に達しません。",
       "C": "チームがEC2を管理する方法は、ホストを管理しない条件を満たしません。",
       "D": "複数回の呼び出しに分けるには、分割できないジョブを変更する必要があります。"
     },
-    "practicalNote": "実行時間の上限とホストの管理責任は分けて確認します。コンテナ化だけでLambdaに適合するわけではありません。\n\n実際に近いCPUとメモリを指定して検証タスクを起動します。処理終了までの時間、コンテナの終了ステータス、出力された画像を確認します。FargateにはLambdaの呼び出し時間の制限が適用されませんが、タスクが別の理由で停止することはあります。失敗時は再実行できるように入力と出力をタスクの外に保存し、再試行が旧成果物と干渉しない運用を先に決めておきます。再実行と出力を対応づけるために安定したジョブIDを用います。",
+    "practicalNote": "実行時間の上限とホストの管理責任は分けて確認します。コンテナ化だけでLambdaに適合するわけではありません。\n\n実際に近いCPUとメモリを指定して検証タスクを起動します。処理終了までの時間、コンテナの終了ステータス、出力された画像を確認します。FargateにはLambdaの呼び出し時間の制限が適用されませんが、タスクが別の理由で停止することはあります。失敗時は再実行できるように入力と出力をタスクの外に保存し、再試行が旧成果物と干渉しない運用を先に決めておきます。再実行と出力を対応づけるために安定したジョブIDを用います。\n\nFargateにはオンデマンドのEvent Functionsの時間制限は適用されません。Lambda Managed Instancesの一部の非同期呼び出しには別の上限があるため、Lambdaのすべての実行方式に一つの上限を当てはめないようにします。",
     "officialDocs": [
       {
-        "label": "Lambda function timeouts",
-        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html"
+        "label": "AWS 公式ドキュメント：Lambda のクォータ",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
       },
       {
         "label": "AWS Fargate for Amazon ECS",
@@ -7393,7 +7438,7 @@
       "sqs"
     ],
     "relatedComparisons": [
-      "sqs-standard-vs-fifo"
+      "sns-vs-sqs-vs-eventbridge"
     ],
     "tags": [
       "queue",
@@ -7568,7 +7613,7 @@
       "s3"
     ],
     "relatedComparisons": [
-      "route53-vs-cloudfront-vs-global-accelerator"
+      "amplify-hosting-vs-s3-cloudfront"
     ],
     "tags": [
       "cloudfront",
@@ -7584,52 +7629,58 @@
     "category": "Billing, Pricing, and Support",
     "domain": "Billing, Pricing, and Support",
     "difficulty": "easy",
-    "question": "経理チームが Amazon RDS のリザーブドインスタンスを購入した。この契約の割引が直接適用されるのはどの使用量か。",
+    "question": "RDS for MySQL のオンデマンド DB インスタンスは、アプリからのクエリがない夜間も稼働する。どのコンピューティング使用量を予算に含めるべきか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "条件に合う DB インスタンスの使用量"
+        "text": "DB インスタンスの稼働時間"
       },
       {
         "choiceId": "B",
-        "text": "データベースに割り当てたストレージ容量"
+        "text": "アプリの SQL クエリ回数"
       },
       {
         "choiceId": "C",
-        "text": "課金対象のデータベース I/O"
+        "text": "DynamoDB の読み取りリクエストユニット"
       },
       {
         "choiceId": "D",
-        "text": "外部へのデータ転送量"
+        "text": "アプリのユーザー数"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "リザーブド料金は条件に合う DB インスタンスの使用量に適用される。別途請求されるストレージ、I/O、データ転送は対象外である。",
+    "explanation": "RDS のオンデマンド DB インスタンスは、アプリからクエリがなくても稼働時間に対して課金される。DynamoDB のオンデマンド読み取りリクエストとは別の計量方式である。",
     "choiceExplanations": {
-      "A": "正解。条件に合う稼働中の DB インスタンスにはリザーブド料金を適用できる。",
-      "B": "割り当てたストレージはインスタンス料金とは別に請求される。",
-      "C": "課金対象のデータベース I/O はインスタンスの割引対象ではない。",
-      "D": "インスタンスの予約によってデータ転送料金は割引されない。"
+      "A": "正解。インスタンスが稼働している間はコンピューティング料金が発生する。",
+      "B": "アプリのクエリ回数は課金対象のインスタンス時間を決めない。",
+      "C": "DynamoDB のリクエストユニットは RDS のインスタンス利用量ではない。",
+      "D": "基本のインスタンス料金はアプリのユーザー数で決まらない。"
     },
-    "practicalNote": "予約の前に、既存の見積もりを DB インスタンスの稼働時間、ストレージ容量、課金対象の I/O に分ける。現在と同じ構成を使い続ける場合と、稼働台数を減らしたり早く廃止したりする場合を比べる。予約料金の対象は、このうち条件に合うインスタンスの利用行だけである。\n\n稼働構成のリージョン、エンジン、インスタンスファミリー、デプロイ構成が購入候補の条件に合うか確認する。最後にストレージと I/O を合計へ戻す。コンピューティングの割引率を、データベース全体の支出上限として見積もってはいけない。",
+    "practicalNote": "見積もりでは、DB インスタンスの稼働時間を、ストレージやバックアップの費用と分ける。クエリの処理時間だけでなく、データベースが利用可能である必要のある夜間の時間帯も含める。DynamoDB のオンデマンドは読み書きリクエストの計量方式が異なり、データ保存にも別の費用がある。\n\n両者を比較するなら、同じ可用時間、データ量、想定負荷で試算する。アイドル時の費用だけでデータベースを選び直す前に、リレーショナルな結合や現在のアクセスパターンが必要か確認する。夜間も即座の応答が求められる場合に、DB を止められるとは限らない。",
     "officialDocs": [
       {
-        "label": "AWS 料金：Amazon RDS Reserved Instances",
-        "url": "https://aws.amazon.com/rds/reserved-instances/"
+        "label": "AWS 料金：Amazon RDS for MySQL",
+        "url": "https://aws.amazon.com/rds/mysql/pricing/"
+      },
+      {
+        "label": "AWS 料金：Amazon DynamoDB on-demand",
+        "url": "https://aws.amazon.com/dynamodb/pricing/on-demand/"
       }
     ],
     "relatedServices": [
-      "rds"
+      "rds",
+      "dynamodb"
     ],
     "relatedTerms": [
-      "rds"
+      "rds",
+      "dynamodb"
     ],
     "relatedComparisons": [
       "rds-vs-dynamodb"
     ],
     "tags": [
       "rds",
-      "database",
+      "dynamodb",
       "billing",
       "cost"
     ],
@@ -7686,7 +7737,7 @@
       "cloudfront"
     ],
     "relatedComparisons": [
-      "amplify-hosting-vs-s3-cloudfront"
+      "route53-vs-cloudfront-vs-global-accelerator"
     ],
     "tags": [
       "s3",
@@ -7704,53 +7755,53 @@
     "category": "Billing, Pricing, and Support",
     "domain": "Billing, Pricing, and Support",
     "difficulty": "normal",
-    "question": "バージョニングを無効にした S3 バケットに、大きな審査用ファイルを S3 Standard-IA で保存する。ダウンロードせずに七日後に完全削除した場合、保存料金はどうなるか。",
+    "question": "Step Functions Standard では、一日に完了する実行数は変わらないが、あるタスクの再試行が増えた。無料枠を適用する前に、どのワークフロー課金指標が増えるか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "読み出しがないので七日分だけ"
+        "text": "ワークフロー定義の数"
       },
       {
         "choiceId": "B",
-        "text": "完全削除しているので七日分だけ"
+        "text": "完了した実行の回数"
       },
       {
         "choiceId": "C",
-        "text": "一部の Glacier と同じく最低九十日分"
+        "text": "実行中に待機した秒数"
       },
       {
         "choiceId": "D",
-        "text": "七日分と最低期間の残りの日割り料金"
+        "text": "課金対象の状態遷移数"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "S3 Standard-IA の最低ストレージ期間は三十日である。読み出しがなくても、早期に完全削除すれば最低期間の残りの日割り料金が発生する。",
+    "explanation": "Standard は再試行を含む状態遷移数に対して課金される。完了した実行数が変わらなくても、課金対象の遷移数は増えることがある。",
     "choiceExplanations": {
-      "A": "読み出さなければ取り出し料金は発生しないが、最低保存料金には影響しない。",
-      "B": "完全削除でも三十日より前であれば最低期間の残りの料金が発生する。",
-      "C": "九十日の最低期間は一部の Glacier クラスであり、Standard-IA ではない。",
-      "D": "正解。実際の保存期間と、最低期間のうち残っている日数に対して料金が発生する。"
+      "A": "定義の数は、実行や再試行が何回発生したかを表さない。",
+      "B": "完了した実行数は同じであり、再試行はその実行の途中で発生する。",
+      "C": "Standard のワークフロー課金は主に待ち時間の秒数で決まるわけではない。",
+      "D": "正解。サービスが再試行すると、課金対象の状態遷移が増える。"
     },
-    "practicalNote": "短期保存の出力ファイルは、実際の保存日数とストレージクラスの最低期間を並べて見積もる。この例は七日で永久削除されるので、三十日の最低期間との差である二十三日分も日割りで請求の対象になる。ダウンロードがなくても、この保存料金はなくならない。\n\n長期アーカイブ向けの設定を流用する前に、S3 Standard と比較する。同じリージョン、オブジェクトサイズ、実際の保持期間で料金を比べる。バージョニングを使う別のバケットなら、削除マーカーが付いて古いバージョンが残っていないかも確認する。",
+    "practicalNote": "見積もりでは設計図の箱だけを数えず、代表的な実行で実際に試みられた状態遷移を確認する。再試行が発生した実行と、再試行なしで完了した実行を比べると、同じ定義でも計量値が変わる理由を確認できる。失敗の頻度や再試行方針を把握した上で、実測に近い遷移数を使う。\n\nタスクから呼び出すサービスの料金は別項目にする。例えば Lambda のリクエストとコンピューティングの料金は別である。Express とも比較する場合は、その料金指標で別途見積もり、Standard に Express の実行時間を当てはめない。",
     "officialDocs": [
       {
-        "label": "AWS 料金：Amazon S3",
-        "url": "https://aws.amazon.com/s3/pricing/"
+        "label": "AWS 料金：AWS Step Functions",
+        "url": "https://aws.amazon.com/step-functions/pricing/"
       }
     ],
     "relatedServices": [
-      "s3"
+      "step-functions"
     ],
     "relatedTerms": [
-      "s3"
+      "step-functions"
     ],
     "relatedComparisons": [
-      "s3-vs-ebs-vs-efs"
+      "step-functions-standard-vs-express"
     ],
     "tags": [
-      "s3",
-      "storage-class",
-      "cost",
+      "step-functions",
+      "workflow",
+      "retry",
       "billing"
     ],
     "published": true,
@@ -7819,7 +7870,7 @@
       "api-gateway"
     ],
     "relatedComparisons": [
-      "api-gateway-vs-alb-vs-cloudfront"
+      "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
       "lambda",
