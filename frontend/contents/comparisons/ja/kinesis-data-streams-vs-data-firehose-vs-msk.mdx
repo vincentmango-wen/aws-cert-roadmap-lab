@@ -1,0 +1,81 @@
+---
+comparisonId: "cmp-019"
+slug: "kinesis-data-streams-vs-data-firehose-vs-msk"
+title: "Kinesis Data Streams・Data Firehose・MSK：読み手の要件から選ぶ"
+description: "クリックイベントを例に、再処理、S3 へのバッファ配信、Kafka 互換性を分け、順序、リージョン、料金を比較します。"
+category: "Integration"
+level: "intermediate"
+examScopes: ["SAA-C03"]
+services: ["kinesis", "s3"]
+tags: ["kinesis", "streaming", "messaging", "comparison", "saa"]
+priority: "medium"
+published: true
+publishedAt: "2026-12-18"
+locale: "ja"
+---
+
+# Kinesis Data Streams・Data Firehose・MSK：読み手の要件から選ぶ
+
+## 選択のポイント
+
+オンラインショップがクリックイベントを集めます。計測チームは一回の操作につき一つのイベントを送りたいと考えています。不正検知チームは、誤った判定ロジックをリリースしても、一時間前からイベントを読み直したいのですが、通常の検知処理は止められません。分析チームは、Amazon S3 に必要なファイルが届けばよく、イベントが流れるたびに処理を起動する必要はありません。別の店舗はすでに Kafka のクライアントを使い、プロデューサーとコンシューマーのインターフェースを変更できません。この三つは、保持したイベントを読み直すこと、配信先へマネージドに届けること、Kafka の互換性を守ることという異なる要件です。最初に読み手が必要とする契約を書き出し、サービス名の似ているところではなく、停止や再処理が起きたときの結果を比較します。以下は学習用に作成した例で、実際の運用環境で測定した結果や AWS の保証値ではありません。
+
+## 比較表
+
+| 動かせない条件 | 最初に検討するサービス | 核となる確認項目 |
+| --- | --- | --- |
+| 複数の AWS ネイティブな読み手が保持期間内に独立して再処理する | Amazon Kinesis Data Streams | パーティションキー、順序の範囲、保持期間、各読み手の位置 |
+| イベントは S3 に配信できればよい | Amazon Data Firehose | 入力元、配信先、バッファと実際の配信結果 |
+| Kafka のクライアントを継続利用する | Amazon MSK | 認証と互換性、トピックの設定、リージョンとクラスター方式 |
+
+
+## 実務での使い分け
+
+### ライブ処理を止めずに、ストリームを再処理する
+
+不正検知には Kinesis Data Streams を使う案を検討します。各イベントに変化しない ID を付け、この例では店舗 ID をパーティションキーに選びます。同じキーは書き込み時点で同じシャードに割り当てられます。シーケンス番号はシャード固有で、別のシャードとの間で照合して全体の順序を決めることはできません。同じキーに書いたという事実だけでは、複数の送信元が同時に送った場合や、失敗を再試行した場合の順序までは決まりません。一つのシャードに厳密な昇順が必要なら、同じ送信経路から PutRecord を直列に呼び出し、前回の応答で受け取った番号を SequenceNumberForOrdering に利用します。PutRecords は複数件をまとめて送れる反面、一件が失敗しても後続レコードは処理されます。失敗した項目だけ再送すると、送信元が意図した並びと違う可能性があります。どの方法でも同じ業務イベントは同じ ID で扱い、二度届いても警報を重複発行しないようにします。特定の店舗だけに書き込みが集中するなら、コンシューマーを増やす前に、そのキーが偏っているかを確認します。[ストリームの概念](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html) · [PutRecord](https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecord.html) · [PutRecords](https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecords.html)
+
+テスト用に shop-7:1 から shop-7:3 と、別店舗のイベントを一件用意します。通常のコンシューマーを動かしたまま、再処理用の読み手が対象時間帯から三つの ID を取得できることを確認します。二つの読み手の進捗を別に記録し、再処理側の開始位置を変えても通常処理が巻き戻らないことが期待結果です。同じ ID を再送した場合は追加の警報が出ないことも確認します。異なる店舗間の並び順は合否条件にしません。ストリームの保持期間は既定で24時間、最大365日まで設定できます。保持範囲を過ぎたイベントを読みたいなら別途保存した履歴が必要で、後から期間を延ばしても失効した履歴は戻りません。期間を決める際は再計算時間だけでなく、障害に気づくまでの時間と再処理の準備時間も見込みます。[保持期間](https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html)
+
+### 専用の読み取り処理を動かさず、S3 に届ける
+
+分析チームがクリックログのファイルだけを使うなら、Data Firehose の Direct PUT を評価します。Firehose はデータをバッファして指定先へ届けるサービスであり、コンシューマーが過去の任意の位置を指定して読み出すためのストリーム API ではありません。送信が受理されても、すぐに S3 オブジェクトに含まれるとは限りません。同じ三つの ID を隔離したテスト用プレフィックスに送ってから、実際に配信されたオブジェクトの内容を確認し、DeliveryToS3.DataFreshness も見ます。期待した ID がまだ見えない場合、バッファの条件、配信先の権限、処理と配信の診断結果を調べてから、未処理か失敗かを判断します。バッファの設定値は入力から配信完了までの上限を保証しません。データを受理できたことと、分析側が必要とする時間までに素材が揃ったことは、別々に判定します。[データ配信](https://docs.aws.amazon.com/firehose/latest/dev/basic-deliver.html) · [配信メトリクス](https://docs.aws.amazon.com/firehose/latest/dev/monitoring-with-cloudwatch-metrics.html)
+
+再処理とファイル配信が両方必要なら、Kinesis にイベントを保持し、そこから Firehose が読み取って S3 に届ける方法があります。ただし、すでに Kinesis を使っていても Firehose を必ず追加するわけではありません。対応する On-demand Standard と On-demand Advantage では、Kinesis から汎用 S3 バケットへ直接配信する選択もあります。対象リージョン、容量モード、設定した配信先を確かめ、入力時の形式のまま保存するならネイティブ配信を先に比較します。変換や別の配信先が要件なら、それに対応する Firehose の機能を確認します。ファイルができても、S3 プレフィックスにシャードの読み取り位置やストリーム全体の順序が保存されると考えてはいけません。元データと加工後のレポートを別のプレフィックスに分けると、どの段階で対象 ID が欠けたか切り分けやすくなります。[Kinesis を Firehose の入力元にする](https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html) · [Kinesis のネイティブ配信](https://docs.aws.amazon.com/streams/latest/dev/data-delivery.html) · [配信時の制約](https://docs.aws.amazon.com/streams/latest/dev/data-delivery-quotas.html)
+
+### Kafka クライアントを維持するなら互換性を先に試す
+
+既存の Kafka ベースのチームには Amazon MSK を検討します。Kinesis の API をそのまま Kafka の代わりとして使う設計にはしません。切り替え前に、選んだクラスターの認証方式にプロデューサーとコンシューマーが対応するかを確認します。テスト用のトピックにはパーティションキーを明示し、別々のコンシューマーグループで読めること、同じパーティション内でオフセットの進み方と再読の結果を説明できることを確認します。パーティションをまたいだオフセットで全体の時系列を推定しません。クライアントが認証できない、あるいは分割方法を変えると必要な順序が保てない場合は、クラスターが起動していても移行済みとは見なしません。別の読み手に S3 ファイルが必要なら、Firehose は MSK を入力元にできます。2026年12月18日に確認した MSK Serverless の公式ガイドには東京が記載され、台北は掲載されていません。MSK の別方式も同じだと推測せず、予定しているリージョンとクラスター方式を個別に確認します。[MSK Serverless](https://docs.aws.amazon.com/msk/latest/developerguide/serverless.html) · [MSK を Firehose の入力元にする](https://docs.aws.amazon.com/firehose/latest/dev/writing-with-msk.html)
+
+### 同じ処理を比べているか、見積もりを逆にたどる
+
+元のイベント数と平均サイズを求め、通常時に各読み手が受け取る量、再処理に使う量、保持期間とリージョン間転送を別々に見積もります。例えば百万件のイベントが各一千バイトなら、十進表記で元の入力は 1 GB です。二つの読み手がそれぞれ全件を読み、さらに一度全件を読み直したら、同じ表記で合計 3 GB を読みます。入力の 1 GB だけで全体を見積もらず、この値も課金前の概算として、各サービスの丸めや計量の単位とは区別します。
+
+Kinesis のプロビジョンドモードはシャード時間と PUT 単位を軸に確認し、オンデマンドモードでは入出力データ量のほか、Standard のストリーム時間や Advantage の最低使用量の条件を区別します。保持や読み取りのオプションも、選んだモードの条件で見ます。Firehose は入力元、配信先、追加処理で費用の条件が異なります。Direct PUT や Kinesis を入力元にする場合の小さなレコードの切り上げを、MSK でも同じと扱いません。MSK は方式ごとにクラスターやブローカーの容量、データ量、ストレージなどを確認します。配信先のストレージや転送、サービスを組み合わせる分も別に見積もり、米国の例を東京や台北に読み替えません。最後に要件を一つ外して、再読が不要なら配信だけで済むか、Kafka が不要なら AWS ネイティブな読み手を選べるかを見直します。要件が変わっても選択が同じなら、最初に記録した制約と、その構成に払う費用が対応しているかを再確認します。[Kinesis の料金](https://aws.amazon.com/kinesis/data-streams/pricing/) · [Firehose の料金](https://aws.amazon.com/firehose/pricing/) · [MSK の料金](https://aws.amazon.com/msk/pricing/)
+
+## よくある誤解
+
+- **同じキーでも並行書き込みの厳密な順序は保証されません。** どの送信元がどのシャードに、どの API で書くかを確認します。業務イベントの重複排除には変わらない ID を使い、シャードのシーケンス番号を全体の時計として扱いません。
+- **送信の受理は S3 への配信の受領確認ではありません。** レポートを開始する前に、実際の配信先でオブジェクトの内容と新鮮さを確かめます。
+- **Kafka の API が互換でも接続試験は省略できません。** 本番で使う予定のクラスター方式とネットワーク経路を前提に、クライアントの認証と各読み手の進捗を確認します。
+
+## まとめ
+
+先に読み手の契約を確認すれば、不要な構成を足さずに済みます。再処理が必要なら保持できるストリーム、オブジェクトへの引き渡しだけならマネージドな配信、Kafka の変更ができないなら MSK の互換性を先に調べます。期待どおりの入力と想定外の入力の検証結果は、費用の見積もりとは別に記録します。
+
+## AWS公式リファレンス
+
+- [AWS のアプリケーション統合サービス選定ガイド](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/application-integration-on-aws-how-to-choose.html)
+- [Firehose のバックアップとバッファ設定](https://docs.aws.amazon.com/firehose/latest/dev/create-configure-backup.html)
+- [Amazon MSK の Apache Kafka クライアントのベストプラクティス](https://docs.aws.amazon.com/msk/latest/developerguide/bestpractices-kafka-client.html)
+
+## 関連用語
+
+- [Kinesis の用語解説](/terms/kinesis)：イベントを取り込んでから後続処理へ渡すまでの流れを確認します。
+- [S3 の用語解説](/terms/s3)：ストリームの保持とは異なる、配信先のオブジェクトストレージを確認します。
+
+## 関連問題
+
+- [模擬問題 SAA-047](/questions/saa-047)：複数の読み手と、デバイスごとの順序、再処理を同時に要求される場合を練習します。
+
+編集・保守：[AWS 資格ロードマップラボ](/about)

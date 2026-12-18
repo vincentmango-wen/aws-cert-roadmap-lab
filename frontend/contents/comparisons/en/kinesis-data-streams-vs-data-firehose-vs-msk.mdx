@@ -1,0 +1,65 @@
+# Kinesis Data Streams, Data Firehose, or MSK: start with who needs to read
+
+## Selection at a glance
+
+An online shop is designing a clickstream pipeline. The capture team wants to send each interaction once. The fraud team needs to replay the last hour after a bad software release, while analysts only need files in Amazon S3. Another shop already runs Kafka producers and requires its consumer groups to stay compatible. These are different contracts: a retained event stream, managed delivery to a destination, or a Kafka service. Identify which contract the downstream system needs before selecting the AWS service. The examples below are an original design exercise, not a production test or a service-level guarantee.
+
+## Comparison table
+
+| Requirement | First option to evaluate | What to check |
+| --- | --- | --- |
+| AWS-native readers independently replay a retained stream | Amazon Kinesis Data Streams | Partition key, ordering scope, retention window, and per-consumer progress |
+| Only managed delivery to an S3 bucket is needed | Amazon Data Firehose | Supported source and destination, buffering, and successful delivery |
+| The workload must keep Kafka producer and consumer APIs | Amazon MSK | Kafka client and authentication compatibility, topic settings, and Region or cluster type |
+
+
+## How to choose in practice
+
+### Replay a retained stream without stopping the live reader
+
+For the fraud team, use Kinesis Data Streams. Give events stable IDs and choose the shop identifier as the partition key for the example, so successive events for one shop go to the same shard at the time of writing. A shard has its own sequence numbers; there is no single global order across shards, and a partition key alone does not make concurrent writes or retries strictly ordered. If the producer must enforce serial order for one shard, use serial PutRecord calls with SequenceNumberForOrdering. PutRecords is a batch API, and it can succeed for a later record while an earlier record fails. Keep the event ID when retrying, and make the downstream action idempotent so a retry or replay does not send a second alert. If one shop dominates traffic, check for a hot key before increasing demands on its readers. [Concepts](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html) · [PutRecord](https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecord.html) · [PutRecords](https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecords.html)
+
+Use three synthetic events, shop-7:1 through shop-7:3, and one record from a different shop. Expect the replay reader to find the three IDs within the configured retention window while the live reader continues at its own position. Check that a repeated ID does not create another alert; do not compare the relative order of the two shops. The default stream retention is 24 hours and may be configured up to 365 days. Replay beyond the configured window requires another retained copy and a different reading path; increasing retention later does not recover expired records. Include the time needed to detect an incident and prepare a replay, not just the replay runtime itself. [Retention](https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html)
+
+### Deliver to S3 without running a custom reader
+
+If the only requirement is to land clickstream files in an S3 bucket, evaluate Data Firehose with Direct PUT. Its job is to buffer and deliver records, not provide an arbitrary historical read API with consumer positions. A successful producer request is not evidence that a record is already in S3. In the exercise, send the same three IDs to a test prefix, inspect the delivered objects for those IDs, and check DeliveryToS3.DataFreshness to learn whether delivery is keeping up. If the IDs are not there, inspect destination permissions and delivery diagnostics before interpreting the result as data loss. A buffer hint is not a hard upper bound on end-to-end latency. [Delivery](https://docs.aws.amazon.com/firehose/latest/dev/basic-deliver.html) · [Metrics](https://docs.aws.amazon.com/firehose/latest/dev/monitoring-with-cloudwatch-metrics.html)
+
+When both replay and managed delivery are required, a Kinesis stream can remain the source while Firehose reads it and lands the files. Firehose is not mandatory: eligible On-demand Standard and On-demand Advantage streams can deliver natively to an S3 general purpose bucket. Compare source-format delivery and its Region and mode constraints with Firehose when its transformation or destination options are needed. Do not read a bucket as if it were a stream with replay position and shard order. Keep the raw and processed test prefixes distinct so an incomplete report does not get mistaken for incomplete delivery. [Firehose Kinesis source](https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html) · [Native Kinesis delivery](https://docs.aws.amazon.com/streams/latest/dev/data-delivery.html) · [Delivery limits](https://docs.aws.amazon.com/streams/latest/dev/data-delivery-quotas.html)
+
+### Keep the Kafka interface only if it is a requirement
+
+With a mandatory Kafka client, begin with Amazon MSK. Verify client authentication before moving traffic. Use a test topic with an explicit partition key and independent consumer groups. Compare offsets within a single partition, not across the topic. Fail the exercise if a client cannot authenticate with the selected cluster configuration or if a change to partitioning no longer preserves the ordering assumption. MSK can also be a source for Firehose when another team needs S3 delivery. As checked on December 18, 2026, the MSK Serverless guide lists Tokyo but does not list Taipei; that does not imply the same availability for every MSK deployment mode. Verify the intended Region and cluster type independently. [MSK Serverless](https://docs.aws.amazon.com/msk/latest/developerguide/serverless.html) · [Firehose MSK source](https://docs.aws.amazon.com/firehose/latest/dev/writing-with-msk.html)
+
+### Compare cost meters under the same assumptions
+
+Start with record count and average size, then record each reader's volume, replay allowance, target storage, retention, and regional transfer. For example, one million 1,000-byte events represent 1 GB of input in decimal units before any billing increments. Two complete readers and one full replay read 3 GB in total on the same basis, not 1 GB. Keep those raw totals in the sizing sheet and apply the service-specific rounding and meter definitions separately. Do not substitute either raw volume for a price quote.
+
+Kinesis provisioned mode uses shard-hours and PUT units; on-demand pricing is based on data read and written, with a Standard stream-hour component or an Advantage minimum usage charge. Model retention and reader options for the chosen mode. Firehose meters vary with source, destination, and optional processing; small records can be rounded for Direct PUT or Kinesis sources, which does not mean the same rule applies to an MSK source. Check MSK mode-specific cluster or broker capacity, data volume, and storage rather than comparing three advertised per-GB numbers as if they included the same work. Keep destination storage and transport separate; use the rate for the chosen Region rather than copying a US example. Finally, ask whether removing replay or Kafka compatibility actually changes the choice. If it does not, check whether the requirement entered the design and its estimate. [Kinesis pricing](https://aws.amazon.com/kinesis/data-streams/pricing/) · [Firehose pricing](https://aws.amazon.com/firehose/pricing/) · [MSK pricing](https://aws.amazon.com/msk/pricing/)
+
+## Common misconceptions
+
+- **One key does not promise strict order under concurrent writes.** Check which producer, shard, and write API establishes the order. Treat a stable event ID as the deduplication key, not the shard sequence as a global clock.
+- **A producer acknowledgement is not an S3 delivery receipt.** Confirm the object contents and destination freshness before claiming the report can run.
+- **Kafka API compatibility is not permission to skip a connection test.** Check client authentication and consumer progress using the same cluster mode and network path you plan to use.
+
+## Summary
+
+Starting with the reader's contract prevents unnecessary services. When replay is the constraint, retain an event stream; when an object is the complete deliverable, compare managed delivery; when replacing the Kafka interface is not allowed, first verify MSK compatibility. Keep the positive and negative test evidence separate from billing estimates.
+
+## Official AWS references
+
+- [AWS application integration decision guide](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/application-integration-on-aws-how-to-choose.html)
+- [Firehose backup and buffering configuration](https://docs.aws.amazon.com/firehose/latest/dev/create-configure-backup.html)
+- [Best practices for Apache Kafka clients in Amazon MSK](https://docs.aws.amazon.com/msk/latest/developerguide/bestpractices-kafka-client.html)
+
+## Related terms
+
+- [Kinesis glossary](/terms/kinesis): review stream ingestion and downstream processing before choosing a reader.
+- [S3 glossary](/terms/s3): understand the object storage destination, which is separate from stream retention.
+
+## Related questions
+
+- [SAA-047 practice question](/en/questions/saa-047): apply independent readership, per-key ordering, and historical replay together.
+
+Maintained by the [AWS Cert Roadmap Lab project](/about).
