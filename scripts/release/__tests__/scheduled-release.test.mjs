@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { selectCandidate, sameCandidate, mergeApproved, authorizeDeploy, priorClaimsComplete, releaseWindow, trustsReview, successfulCheck } from '../weekly-production.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { changedFiles, selectCandidate, sameCandidate, mergeApproved, authorizeDeploy, priorClaimsComplete, releaseWindow, trustsReview, successfulCheck } from '../weekly-production.mjs';
 
 const repo = 'vincentmango-wen/aws-cert-roadmap-lab';
 const [base, head, synthetic, tree, merged, other] = ['a','b','c','d','e','f'].map(c => c.repeat(40));
@@ -35,14 +39,45 @@ test('only the trusted, in-window, unretried schedule selects one exact candidat
   assert.equal(releaseWindow('2026-12-06T21:59:59Z'), null);
 });
 
-test('empty, ambiguous, unreviewed, red, stale, conflict and capped comparisons skip', () => {
+test('empty, ambiguous, unreviewed, red, stale, conflict and disallowed paths skip', () => {
   for (const patch of [{candidates:[]},{candidates:[pr,pr]}, {candidates:[{...pr,draft:true}]},
     {candidates:[{...pr,mergeable:false}]},{approval:false},{checks:false},{base:other},{head:other},
     {gitCommit:{...gitCommit,parents:[{sha:other},{sha:head}]}},
     {files:[]},{files:[{filename:'docs/example.md'}]},
-    {files:[{filename:'frontend/a'},{filename:'.github/workflows/ci.yml'}]},{files:Array(300).fill({filename:'frontend/a'})}])
+    {files:[{filename:'frontend/a'},{filename:'.github/workflows/ci.yml'}]}])
     assert.equal(selectCandidate({...ready,...patch}), null);
   assert.equal(sameCandidate(candidate,{...candidate,base:other}),false);
+});
+
+test('complete Git inventory admits a large frontend change but blocks a late control path', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'weekly-inventory-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  git('init', '-q');
+  git('config', 'user.name', 'Release test');
+  git('config', 'user.email', 'release-test@example.test');
+  mkdirSync(join(cwd, 'frontend'));
+  mkdirSync(join(cwd, 'scripts/release'), { recursive: true });
+  writeFileSync(join(cwd, 'scripts/release/z.mjs'), 'existing control file');
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  const localBase = git('rev-parse', 'HEAD');
+  for (let i = 0; i < 802; i++) writeFileSync(join(cwd, 'frontend', i + '.txt'), 'new');
+  git('add', '.');
+  git('commit', '-qm', 'large frontend change');
+  const paths = () => changedFiles(localBase, git('rev-parse', 'HEAD'), git('rev-parse', 'HEAD^{tree}'), cwd);
+  const files = paths();
+  assert.equal(files.length, 802);
+  assert.deepEqual(selectCandidate({ ...ready, files }), candidate);
+  assert.throws(() => changedFiles(localBase, git('rev-parse', 'HEAD'), other, cwd));
+  assert.throws(() => changedFiles(other, git('rev-parse', 'HEAD'), git('rev-parse', 'HEAD^{tree}'), cwd));
+  renameSync(join(cwd, 'scripts/release/z.mjs'), join(cwd, 'frontend/moved.mjs'));
+  git('add', '-A');
+  git('commit', '-qm', 'move out of a protected directory');
+  const protectedFiles = paths();
+  assert.equal(protectedFiles.length, 804);
+  assert.deepEqual(protectedFiles.at(-1), { filename: 'scripts/release/z.mjs' });
+  assert.equal(selectCandidate({ ...ready, files: protectedFiles }), null);
 });
 
 test('independent human approval must cover the exact head, with blocking review respected', () => {

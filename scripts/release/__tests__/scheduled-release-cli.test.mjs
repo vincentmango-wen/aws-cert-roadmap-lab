@@ -100,7 +100,6 @@ function fakeServices() {
     if(path==='/git/commits/'+synthetic || path==='/git/commits/'+merged) return pack({
       sha:path.split('/').at(-1),tree:{sha:tree},parents:[
         {sha:process.env.WRONG_PARENT==='yes' && path.endsWith(merged) ? synthetic : base},{sha:head}]});
-    if(path==='/compare/'+base+'...'+synthetic) return pack({files:process.env.NO_FILES==='yes'?[]:[{filename:'frontend/src/example.ts'}]});
     if(path==='/pulls/'+pr+'/reviews') return pack([{id:1,state:'APPROVED',commit_id:head,
       submitted_at:'2026-12-05T01:00:00Z',user:{login:'reviewer',type:'User'},author_association:'OWNER'}]);
     if(path==='/actions/workflows/ci.yml/runs') return pack({workflow_runs:[{
@@ -129,6 +128,19 @@ for (const mode of ['scheduled','manual','recovery']) test('the actual CLI ties 
     writeFileSync(archive,'offline artifact bytes');
     const fake=join(dir,'aws');
     writeFileSync(fake,'#!/bin/sh\nprintf "%s\\n" "$*" >> "$AWS_FAKE_LOG"\n',{mode:0o700});
+    // The identities for the sealed historical run are fixed. Mock only the
+    // git transport here; scheduled-release.test exercises real Git trees.
+    writeFileSync(join(dir,'git'), `#!/usr/bin/env node
+const args=process.argv.slice(2);
+const [base,synthetic,tree]=['a','c','d'].map(x=>x.repeat(40));
+if(process.env.GIT_INVENTORY_FAILURE==='yes') process.exit(2);
+if(args.join(' ')==='cat-file -e '+synthetic+'^{commit}') process.exit(0);
+if(args.join(' ')==='rev-parse --verify '+base+'^{commit}') console.log(base);
+else if(args.join(' ')==='rev-parse --verify '+synthetic+'^{tree}') console.log(tree);
+else if(args.join(' ')==='diff --name-status -z --no-relative --no-renames --no-ext-diff --no-textconv --ignore-submodules=none '+base+' '+synthetic+' --') {
+  if(process.env.NO_FILES!=='yes') process.stdout.write(['A','frontend/src/example.ts',''].join(String.fromCharCode(0)));
+} else process.exit(2);
+`,{mode:0o700});
     const preload='data:text/javascript;base64,'+Buffer.from('('+fakeServices.toString()+')()').toString('base64');
     const entry=fileURLToPath(new URL('../weekly-production.mjs',import.meta.url));
     const env={PATH:dir+':'+process.env.PATH, AWS_FAKE_LOG:log, PHASE:'prepare',
@@ -153,6 +165,9 @@ for (const mode of ['scheduled','manual','recovery']) test('the actual CLI ties 
     assert.equal(skipped.status,0,skipped.stderr);
     assert.throws(()=>readFileSync(out));
     assert.match(readFileSync(summary,'utf8'),/previously merged unpublished revision/);
+    const missingInventory=cli('prepare',{GIT_INVENTORY_FAILURE:'yes'});
+    assert.equal(missingInventory.status,0,missingInventory.stderr);
+    assert.throws(()=>readFileSync(out));
     const opposite=manual?'weekly':'manual';
     assert.notEqual(cli('prepare',{PENDING:opposite}).status,0);
     assert.throws(()=>readFileSync(out));
