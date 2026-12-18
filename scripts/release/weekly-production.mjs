@@ -122,6 +122,52 @@ const releasePull = p => p?.state === 'open' && p?.draft === false && p?.mergeab
   p.head.repo?.full_name === REPO && p.base.repo?.full_name === REPO;
 const frontendPath = f => f.filename.startsWith('frontend/') || f.previous_filename?.startsWith('frontend/');
 const controlPath = p => typeof p === 'string' && (p.startsWith('.github/workflows/') || p.startsWith('scripts/release/'));
+const gitOptions = {
+  env: { ...process.env, GIT_NO_REPLACE_OBJECTS: '1', GIT_TERMINAL_PROMPT: '0' },
+  timeout: 30_000, maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
+};
+
+function fetchCandidate(synthetic) {
+  if (!SHA.test(synthetic)) throw new Error('Invalid synthetic revision');
+  try {
+    execFileSync('git', ['cat-file', '-e', synthetic + '^{commit}'], gitOptions);
+  } catch {
+    // The production checkout is shallow and does not have the PR merge object.
+    // Fetch the exact object from the fixed repository without checking it out.
+    execFileSync('git', ['-c', 'http.followRedirects=false', 'fetch', '--no-tags',
+      '--no-write-fetch-head', '--no-recurse-submodules', '--depth=1',
+      'https://github.com/' + REPO + '.git', synthetic], gitOptions);
+  }
+}
+
+export function changedFiles(base, synthetic, tree, cwd) {
+  if (![base, synthetic, tree].every(sha => SHA.test(sha))) throw new Error('Invalid file inventory revisions');
+  const options = { ...gitOptions, cwd };
+  const runGit = args => execFileSync('git', args, options);
+  // Both endpoints must resolve to present commits, and the local candidate
+  // must match the tree independently pinned from the GitHub commit record.
+  if (runGit(['rev-parse', '--verify', base + '^{commit}']).toString().trim() !== base ||
+      runGit(['rev-parse', '--verify', synthetic + '^{tree}']).toString().trim() !== tree)
+    throw new Error('File inventory revisions do not match');
+  const raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(runGit([
+    'diff', '--name-status', '-z', '--no-relative', '--no-renames', '--no-ext-diff',
+    '--no-textconv', '--ignore-submodules=none', base, synthetic, '--',
+  ]));
+  if (!raw) return [];
+  const entries = raw.split('\0');
+  if (entries.pop() !== '' || entries.length % 2 !== 0) throw new Error('Incomplete file inventory');
+  const seen = new Set();
+  const files = [];
+  for (let i = 0; i < entries.length; i += 2) {
+    const [status, filename] = [entries[i], entries[i + 1]];
+    if (!/^[ADMT]$/u.test(status) || !filename || seen.has(filename))
+      throw new Error('Invalid file inventory entry');
+    seen.add(filename);
+    files.push({ filename });
+  }
+  return files;
+}
+
 const aiddPath = p => p && (p.startsWith('tools/aidd/') || p === 'docs/aidd/task.json' || p === '.github/workflows/aidd-ci.yml');
 
 export function selectCandidate(s) {
@@ -131,7 +177,7 @@ export function selectCandidate(s) {
   const p = s.candidates[0];
   if (!releasePull(p) || p.base.sha !== s.base || p.head.sha !== s.head ||
       s.approval !== true || s.checks !== true || !Array.isArray(s.files) ||
-      s.files.length >= 300 || s.files.some(f => typeof f?.filename !== 'string' || controlPath(f.filename) || controlPath(f.previous_filename)) ||
+      s.files.some(f => typeof f?.filename !== 'string' || controlPath(f.filename) || controlPath(f.previous_filename)) ||
       !s.files.some(frontendPath)) return null;
   if (intent && (intent.number !== p.number || intent.head !== s.head)) return null;
   const c = {number:p.number, head:s.head, base:s.base, synthetic:p.merge_commit_sha, tree:s.gitCommit?.tree?.sha, window,
@@ -242,7 +288,7 @@ async function requestGitHub(path,method='GET',body) {
     body:body && JSON.stringify(body), redirect:'error', signal:AbortSignal.timeout(15_000),
   });
   if (!r.ok) throw new GitHubHttpError(r);
-  if (!path.startsWith('/compare/') && r.headers.get('link')?.includes('rel="next"'))
+  if (r.headers.get('link')?.includes('rel="next"'))
     throw new Error('GitHub evidence incomplete: HTTP ' + r.status);
   return {status:r.status,data:await r.json()};
 }
@@ -327,13 +373,19 @@ async function inspect(context,own) {
       (head===NO_WRITE_ABORT.head && !recovery) ||
       (!own && (ledger.manualClaims.some(x=>x.object.sha===head && (!recovery || x.ref!==abortedManualClaim)) ||
         (intent && ledger.weeklyClaims.some(x=>x.object.sha===head))))) return null;
-  const [gitCommit,reviews,compare] = await Promise.all([
+  const [gitCommit,reviews] = await Promise.all([
     commit(p.merge_commit_sha),read('/pulls/' + p.number + '/reviews?per_page=100'),
-    read('/compare/' + base + '...' + p.merge_commit_sha + '?page=1&per_page=1'),
   ]);
-  const files = compare.files;
-  if (!Array.isArray(files) || files.length >= 300 ||
-      files.some(f => typeof f?.filename !== 'string') || !files.some(frontendPath)) return null;
+  const tree = gitCommit?.tree?.sha;
+  if (!SHA.test(tree) || !sameTree({ base, head, tree },gitCommit,p.merge_commit_sha)) return null;
+  let files;
+  try {
+    fetchCandidate(p.merge_commit_sha);
+    files = changedFiles(base,p.merge_commit_sha,tree);
+  } catch {
+    return null;
+  }
+  if (!files.some(frontendPath)) return null;
   const check = name => read('/actions/workflows/' + name + '/runs?event=pull_request&head_sha=' + head + '&per_page=100');
   const [frontend,aidd] = await Promise.all([check('ci.yml'),
     files.some(f => aiddPath(f.filename) || aiddPath(f.previous_filename)) ? check('aidd-ci.yml') : null]);
