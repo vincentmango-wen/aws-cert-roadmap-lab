@@ -8,9 +8,10 @@ export function beforeIssue443Corrections(articles: ArticleCandidate[]): Article
       ? "2026-11-17"
       : article.kind === "blog" && article.id === "blog-025" ? "2026-08-20"
         : article.kind === "blog" && article.id === "blog-023" ? "2026-08-02"
-          : article.kind === "blog" && article.id === "blog-016" ? "2026-08-20" : undefined;
+          : article.kind === "blog" && (article.id === "blog-016" || article.id === "blog-017") ? "2026-08-20" : undefined;
     if (!updatedAt) continue;
-    const correctionDate = article.id === "blog-023" ? "2026-12-16" : "2026-12-12";
+    const correctionDate = article.id === "blog-023" ? "2026-12-16"
+      : article.id === "blog-017" ? "2026-12-18" : "2026-12-12";
     for (const translation of Object.values(article.translations)) {
       translation.updatedAt = updatedAt;
       if (translation.correctionNotes) {

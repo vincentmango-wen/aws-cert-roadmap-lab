@@ -16,18 +16,18 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-18"
 ---
 
 # What Is AWS Lambda? A Beginner's Guide to Serverless
 
-AWS Lambda is a service that lets you run code without managing servers. It is one of the core services to learn when you study serverless architectures.
+If a browser needs to send a form to Lambda, separate two questions: what receives the HTTP request, and what should the function do after receiving it? This article uses a contact form to explain the difference and shows when to choose a direct Lambda function URL, API Gateway, or an existing Application Load Balancer.
 
 ![An event invokes a Lambda function, and the function code handles that event.](/images/blog/lambda-beginner-serverless/event-to-function.en-240.jpg)
 
 ## Summary
 
-Lambda is a compute service that runs functions in response to events. It only runs when needed, which makes it a good fit for low-traffic personal MVPs.
+Lambda runs code in response to events. An HTTP request is one source, but a file upload or a scheduled task can also start a function. API Gateway is one way to deliver an HTTP request to Lambda, not a requirement. Choose an entry point for what it needs to do, then design the function's validation, write, and response independently.
 
 ## What Does Serverless Mean?
 
@@ -39,15 +39,38 @@ You do not need to manage an OS like you do with EC2, or run an always-on server
 
 Lambda is used for API processing, image conversion, scheduled batch jobs, event processing, and integration with services like DynamoDB.
 
-On this site, we use Lambda to receive contact form submissions, validate the input, and save it to DynamoDB.
+The site's contact-form design uses Lambda to validate submissions and write valid input to DynamoDB.
 
 ## Combining Lambda with API Gateway
 
 ![API Gateway accepts the form submission; Lambda validates the input and stores it in DynamoDB.](/images/blog/lambda-beginner-serverless/contact-handler.en-240.jpg)
 
-Lambda alone cannot serve as the entry point for a web API. You use API Gateway to accept HTTP requests, and API Gateway invokes Lambda.
+The diagram shows one entry point used by the site's contact-form design: the browser submits to API Gateway, which invokes Lambda. It does not show a dependency that every Lambda function must have.
 
-A typical setup is: the frontend calls `POST /contact`, API Gateway invokes Lambda, and Lambda saves the data to DynamoDB.
+For an HTTP workload, decide whether you need a URL that invokes one function or an API that manages several routes. A third case is an application that already has a load balancer and simply needs to send one path to a function. All three approaches hand the request to your code, but the entry point has a different responsibility in each. Requiring HTTPS does not, by itself, select any one of them.
+
+**Lambda function URL: give a client a direct endpoint to one function.** In a supported Region, you can create a dedicated HTTPS endpoint for a Lambda Event Function without creating an API Gateway API. For example, consider an internal tool that reaches the function over the internet, can already sign its requests with IAM credentials, and does not need to manage several routes. A function URL fits those constraints. Function URLs are reachable over the public internet and do not support PrivateLink; requiring IAM authentication does not make the endpoint private at the network level. [AWS: Creating and managing function URLs](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html)
+
+**API Gateway: route requests and enforce API-specific rules at the entry point.** A form submission and a separate query operation could have different routes based on HTTP method and path. For example, only `POST /contact` needs to reach the submission handler; unrelated requests do not need to enter that handler and be sorted out there. An HTTP API offers JWT authorizers. If the requirements instead include API keys with usage plans, API caching, or gateway request validation, compare REST APIs. Do not assume features available on REST APIs are also available on HTTP APIs. [AWS: Choosing an HTTP invocation method](https://docs.aws.amazon.com/lambda/latest/dg/apig-http-invoke-decision.html) · [AWS: HTTP API versus REST API features](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html)
+
+**Application Load Balancer (ALB): share an existing HTTP entry point.** If other web routes already go to existing services through an ALB, register a function in a Lambda target group and use a listener rule to route a matching path or header to it. Other paths can continue using their existing targets. This shares a load-balancing entry point; it does not turn the load balancer into an API management service or mean an existing contact form should be migrated to one. [AWS: Process ALB requests with Lambda](https://docs.aws.amazon.com/lambda/latest/dg/services-alb.html)
+
+### Check responsibilities with the contact-form example
+
+The site's [contact API design](/en/architectures/serverless-api-basic) maps `POST /contact` to a Lambda proxy integration on an API Gateway HTTP API. The static page shows the form; the browser sends the API request. API Gateway needs permission to invoke the selected function. The function then uses its own execution role to write a valid submission to the intended DynamoDB table. Permission to invoke the function and permission to write a record are two different checks. [AWS: Using Lambda with an API Gateway endpoint](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway.html)
+
+The table below is a reproducible sample contract for an isolated test, not a report of live traffic or a test run in production. Send a synthetic submission with a valid name, email, subject, and message, then repeat it with only the subject blank. Seeing that Lambda ran does not prove the form was saved; check the HTTP response and the test table in both cases.
+
+| Test input | Expected response | Expected write |
+| --- | --- | --- |
+| `POST /contact`, with `reader@example.com` and a test subject and message | HTTP 200 with a success flag | One fixture record |
+| Same route and input with an empty subject | HTTP 400 with an input error | No new record |
+
+Use the request ID from the response and logs to track the submission, then compare what happened in the isolated test table. Log the stage and outcome instead of copying the entire submission into a log. If the request never reaches Lambda, check the path, method, selected integration, and invoke permission. If the function runs but does not write, check validation, the execution role, and the storage error separately. Keeping the explicit Gateway route makes this distinction visible in the example. It is a design choice, not a workaround for a Lambda limitation.
+
+One trap is confusing browser access with authentication. A function URL using `AWS_IAM` requires an authorized signed request; do not put AWS access keys into the browser so it can sign. With `NONE`, Lambda does not perform IAM authentication. If the resource policy allows public invocation, other clients can send requests to the URL. Restricting CORS to your site's origin does not stop non-browser clients. If the application needs JWTs from an existing identity provider, account for that when choosing the entry point rather than treating CORS as an authentication mechanism. [AWS: Control access to Lambda function URLs](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)
+
+The function's responsibilities do not disappear once the entry point is chosen. Keep required-field validation, writes, and error responses distinct so an invalid submission never follows the success path. A browser timeout also does not prove that no write occurred; check the matching request before treating a retry as safe. If you later change the entry point, keep the same inputs and intended results, then recheck the event fields and response format the function actually receives or returns.
 
 ## Things to Keep in Mind
 
@@ -59,17 +82,25 @@ For a personal MVP, keep your function short, reduce external dependencies, and 
 
 - Lambda is serverless compute
 - It runs based on events (event-driven)
-- You can build APIs by combining it with API Gateway
+- You can invoke Lambda through API Gateway; choose the HTTP entry point according to the requirements instead of assuming a fixed pairing
 - It integrates easily with AWS services like DynamoDB
 - You do not manage always-on servers
 
 ## Related Terms
 
-- [AWS Lambda](/terms/lambda)
+- [AWS Lambda](/en/terms/lambda)
 - [Amazon API Gateway](/terms/api-gateway)
 - [Amazon DynamoDB](/terms/dynamodb)
 
 ## What to Read Next
 
 - [Lambda and API Gateway Explained for Beginners](/blog/lambda-api-gateway-beginner)
-- [API Gateway + Lambda + DynamoDB Serverless API Architecture](/architectures/serverless-api-basic)
+- [API Gateway + Lambda + DynamoDB Serverless API Architecture](/en/architectures/serverless-api-basic)
+
+## Corrections
+
+### 2026-12-18
+
+The earlier version incorrectly presented API Gateway as a requirement for accepting HTTP requests with Lambda. This revision distinguishes when to use a Lambda function URL, API Gateway, or an ALB, and keeps the API Gateway contact form as one architectural example with a reproducible verification exercise. Only the article changed; the site's HTTP entry point and AWS resources were not changed.
+
+[AWS: Lambda function URLs](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html) · [AWS: Choose an HTTP invocation method](https://docs.aws.amazon.com/lambda/latest/dg/apig-http-invoke-decision.html) · [AWS: ALB and Lambda](https://docs.aws.amazon.com/lambda/latest/dg/services-alb.html)
