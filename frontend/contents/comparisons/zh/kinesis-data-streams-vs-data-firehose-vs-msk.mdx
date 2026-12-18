@@ -1,0 +1,71 @@
+# Kinesis Data Streams、Data Firehose 還是 MSK？先看誰要讀資料
+
+## 選擇重點
+
+一間網店要收集點擊事件，產品團隊希望每次互動只送出一次。異常偵測團隊更新程式後若發現誤判，必須能從一小時前重讀事件，且不能阻斷正在運作的讀取端。另一組分析人員不需要隨時讀串流，只等 Amazon S3 裡的檔案。此外，另一個使用相同事件格式的團隊，已經有必須維持相容的 Kafka 用戶端與消費者群組。雖然三組都說自己需要串流，實際上要求的是可重讀的事件來源、代管的資料交付，或者 Kafka 介面。先寫下讀取端不可妥協的要求，再選服務。以下用自行設計的測試資料說明預期結果，不代表實際上線的量測或 AWS 的服務承諾。
+
+### 一分鐘認識 Kafka
+
+Apache Kafka 是在 AWS 之外開發的開放原始碼事件串流平台。**主題（topic）**用來歸集同一類事件，例如網店點擊。每個主題由一個或多個可並行處理的**分割區（partition）**日誌組成。紀錄只在同一分割區內有順序，不是整個主題共用一個順序。**生產者（producer）**是把事件寫入主題的用戶端，**消費者（consumer）**則是讀取事件的用戶端。 [Apache Kafka 官方入門](https://kafka.apache.org/intro/)
+
+Amazon MSK 是 AWS 的 Apache Kafka 受管服務。AWS 維運 Kafka 基礎設施，應用程式仍透過 Kafka 用戶端讀寫事件。 [什麼是 Amazon MSK？](https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html)
+
+## 比較表
+
+| 下游的必要條件 | 優先評估 | 需要檢查什麼 |
+| --- | --- | --- |
+| 多個 AWS 原生讀取端可各自從保留範圍重讀 | Amazon Kinesis Data Streams | 分割區鍵、順序範圍、保留時間與各讀取端的進度 |
+| 只需代管方式把事件交付到 S3 | Amazon Data Firehose | 來源、目的地、緩衝和實際交付結果 |
+| 必須沿用 Kafka 生產者和消費者協定 | Amazon MSK | 用戶端、驗證、主題設定、區域及叢集模式 |
+
+
+## 實務選型
+
+### 可重讀的資料要保留，且不能打斷線上讀取
+
+異常偵測情境先選 Kinesis Data Streams。事件帶穩定的事件 ID，範例用商店代號當分割區鍵。同一商店的資料在寫入當下會依鍵落到同一個分片。序號以分片為範圍，不適合比較兩個分片的先後；相同分割區鍵本身也不會讓多個寫入程序的並行操作或重試變得有序。若業務真的需要同一分片嚴格遞增的寫入順序，令單一寫入流程依序呼叫 PutRecord，保留上一筆序號並傳入 SequenceNumberForOrdering。若用 PutRecords 批次寫入，某筆失敗不會阻止後面的資料成功，局部重試可能改變原本想要的順序。無論採用哪種呼叫，都要保留事件 ID，讓發送警示的流程能依同一識別碼去重。若大部分流量集中於一間店，先檢查分割區鍵過熱，不要只增加讀取程序就當作問題已解決。[串流概念](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html) · [PutRecord](https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecord.html) · [PutRecords](https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecords.html)
+
+用 shop-7:1 至 shop-7:3，加另一間店的一筆事件當驗收資料。先讓線上讀取端繼續前進，再啟動重讀端從保留範圍取回三個 ID，核對重讀不影響原讀取端的位置。刻意再送同一 ID，預期不會出現第二則警示；不要拿另一間店的事件驗證全域順序。預設保留 24 小時，最多可設定到 365 天。如果事件已超過目前保留期，就改查另外保存的物件或歷史資料，不會因事後增加保留時間而找回已到期的事件。選定保留時間時，應把發現故障及準備好重讀程序的時間都算進去，而不只是程式預計重跑多久。[串流保留期](https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html)
+
+### 只需將事件存成物件，不必自己維護讀取程序
+
+若分析團隊只需要把點擊資料送到 S3，可從 Data Firehose 的 Direct PUT 評估。它負責緩衝並交付資料，不是讓應用程式任意指定歷史讀取位置的介面。寫入端收到成功，不等於已經看到目的地物件。將三個測試 ID 送往隔離的測試前綴，檢查交付物件內容是否出現這些 ID，並查看 DeliveryToS3.DataFreshness。有延後時先比對資料量、目的地權限和交付錯誤，避免把正在緩衝或等待處理的事件臆測為已遺失。緩衝設定是交付行為的參考，不是從寫入到抵達的時間保證。若報表對資料新鮮度有要求，把最大可接受的延誤寫進驗收，再決定是否適合讀取交付物件，而不是把每筆檔案抵達當成同步處理的承諾。[交付行為](https://docs.aws.amazon.com/firehose/latest/dev/basic-deliver.html) · [交付指標](https://docs.aws.amazon.com/firehose/latest/dev/monitoring-with-cloudwatch-metrics.html)
+
+同時需要重讀和交付時，可讓 Kinesis 保留事件、Firehose 讀取串流並交付到 S3。Firehose 不是必經元件：符合條件的 On-demand Standard 或 On-demand Advantage Kinesis 串流也可直接交付到 S3 通用儲存貯體，應先確認區域、容量模式及目的地限制。如果只要保存原本的資料格式，先比較原生交付；如果需要 Firehose 支援的轉換或目的地，再評估加上該層。從 S3 找歷史事件是依物件及前綴查詢，不等同於使用串流的分片順序或讀取位置。原始物件和已處理報表也應使用不同的測試前綴，避免以報表輸出誤判上游是否交付完整。[Firehose 讀取 Kinesis](https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html) · [Kinesis 原生交付](https://docs.aws.amazon.com/streams/latest/dev/data-delivery.html) · [交付限制](https://docs.aws.amazon.com/streams/latest/dev/data-delivery-quotas.html)
+
+### 必須保留 Kafka 介面時才以 Kafka 為先
+
+若另一團隊不可更換既有 Kafka 用戶端，從 Amazon MSK 評估，而不是把 Kinesis API 當成等價的替換。先在測試主題確認用戶端可依所選叢集的身分驗證方式連線，明確設定分割區鍵，讓兩個不同群組各自讀取，再於同一分割區驗證位移和重新讀取。不要把不同分割區的位移互相比較。如果用戶端不能驗證，或調整分割方式後不再滿足原本的順序假設，就不能只以成功啟動叢集作為取代完成的證據。分析人員若同樣要檔案，Firehose 可選 MSK 作來源。2026 年 12 月 18 日核對的 MSK Serverless 官方指南列出東京，未列出台北；不能據此把其他 MSK 叢集模式的供應範圍一概而論。定案前分別核對部署模式、驗證方式及目標區域。[MSK Serverless](https://docs.aws.amazon.com/msk/latest/developerguide/serverless.html) · [Firehose 讀取 MSK](https://docs.aws.amazon.com/firehose/latest/dev/writing-with-msk.html)
+
+### 須用相同假設比較費用，而不是比單一流量價格
+
+先列原始事件數與平均大小，再列每個讀取端的實際讀取量、重讀預算、保留期和跨區域傳輸。例如事件有一百萬筆、每筆一千位元組，依十進位單位估算的原始寫入量是 1 GB，還沒套用計費進位。兩個讀取端各讀完整資料，再加一次全量重讀，原始讀取量就有 3 GB，而不是 1 GB。把這些原始數字先寫進規模估算，再另外套用底層服務的計量方式，不要把原始資料量誤報成計費結果。
+
+Kinesis 預先佈建模式看分片時數和 PUT 單位；隨需模式看寫入與讀取資料量，並分別評估 Standard 的串流時數與 Advantage 的最低用量條件。保留與讀取功能也應依容量模式判斷。Firehose 依來源、目的地及選用處理計量，包括 Direct PUT 或 Kinesis 來源的小筆紀錄進位，不能把該計量直接套到 MSK 來源。MSK 則依模式核對叢集或代理程式容量、傳輸資料量與儲存。把 S3 儲存請求費、資料傳輸及串接第二個服務的費用另列，不要直接挪用美國區域的單價。評估後再做一次反向核對：若拿掉重讀、格式轉換或 Kafka 相容要求，選型是否真的改變？若答案不變，就重新檢查假設是不是寫錯了。[Kinesis 定價](https://aws.amazon.com/kinesis/data-streams/pricing/) · [Firehose 定價](https://aws.amazon.com/firehose/pricing/) · [MSK 定價](https://aws.amazon.com/msk/pricing/)
+
+## 常見誤解
+
+- **共用一個分割區鍵不等於並行寫入一定有順序。** 檢查是哪個寫入端、分片及 API 決定順序。重複事件用穩定事件 ID 去重，不把分片序號當成全域時鐘。
+- **寫入受理不等於 S3 已收件。** 報表要開始處理前，先核對目的地物件內容及交付新鮮度。
+- **Kafka 協定相容不等於可以跳過連線測試。** 用預計採用的叢集模式及網路路徑，查核用戶端驗證與消費進度。
+
+## 總結
+
+先釐清讀取端需要什麼，才能避免為沒有的需求加上服務。需要重讀時保留串流；只需要交付物件時，先比較代管交付；不能更換 Kafka 介面時，先核對與 MSK 的相容性。驗收時分開記錄正反例的證據與帳單估算，不以其中一項替代另一項。
+
+## AWS 官方參考
+
+- [AWS 應用程式整合服務選型指南](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/application-integration-on-aws-how-to-choose.html)
+- [Firehose 備援與緩衝設定](https://docs.aws.amazon.com/firehose/latest/dev/create-configure-backup.html)
+- [Amazon MSK 的 Apache Kafka 用戶端最佳實務](https://docs.aws.amazon.com/msk/latest/developerguide/bestpractices-kafka-client.html)
+
+## 相關用語
+
+- [Kinesis 詞條](/terms/kinesis)：了解即時資料如何進入及交由後端處理。
+- [S3 詞條](/terms/s3)：理解物件儲存的目的地，不將它和串流保留混為一談。
+
+## 相關題目
+
+- [SAA-047 練習題](/zh/questions/saa-047)：練習同時判斷多個讀取端、單一來源的順序與重讀。
+
+由 [AWS Cert Roadmap Lab 專案](/about) 維護。
