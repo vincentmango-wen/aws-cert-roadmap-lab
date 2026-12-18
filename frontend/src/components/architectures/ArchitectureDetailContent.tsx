@@ -31,6 +31,7 @@ type ArchitectureDetailContentProps = {
 
 // Only reviewed horizontal diagrams opt in; all other articles retain responsive images.
 const horizontalDiagramWidths: Readonly<Record<string, number>> = {
+  "s3-athena-partitioned-logs": 1080,
   "sns-sqs-fanout": 774,
   "sqs-lambda-async-processing": 1040,
   "cloudwatch-monitoring-basic": 1000,
