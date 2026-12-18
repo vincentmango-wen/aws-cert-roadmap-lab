@@ -2135,5 +2135,44 @@ export const announcements: Announcement[] = [{
         }
       }
     ]
-  }
+  },
+{
+  "id": "saa-c03-079-108-and-amplify",
+  "eventKind": "new",
+  "category": "question-bank",
+  "date": "2026-12-18",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "新增 30 題 SAA-C03 練習題與 AWS Amplify 用語",
+      "summary": "SAA-C03 題庫新增第 079 至 108 題，用語集也新增 AWS Amplify 條目，說明 Amplify Hosting 與自管 S3 搭配 CloudFront 的差異。兩項內容都提供繁體中文、日文和英文。"
+    },
+    "ja": {
+      "title": "SAA-C03の練習問題30問とAWS Amplifyの用語解説を追加",
+      "summary": "SAA-C03の問題集に079〜108の30問を追加しました。用語集にはAWS Amplifyを追加し、Amplify Hostingと、S3とCloudFrontを自分で構成する場合の違いを解説します。どちらも日本語・繁体字中国語・英語で読めます。"
+    },
+    "en": {
+      "title": "30 new SAA-C03 practice questions and an AWS Amplify glossary entry",
+      "summary": "The SAA-C03 practice bank adds questions 079–108. A new AWS Amplify glossary entry explains how Amplify Hosting differs from setting up S3 with CloudFront yourself. Both additions are available in Traditional Chinese, Japanese, and English."
+    }
+  },
+  "links": [
+    {
+      "path": "/questions/saa",
+      "labels": {
+        "zh": "查看 SAA-C03 題庫",
+        "ja": "SAA-C03の問題を見る",
+        "en": "View SAA-C03 questions"
+      }
+    },
+    {
+      "path": "/terms",
+      "labels": {
+        "zh": "查看 AWS 用語集",
+        "ja": "AWS用語集を見る",
+        "en": "View the AWS glossary"
+      }
+    }
+  ]
+}
 ];
