@@ -523,4 +523,18 @@ export const blogPosts: BlogPostMeta[] = [
     publishedAt: "2026-12-11",
     updatedAt: "2026-12-11",
   },
+  {
+    postId: "blog-029",
+    slug: "aws-login-sign-in-duration-vs-sts-session",
+    title: "AWS のサインイン期間と STS 認証情報の有効期限は何が違う？",
+    description:
+      "読み取り専用の検証例を使い、AWS Sign-In と STS AssumeRole の有効期限、ロールの上限、ロールチェーンの制約を二つの時刻から切り分けます。",
+    category: "Security",
+    tags: ["AWS Sign-In", "AWS STS", "IAM", "AWS CLI"],
+    targetKeywords: ["AWS Sign-In サインイン期間", "STS AssumeRole 有効期限"],
+    author: "AWS Cert Roadmap Lab",
+    published: true,
+    publishedAt: "2026-12-17",
+    updatedAt: "2026-12-17",
+  },
 ];
