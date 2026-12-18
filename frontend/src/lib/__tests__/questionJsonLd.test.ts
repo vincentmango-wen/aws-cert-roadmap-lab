@@ -122,27 +122,33 @@ describe("buildQuestionQuizJsonLd", () => {
     }
   });
 
-  it("(1b) acceptedAnswer matches correctChoiceId for every real clf-c02.ja.json question", () => {
+  it("(1b) acceptedAnswer and suggestedAnswer match the answer key for every real clf-c02.ja.json question", () => {
     const violations: string[] = [];
 
     for (const question of clfQuestions) {
       const jsonLd = buildQuestionQuizJsonLd(question, "ja");
       const node = getQuestionNode(jsonLd);
-      const correctChoice = question.choices.find(
-        (choice) => choice.choiceId === question.correctChoiceId,
+      const ids = question.questionType === "multiple" ? question.correctChoiceIds : [question.correctChoiceId];
+      const correct = question.choices.flatMap(({ choiceId, text }, position) =>
+        ids.some((id) => id === choiceId) ? [{ position, text }] : [],
       );
-
-      if (!correctChoice) {
-        violations.push(`${question.questionId}: correctChoice not found`);
-        continue;
+      const accepted = Array.isArray(node.acceptedAnswer) ? node.acceptedAnswer : [node.acceptedAnswer];
+      const incorrect = question.choices.flatMap(({ choiceId, text }, position) =>
+        ids.some((id) => id === choiceId) ? [] : [{ position, text }],
+      );
+      if (
+        node.answerCount !== ids.length ||
+        accepted.length !== ids.length ||
+        correct.length !== ids.length ||
+        accepted.some((answer, index) => answer?.text !== correct[index]?.text || answer?.position !== correct[index]?.position)
+      ) {
+        violations.push(`${question.questionId}: acceptedAnswer does not match the annotated choices`);
       }
-      if (node.acceptedAnswer.text !== correctChoice.text) {
-        violations.push(`${question.questionId}: acceptedAnswer text mismatch`);
-      }
-      if (node.suggestedAnswer.length !== question.choices.length - 1) {
-        violations.push(
-          `${question.questionId}: suggestedAnswer length=${node.suggestedAnswer.length}`,
-        );
+      if (
+        node.suggestedAnswer.length !== incorrect.length ||
+        node.suggestedAnswer.some((answer, index) => answer.text !== incorrect[index]?.text || answer.position !== incorrect[index]?.position)
+      ) {
+        violations.push(`${question.questionId}: suggestedAnswer does not match the remaining choices`);
       }
       if (node.text !== question.question) {
         violations.push(`${question.questionId}: question text mismatch`);
