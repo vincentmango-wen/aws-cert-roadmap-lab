@@ -7869,5 +7869,634 @@
     "published": true,
     "createdAt": "2026-12-18",
     "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-133",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "easy",
+    "question": "An archive accepts object uploads and grows unpredictably. Which storage avoids having to provision and resize a fixed disk?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Amazon EBS volumes"
+      },
+      {
+        "choiceId": "B",
+        "text": "Amazon S3 buckets"
+      },
+      {
+        "choiceId": "C",
+        "text": "EC2 instance store"
+      },
+      {
+        "choiceId": "D",
+        "text": "A fixed-size disk on Amazon EC2"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "S3 stores objects in buckets without requiring you to size a disk. EBS and instance disks expose finite volumes that you size or select when provisioning.",
+    "choiceExplanations": {
+      "A": "EBS volumes have a specified capacity that you manage.",
+      "B": "Correct. S3 accepts object uploads without provisioning a fixed volume.",
+      "C": "Instance store capacity depends on the instance type.",
+      "D": "A fixed-size disk needs capacity changes as the archive grows."
+    },
+    "practicalNote": "Estimate the size and arrival rate of objects to forecast storage cost, not to choose the size of a disk to provision. Confirm that the uploader can write through an object API instead of requiring a filesystem mounted on the host.\n\nFor an existing disk-based archive, check how the application lists and retrieves files. Moving to an object interface may require changing that code. Test representative large uploads and verify that objects can be listed and retrieved before retiring the existing archive.",
+    "officialDocs": [
+      {
+        "label": "Amazon S3 storage model",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+      },
+      {
+        "label": "Amazon EBS volume sizing",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "ebs",
+      "efs"
+    ],
+    "relatedTerms": [
+      "s3",
+      "ebs"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "s3",
+      "storage",
+      "object-storage"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-134",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "normal",
+    "question": "Readers in several regions repeatedly download identical cacheable reports. The team cannot add origin servers. What should it add to reduce requests reaching the origin?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "An ALB in front of the same origins"
+      },
+      {
+        "choiceId": "B",
+        "text": "An NLB in front of the same origins"
+      },
+      {
+        "choiceId": "C",
+        "text": "A second origin DNS name"
+      },
+      {
+        "choiceId": "D",
+        "text": "CloudFront with edge caching"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "CloudFront can answer matching requests from an edge cache while the cached report is fresh. ALB and NLB distribute requests to targets but do not cache report copies.",
+    "choiceExplanations": {
+      "A": "ALB routes HTTP requests but does not serve cached reports.",
+      "B": "NLB distributes transport-layer traffic, not cached report content.",
+      "C": "A new DNS name does not add cached report copies.",
+      "D": "Correct. Cache hits can serve reports without fetching them from the origin."
+    },
+    "practicalNote": "Check whether requests can safely share one cache entry before publishing reusable reports. Use an appropriate cache policy for inputs that change the response, and do not treat personal reports as shared copies.\n\nMeasure requests reaching the origin before and after enabling caching with comparable traffic. The first request for a cache key might still reach the origin, and expiration or requests with different cache keys can lower the hit rate.",
+    "officialDocs": [
+      {
+        "label": "CloudFront edge delivery",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+      },
+      {
+        "label": "CloudFront cache keys",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-the-cache-key.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront",
+      "elb"
+    ],
+    "relatedTerms": [
+      "cloudfront",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "cloudfront",
+      "cdn",
+      "edge"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-135",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "normal",
+    "question": "An external build service signs in through a trusted identity provider. It needs temporary AWS access limited to approved deployment resources. Which two controls satisfy these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "An IAM role for the trusted federated identity"
+      },
+      {
+        "choiceId": "B",
+        "text": "A long-lived access key for an IAM user"
+      },
+      {
+        "choiceId": "C",
+        "text": "A policy limited to deployment actions and resources"
+      },
+      {
+        "choiceId": "D",
+        "text": "An IAM group that stores provider tokens"
+      },
+      {
+        "choiceId": "E",
+        "text": "A policy that grants administrator access"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ],
+    "explanation": "A trusted federated identity can assume an IAM role to obtain temporary credentials. A scoped permissions policy limits what the resulting session can do.",
+    "choiceExplanations": {
+      "A": "Correct. The external identity assumes a role and uses temporary credentials.",
+      "B": "A long-lived access key does not meet the temporary access requirement.",
+      "C": "Correct. Limit the allowed actions and the target resources.",
+      "D": "An IAM group organizes IAM users and does not store tokens.",
+      "E": "Administrator access exceeds the deployment scope."
+    },
+    "practicalNote": "Keep the role's trust decision separate from its permissions. Trust controls which external identities can obtain a session, while the permissions policy controls access once the session exists. Scope both to the intended build and deployment purpose.\n\nIn a test account, verify that the approved identity can obtain a session and deploy only to the expected resource. An identity outside the trust conditions and a request targeting a different resource should both be denied.",
+    "officialDocs": [
+      {
+        "label": "IAM roles and temporary credentials",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html"
+      },
+      {
+        "label": "IAM policy elements: Resource",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "role",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-136",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "easy",
+    "question": "Two EC2 instances use the same unmodified default VPC security group. What does that group's default inbound rule permit?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Traffic from resources in that security group"
+      },
+      {
+        "choiceId": "B",
+        "text": "Traffic from every internet source"
+      },
+      {
+        "choiceId": "C",
+        "text": "Traffic from all resources in the VPC"
+      },
+      {
+        "choiceId": "D",
+        "text": "No traffic from the same security group"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "The default security group allows inbound traffic from resources associated with that same group. It does not automatically allow inbound traffic from every resource in the VPC or from the internet.",
+    "choiceExplanations": {
+      "A": "Correct. The group's own ID is the inbound rule source.",
+      "B": "The default inbound source is the group, not the internet.",
+      "C": "Membership in the VPC alone does not match the inbound rule.",
+      "D": "The rule explicitly allows traffic from the same group."
+    },
+    "practicalNote": "This is the default rule before anyone changes it. Check the security groups attached to both resources and the actual inbound rules when diagnosing an unexpected connection. A shared VPC or subnet alone does not make two resources members of the same group.\n\nAlso check routing and other controls such as the network ACL when validating reachability. The security group rule describes one allowance, not a guarantee that the network path exists or the destination application is listening.",
+    "officialDocs": [
+      {
+        "label": "Default VPC security-group rules",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "vpc"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "security-group-vs-nacl"
+    ],
+    "tags": [
+      "security-group",
+      "networking"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-137",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "hard",
+    "question": "A private subnet must call CloudWatch API endpoints without internet egress. The team must also filter incoming HTTPS at the endpoint using a security group. Which option fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "A gateway VPC endpoint"
+      },
+      {
+        "choiceId": "B",
+        "text": "A public NAT gateway"
+      },
+      {
+        "choiceId": "C",
+        "text": "An interface VPC endpoint"
+      },
+      {
+        "choiceId": "D",
+        "text": "An internet gateway"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "CloudWatch supports an interface VPC endpoint. It provides private access through endpoint network interfaces where a security group can control inbound HTTPS.",
+    "choiceExplanations": {
+      "A": "Gateway endpoints do not support CloudWatch or endpoint security groups.",
+      "B": "A public NAT gateway needs internet egress for public destinations.",
+      "C": "Correct. The interface endpoint uses network interfaces with security groups.",
+      "D": "An internet gateway does not provide a private API endpoint."
+    },
+    "practicalNote": "Distinguish where a network control applies from the authorization to use an API. For an interface endpoint, restrict inbound HTTPS on its security group to the intended workload, then review the workload's IAM permissions separately.\n\nCheck that a client in the expected subnet resolves and reaches the private endpoint. Test an allowed request and a request from a source that the endpoint security group should reject. Avoid adding public egress merely to hide a private connectivity problem.",
+    "officialDocs": [
+      {
+        "label": "Interface endpoints and security groups",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/interface-endpoints.html"
+      },
+      {
+        "label": "CloudWatch interface VPC endpoints",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-and-interface-VPC.html"
+      }
+    ],
+    "relatedServices": [
+      "vpc",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "vpc",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
+    ],
+    "tags": [
+      "networking",
+      "vpc",
+      "security-group"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-138",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "easy",
+    "question": "A telemetry collector must distribute incoming UDP datagrams across several registered targets. Which AWS option supports that listener protocol?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "An Application Load Balancer"
+      },
+      {
+        "choiceId": "B",
+        "text": "A Network Load Balancer"
+      },
+      {
+        "choiceId": "C",
+        "text": "A CloudFront distribution"
+      },
+      {
+        "choiceId": "D",
+        "text": "An API Gateway HTTP API"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "An NLB supports UDP listeners and forwards datagrams to registered targets. The other services listed do not provide this UDP load-balancing interface.",
+    "choiceExplanations": {
+      "A": "An ALB handles HTTP and HTTPS application traffic.",
+      "B": "Correct. An NLB can listen for UDP traffic and forward it to targets.",
+      "C": "CloudFront delivers web content; it is not a UDP listener for this workload.",
+      "D": "An HTTP API accepts HTTP requests, not raw UDP datagrams."
+    },
+    "practicalNote": "Start by writing down the incoming protocol before comparing load balancers. A browser using an HTTP endpoint is different from an agent that already emits raw UDP telemetry.\n\nIn a test environment, send representative UDP datagrams and verify they arrive at the registered targets. Check the listener and target group protocols separately from application-level health, and do not infer successful UDP delivery from a browser test.",
+    "officialDocs": [
+      {
+        "label": "Network Load Balancer listeners",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-listeners.html"
+      }
+    ],
+    "relatedServices": [
+      "elb"
+    ],
+    "relatedTerms": [
+      "elb"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "networking"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-139",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "An SQS FIFO producer loses a send acknowledgment and retries two minutes later. What prevents the retry from adding a second copy to the queue?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Assign a new deduplication ID to the retry"
+      },
+      {
+        "choiceId": "B",
+        "text": "Reuse only the original message group ID"
+      },
+      {
+        "choiceId": "C",
+        "text": "Increase the queue’s message retention period"
+      },
+      {
+        "choiceId": "D",
+        "text": "Reuse the original message deduplication ID"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "A FIFO queue suppresses repeated sends with the same deduplication ID within its five-minute deduplication interval. This prevents an extra enqueue when the original send already succeeded.",
+    "choiceExplanations": {
+      "A": "A different ID identifies a distinct send to the deduplication mechanism.",
+      "B": "The group ID controls ordering, not producer deduplication.",
+      "C": "Retention controls message lifetime, not whether a send is duplicated.",
+      "D": "Correct. Reusing the ID within the deduplication interval suppresses a duplicate enqueue."
+    },
+    "practicalNote": "Assign each event a stable deduplication ID before the first send and reuse it only for retries of that event. This handles an uncertain send acknowledgment without merging different events.\n\nIn a test, send the same event ID twice within the interval and a different event ID once. Check that the repeated ID does not add a second message and the other event still arrives. Test consumer retries separately; producer deduplication does not make downstream writes idempotent.",
+    "officialDocs": [
+      {
+        "label": "FIFO queue producer deduplication",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "sqs-standard-vs-fifo"
+    ],
+    "tags": [
+      "fifo",
+      "retry",
+      "sqs"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-140",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "hard",
+    "question": "A workflow must pause overnight for an external approval and resume the waiting task when the authorized approval system responds. Which two choices meet these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use an Express workflow for its short execution limit"
+      },
+      {
+        "choiceId": "B",
+        "text": "Use a Standard workflow for the overnight wait"
+      },
+      {
+        "choiceId": "C",
+        "text": "Keep a Lambda invocation running overnight"
+      },
+      {
+        "choiceId": "D",
+        "text": "Use a time-based Wait state alone to accept the decision"
+      },
+      {
+        "choiceId": "E",
+        "text": "Use a task token callback to resume the waiting task"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ],
+    "explanation": "Standard meets the overnight duration requirement and supports a task-token callback. The approval system can return the token through an authorized integration so the task resumes on the decision, not on a timer.",
+    "choiceExplanations": {
+      "A": "Express executions cannot run long enough and do not support task-token callbacks.",
+      "B": "Correct. A Standard execution can span an overnight approval process.",
+      "C": "A Lambda invocation cannot stay active for an overnight wait.",
+      "D": "A timer advances when time elapses, not when an authorized decision arrives.",
+      "E": "Correct. A task token lets an authenticated backend resume the waiting task with its result."
+    },
+    "practicalNote": "Define how the approval system maps a decision to the exact waiting task. Keep the token in a trusted backend and return it only after validating the reviewer and request.\n\nTest that no decision leaves the task waiting, a valid decision resumes the intended execution, and an invalid or stale decision cannot resume it. Give the approval window a timeout so an abandoned request can follow an explicit failure path rather than wait indefinitely.",
+    "officialDocs": [
+      {
+        "label": "Standard and Express workflow types",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+      },
+      {
+        "label": "Wait for a callback with task token",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html"
+      }
+    ],
+    "relatedServices": [
+      "step-functions"
+    ],
+    "relatedTerms": [
+      "step-functions"
+    ],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "step-functions",
+      "workflow"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-141",
+    "exam": "CLF-C02",
+    "category": "Billing, Pricing, and Support",
+    "domain": "Billing, Pricing, and Support",
+    "difficulty": "normal",
+    "question": "An Express workflow runs the same number of requests with unchanged billed memory. Its billed execution time per request rises. Which workflow charge increases before discounts?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "The per-request charge total"
+      },
+      {
+        "choiceId": "B",
+        "text": "A charge for stored state machine definitions"
+      },
+      {
+        "choiceId": "C",
+        "text": "The duration-based compute charge"
+      },
+      {
+        "choiceId": "D",
+        "text": "The Standard state-transition charge"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "Express charges by request count and compute usage. With the same billed memory and more billed time on every execution, duration-based usage rises while requests remain unchanged.",
+    "choiceExplanations": {
+      "A": "The scenario fixes the number of requests being charged.",
+      "B": "The number of definitions is not an Express pricing meter.",
+      "C": "Correct. Longer billed time increases memory-times-duration usage at fixed billed memory.",
+      "D": "State transitions are the Standard workflow meter, not this Express charge."
+    },
+    "practicalNote": "Compare runs using the memory and duration quantities actually billed by Express, not the number of boxes drawn in the workflow. Hold request volume and billed memory steady when attributing the usage change to time.\n\nIn a cost worksheet, separate the Express request charge from its memory-times-duration charge. Use the pricing for the intended Region and track fees for invoked services separately. This isolates the workflow meter without assuming the full bill changes by the same amount.",
+    "officialDocs": [
+      {
+        "label": "AWS Step Functions pricing",
+        "url": "https://aws.amazon.com/step-functions/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "step-functions"
+    ],
+    "relatedTerms": [
+      "step-functions"
+    ],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "step-functions",
+      "workflow",
+      "billing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-142",
+    "exam": "CLF-C02",
+    "category": "Billing, Pricing, and Support",
+    "domain": "Billing, Pricing, and Support",
+    "difficulty": "normal",
+    "question": "Private-subnet instances use NAT for a public API and uploads to S3 in the same Region. Which change avoids NAT processing charges for S3 while keeping public API access?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Add an S3 gateway endpoint and keep the NAT route"
+      },
+      {
+        "choiceId": "B",
+        "text": "Move the NAT gateway to a different subnet"
+      },
+      {
+        "choiceId": "C",
+        "text": "Add an internet gateway to the private subnet"
+      },
+      {
+        "choiceId": "D",
+        "text": "Replace NAT with a route only to S3"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "An S3 gateway endpoint provides a more specific S3 route, so those uploads bypass NAT processing. The NAT default route remains available for the public API.",
+    "choiceExplanations": {
+      "A": "Correct. S3 traffic uses the endpoint route; the public API still uses NAT.",
+      "B": "Moving the gateway does not make S3 traffic bypass NAT processing.",
+      "C": "An internet gateway alone does not give private instances the required outbound access.",
+      "D": "A route only to S3 would remove the public API’s NAT path."
+    },
+    "practicalNote": "Check which private-subnet route tables are associated with the gateway endpoint. The S3 prefix-list route and the NAT default route should both be present for this design.\n\nTest same-Region uploads and the public API separately. Compare NAT processed bytes with similar workloads before and after the change; do not attribute unrelated traffic changes to the endpoint. Keeping NAT for the public API preserves its hourly charge, and S3 requests and storage still have their own charges.",
+    "officialDocs": [
+      {
+        "label": "Amazon VPC pricing",
+        "url": "https://aws.amazon.com/vpc/pricing/"
+      },
+      {
+        "label": "Gateway endpoints for Amazon S3",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      }
+    ],
+    "relatedServices": [
+      "vpc",
+      "s3"
+    ],
+    "relatedTerms": [
+      "vpc",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
+    ],
+    "tags": [
+      "vpc",
+      "s3",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-18",
+    "updatedAt": "2026-12-18"
   }
 ]

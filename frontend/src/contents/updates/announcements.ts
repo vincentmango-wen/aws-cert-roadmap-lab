@@ -2104,5 +2104,36 @@ export const announcements: Announcement[] = [{
         }
       }
     ]
+  },
+  {
+    "id": "clf-c02-133-142",
+    "eventKind": "new",
+    "category": "question-bank",
+    "date": "2026-12-18",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "新增 10 題 CLF-C02 練習題",
+        "summary": "新增第 133 至 142 題，涵蓋四個考試領域，包括 8 題單選和 2 題五選二複選。每題提供繁中、日文及英文，附逐項解析、實務備註及 AWS 官方參考資料。"
+      },
+      "ja": {
+        "title": "CLF-C02 の練習問題を 10 問追加",
+        "summary": "四つの試験分野を対象に 133〜142 の 10 問を追加しました。単一選択が 8 問、五つから二つを選ぶ複数選択が 2 問です。繁体字中国語、日本語、英語で、各選択肢の解説、実務上のポイント、AWS 公式資料を確認できます。"
+      },
+      "en": {
+        "title": "10 additional CLF-C02 practice questions",
+        "summary": "Adds questions 133–142 across all four exam domains: eight single-answer questions and two Choose two questions. All are available in Traditional Chinese, Japanese and English, with per-option explanations, practical notes and official AWS references."
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/clf",
+        "labels": {
+          "zh": "查看 CLF-C02 題庫",
+          "ja": "CLF-C02 の問題を見る",
+          "en": "View CLF-C02 questions"
+        }
+      }
+    ]
   }
 ];
