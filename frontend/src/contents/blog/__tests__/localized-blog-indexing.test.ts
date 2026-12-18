@@ -24,7 +24,7 @@ const cases = [
   ["saa-database-selection-rds-dynamodb", "2026-08-02"],
   ["saa-decoupling-sqs-sns-eventbridge", "2026-11-09"],
   ["s3-beginner-object-storage", "2026-12-17"],
-  ["lambda-beginner-serverless", "2026-08-20"],
+  ["lambda-beginner-serverless", "2026-12-18"],
   ["apigateway-beginner-http-api", "2026-08-20"],
   ["dynamodb-beginner-nosql", "2026-08-20"],
   ["cloudfront-beginner-cdn", "2026-08-20"],
@@ -83,6 +83,27 @@ it("retains 81 prior blog URLs and six localized URLs for the Lambda and sign-in
     .toMatchObject({ index: false, follow: true });
   expect(createPageMetadata(createBlogDetailMetadataInput("zh", "not-a-real-article")).robots)
     .toMatchObject({ index: false });
+});
+
+it.each(["en", "zh", "ja"] as const)("publishes the Lambda HTTP entry-point correction and learning links in %s", (locale) => {
+  const slug = "lambda-beginner-serverless";
+  const content = loadBlogContent(locale, slug)?.content ?? "";
+  const notes = parseCorrectionNotes(content, locale);
+  expect(notes).toMatchObject({ errors: [], entries: [{ date: "2026-12-18" }] });
+  const correction = JSON.stringify(notes.entries[0]);
+  for (const source of ["urls-configuration", "apig-http-invoke-decision", "services-alb"]) {
+    expect(correction).toContain(`https://docs.aws.amazon.com/lambda/latest/dg/${source}.html`);
+  }
+  for (const marker of ["AWS_IAM", "NONE", "JWT", "POST /contact", "HTTP 200", "HTTP 400"]) {
+    expect(content).toContain(marker);
+  }
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  const publishedPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  for (const path of ["/terms/lambda", "/architectures/serverless-api-basic"]) {
+    const localizedPath = `${prefix}${path}`;
+    expect(content).toContain(`](${localizedPath})`);
+    expect(publishedPaths.has(localizedPath)).toBe(true);
+  }
 });
 
 it.each(["en", "zh", "ja"] as const)("publishes the independent expiry example in %s", (locale) => {
