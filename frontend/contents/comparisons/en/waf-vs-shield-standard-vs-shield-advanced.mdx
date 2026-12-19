@@ -2,7 +2,7 @@
 
 ## Selection at a glance
 
-A retailer runs checkout through a CloudFront distribution in front of an Application Load Balancer in Tokyo. Its support team also has a separately authorized regional entry point, with a narrower HTTP policy. The engineering lead has two decisions, not one: which HTTP requests should the application accept, and how much managed help does the business need when availability is threatened? AWS WAF addresses the first question. AWS Shield addresses the second. Shield Standard and Shield Advanced are levels of protection, not two extra filters that every application needs to stack in front of WAF.
+A retailer serves public checkout through CloudFront and also provides an explicitly approved direct regional entry. Both routes share **one Tokyo Application Load Balancer (ALB)**. WAF applies the HTTP policy; Shield provides separate DDoS protection.
 
 This is a worked design exercise with synthetic routes, measured-count assumptions, and expected outcomes. It is not a claim that the configuration was run in AWS or that an attack was simulated. The goal is to be able to explain which control owns each decision and which evidence would justify changing it. [Choosing between AWS WAF and AWS Shield](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/waf-or-shield.html)
 
@@ -18,9 +18,18 @@ This is a worked design exercise with synthetic routes, measured-count assumptio
 
 ### Put each HTTP policy where it is used
 
-Use a CloudFront-scope WAF web ACL for the public checkout policy. Create and manage that scope through US East (N. Virginia), even when the origin is in Tokyo. A separate policy for the authorized regional entry belongs on a regional web ACL associated with the Tokyo ALB. Verify the distribution association and the regional association independently; one cannot stand in for the other. If the ALB receives only CloudFront traffic and there is no separate regional policy requirement, evaluate restricting the origin and avoiding redundant inspection instead of assuming two web ACLs are required. WAF request filtering does not replace the application's authentication and authorization, or the network and origin controls that decide which front doors may reach it. [Protected resources and WAF scopes](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html)
+Associate CloudFront with a CloudFront-scope web ACL managed in US East (N. Virginia), and the shared ALB with the regional web ACL in Tokyo. Requests that CloudFront forwards to the ALB are inspected once by each ACL. Approved direct requests are inspected only by the regional ACL. Public static cache hits that never reach the ALB are inspected only at CloudFront. The regional policy must work for both routes that reach the ALB; origin access and application authorization remain separate. [WAF scopes](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html) · [CloudFront cache behavior](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
 
-For a small acceptance exercise, record two ordinary requests: an approved checkout request with synthetic data and a benign request that deliberately falls outside the proposed staging policy. Begin with the candidate rule in Count. The first request should still reach the application. The second should increment the relevant CountedRequests metric without changing the response solely because of that Count action. Record which ACL and metric actually received each request; seeing a response alone does not establish which policy inspected it. In staging, after a separate approval, verify that the proposed enforced rule rejects the second fixture while checkout still succeeds. Have the read-only observer inspect existing associations, rule counters, and approved redacted logs; leave changing rules or logging to the authorized operator. Compare with an ordinary-traffic baseline and pause if checkout starts producing unexpected denials. Do not use a DDoS simulation to validate this test. [Testing and tuning protections](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html) · [AWS WAF metrics](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+```text
+Public entry -> [CloudFront ACL]
+  Static cache hit -> returns without reaching the ALB
+  Forwarded origin request --+
+Approved direct entry -------+-> [Regional ACL] -> one Tokyo ALB
+```
+
+In staging, send three ordinary fixtures: a warm public static cache hit, a permitted uncached checkout request forwarded by CloudFront, and a permitted request via the approved direct route. Expect the edge ACL only, both ACLs, and the regional ACL only, respectively. Correlate by scope and time using approved redacted logs or CountedRequests metrics and confirm ordinary application responses. Start new rules in Count; a match is not a block. If separately authorized in staging, check that a benign policy-matching sample is rejected while normal checkout still succeeds. Do not simulate attacks or change production. [WAF testing](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html) · [WAF metrics](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+
+For the verification record, note which ACL is attached to the distribution and which is attached to the ALB. Keep the expected and observed path for each sample separate. The cache sample should have a cache-hit response, rather than simply missing from the regional log. For the forwarded sample, verify that the ALB actually received it before expecting evidence in both scopes. For the direct sample, confirm that the authorized endpoint was used. A missing metric alone is not evidence that the route avoided an ACL: also check the rule match, time window and log delivery. This distinguishes a configuration error from a test that never exercised the intended route.
 
 ### Decide whether incident-response needs justify Advanced
 
@@ -28,7 +37,7 @@ Shield Standard provides automatic protection against common network and transpo
 
 ### Compare WAF charges before and after February 1, 2027
 
-For this example use public, pay-as-you-go WAF rates reviewed on December 19, 2026. Both web ACLs have three custom rules. The distribution records 12 million inspected requests and the regional ALB records three million; those are actual inspection counts assumed for the exercise, not 15 million unique visitors. One request can be inspected in both places. Each resource is associated for the full illustrative 730 hours. There are no premium groups, extra body or capacity fees, special exclusions, Shield Advanced subscription, CloudFront flat-rate plan, private agreement, logging overages, underlying service fees, or taxes in the comparison. The identical volumes let you identify the pricing change rather than confuse it with a traffic change.
+Use public pay-as-you-go WAF rates checked December 19, 2026. Each of two web ACLs has three custom rules, and each of two resources is associated for 730 hours. Assume 10 million public static cache hits (CloudFront only), two million forwarded origin requests (both ACLs), and one million approved direct requests (regional only). That gives 12 million edge and three million regional inspections: 15 million inspections for 13 million incoming requests, not 15 million users. Cached samples are public static assets, not checkout submissions. Shield Advanced, premium inspections, other usage, underlying services, flat-rate plans, and taxes are excluded.
 
 | Usage period | Calculation | WAF charge |
 | --- | --- | ---: |
