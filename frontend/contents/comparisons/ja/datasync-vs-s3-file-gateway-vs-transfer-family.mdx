@@ -1,0 +1,83 @@
+---
+comparisonId: "cmp-020"
+slug: "datasync-vs-s3-file-gateway-vs-transfer-family"
+title: "DataSync・S3 File Gateway・Transfer Family：S3 に届くまでの経路で選ぶ"
+description: "卸売会社の例で、NAS の初回・差分転送、倉庫の SMB 共有、取引先の SFTP 受付を分け、設定と検証方法を比較します。"
+category: "Storage"
+level: "intermediate"
+examScopes: ["SAA-C03"]
+services: ["s3"]
+tags: ["storage", "migration", "s3", "comparison", "saa"]
+priority: "medium"
+published: true
+publishedAt: "2026-12-19"
+locale: "ja"
+---
+
+# DataSync・S3 File Gateway・Transfer Family：S3 に届くまでの経路で選ぶ
+
+## 選択のポイント
+
+地域の卸売会社が Amazon S3 を保管先にします。本社では業務アプリケーションが既存の NAS の NFS 共有へ商品資料を書き込みます。移行期間中はアプリケーションの接続先を変えず、先に全件をコピーしてから、夜ごとに追加・変更分を移したいと考えています。倉庫では担当者がすでに SMB のネットワークドライブから帳票を開いており、クライアント側の使い方と拠点内のキャッシュを残したいと考えています。取引先は外部から SFTP で納品ファイルを送りますが、別の取引先の受領領域にはアクセスできてはいけません。どの経路でも最終的に S3 にデータが届きますが、共通するのは保管先だけです。既存ストレージからジョブで運ぶこと、日常的に使う共有を提供すること、外部へ転送用の入口を開くことを、同じ要件として扱わないようにします。以下の試験は設計を説明する架空の例であり、AWS 環境で実行した結果や性能保証ではありません。
+
+## 比較表
+
+| 変えられない条件 | 最初に検討するサービス | 合否を決める観測点 |
+| --- | --- | --- |
+| 既存 NFS への書き込みを維持しながら初回と夜間差分をコピーする | AWS DataSync | タスクの結果、変更ファイルと未変更ファイル、検証結果 |
+| 倉庫の端末が SMB 共有を利用し、ローカルキャッシュも必要 | Amazon S3 File Gateway | SMB で読める内容、S3 側の到達、キャッシュ更新の完了 |
+| 取引先に SFTP の入口を提供し、保管領域を分離する | AWS Transfer Family | 自社プレフィックスへのアップロード、別社へのアクセス拒否 |
+
+## 実務での使い分け
+
+### NAS を切り替えずに初回と夜間の差分を運ぶ
+
+本社には DataSync を選びます。NFS 共有に到達できる DataSync エージェントを用意し、NAS の共有をソース、専用の S3 プレフィックス `archive/` を転送先とするタスクを設定します。ここで運ぶのは既存の NAS に置かれたデータです。倉庫向けの SMB 共有を用意しただけでは、NAS に直接書き込まれたファイルを読み取る移行タスクにはなりません。初回のコピーとその後の夜間実行には `CHANGED` を使います。NFS から S3 への転送は Basic と Enhanced に対応しますが、選択したタスクモードに対応するエージェントが必要です。以後の転送で比較されるのはデータ内容だけではなく、対象のメタデータも含みます。予定の実行時刻は完了時刻ではないので、朝の業務が転送を前提とするなら、タスクが成功したことを確認できるまで次の工程に進めない設計にします。[NFS ソースの構成](https://docs.aws.amazon.com/datasync/latest/userguide/create-nfs-location.html) · [ファイルとオブジェクトの扱い](https://docs.aws.amazon.com/datasync/latest/userguide/configure-metadata.html)
+
+検証用の NAS 共有には migration-a.txt と keep.txt を用意し、初回に両方を転送します。初回の S3 側の内容と転送結果を控え、次に NAS で migration-a.txt だけの内容を変更します。二回目の前に、転送先だけにも検証用オブジェクトを一つ置きます。更新した本文を S3 で読めること、keep.txt が変更分として余計に転送されず元の内容を保つこと、転送先だけの検証用オブジェクトが残ることを確認します。実行結果だけでなく、成功とエラーの両方を含む標準タスクレポートを設定し、転送対象とスキップ対象を照合します。DataSync は転送中にデータの整合性を検査しますが、終了時の追加検証の範囲は設定で異なります。この例では `ONLY_FILES_TRANSFERRED` を選びます。この転送分のみを検証する設定は、転送しなかったファイルまで比較したことにはなりません。転送先全体との整合性を調べる設定は Enhanced モードでは利用できません。どのタスクモードと検証方式で判定したかまで残し、業務上重要なサンプルは別途内容を読み合わせます。[検証の設定](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html) · [タスクモード](https://docs.aws.amazon.com/datasync/latest/userguide/choosing-task-mode.html) · [タスクレポート](https://docs.aws.amazon.com/datasync/latest/userguide/creating-task-report.html)
+
+削除と上書きは差分の有無とは別の方針です。例えば移行中の保管先で古い資料を残すなら、`PreserveDeletedFiles` を `PRESERVE` にし、ソースから消えた項目を転送先で保持します。一方、正常な改版を反映するなら、`OverwriteMode` は `ALWAYS` にして、変更済みファイルを転送先で更新できるようにします。判断を誤ると、NAS での整理が保管先の意図しない削除になる一方、上書きを禁止すれば二回目の変更が保管先に反映されません。削除を含む確認は隔離した場所の使い捨てファイルだけで行い、実運用のアーカイブには適用しません。また、逆向きのタスクを足しても、双方向の競合を検出・解決する同期サービスにはなりません。NAS と S3 の両方で同じファイルを編集できるようにするのではなく、移行中にどちらが正本かを決めます。[削除・上書きオプション](https://docs.aws.amazon.com/datasync/latest/apireference/API_Options.html)
+
+### 倉庫の共有には SMB とローカルキャッシュを残す
+
+倉庫には `warehouse/` を使う S3 File Gateway の SMB 共有を用意する案を選びます。端末は SMB のマウントを使い続けますが、既存の共有名やドライブ割り当てが自動で引き継がれるわけではありません。切り替え前に共有への接続、利用者の認証、業務アプリケーションが使うファイルパスを確認します。使い慣れたドライブ割り当てを維持しつつ、必要なら共有先の参照だけを変更します。ゲートウェイが受けた書き込みはローカルキャッシュを経由し、S3 には非同期にアップロードされます。このため、SMB クライアントで保存できたことと、後続処理が同じ内容を S3 から取得できることを、二つの合否として扱います。S3 のオブジェクトに対してネイティブな SMB マウントが提供されるわけではなく、端末はゲートウェイが提示する共有へ接続しています。[ゲートウェイの動作](https://aws.amazon.com/storagegateway/faqs/) · [File Gateway の要件](https://docs.aws.amazon.com/filegateway/latest/files3/Requirements.html)
+
+例では、テスト用の refresh.txt を共有から読んで初期内容を記録し、その後、権限のある試験担当者が S3 側で本文を別の値に書き換えます。RefreshCache を呼び出して要求が受理されても、それを完了とはみなしません。対象共有の更新完了通知を、要求が返した通知 ID と照合してから SMB 側で読み直し、内容を S3 のテスト値と照合します。更新は共有が参照するオブジェクトのインベントリの再取得であり、全ファイルの本文をローカルキャッシュに先読みする操作ではありません。試験中に古い内容が見えたときは、要求の受理、完了通知、読み直した本文を順に調べます。反対方向では、SMB からの保存後に S3 で対象の本文を読み、ローカルへの保存と S3 到達を分けます。直接の S3 書き込みと SMB 側の同じキーへの編集が、迅速に相互反映されたり安全に合成されたりする前提は置きません。[RefreshCache](https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_RefreshCache.html) · [複数の書き込み元に関する注意](https://docs.aws.amazon.com/filegateway/latest/files3/best-practices.html)
+
+### 取引先には SFTP の入口と個別の権限を与える
+
+外部の取引先には Transfer Family の SFTP サーバーを検討します。この入口は倉庫の担当者が日常的にマウントするドライブではなく、取引先が決められた領域へファイルを渡す窓口です。S3 を保管先にし、partner-a の論理ホームが専用の `partner-ingress/partner-a/` を指すように設定します。partner-b には `partner-ingress/partner-b/` を割り当てます。論理ディレクトリはクライアントに示すパスを構成しますが、それだけで S3 への認可を設計したことにはなりません。IAM ロールと、採用する構成に必要な権限制限で対象バケットとプレフィックスを絞ります。一覧を許可するなら一覧操作のプレフィックス条件も確かめます。取引先には業務上必要な操作だけを許し、今回のアップロード要件からダウンロードや削除まで許可されるとは考えません。[論理ディレクトリと IAM ロール](https://docs.aws.amazon.com/transfer/latest/APIReference/API_UpdateUser.html)
+
+試験では partner-a の資格情報を使い、まず自分の論理ホームへ小さな納品ファイルを送ります。権限のある検証者が S3 の想定プレフィックス、キー、ファイル内容を確認し、自分の場所に置けることを確かめます。同じ利用者のまま partner-b の受領領域への移動や読み取り・書き込みを試み、許可されず、S3 側でも partner-b に新しいオブジェクトができていないことが期待結果です。SFTP の画面で隣の領域が表示されないことだけを権限の証拠にせず、IAM の対象範囲も点検します。正しいアップロードができなければ設定不足、別の領域に届いてしまえば過剰権限なので、いずれも公開の判定は保留です。運用開始後の費用には転送量だけでなく、有効化したサーバープロトコルの時間課金も含まれます。納品がない時間も費用が発生し得るため、稼働時間とデータ量は分けて見積もります。[Transfer Family の料金](https://aws.amazon.com/aws-transfer-family/pricing/)
+
+## よくある誤解
+
+三つとも S3 を利用できるため、一つの書き込み先を共用しても同じように使えると思われがちです。NAS からのコピーが完了しても、倉庫の端末がファイル共有を通して正しい内容を読めることや、取引先の権限が自社の領域だけに絞られることまでは証明できません。目的別に書き込み元を分け、別々の結果で判断します。
+
+## まとめ
+
+移行用、倉庫用、取引先受領用は、同じバケットを使う場合でも最初からプレフィックスを分けます。これにより、夜間タスクが倉庫の作業中ファイルを上書きしたり、取引先の資格情報が社内作業領域に届いたりする設計を避けられます。費用の比較でも、月間の転送量だけを三つのサービスへ横並びにしません。DataSync は初回コピーと以後の差分に分け、File Gateway は利用する拠点のローカル基盤、キャッシュ用ディスク、S3 側のリクエストと保存を考慮し、Transfer Family はサーバープロトコルの稼働と転送量を分けます。最後に、初回と差分の履歴、共有からの見え方と S3 到達、取引先の許可と拒否という三種類の証拠を別々に残します。必要な証拠が揃わない経路だけを再確認できれば、三つのうち一つの検証が成功したことを、構成全体の成功と取り違えずに済みます。[DataSync の料金](https://aws.amazon.com/datasync/pricing/) · [Storage Gateway の料金](https://aws.amazon.com/storagegateway/pricing/)
+
+## AWS公式リファレンス
+
+- [DataSync の NFS ソース](https://docs.aws.amazon.com/datasync/latest/userguide/create-nfs-location.html)
+- [DataSync の転送オプション](https://docs.aws.amazon.com/datasync/latest/apireference/API_Options.html)
+- [DataSync の整合性検証](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html)
+- [S3 File Gateway の概要](https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html)
+- [RefreshCache 完了通知](https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_RefreshCache.html)
+- [Transfer Family の論理ディレクトリ](https://docs.aws.amazon.com/transfer/latest/userguide/logical-dir-mappings.html)
+- [Transfer Family のストレージロール](https://docs.aws.amazon.com/transfer/latest/userguide/requirements-roles.html)
+- [Transfer Family の料金単位](https://aws.amazon.com/aws-transfer-family/pricing/)
+
+## 関連用語
+
+- [Amazon S3 の用語解説](/terms/s3)：ファイル共有や SFTP の入口とは別の、実データを保管するオブジェクトストレージを確認します。
+
+
+- [S3・EBS・EFS の比較](/comparisons/s3-vs-ebs-vs-efs)：S3 のオブジェクトと EFS の NFS ファイル共有の違いを確認します。
+
+## 関連問題
+
+- [模擬問題 SAA-064](/questions/saa-064)：元の NFS 共有を残しながら初回コピーと日次の差分転送を行い、検証結果を確認する構成を練習します。
+
+編集・保守：[AWS 資格ロードマップラボ](/about)
