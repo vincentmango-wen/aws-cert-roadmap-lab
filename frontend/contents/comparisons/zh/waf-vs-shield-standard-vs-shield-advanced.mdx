@@ -4,7 +4,7 @@
 
 ## 選擇重點
 
-一間零售商透過 CloudFront 對外提供結帳頁，後端是東京區域的 Application Load Balancer（ALB）。團隊另有一項明確核准的區域直連入口，服務不能經過 CloudFront 的區域客戶。規劃時要先把兩條路徑分開：CloudFront 專用來源不能為了方便就一併開放直連；區域入口需要自己的公開理由、資源識別碼和保護決策。以下算例假設已核准的區域入口使用獨立 ALB，不是把同一個來源負載平衡器當成第二個任意入口。這是架構驗收設計和帳單試算，未在 AWS 執行，不含正式環境變更或攻擊模擬。
+一間零售商有兩個入口：CloudFront 對外提供結帳頁，另有一個明確核准的區域直連入口。兩條路徑共用**同一個位於東京區域的 Application Load Balancer（ALB）**。這是架構驗收設計和帳單試算，未在 AWS 執行，也不包含正式環境變更或攻擊模擬。
 
 若要讓指定 HTTP 請求符合自訂政策，先看 AWS WAF。如果問題是支援資源的常見網路層或傳輸層分散式阻斷服務風險，先確認自動提供的 Shield Standard。如果有額外的緩解設定、事件支援、續約成本和當班責任，再決定是否把合格資源明確納入 Shield Advanced。這三項不是單純的低、中、高等級：Shield 不接管結帳授權，而 WAF 的允許動作也不代表應用程式應接受訂單。必須能在設計圖上指出哪一層負責拒絕哪一種請求，才不會把沒有設計的責任留給另一個服務。[WAF 官方指南](https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html) · [Shield 運作方式](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html)
 
@@ -20,11 +20,20 @@
 
 ### 先畫入口，再決定哪一份 Web ACL 屬於哪個資源
 
-對外 CloudFront 分佈使用全域範圍的 Web ACL；明確核准且獨立對外的東京 ALB 使用同區域的 Web ACL。不要把全域 ACL 當作可以直接關聯區域 ALB 的共同副本。CloudFront 專用來源則先做來源存取限制，例如適用架構可評估私有來源，而不是因為有 ALB 就多加一份公用入口的規則。將入口清單分成對外分佈、專用來源和已核准的區域入口三列，列出對外理由、關聯政策和負責人。若專用來源仍可被未授權的用戶直接存取，先修正來源存取設計；即使替它再關聯一份 WAF，仍不能把來源授權當作已解決。[資源關聯及區域限制](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-associating-aws-resource.html) · [限制 CloudFront 對 ALB 來源的存取](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html)
+CloudFront 的 Web ACL 在美國東部（維吉尼亞北部）管理，區域 Web ACL 則關聯至共用的東京 ALB。經 CloudFront 轉送到 ALB 的請求，在 CloudFront 層和區域 Web ACL 各被檢查一次。獲准直連的請求只經區域 ACL；公開靜態檔若由快取直接回應、未到 ALB，就只經 CloudFront ACL。區域規則須適用於抵達 ALB 的兩路流量。來源存取限制與應用程式授權仍須獨立處理。[WAF 適用範圍](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html) · [CloudFront 快取運作方式](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
+
+```text
+公開入口 → [CloudFront ACL]
+  靜態檔快取命中 → 直接回應，不到 ALB
+  轉送至來源 ─┐
+獲准的直連 ───┴→ [區域 ACL] → 同一個東京 ALB
+```
 
 ### 用正常業務樣本驗收 HTTP 政策，別拿計數當成交紀錄
 
-預備環境先準備兩組無害樣本：完整且合法的測試結帳請求，以及命中團隊事先定義的應用程式政策條件、但不含攻擊內容的測試請求。僅對擬調整的規則使用 Count，從對應入口執行案例，分開記錄規則、Web ACL 和 CloudWatch 的一般匹配計數。預期測試政策樣本使對應規則計數增加，正常樣本不會被該條件誤判；Count 不會因這條規則阻擋請求，其他規則或應用程式仍可另作判斷。再核對預備環境結帳回應和測試訂單狀態。規則計數上升不能證明訂單成立，也不能證明具備事件緩解能力。如果兩個入口的結果不同，先檢查關聯、規則版本、指標維度與觀察時段。若另外獲准，可在預備環境用兩個原樣本核對正常結帳仍成功、政策樣本被拒絕；不改正式環境，也不發送攻擊流量。[WAF 測試與調校](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html) · [WAF CloudWatch 指標](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+預備環境各送一筆無害樣本：公開靜態檔快取命中、經 CloudFront 且抵達來源的未快取正常結帳、獲准的區域直連。預期分別只在 CloudFront、兩層、只在區域 ACL 留下檢查證據。按時間及範圍比對獲准使用的遮罩記錄或 CountedRequests 指標，並確認正常應用程式回應。新規則先使用 Count，計數增加不等於阻擋。若另外獲准在預備環境啟用阻擋，再核對無害的政策命中樣本被拒、正常結帳仍成功。驗收不改正式環境，不模擬攻擊。[WAF 測試與調校](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html) · [AWS WAF 指標](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+
+驗收紀錄先分清楚 CloudFront 分佈和 ALB 分別關聯了哪個 ACL。快取樣本要看到實際的快取命中回應，不能只因區域端沒有記錄就判定通過；轉送樣本先確認真的抵達 ALB，才期待兩層都有證據；直連樣本則先確認走的是獲准的入口。若沒看到預期指標，先查規則是否命中、觀察時段是否一致，以及記錄是否已送達，不要把漏記當成請求沒經過那個 ACL。每筆分開記下預期路徑和實際證據，才能區分設計錯誤和測錯入口。
 
 ### 以實際資源清單決定是否需要 Shield Advanced
 
@@ -32,7 +41,7 @@ Shield Standard 自動提供，不另收 Shield 費用，不能把這點延伸�
 
 ### 同一組請求量要分別套用兩版 WAF 費率
 
-先從不使用 Shield Advanced、不使用進階檢查，也沒有額外用量加價的 WAF 隨用隨付案例試算。兩個 Web ACL 各有三條自訂規則，各關聯資源 730 小時；CloudFront 計量 1,200 萬次、東京 ALB 計量 300 萬次，合計 1,500 萬筆檢查請求，不代表 1,500 萬個訪客或訂單。以 2026 年 12 月 19 日查核的 AWS 定價頁為準，不能將前後費制同時加總。以下金額為美元，僅比較 WAF，不含 CloudFront、ALB、記錄或其他服務。[AWS WAF 定價](https://aws.amazon.com/waf/pricing/)
+以 2026 年 12 月 19 日查核的 WAF 隨用隨付定價為準。兩個 Web ACL 各有三條自訂規則，各關聯資源 730 小時。假設公開靜態檔快取命中 1,000 萬次（只經 CloudFront）、轉送至來源 200 萬次（兩層都查）、獲准直連 100 萬次（只經區域 ACL）。CloudFront 因此檢查 1,200 萬次，區域檢查 300 萬次，共 1,500 萬次檢查；入口收到的是 1,300 萬筆請求。快取例子是公開靜態檔，不是結帳送出的請求。金額以美元計，不含 Shield Advanced、進階檢查、額外用量、底層服務與稅費。[AWS WAF 定價](https://aws.amazon.com/waf/pricing/)
 
 | 期間 | 此案例的 WAF 計算 | 試算 |
 | --- | --- | --- |
@@ -45,13 +54,13 @@ Advanced 是另一個採購情境：AWS 列出的訂閱是每月 3,000 美元，
 
 ## 常見誤解
 
-- **CloudFront 有 WAF，不等於它的來源也受同一份政策保護。** 先限制專用來源，只為核准的獨立對外入口設計各自的關聯。
+- **兩層不會檢查完全相同的流量。** 區域 ACL 會檢查抵達共用 ALB 的兩路流量，但不會檢查 CloudFront 已從快取回應的請求。
 - **Count 增加，不等於規則已阻擋流量。** 指標只說明請求符合測試規則；是否應接受訂單仍由應用程式驗證。
 - **帳戶已訂閱 Advanced，不等於所有資源都已納入，也不等於所有 WAF 功能免費。** 分別核對受保護資源、功能資格和帳單項目。
 
 ## 總結
 
-先限制專用來源，再依兩條已核准的入口套用 HTTP 政策，使用無害樣本及一般計數驗收。保留 Shield Standard 作為基礎防護；只有當事件支援、加強緩解或營運要求具體到某項資源時，再評估 Advanced。上線前應能交付三份互不替代的證據：資源與關聯清單、預備環境的預期規則結果，以及分開列示費率與適用範圍的試算。正式環境變更須另行核准。
+保護來源的可達範圍，再依兩條已核准的入口套用 HTTP 政策，使用無害樣本及一般計數驗收。保留 Shield Standard 作為基礎防護；只有當事件支援、加強緩解或營運要求具體到某項資源時，再評估 Advanced。上線前應能交付三份互不替代的證據：資源與關聯清單、預備環境的預期規則結果，以及分開列示費率與適用範圍的試算。正式環境變更須另行核准。
 
 ## AWS 官方參考
 
