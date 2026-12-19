@@ -18,7 +18,7 @@ locale: "ja"
 
 ## 選択のポイント
 
-小売会社が購入画面を Amazon CloudFront で配信し、東京リージョンの Application Load Balancer（ALB）の先で注文を受け付けます。購入画面のリクエストに対して運営側で決めた HTTP の条件を評価したい一方、ネットワークやトランスポート層で起きる一般的な分散型サービス妨害（DDoS）についても、どこまで標準で保護されるかを確かめたいと考えています。さらに、業務上の理由から承認済みの独立したリージョン向け入口も同じ ALB で提供します。CloudFront のルールを増やしても、そこを通過しない承認済みの経路のリクエストを評価することはできません。逆に、リージョン向け入口が不要な構成なら、オリジンへのアクセスを必要な経路に絞ることを先に検討し、入口が二つある場合の設計をそのまま当てはめません。以下は設定と受け入れ確認の考え方を示す架空例です。AWS 上で実行した測定値とは区別し、試験の結果は期待値として記します。[AWS WAF の保護対象](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl.html) · [CloudFront と ALB のオリジン制限](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html)
+小売会社には CloudFront 経由の公開購入画面と、明示的に承認されたリージョン直通の入口があります。どちらも**東京リージョンの同じ Application Load Balancer（ALB）一台**を使います。HTTP の条件と DDoS 対策は別々に判断します。以下は架空の設計例で、実環境の計測結果や AWS の保証ではありません。
 
 ## 比較表
 
@@ -32,11 +32,22 @@ locale: "ja"
 
 ### HTTP の判定は入口ごとに設計する
 
-購入画面で求められているのは、アプリケーションへ渡す前に、運営側が定めた HTTP の条件に合うリクエストを判定できることです。この設計では CloudFront 用 Web ACL と、承認されたリージョン向け入口が到達する東京 ALB 用のリージョナル Web ACL を分けます。CloudFront に関連付ける設定を東京の ALB の設定と取り違えないように、検証時は期待する入口、実際の関連付け先、Web ACL のスコープを一組で記録します。両方が同じ ALB に向かうからといって、二つの ACL の役割は同じではありません。エッジで評価される通信と、リージョンの入口で評価される通信の範囲を把握し、どの通信にどのルールが必要かを決めます。地域向けの独立入口が廃止された場合は、オリジンを承認された経路に限定できるかを見直し、二重の検査を当然とは考えません。[AWS WAF の構成](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl.html) · [メトリクスと対象スコープ](https://docs.aws.amazon.com/waf/latest/developerguide/metrics_dimensions.html)
+CloudFront 用の Web ACL は米国東部（バージニア北部）で管理し、リージョナル Web ACL は共用の東京 ALB に関連付けます。CloudFront から ALB に転送されるリクエストは、CloudFront とリージョナルの各 Web ACL で一回ずつ検査されます。承認済みの直通はリージョナル側のみ、ALB に届かない公開静的ファイルのキャッシュヒットは CloudFront 側のみです。リージョナル側では ALB に届く両経路を判定します。オリジンへの到達制限とアプリケーションの認可は別に管理します。[WAF の適用範囲](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html) · [CloudFront のキャッシュ動作](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
 
-新しいルールは隔離されたステージングで Count から評価します。ここでは決済や顧客情報を含まない、通常の購入画面とヘルスチェックの方針確認用サンプルだけを使います。例えば、運用者が観察対象として明示した無害なテスト用リクエストと、通常の購入画面表示で使う対象外のリクエストを分け、どちらが Count の対象になるべきか先に記録します。CloudFront 側と承認済みリージョン側で、それぞれ許可された入口からサンプルを送り、対応する Web ACL とルールの CloudWatch メトリクスを確認します。期待する結果は、照合対象について該当ルールの CountedRequests が観測され、対象外のサンプルがそのルールの照合件数に含まれず、サンプルのアプリケーション応答は既存の許可方針どおりであることです。Count は一致したことを観察する動作で、リクエストをそれだけで許可または拒否するものではありません。BlockedRequests の増減だけから新しい Count ルールの正誤を推測せず、メトリクスの範囲、観測時間、通常応答を併せて確認します。[ルールアクション](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-action.html) · [AWS WAF の CloudWatch メトリクス](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+```text
+公開入口 → [CloudFront ACL]
+  静的キャッシュヒット → ALB に到達せず応答
+  オリジンへの転送 ─┐
+承認済みの直通 ─────┴→ [リージョナル ACL] → 一台の東京 ALB
+```
 
-試験の担当者には、対象の ACL とルールの関連付け、観測したカウンター、アプリケーション応答を分けて記録してもらいます。例えば、期待する件数が片方で見えないときは、まず対象リソースのスコープとメトリクスのディメンション、前段のルールが後続の評価を終わらせていないかを調べます。試験用要求の到達とルールへの一致を区別し、欠けた計測を安全性の証明にしません。これらは観察の手順であって、本番でルールを Block に切り替える承認ではありません。購入画面に影響する変更は、誤検知の扱いと切り戻しの責任者を決め、別途承認を得た後に行います。WAF が通過を許しても、注文者の本人確認、セッション管理、注文に対する認可はアプリケーション側の責任です。[AWS WAF のアクション評価](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-action.html)
+ステージングで、公開静的ファイルのキャッシュヒット、CloudFront からオリジンに届く未キャッシュの正常な購入リクエスト、承認済み直通の三件を試します。順に CloudFront 側のみ、両方、リージョナル側のみで記録されることを期待します。承認済みのマスキング済みログまたは CountedRequests 指標を使い、各サンプルの観測時間とスコープを照合して正常なアプリケーション応答も確認します。新しいルールは Count から試し、記録を拒否と取り違えません。[AWS WAF のテスト](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html) · [AWS WAF の指標](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+
+観測と設定変更は別の権限で行います。別途承認された場合だけ、ステージングで無害なポリシー一致サンプルが拒否され、正常な購入は続けられることを確認します。DDoS の模擬や本番変更は行いません。
+
+検証記録には、実際にディストリビューションへ関連付けられた ACL と、ALB へ関連付けられた ACL を別々に残します。キャッシュのサンプルはリージョナル側に記録がないだけで合格とせず、応答が実際にキャッシュヒットだったことを確かめます。転送サンプルは ALB への到達を確認してから両スコープの記録を探します。直通サンプルは承認された入口を使ったことを確認します。
+
+期待した指標が見えない場合は、入口の設定をすぐに変更せず、対象ルールの一致条件、観測時間、ログの配信状況を順に確かめます。計測上の空白と経路の誤りを切り分け、想定した経路と実際に観測した経路を分けて記録します。指標が一つ出たことだけで、経路全体の設計が正しいとは判断しません。
 
 ### Standard と Advanced は登録対象と支援条件を材料に比較する
 
@@ -44,7 +55,7 @@ Shield Standard は、一般的なネットワーク層とトランスポート�
 
 ### 価格改定の前後を、同じ検査量で比較する
 
-2026年12月19日に参照した公式料金を使い、Shield Advanced を契約しない AWS WAF の従量課金だけを比較します。CloudFront と東京 ALB にそれぞれ一つずつ、計二つの Web ACL を関連付け、各 ACL に標準のカスタムルールを三つずつ置きます。この架空の試算で計測に使う検査件数は CloudFront が1,200万件、ALB が300万件です。各リソースの関連付け時間は730時間とします。合計1,500万件は各入口で WAF が検査した回数で、購入者の人数でも、重複を除いたユニークなリクエスト数でもありません。プレミアム検査、容量超過、本文検査の追加、ログ、CloudFront や ALB など基盤側の料金はこの試算に入れません。2027年1月31日までの料金体系では ACL 二つに 2×5 USD、ルール六つに 6×1 USD、検査に 15×0.60 USD を足して 25.00 USD です。2027年2月1日からは、リソースの関連付けを 2×730×0.01 USD、検査を 15×0.60 USD として 23.60 USD です。新体系で同じ ACL とルールの月額をさらに加える計算にはしません。[AWS WAF 料金](https://aws.amazon.com/waf/pricing/) · [料金改定の案内](https://aws.amazon.com/blogs/security/introducing-aws-waf-simplified-pricing/)
+2026年12月19日に確認した従量課金では、各 Web ACL にカスタムルールを三つ置き、二つのリソースを各730時間関連付けます。公開静的ファイルのキャッシュヒット1,000万件（CloudFront のみ）、オリジンへの転送200万件（両方）、承認済み直通100万件（リージョナルのみ）を仮定します。検査は CloudFront で1,200万件、リージョナルで300万件、計1,500万件ですが、入口に届くリクエストは1,300万件です。キャッシュヒットは公開静的ファイルの取得で、購入送信ではありません。Shield Advanced、プレミアム検査、追加料金、基盤サービス、税は含めません。2027年1月31日までは 2×5 USD＋6×1 USD＋15×0.60 USD＝25.00 USD、2月1日からは 2×730×0.01 USD＋15×0.60 USD＝23.60 USD です。[AWS WAF 料金](https://aws.amazon.com/waf/pricing/)
 
 改定後にプレミアム機能を使えば、該当する検査100万件につき基本の検査料に 5.00 USD が加わります。同じ一回の検査で複数のプレミアム機能が評価しても、この追加単価を機能の数だけ重ねる扱いにはしません。一方、Shield Advanced の料金は一年契約で月額 3,000 USD であり、該当するリソース料金やデータ転送アウト（DTO）料金も条件に従って見ます。標準の WAF 費用を含められるのは保護対象として登録したリソースで、Web ACL ごとに 1,500 WCU までと既定の本文検査サイズなどの範囲に限られます。アプリケーション層の DDoS 対策マネージドルールグループも含まれます。保護対象リソースの対象となる標準 WAF リクエスト料金は、契約した支払者 ID ごとに暦月500億リクエストまで含まれます。AWS の料金ページによると、この内包範囲は二月の料金改定でも変わりません。これは、すべてのプレミアム機能や外部サービスも含めて WAF の請求がなくなるという意味ではありません。契約を選ぶ際は上の従量課金の差額だけを見ず、保護対象一覧とサポートの前提、追加料金を別欄にします。[WAF のプレミアム料金](https://aws.amazon.com/waf/pricing/) · [プレミアム検査の計量](https://aws.amazon.com/blogs/security/introducing-aws-waf-simplified-pricing/) · [Shield Advanced の料金](https://aws.amazon.com/shield/pricing/) · [標準 WAF 費用を含む範囲](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary.html)
 
