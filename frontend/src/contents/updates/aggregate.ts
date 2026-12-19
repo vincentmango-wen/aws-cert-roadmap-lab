@@ -1,5 +1,6 @@
 import { createLocalizedPath, locales, type Pathname } from "@/i18n/locales";
 import { isCalendarDate } from "./dates";
+import { compareUpdates } from "./first-publication";
 import { isSafeNoteBlocks } from "./corrections";
 import type { AggregateInput, Announcement, ArticleKind, UpdateInventory } from "./types";
 
@@ -60,7 +61,7 @@ export function aggregateUpdates(input: AggregateInput): UpdateInventory {
     if (announcementCounts.get(value.id)! > 1) { reject("duplicate-id"); continue; }
     if (!/^[a-z0-9-]+$/.test(value.id)) { reject("invalid-identity"); continue; }
     if (value.published !== true) { reject("unpublished"); continue; }
-    if (!isCalendarDate(value.date)) { reject("invalid-date"); continue; }
+    if (value.dateSource === "first-deployment" ? value.date !== "" : !isCalendarDate(value.date)) { reject("invalid-date"); continue; }
     if (value.date > input.today) { reject("future-date"); continue; }
     if (locales.some((locale) => !value.translations[locale]?.title.trim() || !value.translations[locale]?.summary.trim())) { reject("missing-translation"); continue; }
     if (value.eventKind !== "new" && value.eventKind !== "update") { reject("invalid-event-kind"); continue; }
@@ -91,6 +92,7 @@ export function aggregateUpdates(input: AggregateInput): UpdateInventory {
       .sort((a, b) => compare(a.date, b.date) || compare(a.id, b.id)).map((other) => `announcement:${other.id}`);
     for (const locale of locales) result.itemsByLocale[locale].push({
       id: `announcement:${value.id}`, category: value.category, date: value.date, dateLabel: "announced",
+      ...(value.dateSource && { dateSource: value.dateSource }),
       title: value.translations[locale].title, summary: value.translations[locale].summary,
       eventKind: value.eventKind, changeNotes: value.eventKind === "update"
         ? { status: "available", entry: { date: value.date, blocks: value.translations[locale].updateNotes! } } : { status: "not-applicable" },
@@ -98,7 +100,6 @@ export function aggregateUpdates(input: AggregateInput): UpdateInventory {
       corrects: value.corrects === undefined ? undefined : `announcement:${value.corrects}`, corrections,
     });
   }
-  const group = (id: string) => id.startsWith("announcement:") ? 0 : 1;
-  for (const locale of locales) result.itemsByLocale[locale].sort((a, b) => compare(b.date, a.date) || group(a.id) - group(b.id) || compare(a.id, b.id));
+  for (const locale of locales) result.itemsByLocale[locale].sort(compareUpdates);
   return result;
 }
