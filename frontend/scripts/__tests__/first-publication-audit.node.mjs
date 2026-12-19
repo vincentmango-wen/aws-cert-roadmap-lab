@@ -1,5 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -110,3 +112,72 @@ for (const [name, opts] of [
       { name: "EvidenceError" });
   });
 }
+
+test("only B wakes across Taipei midnight: hold unrecorded A, then date once from A or a proven skip", async t => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "audit-midnight-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const fixture = path.join(dir, "fixture.zip");
+  execFileSync("python3", ["-c", `
+import io, sys, tarfile, zipfile
+data = b'<article id="announcement:midnight-fixture" data-first-publication-id="midnight-fixture"></article>'
+payload = io.BytesIO()
+with tarfile.open(fileobj=payload, mode="w") as tar:
+    for name in ("updates.html", "en/updates.html", "zh/updates.html"):
+        entry = tarfile.TarInfo(name)
+        entry.size = len(data)
+        tar.addfile(entry, io.BytesIO(data))
+with zipfile.ZipFile(sys.argv[1], "w") as archive:
+    archive.writestr("frontend.tar", payload.getvalue())
+`, fixture]);
+  const bytes = readFileSync(fixture);
+  const digest = "sha256:" + createHash("sha256").update(bytes).digest("hex");
+  const mergeA = "1".repeat(40), treeA = "2".repeat(40), headA = "3".repeat(40);
+  const runA = { ...prior, created_at: "2026-12-22T15:00:00Z" };
+  const runB = { ...release, head_sha: mergeA, created_at: "2026-12-22T16:00:00Z" };
+  let condition = "unrecorded";
+  const downloads = [];
+  const api = async key => {
+    if (key === "") return repository;
+    if (key === "actions/workflows/deploy-frontend.yml") return source;
+    if (key === `actions/runs/${runB.id}`) return condition === "skipped" ? { ...runB, head_sha: base } : runB;
+    const b = condition === "skipped" ? { ...runB, head_sha: base } : runB;
+    if (key.startsWith("actions/workflows/5/runs?")) return { total_count: 2, workflow_runs: [runA, b] };
+    for (const current of [runA, b]) {
+      const isA = current.id === runA.id;
+      if (key === `actions/runs/${current.id}/attempts/1/jobs?per_page=100`) {
+        const state = isA && condition === "skipped" ? "skipped" : "success";
+        const pair = jobs(current.id, state, isA && condition !== "reconciled" ? "skipped" : "success");
+        pair.jobs = pair.jobs.map(job => ({ ...job, head_sha: current.head_sha, completed_at:
+          isA ? "2026-12-22T15:59:03Z" : "2026-12-22T16:01:03Z" }));
+        return pair;
+      }
+      if (key === `actions/runs/${current.id}/artifacts?per_page=100`) {
+        return { total_count: 1, artifacts: [{ ...artifact, id: current.id + 7, size_in_bytes: bytes.length, digest,
+          name: `weekly-frontend-${current.id}-${isA ? treeA : tree}`,
+          workflow_run: { ...artifact.workflow_run, id: current.id, head_sha: current.head_sha } }] };
+      }
+    }
+    if (key === "git/ref/heads/master") return { ref: "refs/heads/master", object: { type: "commit", sha: merge } };
+    if (key === `git/commits/${merge}`) return { sha: merge, tree: { sha: tree }, parents: [{ sha: b.head_sha }, { sha: head }] };
+    if (key === `git/commits/${mergeA}`) return { sha: mergeA, tree: { sha: treeA }, parents: [{ sha: base }, { sha: headA }] };
+    if (key.startsWith("git/ref/tags/")) {
+      const refName = key.split("git/ref/")[1];
+      const exact = refName.endsWith(headA);
+      return { ref: `refs/${refName}`, object: { type: "commit",
+        sha: refName.includes("deployed") ? exact ? mergeA : merge : exact ? headA : head } };
+    }
+    assert.fail(`Unexpected fixture request: ${key}`);
+  };
+  const download = async (id, dest) => { downloads.push(id); copyFileSync(fixture, dest); };
+  const run = name => {
+    const directory = mkdtempSync(path.join(dir, name));
+    return audit({ api, download, runId: runB.id, directory });
+  };
+  await assert.rejects(run("held-"), /Unresolved deployment in earlier run/);
+  assert.deepEqual(downloads, []);
+  condition = "reconciled";
+  assert.deepEqual((await run("good-")).candidateDates, [{ id: "midnight-fixture", date: "2026-12-22" }]);
+  assert.deepEqual(downloads, [runA.id + 7, runB.id + 7]);
+  condition = "skipped";
+  assert.deepEqual((await run("skip-")).candidateDates, [{ id: "midnight-fixture", date: "2026-12-23" }]);
+});
