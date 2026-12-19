@@ -1,0 +1,65 @@
+name: First publication evidence audit
+
+on:
+  workflow_run:
+    workflows: [Deploy Frontend]
+    types: [completed]
+    branches: [master]
+  pull_request:
+    branches: [master]
+    paths:
+      - .github/workflows/first-publication-audit.yml
+      - frontend/scripts/first-publication-audit.mjs
+      - frontend/scripts/__tests__/first-publication-audit.node.mjs
+      - frontend/scripts/record-first-publication.mjs
+      - frontend/scripts/inspect-first-publication-artifact.py
+
+permissions: {}
+
+jobs:
+  test:
+    name: First publication offline checks
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.13.0'
+      - run: node --test frontend/scripts/__tests__/first-publication-audit.node.mjs frontend/scripts/__tests__/record-first-publication.node.mjs
+
+  audit:
+    name: Verify release evidence without AWS
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.repository == 'vincentmango-wen/aws-cert-roadmap-lab' &&
+      github.ref == 'refs/heads/master'
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: aws437-first-publication-readonly
+      cancel-in-progress: false
+    steps:
+      # The event's candidate and archive are data, never executable code.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.13.0'
+      - name: Verify GitHub provenance and run the original recorder in dry-run mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          node frontend/scripts/first-publication-audit.mjs "$SOURCE_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
