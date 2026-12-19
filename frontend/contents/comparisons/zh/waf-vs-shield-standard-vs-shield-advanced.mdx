@@ -1,0 +1,78 @@
+# AWS WAF、Shield Standard 還是 Shield Advanced？從結帳入口的責任開始分
+
+撰文：[AWS Cert Roadmap Lab 編輯團隊](/zh/about)
+
+## 選擇重點
+
+一間零售商有兩個入口：CloudFront 對外提供結帳頁，另有一個明確核准的區域直連入口。兩條路徑共用**同一個位於東京區域的 Application Load Balancer（ALB）**。這是架構驗收設計和帳單試算，未在 AWS 執行，也不包含正式環境變更或攻擊模擬。
+
+若要讓指定 HTTP 請求符合自訂政策，先看 AWS WAF。如果問題是支援資源的常見網路層或傳輸層分散式阻斷服務風險，先確認自動提供的 Shield Standard。如果有額外的緩解設定、事件支援、續約成本和當班責任，再決定是否把合格資源明確納入 Shield Advanced。這三項不是單純的低、中、高等級：Shield 不接管結帳授權，而 WAF 的允許動作也不代表應用程式應接受訂單。必須能在設計圖上指出哪一層負責拒絕哪一種請求，才不會把沒有設計的責任留給另一個服務。[WAF 官方指南](https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html) · [Shield 運作方式](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html)
+
+## 比較表
+
+| 要處理的問題 | 優先評估 | 如何確認 |
+| --- | --- | --- |
+| 對結帳 HTTP 請求套用規則 | AWS WAF | 依入口核對 Web ACL 關聯、Count 結果和正常結帳回應 |
+| 支援資源需要基本防護 | Shield Standard | 核對資源及官方防護範圍，無需逐一訂閱或增加 Shield 費用 |
+| 資源需要加強緩解或符合條件的事件支援 | Shield Advanced | 核對訂閱、受保護資源清單、適用設定和支援方案 |
+
+## 實務選型
+
+### 先畫入口，再決定哪一份 Web ACL 屬於哪個資源
+
+CloudFront 的 Web ACL 在美國東部（維吉尼亞北部）管理，區域 Web ACL 則關聯至共用的東京 ALB。經 CloudFront 轉送到 ALB 的請求，在 CloudFront 層和區域 Web ACL 各被檢查一次。獲准直連的請求只經區域 ACL；公開靜態檔若由快取直接回應、未到 ALB，就只經 CloudFront ACL。區域規則須適用於抵達 ALB 的兩路流量。來源存取限制與應用程式授權仍須獨立處理。[WAF 適用範圍](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html) · [CloudFront 快取運作方式](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
+
+```text
+公開入口 → [CloudFront ACL]
+  靜態檔快取命中 → 直接回應，不到 ALB
+  轉送至來源 ─┐
+獲准的直連 ───┴→ [區域 ACL] → 同一個東京 ALB
+```
+
+### 用正常業務樣本驗收 HTTP 政策，別拿計數當成交紀錄
+
+預備環境各送一筆無害樣本：公開靜態檔快取命中、經 CloudFront 且抵達來源的未快取正常結帳、獲准的區域直連。預期分別只在 CloudFront、兩層、只在區域 ACL 留下檢查證據。按時間及範圍比對獲准使用的遮罩記錄或 CountedRequests 指標，並確認正常應用程式回應。新規則先使用 Count，計數增加不等於阻擋。若另外獲准在預備環境啟用阻擋，再核對無害的政策命中樣本被拒、正常結帳仍成功。驗收不改正式環境，不模擬攻擊。[WAF 測試與調校](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html) · [AWS WAF 指標](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+
+驗收紀錄先分清楚 CloudFront 分佈和 ALB 分別關聯了哪個 ACL。快取樣本要看到實際的快取命中回應，不能只因區域端沒有記錄就判定通過；轉送樣本先確認真的抵達 ALB，才期待兩層都有證據；直連樣本則先確認走的是獲准的入口。若沒看到預期指標，先查規則是否命中、觀察時段是否一致，以及記錄是否已送達，不要把漏記當成請求沒經過那個 ACL。每筆分開記下預期路徑和實際證據，才能區分設計錯誤和測錯入口。
+
+### 以實際資源清單決定是否需要 Shield Advanced
+
+Shield Standard 自動提供，不另收 Shield 費用，不能把這點延伸成 WAF 規則免費或應用層政策已配置。若零售商評估 Advanced，先把 CloudFront 分佈和核准的東京區域入口對照合格資源清單，逐項核對受保護資源列表，不能用「帳戶有訂閱」推論各入口已受保護。需要的是應用層自動緩解時，另核對支援資源和所需的 WAF 關聯與設定。若採購理由是事件期間要取得 Shield Response Team 協助，還要確認支援方案及聯絡條件，不先承諾每個人都能取得相同支援。驗收只查清單、設定及例行指標，不製造流量事件；清單以外的資源和未設定的功能都不算驗收成功。[Shield Advanced 受保護資源](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-protections-by-resource-type.html) · [應用層自動緩解](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-automatic-app-layer-response.html) · [Shield Response Team](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-srt.html)
+
+### 同一組請求量要分別套用兩版 WAF 費率
+
+以 2026 年 12 月 19 日查核的 WAF 隨用隨付定價為準。兩個 Web ACL 各有三條自訂規則，各關聯資源 730 小時。假設公開靜態檔快取命中 1,000 萬次（只經 CloudFront）、轉送至來源 200 萬次（兩層都查）、獲准直連 100 萬次（只經區域 ACL）。CloudFront 因此檢查 1,200 萬次，區域檢查 300 萬次，共 1,500 萬次檢查；入口收到的是 1,300 萬筆請求。快取例子是公開靜態檔，不是結帳送出的請求。金額以美元計，不含 Shield Advanced、進階檢查、額外用量、底層服務與稅費。[AWS WAF 定價](https://aws.amazon.com/waf/pricing/)
+
+| 期間 | 此案例的 WAF 計算 | 試算 |
+| --- | --- | --- |
+| 截至 2027 年 1 月 31 日 | 2 份 Web ACL × 5 美元 ＋ 6 條規則 × 1 美元 ＋ 15 × 0.60 美元 | 25.00 美元 |
+| 自 2027 年 2 月 1 日起 | 2 個關聯資源 × 730 小時 × 0.01 美元 ＋ 15 × 0.60 美元 | 23.60 美元 |
+
+要驗證帳單差異，先對照每個關聯時數和計量的請求數，再核對是否新增其他計費功能。自 2 月起，若使用適用的進階檢查，受該類檢查的請求另加每百萬次 5 美元；同一次檢查即使用了多項適用的進階功能，也不應把該請求的這筆加價按功能重複相加。這項費用不應先套在所有請求上，也不能將跨入口分別發生的兩次檢查視為同一次。要比較下一個月的費用，保留關聯時數、各入口請求數和適用加價的檢查數三組假設，再更新同一份試算，不要用這個範例的金額承諾正式帳單。[AWS WAF 定價與費率變更](https://aws.amazon.com/waf/pricing/)
+
+Advanced 是另一個採購情境：AWS 列出的訂閱是每月 3,000 美元，承諾一年，另視情況計入適用用量及資料傳出費。核對改價前後的 WAF 方案時，僅把符合條件且已登錄保護的資源算進內含範圍；標準內含用量有每個 Web ACL 的 1,500 WCU 和預設內文檢查大小等界線，不能把加大請求內文檢查或所有進階功能當成免費。方案也包含應用層 DDoS 受管規則群組。已受保護資源符合條件的基本 WAF 請求費，按訂閱付款方 ID 合計，每個日曆月最多涵蓋 500 億次請求。AWS 的定價頁說明這項內含範圍不因 2 月改價而變更。兩個入口的試算沒有 Advanced，因此既未扣除這些內含項目，也未計入訂閱。若正式考慮升級，另做一欄標示已受保護資源、內含項目及不涵蓋的用量，才不會用訂閱費去替代整張帳單。[AWS Shield 定價與內含項目](https://aws.amazon.com/shield/pricing/) · [AWS WAF 定價](https://aws.amazon.com/waf/pricing/)
+
+## 常見誤解
+
+- **兩層不會檢查完全相同的流量。** 區域 ACL 會檢查抵達共用 ALB 的兩路流量，但不會檢查 CloudFront 已從快取回應的請求。
+- **Count 增加，不等於規則已阻擋流量。** 指標只說明請求符合測試規則；是否應接受訂單仍由應用程式驗證。
+- **帳戶已訂閱 Advanced，不等於所有資源都已納入，也不等於所有 WAF 功能免費。** 分別核對受保護資源、功能資格和帳單項目。
+
+## 總結
+
+保護來源的可達範圍，再依兩條已核准的入口套用 HTTP 政策，使用無害樣本及一般計數驗收。保留 Shield Standard 作為基礎防護；只有當事件支援、加強緩解或營運要求具體到某項資源時，再評估 Advanced。上線前應能交付三份互不替代的證據：資源與關聯清單、預備環境的預期規則結果，以及分開列示費率與適用範圍的試算。正式環境變更須另行核准。
+
+## AWS 官方參考
+
+- [AWS WAF 與 Shield 選型](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/waf-or-shield.html)
+- [WAF 的適用資源與範圍](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html)
+- [WAF 測試與調校](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html)
+- [WAF CloudWatch 指標](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+- [AWS WAF 定價與生效日](https://aws.amazon.com/waf/pricing/)
+- [AWS Shield 定價與內含範圍](https://aws.amazon.com/shield/pricing/)
+- [Shield Response Team 支援條件](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-srt-support.html)
+
+## 相關用語
+
+- [AWS WAF](/zh/terms/waf)：複習 Web ACL、HTTP 請求規則和規則動作。
+- [AWS Shield](/zh/terms/shield)：複習 Standard 的自動防護，以及 Advanced 的資源登錄和緩解差異。
