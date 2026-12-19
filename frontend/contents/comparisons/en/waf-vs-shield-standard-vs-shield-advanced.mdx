@@ -1,0 +1,65 @@
+# AWS WAF, Shield Standard, or Shield Advanced: protect the right layer
+
+## Selection at a glance
+
+A retailer runs checkout through a CloudFront distribution in front of an Application Load Balancer in Tokyo. Its support team also has a separately authorized regional entry point, with a narrower HTTP policy. The engineering lead has two decisions, not one: which HTTP requests should the application accept, and how much managed help does the business need when availability is threatened? AWS WAF addresses the first question. AWS Shield addresses the second. Shield Standard and Shield Advanced are levels of protection, not two extra filters that every application needs to stack in front of WAF.
+
+This is a worked design exercise with synthetic routes, measured-count assumptions, and expected outcomes. It is not a claim that the configuration was run in AWS or that an attack was simulated. The goal is to be able to explain which control owns each decision and which evidence would justify changing it. [Choosing between AWS WAF and AWS Shield](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/waf-or-shield.html)
+
+## Comparison table
+
+| Decision | What to use | What it does not prove |
+| --- | --- | --- |
+| Apply a checkout-specific HTTP request policy | AWS WAF web ACL | Application identity, payment authorization, or origin access is correct |
+| Get basic managed protection against common network and transport-layer DDoS | AWS Shield Standard | An application-specific request rule is deployed |
+| Add advanced protection and event-response options for explicitly protected resources | AWS Shield Advanced | Every resource is enrolled or every WAF feature is included |
+
+## How to choose in practice
+
+### Put each HTTP policy where it is used
+
+Use a CloudFront-scope WAF web ACL for the public checkout policy. Create and manage that scope through US East (N. Virginia), even when the origin is in Tokyo. A separate policy for the authorized regional entry belongs on a regional web ACL associated with the Tokyo ALB. Verify the distribution association and the regional association independently; one cannot stand in for the other. If the ALB receives only CloudFront traffic and there is no separate regional policy requirement, evaluate restricting the origin and avoiding redundant inspection instead of assuming two web ACLs are required. WAF request filtering does not replace the application's authentication and authorization, or the network and origin controls that decide which front doors may reach it. [Protected resources and WAF scopes](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html)
+
+For a small acceptance exercise, record two ordinary requests: an approved checkout request with synthetic data and a benign request that deliberately falls outside the proposed staging policy. Begin with the candidate rule in Count. The first request should still reach the application. The second should increment the relevant CountedRequests metric without changing the response solely because of that Count action. Record which ACL and metric actually received each request; seeing a response alone does not establish which policy inspected it. In staging, after a separate approval, verify that the proposed enforced rule rejects the second fixture while checkout still succeeds. Have the read-only observer inspect existing associations, rule counters, and approved redacted logs; leave changing rules or logging to the authorized operator. Compare with an ordinary-traffic baseline and pause if checkout starts producing unexpected denials. Do not use a DDoS simulation to validate this test. [Testing and tuning protections](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html) · [AWS WAF metrics](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+
+### Decide whether incident-response needs justify Advanced
+
+Shield Standard provides automatic protection against common network and transport-layer DDoS threats at no additional charge. It does not know which method or path your retailer permits at checkout. With Advanced, evaluate the subscription against the cost of downtime, the need for additional detection and mitigation, and your incident-response requirements. List the exact eligible resources that should be protected, confirm their individual enrollment, and decide whether to configure application-layer automatic mitigation where supported. Access to the Shield Response Team depends on the applicable AWS Support plan and other prerequisites; inclusion in Advanced is not a promise of unconditional service on every resource. Read the current support requirements before relying on that escalation path. The operator can verify the enrolled resource list and review ordinary protection metrics without creating attack traffic. [AWS Shield Advanced pricing and scope](https://aws.amazon.com/shield/pricing/) · [Shield Response Team support prerequisites](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-srt-support.html)
+
+### Compare WAF charges before and after February 1, 2027
+
+For this example use public, pay-as-you-go WAF rates reviewed on December 19, 2026. Both web ACLs have three custom rules. The distribution records 12 million inspected requests and the regional ALB records three million; those are actual inspection counts assumed for the exercise, not 15 million unique visitors. One request can be inspected in both places. Each resource is associated for the full illustrative 730 hours. There are no premium groups, extra body or capacity fees, special exclusions, Shield Advanced subscription, CloudFront flat-rate plan, private agreement, logging overages, underlying service fees, or taxes in the comparison. The identical volumes let you identify the pricing change rather than confuse it with a traffic change.
+
+| Usage period | Calculation | WAF charge |
+| --- | --- | ---: |
+| Through January 31, 2027 | 2 web ACLs × USD 5 + 6 custom rules × USD 1 + 15 million × USD 0.60/million | USD 25.00 |
+| From February 1, 2027 | 2 resources × 730 hours × USD 0.01/hour + 15 million × USD 0.60/million | USD 23.60 |
+
+Before the transition the public monthly ACL and rule charges are prorated hourly; check the applicable Region and extras. After the transition the base model charges for associated resources and inspected requests instead of separate ACL and rule fees. Premium inspection can add USD 5 per million inspected requests to the base fee in the standalone plan. If multiple premium rule groups inspect the same request in that inspection, it is charged once as a premium request. Separate inspections on two resources are not one user visit for pricing purposes. CloudFront flat-rate plans and negotiated agreements need their own estimates. [AWS WAF pricing and effective date](https://aws.amazon.com/waf/pricing/)
+
+Shield Advanced is a separate subscription of USD 3,000 per month with a one-year commitment, plus applicable usage charges such as data transfer out on protected resource types. Do not add the two dollar amounts in the table to that subscription as if the same inclusions applied. AWS documents a limited WAF entitlement for enrolled resources, including qualifying coverage up to 1,500 WCU per web ACL, default body inspection, and access to the application-layer DDoS managed rule group. For resources protected by Shield Advanced, the subscription includes eligible base WAF request fees up to 50 billion requests per subscribed payer in a calendar month. Its WAF entitlement does not change at the February transition. Premium inspections, non-enrolled resources and other usage can still be chargeable; check the specific pricing section rather than marketing Advanced as unlimited free WAF. [Shield Advanced terms and charges](https://aws.amazon.com/shield/pricing/) · [AWS WAF pricing for Shield Advanced customers](https://aws.amazon.com/waf/pricing/)
+
+## Common misconceptions
+
+A WAF block counter is not evidence that Shield mitigated a DDoS event, and a quiet WAF dashboard is not evidence that both front doors have the right policy. Start by checking where the request was inspected and which action applied. Conversely, finding a resource on the Shield Advanced protected list establishes enrollment, not how a particular checkout request is authorized. Treat the service records as answers to different questions.
+
+## Summary
+
+Use WAF where the application needs HTTP policy, rely on Shield Standard for its baseline managed protections, and evaluate Advanced against an explicit list of resources and response requirements. Keep regional and CloudFront policies distinct when both are required. Use the correct period's pricing units and keep the subscription and optional charges on separate estimate lines.
+
+## Official AWS references
+
+- [AWS WAF and AWS Shield decision guide](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/waf-or-shield.html)
+- [AWS WAF protected resources and scopes](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html)
+- [Testing and tuning AWS WAF protections](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html)
+- [AWS WAF CloudWatch metrics](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+- [AWS WAF pricing and pricing transition](https://aws.amazon.com/waf/pricing/)
+- [AWS Shield pricing and entitlements](https://aws.amazon.com/shield/pricing/)
+- [Shield Response Team support prerequisites](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-srt-support.html)
+
+## Related terms
+
+- [AWS WAF glossary](/en/terms/waf): review how a web ACL applies HTTP rules to associated resources before evaluating the policy.
+- [AWS Shield glossary](/en/terms/shield): compare baseline and advanced DDoS protection before deciding whether to pay for added incident response.
+
+Maintained by the [AWS Cert Roadmap Lab project](/en/about).
