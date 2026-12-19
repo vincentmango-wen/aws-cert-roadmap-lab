@@ -16,56 +16,91 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-18"
 ---
 
 # 什麼是 AWS Lambda？給初學者的 Serverless 入門解說
 
-AWS Lambda 是一種不需要管理伺服器就能執行程式碼的服務。在學習 Serverless 架構時,它是核心的服務之一。
+如果瀏覽器需要把表單送到 Lambda，先想清楚兩件事：誰接收 HTTP 請求，以及函式收到事件後要做什麼。這篇用聯絡表單區分兩者，並比較何時直接用 Lambda 函式 URL、何時用 Amazon API Gateway，以及何時沿用現有的 Application Load Balancer。
+
+![事件觸發 Lambda 函式，由函式程式碼處理該事件。](/images/blog/lambda-beginner-serverless/event-to-function.zh-240.jpg)
 
 ## 結論
 
-Lambda 是一種根據事件來執行函數的運算服務。它只在需要時才運作,因此非常適合存取頻率較低的個人開發 MVP。
+Lambda 是根據事件執行函式的運算服務。事件可以來自 HTTP 請求，也可以來自上傳檔案或排程。API Gateway 是把 HTTP 請求交給 Lambda 的一種方式，不是必要條件。先按入口所需的能力做選擇，再設計函式驗證資料、寫入及回應的責任。
 
 ## 什麼是 Serverless
 
-Serverless 並不是指「沒有伺服器」。它的意思是把伺服器的管理交給 AWS,讓開發者能專注在程式碼和設定上。
+Serverless 並不是指「沒有伺服器」。它的意思是把伺服器的管理交給 AWS，讓開發者能專注在程式碼和設定上。
 
-不像 EC2 那樣需要管理作業系統,也不需要維運常時運作的伺服器。
+不像 EC2 那樣需要管理作業系統，也不需要維運常時運作的伺服器。
 
 ## Lambda 的適用場景
 
-Lambda 常用於 API 處理、圖片轉換、定期批次作業、事件處理,以及與 DynamoDB 的整合等場景。
+Lambda 常用於 API 處理、圖片轉換、定期批次作業、事件處理，以及與 DynamoDB 的整合等場景。
 
-在本網站中,我們會用 Lambda 來接收聯絡表單的送出內容,進行驗證後儲存到 DynamoDB。
+本站的聯絡表單設計用 Lambda 驗證送出內容，再將有效資料寫入 DynamoDB。
 
 ## 與 API Gateway 的組合
 
-Lambda 本身無法直接作為 Web API 的入口。HTTP 請求的入口要使用 API Gateway,再由 API Gateway 來呼叫 Lambda。
+![API Gateway 接收表單送出請求，由 Lambda 驗證輸入並寫入 DynamoDB。](/images/blog/lambda-beginner-serverless/contact-handler.zh-240.jpg)
 
-典型的架構是:前端呼叫 POST /contact,API Gateway 觸發 Lambda,Lambda 再把資料寫入 DynamoDB。
+下圖是本站表單採用的一種入口：瀏覽器送出表單後，由 API Gateway 叫用 Lambda。這不是所有 Lambda 函式都必須經過的路徑。
+
+直接從 HTTP 呼叫 Lambda 時，先看你需要的是「一個能呼叫函式的網址」，還是「一個要管理多條路由的 API」。第三種常見情況是應用程式已有負載平衡器，只需要新增一路導向函式。三種入口都把請求交給程式碼處理，但入口負責的工作不同。不要把網站必須使用 HTTPS，誤解成必須新增某一項服務。
+
+**Lambda 函式 URL：讓一個用戶端直接呼叫一個函式。** 在支援的 AWS 區域，可為 Lambda 事件函式建立專用 HTTPS 網址，不用先建立 API Gateway。比方說，只有一項內部工具要從網際網路呼叫某個函式，呼叫端已能用 IAM 憑證對請求簽章，也不需要多條路由，就可以先考慮函式 URL。這是可從公用網際網路存取的端點，不支援透過 PrivateLink 私下連入。「有 IAM 驗證」和「只有私有網路能連到」是兩件事。[AWS：建立函式 URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html)
+
+**API Gateway：管理路由，並在入口處套用 API 的規則。** 若寄送表單和讀取查詢結果是兩個不同的操作，可以依 HTTP 方法和路徑分開設定，例如只把 `POST /contact` 指到處理送出的函式，而不是把所有請求交給同一支程式判斷。若需要標準 JWT 授權，HTTP API 提供 JWT 授權方。若需求改成 API 金鑰與使用方案、API 快取或在閘道驗證請求，則應比較 REST API；不要把 REST API 的功能說成 HTTP API 也有。[AWS：如何選擇 HTTP 叫用方式](https://docs.aws.amazon.com/lambda/latest/dg/apig-http-invoke-decision.html) · [AWS：HTTP API 與 REST API 的功能差異](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html)
+
+**Application Load Balancer（ALB）：沿用已有的 HTTP 流量入口。** 如果大部分網站流量原本就由 ALB 交給既有服務，而新增的某條路徑只需執行一個函式，可以把該函式註冊到 Lambda 目標群組，再用監聽器規則依路徑或標頭轉送請求。其餘路徑可維持原本的目標。這樣可以沿用入口，但不會因此取得 API Gateway 的 API 管理功能，也不代表現有的聯絡表單需要換成 ALB。[AWS：以 Lambda 處理 ALB 請求](https://docs.aws.amazon.com/lambda/latest/dg/services-alb.html)
+
+### 用聯絡表單驗證入口與函式的分工
+
+本站的[聯絡表單架構](/zh/architectures/serverless-api-basic)已把 `POST /contact` 設計成 API Gateway HTTP API 的一條路由，再由 Lambda 代理整合呼叫表單函式。將範例限在這條路由，可以直接看出哪種請求會交給函式。原本的靜態網頁只負責顯示表單，不代替瀏覽器送出資料。API Gateway 需要叫用指定函式的權限；函式則以自己的執行角色將通過驗證的資料寫入指定的 DynamoDB 表，兩種權限不可混為一談。[AWS：API Gateway 與 Lambda 整合](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway.html)
+
+下面是可在隔離環境重現的示意契約，並非本站正式環境的實測結果。固定同一條路由，先送一筆姓名、電子郵件、主旨、內文都合法的假資料，再只把主旨改成空字串。兩次都要檢查 HTTP 回應和儲存結果，不能只看到 Lambda 有執行就判定表單儲存成功。
+
+| 測試輸入 | 預期回應 | 預期寫入 |
+| --- | --- | --- |
+| `POST /contact`，使用 `reader@example.com` 和測試主旨、內文 | HTTP 200，成功旗標 | 一筆測試紀錄 |
+| 同一路由，主旨改成空字串 | HTTP 400，輸入錯誤 | 不新增紀錄 |
+
+驗證時用回應和日誌中的請求識別碼追蹤同一次送出，再比對隔離測試表的寫入結果。日誌只需記下處理階段和成敗，不需要記下整份表單。若請求根本沒有到函式，先核對路徑、HTTP 方法、選到的整合與叫用權限；若函式已經收到，卻沒有寫入，再分開查輸入驗證、執行角色與儲存錯誤。把檢查分成這兩步，比一看到錯誤就更換 HTTP 入口更能找到原因。這也說明為什麼此例保留 API Gateway：讀者可核對一條明確的路由，而不是因為 Lambda 無法自行提供網址。
+
+有一個容易混淆的地方：函式 URL 的 `AWS_IAM` 會驗證簽章及權限，但不要為了讓瀏覽器可以簽章，就把 AWS 存取金鑰放進網頁。若選 `NONE`，Lambda 不替你做 IAM 驗證；只要資源政策允許公開叫用，知道網址的其他用戶端也可能送請求。只允許自家網頁來源的 CORS 設定，不能阻止非瀏覽器用戶端直接呼叫。要讓應用程式使用既有身分供應商簽發的 JWT，就應把這個要求納入入口的選擇，而不是把 CORS 當成驗證措施。[AWS：函式 URL 的存取控制](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)
+
+入口確定後，函式的責任不會消失。把檢查必填欄位、寫入資料及回傳錯誤分開，能清楚說明收到不合法資料時為何不應寫入。若是 API 傳回失敗或逾時，也不能只憑瀏覽器畫面推斷資料沒有存進去；先查看對應請求的回應與紀錄，再設計是否允許重送。之後若要從 API Gateway 改用其他入口，保留同一組測試資料和預期結果，重新確認傳入事件的欄位與回應格式。入口改了，不應讓驗證規則隨之失效。
 
 ## 注意事項
 
-Lambda 有執行時間、記憶體、同時執行數等限制,而且可能會發生冷啟動 (Cold Start)。
+Lambda 有執行時間、記憶體、同時執行數等限制，而且可能會發生冷啟動 (Cold Start)。
 
-在個人 MVP 中,重點是讓處理保持簡短、減少外部相依,並避免在日誌中輸出個人資訊。
+在個人 MVP 中，重點是讓處理保持簡短、減少外部相依，並避免在日誌中輸出個人資訊。
 
 ## 考試的重點
 
 - Lambda 屬於 Serverless 運算
 - 採事件驅動執行
-- 可以搭配 API Gateway 建立 API
+- HTTP 請求可以經 API Gateway 呼叫 Lambda，但要依題目需求判斷，不能把兩者視為固定組合
 - 容易與 DynamoDB 等 AWS 服務整合
 - 不需要管理常時運作的伺服器
 
 ## 相關名詞
 
-- [AWS Lambda](/terms/lambda)
+- [AWS Lambda](/zh/terms/lambda)
 - [Amazon API Gateway](/terms/api-gateway)
 - [Amazon DynamoDB](/terms/dynamodb)
 
 ## 推薦延伸閱讀
 
 - [給初學者的 Lambda 與 API Gateway 解說](/blog/lambda-api-gateway-beginner)
-- [API Gateway + Lambda + DynamoDB Serverless API 架構](/architectures/serverless-api-basic)
+- [API Gateway + Lambda + DynamoDB Serverless API 架構](/zh/architectures/serverless-api-basic)
+
+## 更正說明
+
+### 2026-12-18
+
+舊版把 API Gateway 說成 Lambda 接收 HTTP 請求的必要入口。本次釐清 Lambda 函式 URL、API Gateway 與 ALB 各自適合的情境，並保留 API Gateway 聯絡表單作為一種架構範例，補上可重現的驗證方法。只更正文章，未變更網站的 HTTP 入口或 AWS 資源。
+
+[AWS：Lambda 函式 URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html) · [AWS：選擇 HTTP 叫用方式](https://docs.aws.amazon.com/lambda/latest/dg/apig-http-invoke-decision.html) · [AWS：ALB 與 Lambda](https://docs.aws.amazon.com/lambda/latest/dg/services-alb.html)

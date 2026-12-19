@@ -1,3 +1,4 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { QuestionListClient } from "@/components/questions/QuestionListClient";
@@ -38,9 +39,7 @@ export default function EnglishSaaQuestionsPage() {
       </nav>
 
       <section className="mt-6 rounded-3xl bg-slate-950 px-6 py-10 text-white md:px-10 md:py-14">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-300">
-          SAA-C03
-        </p>
+        <ExamTag code="SAA-C03" />
         <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-5xl">
           AWS Solutions Architect Associate Practice Questions
         </h1>

@@ -3,6 +3,7 @@ import { loadBlogContent } from "../../../app/(site)/blog/blog-content-loader";
 import { createBlogDetailMetadataInput } from "../../../app/(site)/blog/blog-detail-data";
 import sitemap, { getBlogSitemapRoutes } from "../../../app/sitemap";
 import { createPageMetadata } from "../../../lib/seo";
+import { parseCorrectionNotes } from "../../updates/corrections";
 
 const previousSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 process.env.NEXT_PUBLIC_SITE_URL = "https://www.aws-cert-roadmap-lab.com";
@@ -22,14 +23,14 @@ const cases = [
   ["saa-s3-cloudfront-oac-design", "2026-08-20"],
   ["saa-database-selection-rds-dynamodb", "2026-08-02"],
   ["saa-decoupling-sqs-sns-eventbridge", "2026-11-09"],
-  ["s3-beginner-object-storage", "2026-08-20"],
-  ["lambda-beginner-serverless", "2026-08-20"],
+  ["s3-beginner-object-storage", "2026-12-17"],
+  ["lambda-beginner-serverless", "2026-12-18"],
   ["apigateway-beginner-http-api", "2026-08-20"],
   ["dynamodb-beginner-nosql", "2026-08-20"],
   ["cloudfront-beginner-cdn", "2026-08-20"],
   ["aws-portfolio-serverless-architecture", "2026-08-20"],
   ["aws-budgets-cost-guardrail", "2026-08-02"],
-  ["github-actions-oidc-deploy", "2026-08-02"],
+  ["github-actions-oidc-deploy", "2026-12-17"],
   ["serverless-contact-api-flow", "2026-08-20"],
   ["lambda-cloudwatch-logs-check", "2026-12-12"],
 ] as const;
@@ -57,7 +58,7 @@ describe.each(["en", "zh", "ja"] as const)("%s approved blog indexing", (locale)
   });
 });
 
-it("retains 81 existing and three new unique localized blog URLs and restrictions on other content", () => {
+it("retains 81 prior blog URLs and six localized URLs for the Lambda and sign-in articles", () => {
   const entries = sitemap().filter((entry) => new URL(entry.url).pathname.includes("/blog/"));
   const priorSlug = "agentcore-guardrails-vs-tool-authorization";
   const priorPaths = [`/blog/${priorSlug}`, `/en/blog/${priorSlug}`, `/zh/blog/${priorSlug}`];
@@ -67,16 +68,123 @@ it("retains 81 existing and three new unique localized blog URLs and restriction
     "/en/blog/lambda-durable-execution-pause-resume",
     "/zh/blog/lambda-durable-execution-pause-resume",
   ];
+  const signInSlug = "aws-login-sign-in-duration-vs-sts-session";
+  const signInPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${signInSlug}`);
   const paths = entries.map((entry) => new URL(entry.url).pathname);
-  const existingPaths = paths.filter((pathname) => !newPaths.includes(pathname));
+  const existingPaths = paths.filter((pathname) => !newPaths.includes(pathname) && !signInPaths.includes(pathname));
   expect(existingPaths.filter((pathname) => pathname.endsWith(`/${priorSlug}`)).sort()).toEqual(priorPaths.sort());
   expect(existingPaths.filter((pathname) => !priorPaths.includes(pathname))).toHaveLength(78);
   expect(existingPaths).toHaveLength(81);
   expect(paths.filter((pathname) => pathname.endsWith(`/${slug}`)).sort()).toEqual(newPaths.sort());
-  expect(entries).toHaveLength(84);
-  expect(new Set(entries.map((entry) => entry.url)).size).toBe(84);
+  expect(paths.filter((pathname) => pathname.endsWith(`/${signInSlug}`)).sort()).toEqual(signInPaths.sort());
+  expect(entries).toHaveLength(87);
+  expect(new Set(entries.map((entry) => entry.url)).size).toBe(87);
   expect(createPageMetadata({ title: "Private", description: "Private", path: "/en/private", noIndex: true }).robots)
     .toMatchObject({ index: false, follow: true });
   expect(createPageMetadata(createBlogDetailMetadataInput("zh", "not-a-real-article")).robots)
     .toMatchObject({ index: false });
+});
+
+it.each(["en", "zh", "ja"] as const)("publishes the Lambda HTTP entry-point correction and learning links in %s", (locale) => {
+  const slug = "lambda-beginner-serverless";
+  const content = loadBlogContent(locale, slug)?.content ?? "";
+  const notes = parseCorrectionNotes(content, locale);
+  expect(notes).toMatchObject({ errors: [], entries: [{ date: "2026-12-18" }] });
+  const correction = JSON.stringify(notes.entries[0]);
+  for (const source of ["urls-configuration", "apig-http-invoke-decision", "services-alb"]) {
+    expect(correction).toContain(`https://docs.aws.amazon.com/lambda/latest/dg/${source}.html`);
+  }
+  for (const marker of ["AWS_IAM", "NONE", "JWT", "POST /contact", "HTTP 200", "HTTP 400"]) {
+    expect(content).toContain(marker);
+  }
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  const publishedPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  for (const path of ["/terms/lambda", "/architectures/serverless-api-basic"]) {
+    const localizedPath = `${prefix}${path}`;
+    expect(content).toContain(`](${localizedPath})`);
+    expect(publishedPaths.has(localizedPath)).toBe(true);
+  }
+});
+
+it.each(["en", "zh", "ja"] as const)("publishes the independent expiry example in %s", (locale) => {
+  const slug = "aws-login-sign-in-duration-vs-sts-session";
+  const localized = loadBlogContent(locale, slug);
+  expect(localized?.frontmatter.postId).toBe("blog-029");
+  expect(localized?.content).toContain(`/images/blog/${slug}/timeline.${locale}-240.jpg`);
+  expect(localized?.content).toContain("--query 'expiresAt'");
+  expect(localized?.content).toContain("--query 'Credentials.Expiration'");
+  expect(localized?.content).toContain("arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>");
+  expect(localized?.content).not.toMatch(/arn:aws:[^\s]+:[0-9]{12}:/);
+  const route = `${locale === "ja" ? "" : `/${locale}`}/blog/${slug}`;
+  const metadata = createPageMetadata(createBlogDetailMetadataInput(locale, slug));
+  expect(metadata.alternates?.canonical).toBe(`https://www.aws-cert-roadmap-lab.com${route}`);
+});
+
+it.each(["en", "zh", "ja"] as const)("links to two published non-blog learning resources in %s", (locale) => {
+  const content = loadBlogContent(locale, "aws-login-sign-in-duration-vs-sts-session")?.content ?? "";
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  const learningLinks = Array.from(content.matchAll(/\]\(([^)]+)\)/g), ([, href]) => href)
+    .filter((href) => /^\/(?:en\/|zh\/)?(?:comparisons|questions|terms|architecture)\//.test(href));
+  const expected = [
+    `${prefix}/comparisons/iam-user-vs-role-vs-policy`,
+    `${prefix}/questions/clf-010`,
+  ];
+  expect(learningLinks).toEqual(expect.arrayContaining(expected));
+  const publishedPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  expect(expected.every((href) => publishedPaths.has(href))).toBe(true);
+});
+
+it.each(["en", "zh", "ja"] as const)("keeps one consolidated OIDC correction and a generic tutorial in %s", (locale) => {
+  const localized = loadBlogContent(locale, "github-actions-oidc-deploy");
+  const content = localized?.content ?? "";
+  const corrections = parseCorrectionNotes(content, locale);
+  expect(corrections).toMatchObject({
+    errors: [],
+    entries: [{ date: "2026-12-16" }],
+  });
+  const note = JSON.stringify(corrections.entries[0]);
+  expect(note).toContain("sub");
+  expect(note).toContain("https://docs.github.com/en/actions/reference/security/oidc");
+  expect(note).toContain("https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html");
+  expect(note).not.toContain("/.github/workflows/deploy-frontend.yml");
+  const code = /\x60\x60\x60json\n([\s\S]+?)\n\x60\x60\x60/.exec(content)?.[1];
+  expect(code).toBeDefined();
+  const tutorial = content.split(/^### 2026-12-16$/m)[0];
+  expect(tutorial).not.toMatch(/\/\.github\/workflows\/deploy-frontend\.yml|\baws-production\b/u);
+  expect(JSON.parse(code!).Statement[0].Condition.StringEquals).toEqual({
+    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+    "token.actions.githubusercontent.com:sub": "repo:<OWNER>/<REPOSITORY>:environment:<ENVIRONMENT_NAME>",
+    "token.actions.githubusercontent.com:ref": "refs/heads/<DEPLOY_BRANCH>",
+    "token.actions.githubusercontent.com:workflow": "<WORKFLOW_NAME>",
+  });
+  expect(JSON.parse(code!).Statement[0].Principal.Federated)
+    .toBe("arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com");
+});
+
+it.each(["en", "zh", "ja"] as const)("keeps the OIDC grants separate and limited to placeholders in %s", (locale) => {
+  const content = loadBlogContent(locale, "github-actions-oidc-deploy")?.content ?? "";
+  const examples = [...content.matchAll(/\x60\x60\x60json\n([\s\S]+?)\n\x60\x60\x60/g)].map((match) => JSON.parse(match[1]));
+  expect(examples).toHaveLength(2);
+  const rules = examples[1].Statement;
+  expect(examples[1].Version).toBe("2012-10-17");
+  expect(rules).toEqual([
+    {
+      Sid: "InspectDeploymentBucket",
+      Effect: "Allow",
+      Action: ["s3:GetBucketLocation", "s3:ListBucket"],
+      Resource: "arn:aws:s3:::<SITE_BUCKET>",
+    },
+    {
+      Sid: "SyncDeploymentObjects",
+      Effect: "Allow",
+      Action: ["s3:PutObject", "s3:DeleteObject"],
+      Resource: "arn:aws:s3:::<SITE_BUCKET>/*",
+    },
+    {
+      Sid: "RefreshOneDistribution",
+      Effect: "Allow",
+      Action: ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      Resource: "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>",
+    },
+  ]);
 });

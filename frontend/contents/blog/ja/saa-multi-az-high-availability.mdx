@@ -24,6 +24,8 @@ updatedAt: "2026-08-20"
 
 Solutions Architect Associateでは、高可用性設計が頻繁に問われます。特にMulti-AZ構成、冗長化、単一障害点の排除は必須です。
 
+![単一 AZ の構成ではその AZ の障害で処理が止まるため、別の AZ に処理先を用意します。](/images/blog/saa-multi-az-high-availability/az-failure.ja-240.jpg)
+
 ## 結論
 
 高可用性を高めるには、1つのAZ、1つのインスタンス、1つのコンポーネントに依存しない構成にします。AWSでは、複数AZにまたがる設計が基本になります。
@@ -41,6 +43,8 @@ Multi-AZは、複数のアベイラビリティゾーンを使う構成です。
 VPCでは、ロードバランサーやアプリケーションを複数AZのサブネットへ配置します。RDS Multi-AZは、データベースの高可用性を高める代表的な構成です。障害時にはDBインスタンスのフェイルオーバーが行われますが、接続の瞬断や復旧中の影響があり得るため、アプリケーション側でも接続エラーを適切に扱う必要があります。構成の詳細は[AWS公式のAmazon RDS Multi-AZ配置](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html)を確認してください。読み取り性能向上を目的とするRead Replicaとは役割が違います。
 
 ## ALBとAuto Scaling
+
+![ALB は複数の AZ の正常な EC2 に転送し、Auto Scaling はインスタンス数を調整します。](/images/blog/saa-multi-az-high-availability/alb-asg.ja-240.jpg)
 
 Webアプリでは、ALBを複数AZのサブネットに配置し、複数AZへまたがるAuto ScalingグループのEC2へトラフィックを分散します。ALBのヘルスチェックで異常なインスタンスを振り分け対象から外し、Auto Scalingで必要な台数を維持します。アプリケーション層の可用性と、RDS Multi-AZによるデータベース層の可用性を別々に確認するのがポイントです。
 

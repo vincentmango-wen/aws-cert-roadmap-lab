@@ -49,9 +49,9 @@
       "使用 DNS 驗證以避免過期",
       "勿將私鑰外洩"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-16",
     "locale": "zh",
-    "practicalNote": "ACM 是用於簽發與管理 SSL/TLS 憑證的服務，與 CloudFront、ALB、API Gateway\n等 AWS 服務整合，可輕鬆設定 HTTPS 通訊。實務上最常用的場景是將使用獨有網域的\n網站轉為 HTTPS。針對在 Route 53 取得的網域，透過 ACM 簽發公開憑證並綁定至\nCloudFront 或 ALB 的監聽器,即可完成包含憑證自動更新在內的 HTTPS 配送。當憑證有效\n期限接近時,AWS 端會自動更新,因此相較於自行管理憑證的方式,能從結構上減少憑證\n過期事故,這是其最大的優勢。\n\n使用 ACM 時需要注意憑證的區域限制。綁定至 ALB 的憑證必須在與 ALB 相同的區域\n簽發。另一方面,綁定至 CloudFront 的憑證,由於 CloudFront 屬於全球服務的性質,\n必須在 us-east-1(北維吉尼亞)簽發。在錯誤區域簽發的憑證無法從 CloudFront 的\n發布中選取,是初學者容易卡關的地方。此外,ACM 簽發的憑證有公開憑證與私有憑證\n兩種,面向網際網路時使用公開憑證,面向內部系統時則使用以 ACM Private CA 簽發\n的私有憑證,需依用途區分使用。\n\n在 CLF-C02 / SAA-C03 中,題目會以「用於 HTTPS 化的服務是什麼」「CloudFront\n用的憑證要在哪個區域簽發」等形式出題。驗證方式 DNS 驗證與電子郵件驗證的差異\n也是常考點,DNS 驗證若與 Route 53 結合,可完成包含自動更新在內的全流程,因此\n實務上推薦採用 DNS 驗證。",
+    "practicalNote": "ACM 是用於簽發與管理 SSL/TLS 憑證的服務，與 CloudFront、ALB、API Gateway\n等 AWS 服務整合，可輕鬆設定 HTTPS 通訊。實務上最常用的場景是將使用獨有網域的\n網站轉為 HTTPS。針對在 Route 53 取得的網域，透過 ACM 簽發公開憑證並綁定至\nCloudFront 或 ALB 的監聽器,即可完成包含憑證自動更新在內的 HTTPS 配送。當憑證有效\n期限接近時,AWS 端會自動更新,因此相較於自行管理憑證的方式,能從結構上減少憑證\n過期事故,這是其最大的優勢。\n\n使用 ACM 時需要注意憑證的區域限制。綁定至 ALB 的憑證必須在與 ALB 相同的區域\n簽發。另一方面,綁定至 CloudFront 的憑證,由於 CloudFront 屬於全球服務的性質,\n必須在 us-east-1(北維吉尼亞)簽發。在錯誤區域簽發的憑證無法從 CloudFront 的\n發布中選取,是初學者容易卡關的地方。此外,ACM 簽發的憑證有公開憑證與私有憑證\n兩種,面向網際網路時使用公開憑證,面向內部系統時則使用以 ACM Private CA 簽發\n的私有憑證,需依用途區分使用。\n\n在 CLF-C02 / SAA-C03 中,題目會以「用於 HTTPS 化的服務是什麼」「CloudFront\n用的憑證要在哪個區域簽發」等形式出題。驗證方式 DNS 驗證與電子郵件驗證的差異\n也是常考點,DNS 驗證若與 Route 53 結合,可完成包含自動更新在內的全流程,因此\n實務上推薦採用 DNS 驗證。\n\nHTTP 驗證僅透過 CloudFront 的 Distribution Tenants 功能提供，不支援萬用字元網域；一般仍建議使用 DNS 驗證。",
     "officialDocs": [
       {
         "label": "AWS Certificate Manager (AWS 官方)",
@@ -64,8 +64,54 @@
       {
         "label": "使用 DNS 驗證簽發 ACM 憑證 (AWS 官方文件)",
         "url": "https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/dns-validation.html"
+      },
+      {
+        "label": "ACM email validation",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-validation.html"
+      },
+      {
+        "label": "ACM email-to-DNS migration",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-to-dns-overview.html"
+      },
+      {
+        "label": "ACM HTTP validation",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/http-validation.html"
+      },
+      {
+        "label": "ACM 電子郵件驗證停用時程",
+        "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/"
       }
-    ]
+    ],
+    "practicalCallout": {
+      "title": "公開憑證電子郵件驗證將停用",
+      "milestones": [
+        {
+          "date": "2027-01-01",
+          "text": "新 AWS 區域不再提供電子郵件驗證。"
+        },
+        {
+          "date": "2027-03-31",
+          "text": "所有區域不再接受以電子郵件驗證提出的新憑證申請。"
+        },
+        {
+          "date": "2027-09-30",
+          "text": "所有區域停止續期仍使用電子郵件驗證的憑證。"
+        }
+      ],
+      "note": "已簽發憑證不會在停用日立即失效。",
+      "actionTitle": "已在用？原地改用 DNS 驗證",
+      "actionText": "符合資格的憑證可透過 ACM 改用 DNS，不必重新綁定服務。在 DNS 加入 ACM 指定的 CNAME；所有網域驗證通過後，憑證 ARN 不變。",
+      "references": [
+        {
+          "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/",
+          "label": "AWS 停用時程"
+        },
+        {
+          "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-to-dns-overview.html",
+          "label": "AWS 轉換指南"
+        }
+      ]
+    }
   },
   {
     "termId": "api-gateway",
@@ -1834,9 +1880,9 @@
       "使用 HTTPS 監聽器與 ACM 憑證",
       "透過 Security Group 限制入口"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-16",
     "locale": "zh",
-    "practicalNote": "Elastic Load Balancing(ELB)是將接收到的流量自動分散至多個目標(EC2 執行個體 / 容器 / Lambda 函式 / IP 位址)的 AWS 託管負載平衡器服務。分為 ALB(Application Load Balancer)/ NLB(Network Load Balancer)/ GWLB(Gateway Load Balancer)/ CLB(Classic Load Balancer)4 種,可依層級與用途選擇。ALB 適用於 HTTP / HTTPS(第 7 層),支援基於路徑、主機、HTTP 標頭、查詢字串的路由。NLB 適用於 TCP / UDP / TLS(第 4 層),適合需要超低延遲、高輸送量、固定 IP 的工作負載。GWLB 是專門用於插入第三方虛擬設備(防火牆 / IDS / IPS)的服務,CLB 則是舊世代的通用負載平衡器。\n\n代表性架構是將 ALB 配置於跨多個 AZ 的 EC2 群組前端,並結合 Auto Scaling 來確保 Web 應用程式的高可用性與擴展性。以 ALB 的目標群組為單位執行健康檢查,並自動移除無回應的執行個體。監聽器通常會設定 HTTPS 監聽器並關聯 ACM 憑證,於 ALB 端進行 TLS 終結。在微服務架構中,廣泛採用將多個目標群組與一個 ALB 關聯,並透過路徑路由將 /api 導向 API 伺服器、/static 導向靜態內容、其他則導向 Web 伺服器的設計。\n\n在考試方面,CLF-C02 會以「將流量分散至多個伺服器的服務」、「在 Multi-AZ 架構中提升可用性的入口所使用的服務」等形式出題。SAA-C03 則會進一步考 ALB / NLB 的選定(HTTP/HTTPS 為 ALB,超低延遲 TCP/UDP 為 NLB)、跨可用區域負載平衡的啟用、黏性工作階段、目標群組的健康檢查設計,以及與 WAF / CloudFront / Route 53 的組合等內容。",
+    "practicalNote": "Elastic Load Balancing(ELB)是將接收到的流量自動分散至多個目標(EC2 執行個體 / 容器 / Lambda 函式 / IP 位址)的 AWS 託管負載平衡器服務。常見類型包括 ALB、NLB、GWLB 和 CLB，可依層級與用途選擇。ALB 適用於 HTTP / HTTPS(第 7 層),支援基於路徑、主機、HTTP 標頭、查詢字串的路由。NLB 適用於 TCP / UDP / TLS(第 4 層),適合需要超低延遲、高輸送量、固定 IP 的工作負載。GWLB 是專門用於插入第三方虛擬設備(防火牆 / IDS / IPS)的服務,CLB 則是舊世代的通用負載平衡器。\n\n代表性架構是將 ALB 配置於跨多個 AZ 的 EC2 群組前端,並結合 Auto Scaling 來確保 Web 應用程式的高可用性與擴展性。以 ALB 的目標群組為單位執行健康檢查,並自動移除無回應的執行個體。監聽器通常會設定 HTTPS 監聽器並關聯 ACM 憑證,於 ALB 端進行 TLS 終結。在微服務架構中,廣泛採用將多個目標群組與一個 ALB 關聯,並透過路徑路由將 /api 導向 API 伺服器、/static 導向靜態內容、其他則導向 Web 伺服器的設計。\n\n在考試方面,CLF-C02 會以「將流量分散至多個伺服器的服務」、「在 Multi-AZ 架構中提升可用性的入口所使用的服務」等形式出題。SAA-C03 則會進一步考 ALB / NLB 的選定(HTTP/HTTPS 為 ALB,超低延遲 TCP/UDP 為 NLB)、跨可用區域負載平衡的啟用、黏性工作階段、目標群組的健康檢查設計,以及與 WAF / CloudFront / Route 53 的組合等內容。\n\nELB for Envoy 是 AWS 託管的開源 Envoy 代理，適合需要自訂驗證、請求轉換或遷移自管 Envoy 的工作負載。目前只在部分 AWS 區域提供。",
     "officialDocs": [
       {
         "label": "Elastic Load Balancing (AWS 官方)",
@@ -1845,6 +1891,14 @@
       {
         "label": "什麼是 Elastic Load Balancing (AWS 官方文件)",
         "url": "https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/userguide/what-is-load-balancing.html"
+      },
+      {
+        "label": "ELB for Envoy",
+        "url": "https://aws.amazon.com/elasticloadbalancing/elbproxy/"
+      },
+      {
+        "label": "ELB for Envoy GA",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/"
       }
     ]
   },
@@ -3675,5 +3729,83 @@
     ],
     "updatedAt": "2026-12-07",
     "locale": "zh"
+  },
+  {
+    "termId": "amplify",
+    "name": "AWS Amplify",
+    "shortName": "Amplify",
+    "category": "Compute",
+    "level": "beginner",
+    "examScopes": [
+      "CLF-C02",
+      "SAA-C03"
+    ],
+    "summary": "以託管服務提供靜態網站或符合支援條件的 Next.js SSR。",
+    "oneLine": "以託管服務提供靜態網站或符合支援條件的 Next.js SSR。",
+    "useCases": [
+      "部署靜態匯出的網站",
+      "透過 Git 分支部署預覽",
+      "託管使用受支援 SSR 功能的 Next.js 網站"
+    ],
+    "examPoints": [
+      "區分 AWS Amplify 與 Amplify Hosting",
+      "區分建置時產生的靜態檔案與收到請求時才產生的 HTML"
+    ],
+    "relatedServices": [
+      "s3",
+      "cloudfront"
+    ],
+    "comparisonSlugs": [
+      "amplify-hosting-vs-s3-cloudfront"
+    ],
+    "architectureSlugs": [
+      "static-site-s3-cloudfront"
+    ],
+    "tags": [
+      "hosting",
+      "static-website",
+      "ssr"
+    ],
+    "updatedAt": "2026-12-17",
+    "locale": "zh",
+    "practicalNote": "AWS Amplify 是一套用於開發全端網頁與行動應用的工具及服務，可協助整合登入與資料後端。Amplify Hosting 則是 AWS 的託管服務，可連接 Git 分支來建置與部署網站，支援靜態網站，以及符合版本和功能支援條件的 Next.js 伺服器端渲染（SSR）。只需要託管網站，也可以使用 Amplify Hosting，不必導入 Amplify 後端。\n\nAWS 把 Amplify 列入 CLF-C02、SAA-C03、DVA-C03 和 AIP-C01（生成式 AI 開發專業級）的範圍；AIF-C01（AI Practitioner）明列為範圍外。服務列名不表示每一代或每項功能都在範圍內。",
+    "officialDocs": [
+      {
+        "label": "AWS Amplify 總覽",
+        "url": "https://aws.amazon.com/amplify/"
+      },
+      {
+        "label": "什麼是 Amplify Hosting？",
+        "url": "https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html"
+      },
+      {
+        "label": "Amplify Hosting 的 Next.js 支援",
+        "url": "https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html"
+      },
+      {
+        "label": "Amplify Gen 3 的 Next.js 支援",
+        "url": "https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html"
+      },
+      {
+        "label": "CLF-C02：領域 3 雲端技術與服務",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html"
+      },
+      {
+        "label": "SAA-C03：範圍內的 AWS 服務",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/saa-03-in-scope-services.html"
+      },
+      {
+        "label": "DVA-C03：範圍內的 AWS 服務",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/dva-03-in-scope-services.html"
+      },
+      {
+        "label": "AIP-C01：範圍內的 AWS 服務",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/aip-01-in-scope-services.html"
+      },
+      {
+        "label": "AIF-C01：範圍外的 AWS 服務",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/ai-practitioner-01/aif-01-out-of-scope-services.html"
+      }
+    ]
   }
 ]

@@ -16,16 +16,18 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-18"
 ---
 
 # AWS Lambdaとは？サーバーレスを初心者向けに解説
 
-AWS Lambdaは、サーバーを管理せずにコードを実行できるサービスです。サーバーレス構成を学ぶうえで中心になるサービスです。
+ブラウザーから Lambda にフォームを送るときは、HTTP リクエストの受付と、関数がイベントを受け取った後の処理を分けて考えます。問い合わせフォームを例に、Lambda 関数 URL に直接送る場合、API Gateway を使う場合、既存の Application Load Balancer を使う場合の判断基準を整理します。
+
+![イベントをきっかけにLambda関数が実行され、コードが必要な処理を行います。](/images/blog/lambda-beginner-serverless/event-to-function.ja-240.jpg)
 
 ## 結論
 
-Lambdaは、イベントに応じて関数を実行するコンピューティングサービスです。必要なときだけ動くため、低頻度アクセスの個人開発MVPと相性が良いです。
+Lambda はイベントに応じて関数を実行するコンピューティングサービスです。HTTP リクエストだけでなく、ファイルのアップロードやスケジュールも実行のきっかけになります。API Gateway は HTTP リクエストを Lambda に届ける選択肢の一つで、必須ではありません。入口に求める機能と、関数が担当する入力検証、保存、応答を分けて設計します。
 
 ## サーバーレスとは
 
@@ -41,9 +43,34 @@ Lambdaは、API処理、画像変換、定期バッチ、イベント処理、Dy
 
 ## API Gatewayとの組み合わせ
 
-Lambda単体ではWeb APIの入口にはなりません。HTTPリクエストを受ける入口としてAPI Gatewayを使い、API GatewayからLambdaを呼び出します。
+![API Gatewayがフォーム送信を受け取り、Lambdaが入力を検証してDynamoDBへ保存します。](/images/blog/lambda-beginner-serverless/contact-handler.ja-240.jpg)
 
-典型的な構成は、フロントエンドからPOST /contactを呼び、API GatewayがLambdaを起動し、LambdaがDynamoDBへ保存する流れです。
+図は、このサイトの問い合わせフォームで採用した入口の一例です。ブラウザーからの送信を API Gateway が受け付け、Lambda を呼び出します。すべての Lambda 関数がこの経路を必要とするわけではありません。
+
+HTTP リクエストを扱う場合は、単一の関数を呼び出す URL が欲しいのか、複数のルートを管理する API が必要なのかを先に決めます。既存のロードバランサーを使っているアプリケーションで、一つの経路だけを関数へ振り分けたい場合もあります。いずれもリクエストを処理コードに渡せますが、入口の役割は異なります。HTTPS が必要というだけで特定のサービスに決まるわけではありません。
+
+**Lambda 関数 URL：単一の関数を直接呼び出す。** 対応リージョンでは、Lambda イベント関数に専用の HTTPS エンドポイントを設定できます。API Gateway は不要です。たとえばインターネット経由で一つの関数を呼ぶ社内ツールが既に IAM 認証情報で署名でき、複数ルートを管理する必要がない場合に適しています。このエンドポイントはパブリックインターネットから到達でき、PrivateLink には対応しません。IAM 認証を要求することと、ネットワーク上の到達範囲をプライベートにすることは別です。[AWS：関数 URL の作成と管理](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html)
+
+**API Gateway：ルートを管理し、入口で API のルールを適用する。** フォーム送信と検索結果の参照を、HTTP メソッドとパスで別々のルートにできます。たとえば `POST /contact` だけを送信処理用の関数へ渡せば、無関係なリクエストまでその関数で振り分ける必要はありません。HTTP API は JWT オーソライザーに対応します。API キーと使用量プラン、API キャッシュ、ゲートウェイ側のリクエスト検証が必要なら REST API と比較します。REST API にある機能が HTTP API にもあるとは限りません。[AWS：HTTP 呼び出し方式の選び方](https://docs.aws.amazon.com/lambda/latest/dg/apig-http-invoke-decision.html) · [AWS：HTTP API と REST API の機能比較](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html)
+
+**Application Load Balancer（ALB）：既存の HTTP 入口を共有する。** すでに ALB がサイトの他のルートを既存サービスへ送っている場合、関数を Lambda ターゲットグループに登録し、パスやヘッダーに一致するリクエストをリスナールールで関数へ振り分けられます。他のパスはそのまま既存のターゲットを使えます。ロードバランサーの入口を共有する選択肢であって、API Gateway と同じ API 管理機能を得られるわけではありません。既存の問い合わせフォームを ALB に移す必要もありません。[AWS：ALB のリクエストを Lambda で処理する](https://docs.aws.amazon.com/lambda/latest/dg/services-alb.html)
+
+### 問い合わせフォームで入口と関数の役割を確認する
+
+このサイトの[問い合わせ API の構成](/architectures/serverless-api-basic)では、API Gateway の HTTP API で `POST /contact` を定義し、Lambda プロキシ統合で送信処理の関数を呼び出します。静的ページはフォームを表示し、API リクエストはブラウザーが送ります。API Gateway には指定した関数を呼び出す権限が必要です。入力を検証した関数が指定の DynamoDB テーブルへ書き込む権限は、関数の実行ロールに別途持たせます。[AWS：API Gateway と Lambda の統合](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway.html)
+
+次の表は隔離したテスト環境で確認できるリクエストと応答の例であり、本番の実測結果ではありません。名前、メールアドレス、件名、本文がすべて正常な架空データを送り、次に件名だけを空にして同じルートへ送ります。Lambda が実行されたというだけで保存を成功とみなさず、両方のケースで HTTP 応答とテストテーブルを確認します。
+
+| テスト入力 | 期待する応答 | 期待する書き込み |
+| --- | --- | --- |
+| `POST /contact` に `reader@example.com` とテスト用の件名・本文を送る | HTTP 200 と成功フラグ | テストデータ１件 |
+| 同じ入力とルートで件名だけ空にする | HTTP 400 と入力エラー | 新規書き込みなし |
+
+応答とログのリクエスト ID で同じ送信を追跡し、テストテーブルの結果と照合します。ログには処理段階と成否を記録し、フォームの入力を丸ごと出す必要はありません。Lambda に届かない場合は、パス、メソッド、統合先、呼び出し権限を先に確認します。実行後に書き込まれていない場合は、入力検証、実行ロール、保存時のエラーを切り分けます。この例で API Gateway を残すのは、どのリクエストがどの処理へ渡るかを明示できるからであり、Lambda に直接 HTTP で到達できないからではありません。
+
+ブラウザーから利用できることと認証は同じではありません。関数 URL の `AWS_IAM` では、署名されたリクエストとその権限が必要です。署名のために AWS のアクセスキーをブラウザーへ埋め込まないでください。`NONE` を選ぶと Lambda による IAM 認証はなく、リソースポリシーが公開呼び出しを許していれば他のクライアントも送信できます。CORS で自サイトだけを許可しても、ブラウザー以外のクライアントを止められません。既存の ID プロバイダーが発行する JWT を使いたい場合は、CORS に任せず、入口の要件に含めます。[AWS：関数 URL のアクセス制御](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)
+
+入口を決めても、入力検証、書き込み、エラー応答は関数の責務として残ります。無効な入力が成功経路に進まないよう、個別に検証します。ブラウザーでタイムアウトしただけでは書き込みがなかったと判断できないので、再送する前に該当リクエストを調べます。将来入口を変更するときは、同じ入力と期待結果を使い、新しい入口が渡すイベントの項目と関数が返す応答形式を確認します。
 
 ## 注意点
 
@@ -55,7 +82,7 @@ Lambdaには実行時間、メモリ、同時実行数などの制約があり�
 
 - Lambdaはサーバーレスコンピューティング
 - イベント駆動で実行される
-- API Gatewayと組み合わせてAPIを作れる
+- API Gateway 経由でも Lambda を呼び出せるが、HTTP の入口は要件に応じて選ぶ
 - DynamoDBなどのAWSサービスと連携しやすい
 - 常時起動サーバーを管理しない
 
@@ -67,7 +94,7 @@ Lambdaは、イベントが届いたときに関数を実行するサービス�
 
 ## イベントから処理が完了するまで
 
-LambdaはAPI Gateway、S3、EventBridge、SQS、DynamoDB Streamsなどのイベントソースから起動できます。問い合わせフォームでは、ブラウザがAPI GatewayにHTTPリクエストを送り、API GatewayがLambdaを呼び、Lambdaが入力を検証してDynamoDBへ保存します。成功または失敗のレスポンスが同じ経路を通って利用者へ戻ります。
+LambdaはAPI Gateway、S3、EventBridge、SQS、DynamoDB Streamsなどのイベントソースから起動できます。このサイトの API Gateway を使う問い合わせフォームの例では、ブラウザがAPI GatewayにHTTPリクエストを送り、API GatewayがLambdaを呼び、Lambdaが入力を検証してDynamoDBへ保存します。成功または失敗のレスポンスが同じ経路を通って利用者へ戻ります。
 
 イベントごとに再試行、順序、失敗の通知方法は異なります。HTTP APIのように呼び出し元へすぐ返す処理と、キューから非同期で処理する仕事を同じ前提で扱わないことが重要です。まずイベントの発生元、関数が成功とみなす条件、失敗したイベントの行き先を図にします。
 
@@ -79,7 +106,7 @@ LambdaはAPI Gateway、S3、EventBridge、SQS、DynamoDB Streamsなどのイベ�
 
 ## API GatewayとDynamoDBの連携
 
-API GatewayはHTTPの入口、Lambdaは処理、DynamoDBはデータ保存という分担にすると責務が明確です。Lambdaは受け取ったJSONを信頼せず、必須項目、長さ、形式を確認してから書き込みます。データベース操作の失敗を握りつぶさず、利用者に返すエラーと運用者が調べるログを分けます。
+このサイトの問い合わせフォームでは、API Gateway は HTTP の入口、Lambda は処理、DynamoDB はデータ保存と役割を分けています。Lambdaは受け取ったJSONを信頼せず、必須項目、長さ、形式を確認してから書き込みます。データベース操作の失敗を握りつぶさず、利用者に返すエラーと運用者が調べるログを分けます。
 
 実装の入口をもう一度整理したい場合は、[LambdaとAPI Gatewayを初心者向けに解説](/blog/lambda-api-gateway-beginner)を参照してください。小さな関数でも、入力、出力、権限、保存先の4点を決めておくと保守しやすくなります。
 
@@ -103,13 +130,13 @@ Lambdaが他のAWSサービスを呼ぶためには実行ロールが必要で�
 
 ## 試験で混同しやすい点
 
-Lambdaは常駐Webサーバーではなくイベント駆動の実行サービスです。HTTPの入口はAPI Gateway、オブジェクト保管はS3、データ保存はDynamoDBなど、周辺サービスの役割を分けて答えます。また実行ロールは関数がAWSリソースへアクセスするための権限であり、利用者の認証そのものではありません。
+Lambdaは常駐Webサーバーではなくイベント駆動の実行サービスです。HTTP の入口は関数 URL、API Gateway、ALB などから要件に応じて選びます。オブジェクト保管は S3、データ保存は DynamoDB のように、何を担当するサービスかを分けて考えます。また実行ロールは関数がAWSリソースへアクセスするための権限であり、利用者の認証そのものではありません。
 
 「イベントに応じてコードを実行し、サーバーを管理したくない」ならLambdaが候補です。「長時間の常駐処理」「OSやネットワークを細かく制御したい」場合は別のコンピューティングサービスを検討します。
 
 ## よくある失敗と次の一歩
 
-全権限の実行ロール、入力値を検証しない書き込み、失敗をログだけに残して利用者へ正常を返すこと、個人情報をログ出力することは避けます。まずはAPI GatewayからLambdaを一度呼び、DynamoDBへの保存成功と失敗をCloudWatchで追える状態にしてください。
+全権限の実行ロール、入力値を検証しない書き込み、失敗をログだけに残して利用者へ正常を返すこと、個人情報をログ出力することは避けます。このフォームの例では、隔離された検証環境で API Gateway から Lambda を呼び、DynamoDB への保存成功と失敗を CloudWatch で追います。
 
 次にイベントソースを一つずつ増やし、同期処理と非同期処理の失敗時の違いを確認します。関数ごとの責務を小さく保つことが、後からの変更と監視を楽にします。
 
@@ -151,3 +178,11 @@ Lambdaは常駐Webサーバーではなくイベント駆動の実行サービ�
 
 - [LambdaとAPI Gatewayを初心者向けに解説](/blog/lambda-api-gateway-beginner)
 - [API Gateway + Lambda + DynamoDB サーバーレスAPI構成](/architectures/serverless-api-basic)
+
+## 訂正内容
+
+### 2026-12-18
+
+以前の版では、Lambda が HTTP リクエストを受けるには API Gateway が必須であるかのように記載していました。Lambda 関数 URL、API Gateway、ALB の使い分けを明確にし、API Gateway を使う問い合わせフォームを一例として残したうえで、再現できる確認方法を追加しました。記事のみの訂正であり、サイトの HTTP 入口や AWS リソースは変更していません。
+
+[AWS：Lambda 関数 URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html) · [AWS：HTTP 呼び出し方式の選び方](https://docs.aws.amazon.com/lambda/latest/dg/apig-http-invoke-decision.html) · [AWS：ALB と Lambda](https://docs.aws.amazon.com/lambda/latest/dg/services-alb.html)

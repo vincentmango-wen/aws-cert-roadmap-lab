@@ -49,7 +49,8 @@ describe("durable execution article illustrations", () => {
       />,
     );
     expect(html).toContain('href="https://example.com/chart.en.jpg"');
-    expect(html).not.toContain("<figure");
+    expect([...html.matchAll(/<figure\b/g)]).toHaveLength(2);
+    expect(html).not.toContain('src="/images/elsewhere/chart.en.jpg"');
     expect(html).not.toContain('src="https://example.com/chart.en.jpg"');
   });
 });

@@ -49,9 +49,9 @@
       "期限切れを防ぐためDNS検証を使う",
       "秘密鍵を外部に出さない"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-16",
     "locale": "ja",
-    "practicalNote": "ACM は SSL/TLS 証明書を発行・管理するサービスであり、CloudFront や ALB、API Gateway\nなどの AWS サービスと統合して、HTTPS 通信を簡単に設定できるようにする。実務でもっとも\nよく使われる場面は、独自ドメインを使った Web サイトの HTTPS 化である。Route 53 で\n取得したドメインに対し、ACM でパブリック証明書を発行し、CloudFront や ALB のリスナーに\n紐付けるだけで、証明書の自動更新を含めた HTTPS 配信が完成する。証明書の有効期限が\n近づくと AWS 側で自動的に更新されるため、期限切れ事故を構造的に減らせる点が、自前で\n証明書を管理する方式と比較した最大の利点である。\n\nACM を扱ううえで注意が必要なのは、証明書のリージョン制約である。ALB に紐付ける証明書\nは、ALB と同じリージョンで発行する必要がある。一方、CloudFront に紐付ける証明書は\nグローバルサービスである CloudFront の性質上、必ず us-east-1（バージニア北部）で発行\nしなければならない。リージョンを間違えて発行した証明書は CloudFront のディストリ\nビューションから選択できず、初学者が詰まりやすいポイントになっている。また、ACM が\n発行するのはパブリック証明書とプライベート証明書の 2 種類で、インターネット向けには\nパブリック証明書を、社内システム向けには ACM Private CA で発行するプライベート証明書\nを使い分ける。\n\nCLF-C02 / SAA-C03 では、「HTTPS 化に使うサービスは何か」「CloudFront 用の証明書は\nどのリージョンで発行するか」という形で問われる。検証方式の DNS 検証とメール検証の\n違いも頻出ポイントで、DNS 検証は Route 53 と組み合わせれば自動更新まで含めて完結する\nため、実務では DNS 検証が推奨される。",
+    "practicalNote": "ACM は SSL/TLS 証明書を発行・管理するサービスであり、CloudFront や ALB、API Gateway\nなどの AWS サービスと統合して、HTTPS 通信を簡単に設定できるようにする。実務でもっとも\nよく使われる場面は、独自ドメインを使った Web サイトの HTTPS 化である。Route 53 で\n取得したドメインに対し、ACM でパブリック証明書を発行し、CloudFront や ALB のリスナーに\n紐付けるだけで、証明書の自動更新を含めた HTTPS 配信が完成する。証明書の有効期限が\n近づくと AWS 側で自動的に更新されるため、期限切れ事故を構造的に減らせる点が、自前で\n証明書を管理する方式と比較した最大の利点である。\n\nACM を扱ううえで注意が必要なのは、証明書のリージョン制約である。ALB に紐付ける証明書\nは、ALB と同じリージョンで発行する必要がある。一方、CloudFront に紐付ける証明書は\nグローバルサービスである CloudFront の性質上、必ず us-east-1（バージニア北部）で発行\nしなければならない。リージョンを間違えて発行した証明書は CloudFront のディストリ\nビューションから選択できず、初学者が詰まりやすいポイントになっている。また、ACM が\n発行するのはパブリック証明書とプライベート証明書の 2 種類で、インターネット向けには\nパブリック証明書を、社内システム向けには ACM Private CA で発行するプライベート証明書\nを使い分ける。\n\nCLF-C02 / SAA-C03 では、「HTTPS 化に使うサービスは何か」「CloudFront 用の証明書は\nどのリージョンで発行するか」という形で問われる。検証方式の DNS 検証とメール検証の\n違いも頻出ポイントで、DNS 検証は Route 53 と組み合わせれば自動更新まで含めて完結する\nため、実務では DNS 検証が推奨される。\n\nHTTP 検証は CloudFront の Distribution Tenants 機能でのみ利用でき、ワイルドカードドメインに対応しない。通常は DNS 検証を推奨する。",
     "officialDocs": [
       {
         "label": "AWS Certificate Manager（AWS公式）",
@@ -64,8 +64,54 @@
       {
         "label": "DNS 検証を使用した ACM 証明書の発行（AWS公式ドキュメント）",
         "url": "https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/dns-validation.html"
+      },
+      {
+        "label": "ACM email validation",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-validation.html"
+      },
+      {
+        "label": "ACM email-to-DNS migration",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-to-dns-overview.html"
+      },
+      {
+        "label": "ACM HTTP validation",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/http-validation.html"
+      },
+      {
+        "label": "ACM のメール検証廃止スケジュール",
+        "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/"
       }
-    ]
+    ],
+    "practicalCallout": {
+      "title": "パブリック証明書のメール検証を廃止",
+      "milestones": [
+        {
+          "date": "2027-01-01",
+          "text": "新しい AWS リージョンではメール検証を提供しません。"
+        },
+        {
+          "date": "2027-03-31",
+          "text": "すべてのリージョンで、メール検証による証明書の新規申請を停止します。"
+        },
+        {
+          "date": "2027-09-30",
+          "text": "すべてのリージョンで、メール検証を使う既存証明書の更新を停止します。"
+        }
+      ],
+      "note": "発行済み証明書が廃止日に即時失効するわけではありません。",
+      "actionTitle": "利用中の証明書は DNS 検証に移行",
+      "actionText": "対象の証明書は ACM で検証方式を変更できます。指定された CNAME を DNS に追加し、全ドメインの検証が完了すれば、証明書の ARN は変わりません。サービスへの再設定は不要です。",
+      "references": [
+        {
+          "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/",
+          "label": "AWS の廃止スケジュール"
+        },
+        {
+          "url": "https://docs.aws.amazon.com/acm/latest/userguide/email-to-dns-overview.html",
+          "label": "AWS の移行ガイド"
+        }
+      ]
+    }
   },
   {
     "termId": "api-gateway",
@@ -1834,9 +1880,9 @@
       "HTTPSリスナーとACM証明書を利用する",
       "Security Groupで入口を制限する"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-16",
     "locale": "ja",
-    "practicalNote": "Elastic Load Balancing（ELB）は、受信したトラフィックを複数のターゲット（EC2 インスタンス /\nコンテナ / Lambda 関数 / IP アドレス）へ自動的に分散する AWS のマネージドロード\nバランサーサービスである。ALB（Application Load Balancer）/ NLB（Network Load Balancer）/\nGWLB（Gateway Load Balancer）/ CLB（Classic Load Balancer）の 4 種類があり、レイヤーや\n用途に応じて選択する。ALB は HTTP / HTTPS（レイヤー 7）向けで、パスベース・ホストベース・\nHTTP ヘッダー・クエリ文字列によるルーティングに対応する。NLB は TCP / UDP / TLS\n（レイヤー 4）向けで、超低遅延・高スループット・固定 IP が必要なワークロードに適する。\nGWLB はサードパーティ製仮想アプライアンス（ファイアウォール / IDS / IPS）の挿入に\n特化したサービスで、CLB は旧世代の汎用ロードバランサーである。\n\n代表的な構成は、複数 AZ にまたがる EC2 群の前面に ALB を配置し、Auto Scaling と組み\n合わせて Web アプリケーションの高可用性とスケーラビリティを確保する形である。ALB の\nターゲットグループ単位でヘルスチェックを実施し、応答しないインスタンスを自動で切り\n離す。リスナーには HTTPS リスナーを設定し、ACM 証明書を関連付けて TLS 終端を ALB で\n行う設計が一般的である。マイクロサービス構成では、1 つの ALB に複数のターゲット\nグループを紐付け、パスベースルーティングで /api を API サーバー、/static を静的\n配信、それ以外を Web サーバーへ振り分ける設計が広く採用される。\n\n試験文脈では、CLF-C02 で「トラフィックを複数サーバーに分散するサービスはどれか」\n「Multi-AZ 構成で可用性を上げる入口に使うサービスはどれか」という形で出題される。\nSAA-C03 では ALB / NLB の選定（HTTP/HTTPS なら ALB、超低遅延 TCP/UDP なら NLB）、\nクロスゾーン負荷分散の有効化、ステッキーセッション、ターゲットグループのヘルス\nチェック設計、WAF / CloudFront / Route 53 との組み合わせが踏み込んで問われる。",
+    "practicalNote": "Elastic Load Balancing（ELB）は、受信したトラフィックを複数のターゲット（EC2 インスタンス /\nコンテナ / Lambda 関数 / IP アドレス）へ自動的に分散する AWS のマネージドロード\nバランサーサービスである。主な種類には ALB、NLB、GWLB、CLB があり、レイヤーや用途に応じて選択する。ALB は HTTP / HTTPS（レイヤー 7）向けで、パスベース・ホストベース・\nHTTP ヘッダー・クエリ文字列によるルーティングに対応する。NLB は TCP / UDP / TLS\n（レイヤー 4）向けで、超低遅延・高スループット・固定 IP が必要なワークロードに適する。\nGWLB はサードパーティ製仮想アプライアンス（ファイアウォール / IDS / IPS）の挿入に\n特化したサービスで、CLB は旧世代の汎用ロードバランサーである。\n\n代表的な構成は、複数 AZ にまたがる EC2 群の前面に ALB を配置し、Auto Scaling と組み\n合わせて Web アプリケーションの高可用性とスケーラビリティを確保する形である。ALB の\nターゲットグループ単位でヘルスチェックを実施し、応答しないインスタンスを自動で切り\n離す。リスナーには HTTPS リスナーを設定し、ACM 証明書を関連付けて TLS 終端を ALB で\n行う設計が一般的である。マイクロサービス構成では、1 つの ALB に複数のターゲット\nグループを紐付け、パスベースルーティングで /api を API サーバー、/static を静的\n配信、それ以外を Web サーバーへ振り分ける設計が広く採用される。\n\n試験文脈では、CLF-C02 で「トラフィックを複数サーバーに分散するサービスはどれか」\n「Multi-AZ 構成で可用性を上げる入口に使うサービスはどれか」という形で出題される。\nSAA-C03 では ALB / NLB の選定（HTTP/HTTPS なら ALB、超低遅延 TCP/UDP なら NLB）、\nクロスゾーン負荷分散の有効化、ステッキーセッション、ターゲットグループのヘルス\nチェック設計、WAF / CloudFront / Route 53 との組み合わせが踏み込んで問われる。\n\nELB for Envoy は AWS が管理するオープンソースの Envoy プロキシで、カスタム認証やリクエスト変換、自己管理の Envoy からの移行に適している。一部の AWS リージョンで利用できる。",
     "officialDocs": [
       {
         "label": "Elastic Load Balancing（AWS公式）",
@@ -1845,6 +1891,14 @@
       {
         "label": "Elastic Load Balancing とは（AWS公式ドキュメント）",
         "url": "https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/userguide/what-is-load-balancing.html"
+      },
+      {
+        "label": "ELB for Envoy",
+        "url": "https://aws.amazon.com/elasticloadbalancing/elbproxy/"
+      },
+      {
+        "label": "ELB for Envoy GA",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/"
       }
     ]
   },
@@ -3675,5 +3729,83 @@
     ],
     "updatedAt": "2026-12-07",
     "locale": "ja"
+  },
+  {
+    "termId": "amplify",
+    "name": "AWS Amplify",
+    "shortName": "Amplify",
+    "category": "Compute",
+    "level": "beginner",
+    "examScopes": [
+      "CLF-C02",
+      "SAA-C03"
+    ],
+    "summary": "静的サイトや、対応条件を満たす Next.js の SSR をマネージドサービスでホストできます。",
+    "oneLine": "静的サイトや、対応条件を満たす Next.js の SSR をマネージドサービスでホストできます。",
+    "useCases": [
+      "静的にエクスポートしたサイトを公開する",
+      "Git ブランチからプレビューをデプロイする",
+      "対応する SSR 機能を使う Next.js サイトをホストする"
+    ],
+    "examPoints": [
+      "AWS Amplify 全体と Amplify Hosting を区別する",
+      "ビルド時に生成する静的ファイルとリクエスト時に生成する HTML を区別する"
+    ],
+    "relatedServices": [
+      "s3",
+      "cloudfront"
+    ],
+    "comparisonSlugs": [
+      "amplify-hosting-vs-s3-cloudfront"
+    ],
+    "architectureSlugs": [
+      "static-site-s3-cloudfront"
+    ],
+    "tags": [
+      "hosting",
+      "static-website",
+      "ssr"
+    ],
+    "updatedAt": "2026-12-17",
+    "locale": "ja",
+    "practicalNote": "AWS Amplify は、フルスタックの Web アプリやモバイルアプリを開発するためのツールとサービス群です。認証やデータバックエンドを組み込めます。Amplify Hosting は AWS のマネージドホスティングです。接続した Git ブランチからサイトをビルド・デプロイでき、静的サイトや、対応バージョン・機能の範囲内で Next.js のサーバーサイドレンダリング（SSR）をホストできます。ホスティングだけの利用に Amplify バックエンドは不要です。\n\nAWS は Amplify を CLF-C02、SAA-C03、DVA-C03、AIP-C01（Generative AI Developer – Professional）の試験範囲に含めています。AIF-C01（AI Practitioner）では明示的に範囲外です。ガイドへの掲載は、すべての世代・機能が対象という意味ではありません。",
+    "officialDocs": [
+      {
+        "label": "AWS Amplify の概要",
+        "url": "https://aws.amazon.com/amplify/"
+      },
+      {
+        "label": "Amplify Hosting とは",
+        "url": "https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html"
+      },
+      {
+        "label": "Amplify Hosting の Next.js 対応",
+        "url": "https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html"
+      },
+      {
+        "label": "Amplify Gen 3 の Next.js 対応",
+        "url": "https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html"
+      },
+      {
+        "label": "CLF-C02：ドメイン 3「クラウドテクノロジーとサービス」",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html"
+      },
+      {
+        "label": "SAA-C03：範囲内の AWS サービス",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/saa-03-in-scope-services.html"
+      },
+      {
+        "label": "DVA-C03：範囲内の AWS サービス",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/dva-03-in-scope-services.html"
+      },
+      {
+        "label": "AIP-C01：範囲内の AWS サービス",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/aip-01-in-scope-services.html"
+      },
+      {
+        "label": "AIF-C01：範囲外の AWS サービス",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/ai-practitioner-01/aif-01-out-of-scope-services.html"
+      }
+    ]
   }
 ]

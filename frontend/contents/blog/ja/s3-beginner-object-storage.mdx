@@ -16,12 +16,14 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-17"
 ---
 
 # Amazon S3とは？オブジェクトストレージを初心者向けに解説
 
 Amazon S3は、AWSを学ぶなら最初に理解したい代表的なストレージサービスです。静的サイト、画像保存、ログ保存、バックアップなど幅広く使われます。
+
+![S3バケットの中ではキーがオブジェクトを識別し、オブジェクトはデータとメタデータを持ちます。](/images/blog/s3-beginner-object-storage/bucket-object-key.ja-240.jpg)
 
 ## 結論
 
@@ -41,6 +43,8 @@ S3では、バケットを作り、その中にオブジェクトを保存しま
 
 ## セキュリティ注意点
 
+![閲覧者にはCloudFrontが配信し、CloudFrontはOACを使って非公開のS3バケットにアクセスします。](/images/blog/s3-beginner-object-storage/private-s3-delivery.ja-240.jpg)
+
 S3で一番注意すべきなのは公開設定です。誤ってパブリック公開すると、意図しないファイルが外部から見える可能性があります。
 
 静的サイト配信では、S3を直接公開せず、CloudFront OAC経由でアクセスさせる設計が安全です。
@@ -50,6 +54,30 @@ S3で一番注意すべきなのは公開設定です。誤ってパブリック
 S3は保存容量、リクエスト、データ転送などで課金されます。大容量画像や動画を置きっぱなしにするとコストが増えます。
 
 個人MVPでは、画像を軽量化し、動画は置かず、不要なビルド成果物を残さない運用にします。
+
+## 設計の演習：画像を公開しても、S3 オリジンは公開しない
+
+本サイトでは Next.js の静的出力を S3 に置き、CloudFront からページや画像を配信します。この構成を題材に、HTML の URL を変えず、新旧の画像を区別し、匿名の利用者が CloudFront を経由せずに S3 を直接読めないようにする設計を考えます。以下は再現できる演習です。キー、ヘッダー、結果は例であり、本番リソース名や本番での計測結果ではありません。
+
+| 設計 | 演習例 | 理由 |
+| --- | --- | --- |
+| ページの入口を固定する | `learn/storage/index.html`、想定する `Content-Type: text/html` | ブックマークを維持しつつ、HTML のリンクを新しい画像に切り替えます。 |
+| 新しい画像キーを発行する | `learn/assets/storage-v1.jpg` から `learn/assets/storage-v2.jpg` へ。想定する `Content-Type: image/jpeg` | 古い画像がキャッシュに残っていても、別のキーで新旧を区別できます。 |
+| 配信と保存を分ける | 通常の S3 オリジンでパブリックアクセスをブロックし、CloudFront が OAC でオリジンへのリクエストに署名する | 指定のディストリビューションだけが読み取ります。閲覧側にデプロイ用の追加・削除権限は与えません。 |
+
+S3 のオブジェクトを識別するのはキー文字列全体です。スラッシュは階層に見えるだけで、ファイルシステムのディレクトリを作るわけではありません。拡張子だけで判断せず、中継する HTTP 応答のメタデータも確認します。たとえばアップロードに成功しても、HTML の `Content-Type` が違えばブラウザに意図どおり表示されないことがあります。メディアタイプとキャッシュの指示の違いは [S3 オブジェクトメタデータの公式資料](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingMetadata.html)を参照してください。
+
+### S3 のウェブサイトエンドポイントを選ばない理由
+
+S3 のウェブサイトエンドポイントは CloudFront ではカスタムオリジンとして扱われ、OAC を使えません。この演習の「指定されたディストリビューションだけがオリジンを読み取れる」という要件に合いません。バケットを公開すると、オブジェクト URL を知っている利用者が CDN を経由せずに読み取れる可能性があります。通常の S3 オリジンと OAC を組み合わせ、許可する読み取りを対象のディストリビューションに限定します。[CloudFront の S3 オリジンへのアクセス制限](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)と[本サイトの OAC 設計記事](/blog/saa-s3-cloudfront-oac-design)に設定の考え方があります。
+
+### 同じキーで成功と拒否を確認する
+
+隔離した演習環境に個人情報を含まないテスト画像を置き、実在する v2 のキーをテスト用ディストリビューションから取得します。想定結果は HTTP `200`、`image/jpeg`、ローカルの v2 と一致する内容です。同じキーの S3 REST URL に署名なしでアクセスし、`403` で拒否されることも確認します。ないキーを代用してはいけません。バケットの一覧取得権限がない場合、存在しないキーも `403` を返すためです。[HeadObject の API リファレンス](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html)を参照してください。
+
+次に、固定 URL の HTML が v2 を参照し、新旧それぞれの画像 URL が対応する内容を返すことを確認します。新画像の URL は開けるのにページが v1 を指すなら、S3 の権限を緩める前に HTML 本文と配信ヘッダーから更新状況を確認します。画像は新しいキーで区別できますが、固定 URL の HTML には別の更新方針が必要です。HTML を早めに再検証させたい場合は、CloudFront の最小 TTL がオリジンの指示より優先されないかを確認します。[CloudFront のファイル名によるバージョン管理](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html)と[キャッシュポリシー](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-key-understand-cache-policy.html)も参考にしてください。
+
+ファイル名を変えることと S3 Versioning は別です。S3 Versioning を有効にして同じキーを上書きすると、以前の版も非現行バージョンとして残ります。v2 を別のキーにする場合、v1 は別キーの現行バージョンのままです。非現行バージョンだけを対象にしたライフサイクルルールでは、その古いファイル名は消えません。古い HTML やロールバックが必要とする画像を確認した上で保持範囲を決めます。キャッシュの無効化と保存データの削除を混同しないようにします。[S3 Versioning の動作](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html)を参照してください。
 
 ## 試験で問われるポイント
 

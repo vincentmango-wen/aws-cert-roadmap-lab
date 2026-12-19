@@ -1,3 +1,5 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
+import { isPublicationPreview } from "@/contents/updates/publication-preview";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createAbsoluteUrl, createLocaleAwareRobots, siteConfig } from "@/lib/seo";
@@ -184,7 +186,7 @@ export default function ChineseHomePage(): React.JSX.Element {
         </div>
       </section>
 
-      <UpdatesSection items={selectHomeUpdates(inventory)} locale="zh" />
+      <UpdatesSection items={selectHomeUpdates(inventory)} showPendingPreview={isPublicationPreview()} locale="zh" />
 
       <section className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
         <div className="space-y-3">
@@ -226,9 +228,7 @@ export default function ChineseHomePage(): React.JSX.Element {
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-2">
           <article className="rounded-3xl bg-sky-50 p-8">
-            <p className="text-sm font-bold uppercase tracking-wider text-sky-700">
-              For CLF-C02
-            </p>
+            <ExamTag code="CLF-C02" />
             <h2 className="mt-3 text-2xl font-bold text-slate-950">
               從Cloud Practitioner開始
             </h2>
@@ -245,9 +245,7 @@ export default function ChineseHomePage(): React.JSX.Element {
           </article>
 
           <article className="rounded-3xl bg-slate-100 p-8">
-            <p className="text-sm font-bold uppercase tracking-wider text-slate-600">
-              For SAA-C03
-            </p>
+            <ExamTag code="SAA-C03" />
             <h2 className="mt-3 text-2xl font-bold text-slate-950">
               用架構圖連接SAA考點
             </h2>

@@ -1,3 +1,6 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
+import { getBlogDisplayTags } from "./blog-tag-display";
+import { BlogComments } from "./BlogComments";
 import { Fragment, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
 import type { Locale } from "@/i18n/locales";
@@ -362,9 +365,11 @@ export function BlogPostContent({
             </span>
           </div>
 
-          {post.tags.length > 0 ? (
+          {getBlogDisplayTags(post).length > 0 ? (
             <div className="mt-6 flex flex-wrap gap-2">
-              {post.tags.map((tag) => (
+              {getBlogDisplayTags(post).map(({ label: tag, code }) => code ? (
+                        <ExamTag key={code} code={code} size="compact" />
+                      ) : (
                 <span
                   key={tag}
                   className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700"
@@ -379,6 +384,8 @@ export function BlogPostContent({
         <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-8">
           <MarkdownContent content={post.content} />
         </section>
+
+        {post.commentsEligible ? <BlogComments locale={locale} postId={post.postId} /> : null}
 
         <section className="mt-8 rounded-3xl bg-slate-950 p-8 text-white">
           <h2 className="text-xl font-bold">{labels.nextSectionTitle}</h2>

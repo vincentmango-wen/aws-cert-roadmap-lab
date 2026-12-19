@@ -2,6 +2,7 @@
  * Localized architecture-detail page body, called through thin wrappers from ja/en/zh routes. Mirrors
  * ComparisonDetailContent.
  */
+import { ExamTag } from "@/components/certifications/ExamTag";
 import Link from "next/link";
 import {
   architectureDetailLabelsByLocale,
@@ -30,6 +31,7 @@ type ArchitectureDetailContentProps = {
 
 // Only reviewed horizontal diagrams opt in; all other articles retain responsive images.
 const horizontalDiagramWidths: Readonly<Record<string, number>> = {
+  "s3-athena-partitioned-logs": 1080,
   "sns-sqs-fanout": 774,
   "sqs-lambda-async-processing": 1040,
   "cloudwatch-monitoring-basic": 1000,
@@ -110,12 +112,7 @@ export function ArchitectureDetailContent({
             </span>
 
             {architecture.examScopes.map((examScope) => (
-              <span
-                key={examScope}
-                className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"
-              >
-                {examScope}
-              </span>
+              <ExamTag key={examScope} code={examScope} />
             ))}
           </div>
 

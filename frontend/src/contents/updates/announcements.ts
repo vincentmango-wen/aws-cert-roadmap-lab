@@ -1310,5 +1310,830 @@ export const announcements: Announcement[] = [{
       }
     }
   ]
-}
+},
+{
+  "id": "clf-013-cloudtrail-coverage-450",
+  "eventKind": "update",
+  "category": "question-bank",
+  "date": "2026-12-14",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "更正 CLF-013：CloudTrail 的事件記錄範圍",
+      "summary": "釐清事件歷史記錄的範圍和 S3 資料事件的預設設定，正解 C 不變。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "更正：CloudTrail 記錄哪些活動，取決於 AWS 支援的事件類型及記錄設定。事件歷史記錄只顯示目前 AWS 區域最近 90 天的管理事件，不含資料事件。Amazon S3 物件層級的資料事件預設不會記錄。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events-console.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail 事件歷史記錄"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-cloudtrail-logging-for-s3.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "為 Amazon S3 啟用 CloudTrail 事件記錄"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "en": {
+      "title": "CLF-013 correction: CloudTrail event coverage",
+      "summary": "Clarifies the scope of Event history and the default for S3 data events. The correct answer remains C.",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Correction: The activity CloudTrail records depends on the event types AWS supports and the logging configuration. Event history shows only the last 90 days of management events for the current AWS Region; it does not show data events. Amazon S3 object-level data events are not logged by default."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events-console.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail Event history"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-cloudtrail-logging-for-s3.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Enabling CloudTrail event logging for Amazon S3"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ja": {
+      "title": "CLF-013 の訂正：CloudTrail のイベント記録範囲",
+      "summary": "イベント履歴の範囲と S3 データイベントのデフォルト設定を明確にしました。正解 C は変更していません。",
+      "updateNotes": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "訂正：CloudTrail が記録するアクティビティは、AWS がサポートするイベントの種類と記録設定によって異なります。イベント履歴に表示されるのは、現在の AWS リージョンにおける過去 90 日間の管理イベントのみで、データイベントは含まれません。Amazon S3 のオブジェクトレベルのデータイベントはデフォルトでは記録されません。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events-console.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CloudTrail のイベント履歴"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " · "
+            },
+            {
+              "type": "link",
+              "href": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-cloudtrail-logging-for-s3.html",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Amazon S3 の CloudTrail イベントログの有効化"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/questions/clf",
+      "labels": {
+        "zh": "查看 CLF-C02 練習題",
+        "en": "View CLF-C02 practice questions",
+        "ja": "CLF-C02 の練習問題を見る"
+      }
+    }
+  ]
+},
+{
+  "id": "aif-c01-031-060",
+  "eventKind": "new",
+  "category": "question-bank",
+  "date": "2026-12-14",
+  "published": true,
+  "translations": {
+    "zh": {
+      "title": "新增 30 題 AIF-C01 練習題",
+      "summary": "新增編號 031–060 共 30 道原創情境題，涵蓋五個考試領域。每題提供繁體中文、日文與英文，附逐項解析、實務重點及 AWS 官方參考資料。"
+    },
+    "ja": {
+      "title": "AIF-C01の練習問題30問を追加",
+      "summary": "五つの試験分野を対象とするオリジナルのシナリオ問題を031〜060の計30問追加しました。日本語・英語・繁体字中国語で、選択肢ごとの解説、実務上のポイント、AWS公式資料を確認できます。"
+    },
+    "en": {
+      "title": "30 additional AIF-C01 practice questions",
+      "summary": "Adds 30 original scenario questions, numbered 031–060, across the five exam domains. Each is available in Traditional Chinese, Japanese, and English with per-choice explanations, practical notes, and official AWS references."
+    }
+  },
+  "links": [
+    {
+      "path": "/questions/aif",
+      "labels": {
+        "zh": "查看 AIF-C01 題庫",
+        "ja": "AIF-C01の問題を見る",
+        "en": "View AIF-C01 questions"
+      }
+    }
+  ]
+},
+  {
+    "id": "clf-c02-053-082",
+    "eventKind": "new",
+    "category": "question-bank",
+    "date": "2026-12-15",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "新增 30 題 CLF-C02 練習題",
+        "summary": "收錄第 053 至 082 題共 30 道原創情境題，涵蓋四個考試領域。每題提供繁體中文、日文與英文，以及逐項解析、實務重點和 AWS 官方參考資料。"
+      },
+      "ja": {
+        "title": "CLF-C02 の練習問題 30 問を追加",
+        "summary": "四つの試験分野を対象とするオリジナルのシナリオ問題 053〜082 を追加します。日本語・英語・繁体字中国語で、選択肢ごとの解説、実務上のポイント、AWS 公式資料を確認できます。"
+      },
+      "en": {
+        "title": "30 additional CLF-C02 practice questions",
+        "summary": "Adds 30 original scenarios, numbered 053 through 082, across all four exam domains. Each is available in Traditional Chinese, Japanese, and English, with per-choice explanations, practical notes, and official AWS references."
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/clf",
+        "labels": {
+          "zh": "查看 CLF-C02 題庫",
+          "ja": "CLF-C02 の問題を見る",
+          "en": "View CLF-C02 questions"
+        }
+      }
+    ]
+  },
+  {
+    "id": "saa-040-ebs-scope-correction-484",
+    "eventKind": "update",
+    "category": "question-bank",
+    "date": "2026-12-17",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "更正 SAA-040：EBS 儲存範圍與 DynamoDB TTL",
+        "summary": "釐清 EBS 磁碟區不是跨執行個體的工作階段共用儲存，以及哪些 DynamoDB 資料表支援 TTL。正解 C 不變。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "原解析將 EBS 磁碟區一概描述為單一可用區域。專用的 EBS 區塊儲存不是用於跨執行個體共用工作階段的資料存放區。EBS Multi-AZ 磁碟區在同一區域內採主備複寫，由使用者發起容錯移轉，不等同於共用儲存。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "原實務備註未區分 DynamoDB 全域資料表的一致性模式。單一區域資料表與 MREC 全域資料表支援 TTL，MRSC 全域資料表則不支援。TTL 刪除是非同步的，工作階段需要準時失效時，應用程式必須自行檢查到期時間戳記。題幹、選項和正解 C 不變。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS EBS Multi-AZ 磁碟區"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS DynamoDB TTL 說明"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MREC 全域資料表"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MRSC 全域資料表"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ttl-expired-items.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS 已到期資料項目處理指南"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ja": {
+        "title": "SAA-040 の訂正：EBS の保存範囲と DynamoDB TTL",
+        "summary": "EBS ボリュームがインスタンス間のセッション共有ストレージではないことと、DynamoDB で TTL を使える条件を明記しました。正解 C は変わりません。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "従来の解説は、すべての EBS ボリュームが単一 AZ に限られると説明していました。専用の EBS ブロックストレージは、インスタンス間でセッションを共有するためのデータストアではありません。EBS Multi-AZ ボリュームは同一リージョン内でアクティブ／スタンバイのレプリカを持ち、利用者がフェイルオーバーを開始します。共有ストレージとは異なります。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "従来の実務メモは DynamoDB グローバルテーブルの整合性モードを区別していませんでした。TTL は単一リージョンのテーブルと MREC グローバルテーブルで利用できますが、MRSC グローバルテーブルでは利用できません。TTL による削除は非同期のため、厳密なセッション期限はアプリケーションでタイムスタンプを確認します。問題文、選択肢、正解 C は変更していません。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS EBS Multi-AZ ボリューム"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS DynamoDB TTL"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MREC グローバルテーブル"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MRSC グローバルテーブル"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ttl-expired-items.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS 期限切れ項目の取り扱い"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "SAA-040 correction: EBS storage scope and DynamoDB TTL",
+        "summary": "Clarifies why EBS volumes are not shared session storage and which DynamoDB table modes support TTL. The correct answer remains C.",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "The earlier explanation treated all EBS volumes as single-AZ. Dedicated EBS block storage is not a data store for sharing sessions across instances. EBS Multi-AZ volumes use active and standby replicas within one Region and require user-initiated failover; this is not shared storage."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "The earlier practical note did not distinguish DynamoDB global table consistency modes. Single-Region tables and MREC global tables support TTL; MRSC global tables do not. TTL deletes items asynchronously, so the application must check expiry timestamps if sessions must expire on time. The question, answer choices, and correct answer C are unchanged."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS EBS Multi-AZ volumes"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS DynamoDB TTL"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrec.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MREC global tables"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS MRSC global tables"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ttl-expired-items.html",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS guidance on expired items"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/saa",
+        "labels": {
+          "zh": "查看 SAA-040",
+          "ja": "SAA-040 を見る",
+          "en": "View SAA-040"
+        }
+      }
+    ]
+  },
+  {
+    "id": "elb-glossary-correction-481",
+    "eventKind": "update",
+    "category": "glossary",
+    "date": "2026-12-16",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "更正 ELB：新增 ELB for Envoy 說明",
+        "summary": "ELB for Envoy 是 AWS 託管的開源 Envoy 代理，適合需要自訂驗證、請求轉換或遷移自管 Envoy 的工作負載。目前只在部分 AWS 區域提供。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "詞條原先寫成 ELB 只有四種類型。ALB、NLB、GWLB、CLB 是常見類型，不是完整清單。ELB for Envoy 是 AWS 託管的開源 Envoy 代理，適用於自訂驗證、請求轉換與自管 Envoy 遷移，目前只在部分 AWS 區域提供。既有 ALB／NLB 的選擇說明不變，也不代表考試範圍新增。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS 正式推出公告"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/elasticloadbalancing/elbproxy/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS ELB for Envoy 產品說明"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ja": {
+        "title": "ELB 用語解説の修正：ELB for Envoy",
+        "summary": "ELB for Envoy は AWS が管理するオープンソースの Envoy プロキシで、カスタム認証やリクエスト変換、自己管理の Envoy からの移行に適している。一部の AWS リージョンで利用できる。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "従来の用語解説では、ELB は四種類に限られると記載していた。ALB、NLB、GWLB、CLB は代表例であり、すべての種類を網羅するものではない。ELB for Envoy は AWS が管理するオープンソースの Envoy プロキシで、カスタム認証、リクエスト変換、自己管理の Envoy からの移行に適している。一部の AWS リージョンで利用できる。従来の ALB／NLB の選定ガイドや試験範囲は変更しない。"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS の一般提供開始のお知らせ"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/elasticloadbalancing/elbproxy/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS ELB for Envoy の製品情報"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "ELB glossary correction: ELB for Envoy",
+        "summary": "ELB for Envoy is an AWS-managed open-source Envoy proxy suited to custom authentication, request transformation, and migrations from self-managed Envoy. It is available in selected AWS Regions.",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "The glossary previously stated that ELB had only four types. ALB, NLB, GWLB, and CLB are common types, not an exhaustive list. ELB for Envoy provides AWS-managed open-source Envoy proxies for custom authentication, request transformation, and migrations from self-managed Envoy. It is available in selected AWS Regions. Existing ALB/NLB selection guidance is unchanged; this is not an expansion of exam scope."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS general availability announcement"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " · "
+              },
+              {
+                "type": "link",
+                "href": "https://aws.amazon.com/elasticloadbalancing/elbproxy/",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "AWS ELB for Envoy product documentation"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "path": "/terms",
+        "labels": {
+          "zh": "查看詞條",
+          "ja": "用語を見る",
+          "en": "View glossary entry"
+        }
+      }
+    ]
+  },
+  {
+    "id": "acm-glossary-correction-482",
+    "eventKind": "update",
+    "category": "glossary",
+    "date": "2026-12-16",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "更正 ACM：電子郵件驗證停用時程",
+        "summary": "ACM 分階段停用公開憑證的電子郵件驗證：2027-01-01 起，新 AWS 區域不再提供；2027-03-31 起，所有區域不再接受新申請；2027-09-30 起，不再以電子郵件驗證續期，但既有憑證不會立即失效。符合資格的已簽發憑證可原地改用 DNS 驗證，ACM 驗證所有網域的 CNAME 後，憑證 ARN 不變。HTTP 驗證僅透過 CloudFront 的 Distribution Tenants 功能提供，不支援萬用字元網域；一般仍建議使用 DNS 驗證。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "ACM 分階段停用公開憑證的電子郵件驗證：2027-01-01 起，新 AWS 區域不再提供；2027-03-31 起，所有區域不再接受新申請；2027-09-30 起，不再以電子郵件驗證續期，但既有憑證不會立即失效。符合資格的已簽發憑證可原地改用 DNS 驗證，ACM 驗證所有網域的 CNAME 後，憑證 ARN 不變。HTTP 驗證僅透過 CloudFront 的 Distribution Tenants 功能提供，不支援萬用字元網域；一般仍建議使用 DNS 驗證。"
+              }
+            ]
+          }
+        ]
+      },
+      "ja": {
+        "title": "ACM 用語解説の修正：メール検証の廃止日程",
+        "summary": "ACM はパブリック証明書のメール検証を段階的に廃止する。2027-01-01 以降は新しい AWS リージョンで提供せず、2027-03-31 以降は全リージョンで新規申請を受け付けず、2027-09-30 以降は更新できなくなる。既存の証明書が即時に失効するわけではない。対象の発行済み証明書は、ACM が全ドメインの CNAME を検証すると、同じ ARN のまま DNS 検証に移行できる。HTTP 検証は CloudFront の Distribution Tenants 機能でのみ利用でき、ワイルドカードドメインに対応しない。通常は DNS 検証を推奨する。",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "ACM はパブリック証明書のメール検証を段階的に廃止する。2027-01-01 以降は新しい AWS リージョンで提供せず、2027-03-31 以降は全リージョンで新規申請を受け付けず、2027-09-30 以降は更新できなくなる。既存の証明書が即時に失効するわけではない。対象の発行済み証明書は、ACM が全ドメインの CNAME を検証すると、同じ ARN のまま DNS 検証に移行できる。HTTP 検証は CloudFront の Distribution Tenants 機能でのみ利用でき、ワイルドカードドメインに対応しない。通常は DNS 検証を推奨する。"
+              }
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "ACM glossary correction: email validation retirement",
+        "summary": "ACM will phase out email validation for public certificates: January 1, 2027, in new AWS Regions; March 31, 2027, for new requests in all Regions; and September 30, 2027, for renewals. Existing certificates do not expire immediately. Eligible issued certificates can migrate in place to DNS validation and keep the same ARN after ACM verifies the CNAME for every domain. HTTP validation is available only through CloudFront Distribution Tenants and does not support wildcard domains. DNS validation remains the recommended default.",
+        "updateNotes": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "ACM will phase out email validation for public certificates: January 1, 2027, in new AWS Regions; March 31, 2027, for new requests in all Regions; and September 30, 2027, for renewals. Existing certificates do not expire immediately. Eligible issued certificates can migrate in place to DNS validation and keep the same ARN after ACM verifies the CNAME for every domain. HTTP validation is available only through CloudFront Distribution Tenants and does not support wildcard domains. DNS validation remains the recommended default."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "path": "/terms",
+        "labels": {
+          "zh": "查看詞條",
+          "ja": "用語を見る",
+          "en": "View glossary entry"
+        }
+      }
+    ]
+  },
+  {
+    "id": "aif-c01-061-090",
+    "eventKind": "new",
+    "category": "question-bank",
+    "date": "2026-12-17",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "新增 30 題 AIF-C01 練習題",
+        "summary": "新增第 061 至 090 題，涵蓋五個考試領域，包括 25 題單選和 5 題五選二複選。每題提供繁中、日文及英文，附逐項解析、實務備註及 AWS 官方參考資料。"
+      },
+      "ja": {
+        "title": "AIF-C01 の練習問題を 30 問追加",
+        "summary": "五つの試験分野を対象に 061〜090 の 30 問を追加しました。単一選択が 25 問、五つから二つを選ぶ複数選択が 5 問です。繁体字中国語、日本語、英語で、各選択肢の解説、実務上のポイント、AWS 公式資料を確認できます。"
+      },
+      "en": {
+        "title": "30 additional AIF-C01 practice questions",
+        "summary": "Adds questions 061–090 across all five exam domains: 25 single-answer questions and five Choose two questions. All are available in Traditional Chinese, Japanese and English, with per-option explanations, practical notes and official AWS references."
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/aif",
+        "labels": {
+          "zh": "查看 AIF-C01 題庫",
+          "ja": "AIF-C01 の問題を見る",
+          "en": "View AIF-C01 questions"
+        }
+      }
+    ]
+  },
+  {
+    "id": "clf-c02-083-132",
+    "eventKind": "new",
+    "category": "question-bank",
+    "date": "2026-12-18",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "新增 50 題 CLF-C02 練習題",
+        "summary": "新增第 083 至 132 題，涵蓋四個考試領域，包括 42 題單選和 8 題五選二複選。每題提供繁中、日文及英文，附逐項解析、實務備註及 AWS 官方參考資料。"
+      },
+      "ja": {
+        "title": "CLF-C02 の練習問題を 50 問追加",
+        "summary": "四つの試験分野を対象に 083〜132 の 50 問を追加しました。単一選択が 42 問、五つから二つを選ぶ複数選択が 8 問です。繁体字中国語、日本語、英語で、各選択肢の解説、実務上のポイント、AWS 公式資料を確認できます。"
+      },
+      "en": {
+        "title": "50 additional CLF-C02 practice questions",
+        "summary": "Adds questions 083–132 across all four exam domains: 42 single-answer questions and eight Choose two questions. All are available in Traditional Chinese, Japanese and English, with per-option explanations, practical notes and official AWS references."
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/clf",
+        "labels": {
+          "zh": "查看 CLF-C02 題庫",
+          "ja": "CLF-C02 の問題を見る",
+          "en": "View CLF-C02 questions"
+        }
+      }
+    ]
+  },
+  {
+    "id": "clf-c02-133-142",
+    "eventKind": "new",
+    "category": "question-bank",
+    "date": "2026-12-18",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "新增 10 題 CLF-C02 練習題",
+        "summary": "新增第 133 至 142 題，涵蓋四個考試領域，包括 8 題單選和 2 題五選二複選。每題提供繁中、日文及英文，附逐項解析、實務備註及 AWS 官方參考資料。"
+      },
+      "ja": {
+        "title": "CLF-C02 の練習問題を 10 問追加",
+        "summary": "四つの試験分野を対象に 133〜142 の 10 問を追加しました。単一選択が 8 問、五つから二つを選ぶ複数選択が 2 問です。繁体字中国語、日本語、英語で、各選択肢の解説、実務上のポイント、AWS 公式資料を確認できます。"
+      },
+      "en": {
+        "title": "10 additional CLF-C02 practice questions",
+        "summary": "Adds questions 133–142 across all four exam domains: eight single-answer questions and two Choose two questions. All are available in Traditional Chinese, Japanese and English, with per-option explanations, practical notes and official AWS references."
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/clf",
+        "labels": {
+          "zh": "查看 CLF-C02 題庫",
+          "ja": "CLF-C02 の問題を見る",
+          "en": "View CLF-C02 questions"
+        }
+      }
+    ]
+  }
 ];

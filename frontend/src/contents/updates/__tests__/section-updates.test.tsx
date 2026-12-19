@@ -24,6 +24,20 @@ import { aggregateUpdates } from "../aggregate";
 import { selectSectionUpdates } from "../section-updates";
 import type { ArticleCandidate, ArticleTranslation, UpdateItem } from "../types";
 
+vi.mock(import("../per-announcement"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    readPerAnnouncement: (...args: Parameters<typeof actual.readPerAnnouncement>) => {
+      const rows = actual.readPerAnnouncement(...args);
+      // Historical landing-page fixtures predate this undated first-deployment notice.
+      // Keep the fixture focused without changing how the live archive renders it.
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-17") rows.delete("issue-496-amplify");
+      return rows;
+    },
+  };
+});
+
 beforeEach(() => {
   vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-11");
   vi.stubEnv("VERCEL", "0");
@@ -44,7 +58,7 @@ const expected = [
   ["comparison", ["comparison:cmp-001", "comparison:cmp-017"], ["/comparisons/s3-vs-ebs-vs-efs", "/comparisons/rds-proxy-vs-read-replica-vs-elasticache"]],
   ["architecture", ["architecture:arc-013", "architecture:arc-012"], ["/architectures/ebs-multi-az-volume-failover", "/architectures/aws-backup-cross-account-ebs-restore"]],
   ["glossary", ["announcement:aws-budgets-alerts-not-spending-cap", "announcement:ebs-az-guidance-correction-415"], ["/updates#announcement:aws-budgets-alerts-not-spending-cap", "/updates#announcement:ebs-az-guidance-correction-415"]],
-  ["questions", ["announcement:saa-045-gp3-performance-correction", "announcement:saa-c03-069-078"], ["/updates#announcement:saa-045-gp3-performance-correction", "/updates#announcement:saa-c03-069-078"]],
+  ["questions", ["announcement:saa-c03-079-108", "announcement:saa-045-gp3-performance-correction"], ["/updates#announcement:saa-c03-079-108", "/updates#announcement:saa-045-gp3-performance-correction"]],
 ] as const;
 
 const localizedPages = [
@@ -64,7 +78,9 @@ describe.each(localizedPages)("%s landing section updates", (prefix, heading, pa
     expect(html.indexOf("</h1>")).toBeLessThan(html.indexOf(region));
     expect([...region.matchAll(/href="([^"]+)"/g)].map(([, href]) => href))
       .toEqual(links.map((href) => prefix + href));
-    expect([...region.matchAll(/<time dateTime="([^"]+)"/g)]).toHaveLength(2);
+    const dates = [...region.matchAll(/<time dateTime="([^"]+)"/g)].map(([, date]) => date);
+    if (section === "questions") expect(dates).toEqual(["2026-12-11"]);
+    else expect(dates).toHaveLength(2);
   });
 
   it("links announcements to exact IDs already rendered by standalone Updates", () => {
@@ -95,6 +111,19 @@ it("shows one structured glossary correction without padding the section to two"
   expect(region).toContain('href="/zh/updates#announcement:lambda-event-functions-timeout-correction"');
 });
 
+
+it("renders the Amplify glossary announcement without a fabricated release date", () => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-17");
+  for (const [prefix, , pages, Updates] of localizedPages) {
+    const region = sectionMarkup(renderToStaticMarkup(createElement(pages[2])));
+    const anchor = "announcement:issue-496-amplify";
+    expect(regionIds(region)[0]).toBe(anchor);
+    expect(region).toContain(`href="${prefix}/updates#${anchor}"`);
+    const updatePage = renderToStaticMarkup(createElement(Updates));
+    expect(updatePage).toContain(`id="${anchor}"`);
+    expect(updatePage).toContain('data-first-publication-id="issue-496-amplify"');
+  }
+});
 
 function update(id: string, category: UpdateItem["category"], hrefs: string[], eventKind: UpdateItem["eventKind"] = "new"): UpdateItem {
   return {

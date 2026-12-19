@@ -16,12 +16,14 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-17"
 ---
 
 # What is Amazon S3? A Beginner's Guide to Object Storage
 
 Amazon S3 is one of the first storage services to learn when you start with AWS. It is used for many purposes, such as static websites, image storage, log storage, and backups.
+
+![A key identifies an object inside an S3 bucket, and the object holds data and metadata.](/images/blog/s3-beginner-object-storage/bucket-object-key.en-240.jpg)
 
 ## Summary
 
@@ -41,6 +43,8 @@ For this site, the HTML, CSS, JavaScript, and images produced by Next.js static 
 
 ## Security Considerations
 
+![CloudFront serves viewers and uses OAC to access the private S3 bucket.](/images/blog/s3-beginner-object-storage/private-s3-delivery.en-240.jpg)
+
 The most important point in S3 is the public access setting. If you make a bucket public by mistake, files you did not intend to share may be visible to anyone.
 
 For static website delivery, the safer design is to keep S3 private and serve content through CloudFront with Origin Access Control (OAC), instead of exposing S3 directly.
@@ -50,6 +54,30 @@ For static website delivery, the safer design is to keep S3 private and serve co
 S3 charges for storage size, requests, and data transfer. If you keep large images or videos in S3 without cleanup, costs can grow quickly.
 
 For a personal MVP, the simple approach is to compress images, avoid storing videos, and remove old build artifacts you no longer need.
+
+## Worked design: a public image without a public S3 origin
+
+This site puts the Next.js static export in S3 and serves pages and images through CloudFront. Use that design to work through three requirements: the HTML address must remain shareable, readers must get the new picture rather than stale bytes, and anonymous viewers must not bypass CloudFront to read S3 directly. The keys, headers, and outcomes below are a reproducible example, not production identifiers or measured results.
+
+| Design choice | Example | Why it matters |
+| --- | --- | --- |
+| Keep the page location stable | `learn/storage/index.html` with an expected `Content-Type: text/html` | Bookmarks still work. When the picture changes, the page must point to the new key. |
+| Publish a new image key | From `learn/assets/storage-v1.jpg` to `learn/assets/storage-v2.jpg`, with expected `Content-Type: image/jpeg` | Different keys make the old and new assets distinguishable even while caches retain the old one. |
+| Separate delivery from storage | A regular S3 origin with public access blocked; CloudFront signs origin requests with OAC | The specified distribution can read the objects. This does not grant visitors or the distribution deployment permissions to upload or delete content. |
+
+The entire S3 key identifies an object. Its slashes resemble folders but do not create file-system directories. Also check the metadata rather than assuming an extension alone sets the correct media type. For example, an upload can succeed and still leave the browser with the wrong `Content-Type` on the page. The [S3 object metadata documentation](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingMetadata.html) explains the difference between the media type and cache instructions.
+
+### Why reject the S3 website endpoint?
+
+An S3 website endpoint is a custom origin in CloudFront; it cannot be used with OAC. That does not meet this exercise's requirement that only the designated distribution can read from the origin. Making the bucket public would also let someone who knows an object's URL bypass the CDN. Instead, use a regular S3 origin with OAC and scope its read permission to the intended distribution. See [AWS's private S3 origin guidance](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html) and the [site's OAC design walkthrough](/blog/saa-s3-cloudfront-oac-design).
+
+### Verify both paths with the same key
+
+Upload a synthetic picture to an isolated test setup. Fetch its known existing v2 key through the test distribution. Expect HTTP `200`, `image/jpeg` and bytes that match the local v2 image. Then request the same key with an unsigned S3 REST URL; expect `403`. Do not substitute a missing object: [the HeadObject API reference](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html) explains that a missing key can also return `403` when the caller cannot list the bucket. That error alone would not establish that an existing object is protected.
+
+Finally, read the HTML at its stable address. It should reference v2, and the old and new image URLs should serve their respective bytes. If the new image opens but the page still points to v1, inspect the HTML and its delivery headers before changing origin permissions. Versioned filenames distinguish asset updates, but the stable page still needs a deliberate cache refresh strategy. If the origin asks for quick revalidation of the page, check that the CloudFront minimum TTL does not override it. See the [CloudFront filename versioning guide](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html) and [cache policy documentation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-key-understand-cache-policy.html).
+
+Do not confuse filename versioning with S3 Versioning. With S3 Versioning enabled, overwriting the same object key creates a new version and keeps the previous one. Publishing v2 under a different key leaves v1 as the current version of its own key. A lifecycle rule for noncurrent versions alone will not remove that older filename. Check which files an older page or rollback still needs before deciding what to retain. Cache invalidation is not storage cleanup. See [how S3 Versioning works](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html).
 
 ## Key Points for the Exam
 

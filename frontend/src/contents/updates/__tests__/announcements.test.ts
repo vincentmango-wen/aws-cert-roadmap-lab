@@ -147,6 +147,57 @@ it.each(["ja", "en", "zh"] as const)("lists the CloudTrail glossary correction o
   expect(notes).toContain("https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-s3-data-events-governance.html");
 });
 
+it.each(["ja", "en", "zh"] as const)("publishes the CLF-013 CloudTrail correction once and keeps C in %s", (locale) => {
+  const date = "2026-12-14";
+  const id = "announcement:clf-013-cloudtrail-coverage-450";
+  const historyGuide = "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events-console.html";
+  const s3Guide = "https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-cloudtrail-logging-for-s3.html";
+  const view = (today: string) => aggregateUpdates({ articles: [], announcements, today, isPublicPath: isPublicUpdatesPath })
+    .itemsByLocale[locale].filter(item => item.id === id);
+  expect(view("2026-12-13")).toEqual([]);
+  const items = view(date);
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({
+    category: "question-bank", eventKind: "update", date, changeNotes: { status: "available" },
+    links: [{ href: `${locale === "ja" ? "" : `/${locale}`}/questions/clf` }],
+  });
+  const notes = JSON.stringify(items[0].changeNotes);
+  expect(notes).toContain(historyGuide);
+  expect(notes).toContain(s3Guide);
+  const bank = JSON.parse(fs.readFileSync(path.join(process.cwd(), `contents/questions/clf-c02.${locale}.json`), "utf8"));
+  const question = bank.find((value: { questionId: string }) => value.questionId === "clf-013");
+  expect(question).toMatchObject({ published: true, correctChoiceId: "C", updatedAt: date });
+  expect(question.practicalNote).toContain("90");
+  expect(question.practicalNote).toContain(date);
+  expect(question.officialDocs.map((doc: { url: string }) => doc.url)).toEqual([historyGuide, s3Guide]);
+});
+
+it.each(["ja", "en", "zh"] as const)("publishes exactly one SAA-040 correction for EBS and DynamoDB TTL in %s", locale => {
+  const date = "2026-12-17";
+
+  const view = (today: string) => aggregateUpdates({ articles: [], announcements, today, isPublicPath: isPublicUpdatesPath })
+    .itemsByLocale[locale].filter(item => item.id.startsWith("announcement:saa-040-"));
+  expect(view("2026-12-16")).toEqual([]);
+  expect(view("2026-12-18")).toHaveLength(1);
+  const items = view(date);
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({
+    id: "announcement:saa-040-ebs-scope-correction-484", category: "question-bank", eventKind: "update", date, changeNotes: { status: "available", entry: { date } },
+    links: [{ href: `${locale === "ja" ? "" : `/${locale}`}/questions/saa` }],
+  });
+  const notes = JSON.stringify(items[0].changeNotes);
+  expect(notes).toContain("https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html");
+  expect(notes).toMatch(/EBS[\s\S]+MREC[\s\S]+MRSC/);
+  for (const doc of ["TTL.html", "global-tables-mrec.html", "global-tables-mrsc.html", "ttl-expired-items.html"]) {
+    expect(notes).toContain(`https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/${doc}`);
+  }
+  const bank = JSON.parse(fs.readFileSync(path.join(process.cwd(), `contents/questions/saa-c03.${locale}.json`), "utf8"));
+  const question = bank.find((value: { questionId: string }) => value.questionId === "saa-040");
+  expect(question).toMatchObject({ published: true, correctChoiceId: "C" });
+  expect(question.practicalNote).toMatch(/MREC[\s\S]+MRSC[\s\S]+2026-12-16[\s\S]+2026-12-17/);
+  expect(question.practicalNote).toContain("Amazon EBS Multi-AZ volumes");
+});
+
 it("uses explicit announcement events and complete localized update notes", () => {
   expect(run(announcements).itemsByLocale.zh[0]).toMatchObject({ eventKind: "new", changeNotes: { status: "not-applicable" } });
   expect(run([make()]).itemsByLocale.en[0]).toMatchObject({ eventKind: "update", changeNotes: { status: "available", entry: { date: "2026-11-09", blocks: [{ type: "paragraph", children: [{ type: "text", value: "Complete update" }] }] } } });
@@ -168,7 +219,7 @@ it("requires a correcting announcement to be explicitly Update", () => {
 });
 
 it("contains the exact approved question-bank and feature announcements", () => {
-  expect(announcements.map((value) => value.id).sort()).toEqual(["aif-c01-001-030", "app-runner-saa-050-correction-2026-12-12", "aws-budgets-alerts-not-spending-cap", "aws-certification-overview", "cloudtrail-glossary-coverage-404", "ebs-az-guidance-correction-415", "glossary-comparison-destinations-397", "lambda-event-functions-timeout-correction", "latest-articles-and-updates", "practice-random-question-436", "saa-045-gp3-performance-correction", "saa-c03-051-060", "saa-c03-061-068-clf-c02-051-052", "saa-c03-069-078", "waf-pricing-correction"]);
+  expect(announcements.map((value) => value.id).sort()).toEqual(["acm-glossary-correction-482", "aif-c01-001-030", "aif-c01-031-060", "aif-c01-061-090", "app-runner-saa-050-correction-2026-12-12", "aws-budgets-alerts-not-spending-cap", "aws-certification-overview", "clf-013-cloudtrail-coverage-450", "clf-c02-053-082", "clf-c02-083-132", "clf-c02-133-142", "cloudtrail-glossary-coverage-404", "ebs-az-guidance-correction-415", "elb-glossary-correction-481", "glossary-comparison-destinations-397", "lambda-event-functions-timeout-correction", "latest-articles-and-updates", "practice-random-question-436", "saa-040-ebs-scope-correction-484", "saa-045-gp3-performance-correction", "saa-c03-051-060", "saa-c03-061-068-clf-c02-051-052", "saa-c03-069-078", "waf-pricing-correction"]);
   expect(announcements.find((value) => value.id === "saa-c03-061-068-clf-c02-051-052")).toMatchObject({
     category: "question-bank", eventKind: "new", date: "2026-11-20", published: true,
     links: [{ path: "/questions/saa" }, { path: "/questions/clf" }],
@@ -279,7 +330,7 @@ it.each(["ja", "en", "zh"] as const)("publishes the complete approved feature an
   const destinations = { ja: ["/", "/updates"], en: ["/en", "/en/updates"], zh: ["/zh", "/zh/updates"] };
   expect(value).toMatchObject({ eventKind: "new", date: "2026-11-13", dateLabel: "announced", changeNotes: { status: "not-applicable" }, title: approved.title, summary: approved.summary });
   expect(value?.links.map((link) => link.href)).toEqual(destinations[locale]);
-  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-c03-061-068-clf-c02-051-052" }, { code: "future-date", id: "announcement:aif-c01-001-030" }, { code: "future-date", id: "announcement:lambda-event-functions-timeout-correction" }, { code: "future-date", id: "announcement:waf-pricing-correction" }, { code: "future-date", id: "announcement:aws-certification-overview" }, { code: "future-date", id: "announcement:glossary-comparison-destinations-397" }, { code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }, { code: "future-date", id: "announcement:practice-random-question-436" }, { code: "future-date", id: "announcement:ebs-az-guidance-correction-415" }, { code: "future-date", id: "announcement:saa-c03-069-078" }, { code: "future-date", id: "announcement:app-runner-saa-050-correction-2026-12-12" }, { code: "future-date", id: "announcement:cloudtrail-glossary-coverage-404" }]);
+  expect(result.diagnostics).toEqual([{ code: "future-date", id: "announcement:saa-c03-061-068-clf-c02-051-052" }, { code: "future-date", id: "announcement:aif-c01-001-030" }, { code: "future-date", id: "announcement:lambda-event-functions-timeout-correction" }, { code: "future-date", id: "announcement:waf-pricing-correction" }, { code: "future-date", id: "announcement:aws-certification-overview" }, { code: "future-date", id: "announcement:glossary-comparison-destinations-397" }, { code: "future-date", id: "announcement:saa-045-gp3-performance-correction" }, { code: "future-date", id: "announcement:aws-budgets-alerts-not-spending-cap" }, { code: "future-date", id: "announcement:practice-random-question-436" }, { code: "future-date", id: "announcement:ebs-az-guidance-correction-415" }, { code: "future-date", id: "announcement:saa-c03-069-078" }, { code: "future-date", id: "announcement:app-runner-saa-050-correction-2026-12-12" }, { code: "future-date", id: "announcement:cloudtrail-glossary-coverage-404" }, { code: "future-date", id: "announcement:clf-013-cloudtrail-coverage-450" }, { code: "future-date", id: "announcement:aif-c01-031-060" }, { code: "future-date", id: "announcement:clf-c02-053-082" }, { code: "future-date", id: "announcement:saa-040-ebs-scope-correction-484" }, { code: "future-date", id: "announcement:elb-glossary-correction-481" }, { code: "future-date", id: "announcement:acm-glossary-correction-482" }, { code: "future-date", id: "announcement:aif-c01-061-090" }, { code: "future-date", id: "announcement:clf-c02-083-132" }, { code: "future-date", id: "announcement:clf-c02-133-142" }]);
 });
 
 it.each(["unpublished", "missing-title", "missing-summary", "empty-label", "sealed-destination"] as const)("omits the feature consistently across locales when %s", (failure) => {
@@ -312,4 +363,42 @@ it("publishes only the approved ten-question SAA-C03 addition through the locali
     expect(questions.filter((q) => /^saa-0(?:69|7[0-8])$/.test(q.questionId) && q.published).map((q) => q.questionId))
       .toEqual(Array.from({ length: 10 }, (_, index) => `saa-0${69 + index}`));
   }
+});
+
+it.each(["ja", "en", "zh"] as const)("preserves the SAA-040 EBS correction history and localized link, in %s", (locale) => {
+  const date = "2026-12-17";
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  const view = (today: string) => aggregateUpdates({ articles: [], announcements, today, isPublicPath: isPublicUpdatesPath })
+    .itemsByLocale[locale].filter(item => item.id === "announcement:saa-040-ebs-scope-correction-484");
+  expect(view("2026-12-16")).toEqual([]);
+  expect(view(date)).toHaveLength(1);
+  expect(view(date)[0]).toMatchObject({
+    category: "question-bank", eventKind: "update", date, changeNotes: { status: "available" },
+    links: [{ href: `${prefix}/questions/saa` }],
+  });
+  const items = JSON.parse(fs.readFileSync(path.join(process.cwd(), `contents/questions/saa-c03.${locale}.json`), "utf8"));
+  const question = items.find((item: { questionId: string }) => item.questionId === "saa-040");
+  expect(question).toMatchObject({ correctChoiceId: "C", updatedAt: "2026-07-31" });
+  expect(question.relatedTerms).toContain("ebs");
+  expect(question.practicalNote).toContain("Amazon EBS Multi-AZ volumes");
+  expect(question.practicalNote).toContain("2026-12-16");
+});
+
+
+it.each(["ja", "en", "zh"] as const)("publishes the 50-question CLF-C02 batch once and links to its localized list in %s", (locale) => {
+  const result = aggregateUpdates({ articles: [], announcements, today: "2026-12-18", isPublicPath: isPublicUpdatesPath });
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  expect(result.itemsByLocale[locale].filter((item) => item.id === "announcement:clf-c02-083-132")).toMatchObject([
+    { eventKind: "new", date: "2026-12-18", links: [{ href: `${prefix}/questions/clf` }] },
+  ]);
+});
+
+it.each(["ja", "en", "zh"] as const)("publishes the ten-question supplementary CLF-C02 batch once in %s", (locale) => {
+  const view = (today: string) => aggregateUpdates({ articles: [], announcements, today, isPublicPath: isPublicUpdatesPath })
+    .itemsByLocale[locale].filter((item) => item.id === "announcement:clf-c02-133-142");
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  expect(view("2026-12-17")).toEqual([]);
+  expect(view("2026-12-18")).toMatchObject([
+    { eventKind: "new", date: "2026-12-18", links: [{ href: `${prefix}/questions/clf` }] },
+  ]);
 });

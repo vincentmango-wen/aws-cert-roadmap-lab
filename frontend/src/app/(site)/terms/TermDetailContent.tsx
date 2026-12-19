@@ -1,3 +1,4 @@
+import { ExamTag } from "@/components/certifications/ExamTag";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -17,6 +18,7 @@ import {
   isExistingArchitectureForLocale,
 } from "@/lib/termGuards";
 import { filterValidOfficialDocs } from "@/lib/official-doc";
+import { TermPracticalCallout } from "./TermPracticalCallout";
 
 type TermDetailContentProps = {
   locale: TermDetailLocale;
@@ -125,7 +127,7 @@ export function TermDetailContent({ locale, term }: TermDetailContentProps) {
           <Badge variant="green">{categoryLabels[term.category]}</Badge>
           <Badge variant="orange">{levelLabels[term.level]}</Badge>
           {term.examScopes.map((examScope) => (
-            <Badge key={examScope}>{examScope}</Badge>
+            <ExamTag key={examScope} code={examScope} />
           ))}
         </div>
 
@@ -182,9 +184,16 @@ export function TermDetailContent({ locale, term }: TermDetailContentProps) {
           )}
         </Section>
 
-        {term.practicalNote ? (
+        {term.practicalNote || term.practicalCallout ? (
           <Section title={labels.practicalNoteTitle}>
-            <p className="whitespace-pre-line leading-8">{term.practicalNote}</p>
+            {term.practicalCallout ? (
+              <TermPracticalCallout callout={term.practicalCallout} officialDocs={term.officialDocs} />
+            ) : null}
+            {term.practicalNote ? (
+              <p className={`whitespace-pre-line leading-8${term.practicalCallout ? " mt-4" : ""}`}>
+                {term.practicalNote}
+              </p>
+            ) : null}
           </Section>
         ) : null}
 

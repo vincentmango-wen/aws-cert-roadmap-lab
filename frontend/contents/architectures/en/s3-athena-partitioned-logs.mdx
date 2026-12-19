@@ -1,0 +1,52 @@
+# Query partitioned S3 logs with Athena
+
+## The question: what happened yesterday, without reading every day?
+
+An operations team keeps seven days of synthetic application events in Amazon S3. Its common task is to count failed requests for one UTC day, not to search for a single account across all history. Start with one date partition per day and keep the event timestamp inside each record. This is an original hypothetical investigation with placeholders, not a deployed system or a measured AWS bill. If the requirement is an alarm in seconds rather than historical SQL analysis, keep monitoring and alerting on their own path.
+
+Each record has an event ID, an event timestamp and an HTTP status. A batch step derives the UTC event date and writes Parquet. Use a stable UTC date rather than the machine's local day or the time an object arrived. A late event belongs to its event date; the team can decide whether to rerun yesterday's result, but it must not move the event to today's partition to avoid a late write.
+
+## Read the diagram as two separate paths
+
+The batch writes to S3 under a Hive-style source prefix such as `s3://<input>/logs/dt=2026-12-17/`. Athena uses a table and partition locations from the AWS Glue Data Catalog, reads the required source data, and writes the results to a separate S3 results prefix. Glue provides metadata; the rows do not pass through Glue as part of the query. The date filter is a predicate on the virtual partition column, not a transformation of the timestamp stored in the Parquet file. [AWS: partition your data](https://docs.aws.amazon.com/athena/latest/ug/partitions.html)
+
+Define `dt` as a string partition key and declare the Parquet columns independently. In this exercise explicitly register the known date partitions, and inspect their locations before trusting the first query. This makes an empty result diagnosable: a file can exist while its partition is not in the table. Do not point the table at a broad parent that includes report files. Use separate input and results locations with separate retention and access rules; this example uses customer-owned S3 results, not Athena managed results. [AWS: data optimization](https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html) and [AWS: work with query results](https://docs.aws.amazon.com/athena/latest/ug/querying.html)
+
+A daily partition is a deliberate middle ground. One giant prefix can make a date investigation consider irrelevant files. Partitioning every day by hour or by request ID can create tiny objects and many catalog entries before anyone benefits. Start with the day because it matches the common query. When a rare request needs a single hour, keep the day predicate and add an event-timestamp bound. Change the partition scheme only after seeing a different recurring workload and comparing evidence rather than assuming that more partitions are always faster.
+
+## Worked choice: hold the result constant, then compare scanning
+
+Create identical copies of a tiny fixture for a table with daily partitions and a flat control table. In both copies use the same Parquet format, fields, row distribution and compression. Write at least one file per day; do not pack every event into one control file if that changes what Parquet can skip. Use these exact four example rows. The control has a regular `dt` column; the partitioned table gets `dt` from its path. In the partitioned table definition, declare `dt` only in `PARTITIONED BY`, not again as a regular column. With name-based Parquet reading, the partitioned table need not declare an extra field physically stored in the fixture. [AWS: CREATE TABLE](https://docs.aws.amazon.com/athena/latest/ug/create-table.html) and [AWS: Parquet schema mapping](https://docs.aws.amazon.com/athena/latest/ug/handling-schema-updates-chapter.html)
+
+| Event ID | UTC time | dt | status |
+| --- | --- | --- | ---: |
+| a1 | 2026-12-16T23:59:59Z | 2026-12-16 | 503 |
+| b1 | 2026-12-17T00:00:00Z | 2026-12-17 | 503 |
+| b2 | 2026-12-17T12:00:00Z | 2026-12-17 | 200 |
+| c1 | 2026-12-18T00:00:00Z | 2026-12-18 | 503 |
+
+```sql
+SELECT count(*) AS failures
+FROM logs_partitioned
+WHERE dt = '2026-12-17' AND status BETWEEN 500 AND 599;
+```
+
+Repeat the same query with `logs_flat` as the only SQL change. Both should return **one failure**. A negative control asks for the absent date December 19 and should return zero in both tables. If the December 17 result is zero, first check the catalog, input prefix and UTC conversion. If the counts differ, stop before making a performance claim. Record table layouts, both query execution IDs, returned counts and `DataScannedInBytes`, with result reuse disabled. The partitioned table should plan only the chosen date; how many fewer bytes are read depends on the fixture, file statistics and execution. No scan numbers are asserted here. [AWS: scan statistics](https://docs.aws.amazon.com/athena/latest/APIReference/API_QueryExecutionStatistics.html) and [AWS: query result reuse](https://docs.aws.amazon.com/athena/latest/ug/reusing-query-results.html)
+
+When using a tiny fixture to compare bytes, do not equate an observed byte difference with the same bill reduction. Athena has different pricing models and minimums may apply. S3 storage and requests are separate considerations. If a real cost estimate is needed, record the Region, pricing model, units and date with the applicable rate instead of extrapolating from one four-row run. [AWS: Athena pricing](https://aws.amazon.com/athena/pricing/)
+
+## Failure boundaries and operational controls
+
+A query that filters only the event timestamp does not explicitly select the Hive partition key. Use both predicates when the exact time window is narrower than the selected days. A correct count on the toy data does not prove pruning: check the query plan for the partition predicate and the measured scan statistic. Likewise, a repeated query may reuse stored results, so a low statistic or quick response alone does not prove that layout reduced scanning.
+
+Configure a limit on scanned bytes per query for the study workgroup, and distinguish it from an alert on aggregate workgroup usage over time. A query that exceeds the former is canceled; the latter can notify through CloudWatch and SNS, but is not an automatic cumulative cutoff. The verification plan checks the per-query control separately from the notification path. A canceled query is not proof of zero charge, and partial S3 output can remain; configure results retention and do not treat partial output as valid. [AWS: workgroup usage controls](https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html) and [AWS: query results](https://docs.aws.amazon.com/athena/latest/ug/querying.html)
+
+Give learners access to the intended workgroup, table metadata and input objects only, and scope writing and reading of results separately. A role denied Athena's result API may still read the files if it has S3 object access to the results prefix. For the negative access check, an unrelated role must not be able to read the result object directly. That is different from checking that a user cannot find a query in the console. [AWS: work with query results](https://docs.aws.amazon.com/athena/latest/ug/querying.html)
+
+## Further study
+
+- [Amazon Athena](/terms/athena): review the query service before building the two-table exercise.
+- [AWS Glue](/terms/glue): review the Data Catalog and tell metadata registration apart from data transformation.
+- [CloudWatch monitoring architecture](/architectures/cloudwatch-monitoring-basic): compare real-time alarms and historical analysis; this article does not replace the monitoring path.
+
+Written and maintained by the [AWS Cert Roadmap Lab project](https://github.com/vincentmango-wen/aws-cert-roadmap-lab). Original study material, not an AWS certification scope claim.

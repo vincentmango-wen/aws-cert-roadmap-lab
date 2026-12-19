@@ -6,14 +6,14 @@ import { ChangeDetails } from "./ChangeDetails";
 
 const linkStyle = "rounded-sm text-sm font-semibold text-sky-700 underline underline-offset-4 hover:text-sky-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-700";
 
-export function UpdateEntry({ item, locale, headingLevel = 2 }: { item: UpdateItem; locale: Locale; headingLevel?: 2 | 3 }) {
+export function UpdateEntry({ item, locale, headingLevel = 2, showPendingPreview = false }: { item: UpdateItem; locale: Locale; headingLevel?: 2 | 3; showPendingPreview?: boolean }) {
   const copy = getDictionary(locale).updates;
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const updatesPath = createLocalizedPath(locale, "/updates");
   return (
     <>
       <p className="text-xs font-semibold text-sky-800">{copy.categories[item.category]}</p>
-      <ChangeDetails item={item} locale={locale} part="metadata" />
+      <ChangeDetails item={item} locale={locale} part="metadata" showPendingPreview={showPendingPreview} />
       <Heading className="mt-3 break-words text-xl font-bold leading-8 text-slate-950">{item.title}</Heading>
       <p className="mt-3 break-words text-sm leading-7 text-slate-600">{item.summary}</p>
       <ChangeDetails item={item} locale={locale} part="notes" />

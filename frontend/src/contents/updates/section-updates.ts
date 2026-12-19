@@ -10,7 +10,7 @@ const articlePaths = {
 const questionPaths = ["/questions", "/questions/aif", "/questions/clf", "/questions/saa"] as const;
 
 export type SectionUpdatesKind = keyof typeof articlePaths | "glossary" | "questions";
-export type SectionUpdate = Pick<UpdateItem, "id" | "title" | "date" | "dateLabel" | "eventKind"> & { href: string };
+export type SectionUpdate = Pick<UpdateItem, "id" | "title" | "date" | "dateLabel" | "eventKind" | "dateSource"> & { href: string };
 
 function getDestination(item: UpdateItem, section: SectionUpdatesKind, locale: Locale): string | undefined {
   if (section === "architecture" || section === "blog" || section === "comparison") {
@@ -47,9 +47,15 @@ export function selectSectionUpdates(
     if (href === undefined || destinations.has(href)) continue;
     ids.add(item.id);
     destinations.add(href);
-    const { id, title, date, dateLabel, eventKind } = item;
-    selected.push({ id, title, date, dateLabel, eventKind, href });
+    const { id, title, date, dateLabel, eventKind, dateSource } = item;
+    selected.push({ id, title, date, dateLabel, eventKind, href, ...(dateSource && { dateSource }) });
     if (selected.length === 2) break;
   }
   return selected;
+}
+
+/** Keep all eligible undated notices so that receipt dates can reorder the two slots. */
+export function selectSectionCandidates(items: UpdateItem[], section: SectionUpdatesKind, locale: Locale): UpdateItem[] {
+  const dated = new Set(selectSectionUpdates(items.filter(item => item.date), section, locale).map(item => item.id));
+  return items.filter(item => dated.has(item.id) || (!item.date && getDestination(item, section, locale) !== undefined));
 }

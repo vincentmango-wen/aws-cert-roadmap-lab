@@ -1,0 +1,1045 @@
+{
+  "AWSFormatVersion": "2010-09-09",
+  "Description": "Opt-in isolated blog comments staging, never the existing contact API or production",
+  "Parameters": {
+    "EnableIsolatedStaging": {
+      "Type": "String",
+      "Default": "false",
+      "AllowedValues": [
+        "false",
+        "true"
+      ]
+    },
+    "CommentsBundleBucket": {
+      "Type": "String",
+      "Default": ""
+    },
+    "CommentsBundleKey": {
+      "Type": "String",
+      "Default": ""
+    },
+    "CommentsBundleVersion": {
+      "Type": "String",
+      "Default": ""
+    },
+    "BrowserOrigin": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^https://[A-Za-z0-9.-]+(:[0-9]+)?$",
+      "Description": "Exact HTTPS preview origin"
+    },
+    "RateSalt": {
+      "Type": "String",
+      "Default": "",
+      "NoEcho": true,
+      "AllowedPattern": "^$|^[A-Za-z0-9_-]{32,128}$",
+      "Description": "Random secret staging value; never put in Git or logs"
+    },
+    "ModeratorPrincipalArn": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^arn:[^:]+:iam::[0-9]{12}:(user|role)/[A-Za-z0-9_+=,.@/-]+$",
+      "Description": "Exact staging MFA principal"
+    }
+  },
+  "Rules": {
+    "StagingInputs": {
+      "RuleCondition": {
+        "Fn::Equals": [
+          {
+            "Ref": "EnableIsolatedStaging"
+          },
+          "true"
+        ]
+      },
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "CommentsBundleBucket"
+                  },
+                  ""
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CommentsBundleBucket is required for enabled staging"
+        },
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "CommentsBundleKey"
+                  },
+                  ""
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CommentsBundleKey is required for enabled staging"
+        },
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "CommentsBundleVersion"
+                  },
+                  ""
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CommentsBundleVersion is required for enabled staging"
+        },
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "BrowserOrigin"
+                  },
+                  ""
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "BrowserOrigin is required for enabled staging"
+        },
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "RateSalt"
+                  },
+                  ""
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "RateSalt is required for enabled staging"
+        },
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "ModeratorPrincipalArn"
+                  },
+                  ""
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "ModeratorPrincipalArn is required for enabled staging"
+        },
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "https://www.aws-cert-roadmap-lab.com",
+                    "https://aws-cert-roadmap-lab.com"
+                  ],
+                  {
+                    "Ref": "BrowserOrigin"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Use a preview origin; not production"
+        }
+      ]
+    }
+  },
+  "Conditions": {
+    "IsStagingEnabled": {
+      "Fn::Equals": [
+        {
+          "Ref": "EnableIsolatedStaging"
+        },
+        "true"
+      ]
+    }
+  },
+  "Resources": {
+    "PendingTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "pk",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "sk",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "pk",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "sk",
+            "KeyType": "RANGE"
+          }
+        ],
+        "SSESpecification": {
+          "SSEEnabled": true
+        },
+        "TimeToLiveSpecification": {
+          "AttributeName": "expiresAt",
+          "Enabled": true
+        }
+      }
+    },
+    "PublicTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "pk",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "sk",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "pk",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "sk",
+            "KeyType": "RANGE"
+          }
+        ],
+        "SSESpecification": {
+          "SSEEnabled": true
+        }
+      }
+    },
+    "StagingApi": {
+      "Type": "AWS::ApiGatewayV2::Api",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "${AWS::StackName}-comments"
+        },
+        "ProtocolType": "HTTP",
+        "CorsConfiguration": {
+          "AllowOrigins": [
+            {
+              "Ref": "BrowserOrigin"
+            }
+          ],
+          "AllowHeaders": [
+            "content-type"
+          ],
+          "AllowMethods": [
+            "GET",
+            "POST",
+            "OPTIONS"
+          ],
+          "AllowCredentials": false,
+          "MaxAge": 300
+        }
+      }
+    },
+    "ModeratorRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Ref": "ModeratorPrincipalArn"
+                }
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "Bool": {
+                  "aws:MultiFactorAuthPresent": "true"
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "InvokeModerationRoutesOnly",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "execute-api:Invoke",
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${StagingApi}/staging/GET/v1/moderation/blog-comments"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${StagingApi}/staging/POST/v1/moderation/blog-comments/actions"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "StagingAccessLog": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/apigateway/${AWS::StackName}-comments"
+        },
+        "RetentionInDays": 7
+      }
+    },
+    "Staging": {
+      "Type": "AWS::ApiGatewayV2::Stage",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "ApiId": {
+          "Ref": "StagingApi"
+        },
+        "AutoDeploy": true,
+        "StageName": "staging",
+        "DefaultRouteSettings": {
+          "ThrottlingBurstLimit": 10,
+          "ThrottlingRateLimit": 5
+        },
+        "RouteSettings": {
+          "POST /v1/blog/{locale}/{postId}/comments": {
+            "ThrottlingRateLimit": 1,
+            "ThrottlingBurstLimit": 2
+          },
+          "GET /v1/blog/{locale}/{postId}/comments": {
+            "ThrottlingRateLimit": 5,
+            "ThrottlingBurstLimit": 10
+          },
+          "GET /v1/moderation/blog-comments": {
+            "ThrottlingRateLimit": 1,
+            "ThrottlingBurstLimit": 2
+          },
+          "POST /v1/moderation/blog-comments/actions": {
+            "ThrottlingRateLimit": 1,
+            "ThrottlingBurstLimit": 2
+          }
+        },
+        "AccessLogSettings": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "StagingAccessLog",
+              "Arn"
+            ]
+          },
+          "Format": "{\"requestId\":\"$context.requestId\",\"routeKey\":\"$context.routeKey\",\"status\":\"$context.status\"}"
+        }
+      },
+      "DependsOn": [
+        "SubmitRoute",
+        "ReadRoute",
+        "QueueRoute",
+        "ActionRoute"
+      ]
+    },
+    "SubmitLog": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "RetentionInDays": 7,
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-comments-submit"
+        }
+      }
+    },
+    "SubmitRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ScopedPersistenceAndLogs",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:GetItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PendingTable",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringLike": {
+                      "dynamodb:LeadingKeys": [
+                        "INTENT"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:UpdateItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PendingTable",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringLike": {
+                      "dynamodb:LeadingKeys": [
+                        "RATE"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    },
+                    "ForAnyValue:StringEquals": {
+                      "dynamodb:EnclosingOperation": "TransactWriteItems"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:PutItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PendingTable",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringLike": {
+                      "dynamodb:LeadingKeys": [
+                        "QUEUE",
+                        "INTENT"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    },
+                    "ForAnyValue:StringEquals": {
+                      "dynamodb:EnclosingOperation": "TransactWriteItems"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-comments-submit:log-stream:*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "SubmitFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-comments-submit"
+        },
+        "Runtime": "python3.12",
+        "Handler": "comments.submit",
+        "MemorySize": 128,
+        "Timeout": 5,
+        "ReservedConcurrentExecutions": 3,
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CommentsBundleBucket"
+          },
+          "S3Key": {
+            "Ref": "CommentsBundleKey"
+          },
+          "S3ObjectVersion": {
+            "Ref": "CommentsBundleVersion"
+          }
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "SubmitRole",
+            "Arn"
+          ]
+        },
+        "Environment": {
+          "Variables": {
+            "COMMENTS_ENABLED": "true",
+            "PENDING_TABLE": {
+              "Ref": "PendingTable"
+            },
+            "COMMENT_ORIGIN": {
+              "Ref": "BrowserOrigin"
+            },
+            "RATE_SALT": {
+              "Ref": "RateSalt"
+            }
+          }
+        }
+      },
+      "DependsOn": [
+        "SubmitLog"
+      ]
+    },
+    "SubmitIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "ApiId": {
+          "Ref": "StagingApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "SubmitFunction",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0"
+      }
+    },
+    "ReadLog": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "RetentionInDays": 7,
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-comments-read"
+        }
+      }
+    },
+    "ReadRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ScopedPersistenceAndLogs",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:Query",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PublicTable",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringLike": {
+                      "dynamodb:LeadingKeys": [
+                        "BLOG#*"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-comments-read:log-stream:*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "ReadFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-comments-read"
+        },
+        "Runtime": "python3.12",
+        "Handler": "comments.read",
+        "MemorySize": 128,
+        "Timeout": 5,
+        "ReservedConcurrentExecutions": 3,
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CommentsBundleBucket"
+          },
+          "S3Key": {
+            "Ref": "CommentsBundleKey"
+          },
+          "S3ObjectVersion": {
+            "Ref": "CommentsBundleVersion"
+          }
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "ReadRole",
+            "Arn"
+          ]
+        },
+        "Environment": {
+          "Variables": {
+            "COMMENTS_ENABLED": "true",
+            "PUBLIC_TABLE": {
+              "Ref": "PublicTable"
+            }
+          }
+        }
+      },
+      "DependsOn": [
+        "ReadLog"
+      ]
+    },
+    "ReadIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "ApiId": {
+          "Ref": "StagingApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "ReadFunction",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0"
+      }
+    },
+    "ModerateLog": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "RetentionInDays": 7,
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-comments-moderate"
+        }
+      }
+    },
+    "ModerateRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ScopedPersistenceAndLogs",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:Query"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PendingTable",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringLike": {
+                      "dynamodb:LeadingKeys": [
+                        "QUEUE"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:DeleteItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PendingTable",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringLike": {
+                      "dynamodb:LeadingKeys": [
+                        "QUEUE"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    },
+                    "ForAnyValue:StringEquals": {
+                      "dynamodb:EnclosingOperation": "TransactWriteItems"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:PutItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PendingTable",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringLike": {
+                      "dynamodb:LeadingKeys": [
+                        "AUDIT#*"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    },
+                    "ForAnyValue:StringEquals": {
+                      "dynamodb:EnclosingOperation": "TransactWriteItems"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:PutItem",
+                    "dynamodb:UpdateItem",
+                    "dynamodb:DeleteItem"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PublicTable",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringLike": {
+                      "dynamodb:LeadingKeys": [
+                        "BLOG#*"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    },
+                    "ForAnyValue:StringEquals": {
+                      "dynamodb:EnclosingOperation": "TransactWriteItems"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-comments-moderate:log-stream:*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "ModerateFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-comments-moderate"
+        },
+        "Runtime": "python3.12",
+        "Handler": "comments.moderate",
+        "MemorySize": 128,
+        "Timeout": 5,
+        "ReservedConcurrentExecutions": 3,
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CommentsBundleBucket"
+          },
+          "S3Key": {
+            "Ref": "CommentsBundleKey"
+          },
+          "S3ObjectVersion": {
+            "Ref": "CommentsBundleVersion"
+          }
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "ModerateRole",
+            "Arn"
+          ]
+        },
+        "Environment": {
+          "Variables": {
+            "COMMENTS_ENABLED": "true",
+            "PENDING_TABLE": {
+              "Ref": "PendingTable"
+            },
+            "PUBLIC_TABLE": {
+              "Ref": "PublicTable"
+            },
+            "MODERATOR_PREFIX": {
+              "Fn::Sub": "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ModeratorRole}/"
+            }
+          }
+        }
+      },
+      "DependsOn": [
+        "ModerateLog"
+      ]
+    },
+    "ModerateIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "ApiId": {
+          "Ref": "StagingApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "ModerateFunction",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0"
+      }
+    },
+    "SubmitRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "ApiId": {
+          "Ref": "StagingApi"
+        },
+        "RouteKey": "POST /v1/blog/{locale}/{postId}/comments",
+        "AuthorizationType": "NONE",
+        "Target": {
+          "Fn::Sub": "integrations/${SubmitIntegration}"
+        }
+      }
+    },
+    "SubmitPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "SubmitFunction",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${StagingApi}/staging/POST/v1/blog/*/*/comments"
+        },
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        }
+      }
+    },
+    "ReadRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "ApiId": {
+          "Ref": "StagingApi"
+        },
+        "RouteKey": "GET /v1/blog/{locale}/{postId}/comments",
+        "AuthorizationType": "NONE",
+        "Target": {
+          "Fn::Sub": "integrations/${ReadIntegration}"
+        }
+      }
+    },
+    "ReadPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ReadFunction",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${StagingApi}/staging/GET/v1/blog/*/*/comments"
+        },
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        }
+      }
+    },
+    "QueueRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "ApiId": {
+          "Ref": "StagingApi"
+        },
+        "RouteKey": "GET /v1/moderation/blog-comments",
+        "AuthorizationType": "AWS_IAM",
+        "Target": {
+          "Fn::Sub": "integrations/${ModerateIntegration}"
+        }
+      }
+    },
+    "QueuePermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ModerateFunction",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${StagingApi}/staging/GET/v1/moderation/blog-comments"
+        },
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        }
+      }
+    },
+    "ActionRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "ApiId": {
+          "Ref": "StagingApi"
+        },
+        "RouteKey": "POST /v1/moderation/blog-comments/actions",
+        "AuthorizationType": "AWS_IAM",
+        "Target": {
+          "Fn::Sub": "integrations/${ModerateIntegration}"
+        }
+      }
+    },
+    "ActionPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Condition": "IsStagingEnabled",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ModerateFunction",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${StagingApi}/staging/POST/v1/moderation/blog-comments/actions"
+        },
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "BaseUrl": {
+      "Condition": "IsStagingEnabled",
+      "Value": {
+        "Fn::Sub": "https://${StagingApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/staging"
+      }
+    },
+    "ModeratorRoleArn": {
+      "Condition": "IsStagingEnabled",
+      "Value": {
+        "Fn::GetAtt": [
+          "ModeratorRole",
+          "Arn"
+        ]
+      }
+    }
+  }
+}

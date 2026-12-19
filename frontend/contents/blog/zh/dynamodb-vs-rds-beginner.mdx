@@ -28,26 +28,26 @@ DynamoDB 是 Serverless 的 NoSQL 資料庫。
 
 RDS 則是可以使用 MySQL、PostgreSQL 等的關聯式資料庫託管服務。
 
-簡單來說,兩者的使用情境如下。
+簡單來說，兩者的使用情境如下。
 
 | 服務 | 適合的用途 |
 |---|---|
 | DynamoDB | 以 key 進行高速讀寫的簡單資料 |
 | RDS | 需要表格之間關聯或 SQL 的資料 |
 
-本網站的聯絡表單儲存功能,預計採用 DynamoDB。
+本網站的聯絡表單儲存功能，預計採用 DynamoDB。
 
-原因是要儲存的資料很單純,不需要複雜的關聯。
+原因是要儲存的資料很單純，不需要複雜的關聯。
 
 ## DynamoDB 是什麼
 
 DynamoDB 是 AWS 提供的託管 NoSQL 資料庫。
 
-建立 table,以 Partition Key 為核心儲存資料。
+建立 table，以 Partition Key 為核心儲存資料。
 
 不需要自己管理伺服器。
 
-它能依照存取量輕鬆擴展,而且與 Lambda 的搭配性也很好。
+它能依照存取量輕鬆擴展，而且與 Lambda 的搭配性也很好。
 
 ## RDS 是什麼
 
@@ -55,7 +55,9 @@ RDS 是讓你在 AWS 上更容易管理關聯式資料庫的服務。
 
 代表性的引擎包括 MySQL、PostgreSQL、MariaDB、Oracle、SQL Server 等。
 
-可以使用 SQL,進行表格之間的 JOIN,或處理交易(transaction)。
+可以使用 SQL，進行表格之間的 JOIN，或處理交易（transaction）。
+
+![DynamoDB 以鍵讀取項目，RDS 則可用 SQL 查詢資料列並連接相關資料表。](/images/blog/dynamodb-vs-rds-beginner/database-models.zh-240.jpg)
 
 ## 基本差異
 
@@ -85,7 +87,7 @@ DynamoDB 適合以下情境。
 - 存取模式明確的資料
 - 想採用 Serverless 架構的情況
 
-本網站只需要儲存聯絡資料,DynamoDB 就夠了。
+本網站只需要儲存聯絡資料，DynamoDB 就夠了。
 
 ### 適合 RDS 的情境
 
@@ -93,16 +95,18 @@ RDS 適合以下情境。
 
 - 想要 JOIN 多個 table
 - 想用 SQL 彈性地查詢
-- 交易(transaction)很重要
-- 像會計或訂單管理那樣,資料一致性很重要
+- 交易（transaction）很重要
+- 像會計或訂單管理那樣，資料一致性很重要
 - 想活用既有的 MySQL 或 PostgreSQL 知識
 - 想在管理後台做複雜的查詢
 
-例如,電商網站要將訂單、庫存、付款、客戶等細項串接起來時,RDS 就是選項之一。
+例如，電商網站要將訂單、庫存、付款、客戶等細項串接起來時，RDS 就是選項之一。
 
 ## 本網站選擇 DynamoDB 的理由
 
-本網站的 MVP 中,要儲存的動態資料只有聯絡表單內容。
+![聯絡表單不需要複雜的資料表連接，因此設計上用 DynamoDB 儲存單筆紀錄。](/images/blog/dynamodb-vs-rds-beginner/contact-storage-choice.zh-240.jpg)
+
+本網站的 MVP 中，要儲存的動態資料只有聯絡表單內容。
 
 要儲存的欄位如下。
 
@@ -121,11 +125,11 @@ RDS 適合以下情境。
 
 最重要的是先「能夠儲存」。
 
-因此,先以從 Lambda 對 DynamoDB 執行 PutItem 的架構開始。
+因此，先以從 Lambda 對 DynamoDB 執行 PutItem 的架構開始。
 
 ## MVP 不採用 RDS 的理由
 
-RDS 雖然強大,但對個人開發的 MVP 來說容易顯得太重。
+RDS 雖然強大，但對個人開發的 MVP 來說容易顯得太重。
 
 理由如下。
 
@@ -134,7 +138,7 @@ RDS 雖然強大,但對個人開發的 MVP 來說容易顯得太重。
 | 固定費用 | 費用會依執行個體運作時間累積 |
 | 維運 | 需要考慮備份、連線、擴展 |
 | 架構 | 需要 VPC、安全群組、連線管理 |
-| 過度配置 | 只是為了儲存聯絡資料,功能太多 |
+| 過度配置 | 只是為了儲存聯絡資料，功能太多 |
 
 這並不是說 RDS 不好。
 
@@ -142,9 +146,9 @@ RDS 雖然強大,但對個人開發的 MVP 來說容易顯得太重。
 
 ## 考試會考的重點
 
-在 Cloud Practitioner 中,DynamoDB 會以 NoSQL，RDS 會以關聯式資料庫的形式出題。
+在 Cloud Practitioner 中，DynamoDB 會以 NoSQL，RDS 會以關聯式資料庫的形式出題。
 
-在 SAA 中,則會涉及可用性、擴展性、讀取效能、Multi-AZ、Read Replica、key 設計等主題。
+在 SAA 中，則會涉及可用性、擴展性、讀取效能、Multi-AZ、Read Replica、key 設計等主題。
 
 | 觀點 | DynamoDB | RDS |
 |---|---|---|
@@ -158,21 +162,21 @@ RDS 雖然強大,但對個人開發的 MVP 來說容易顯得太重。
 
 ### 認為只要是 NoSQL 就一定快
 
-DynamoDB 雖然強大,但如果 key 設計錯誤就會變得難用。
+DynamoDB 雖然強大，但如果 key 設計錯誤就會變得難用。
 
-必須先想清楚「資料要怎麼取出」,再來設計 table。
+必須先想清楚「資料要怎麼取出」，再來設計 table。
 
 ### 認為 RDS 已經過時
 
 RDS 至今仍然重要。
 
-在需要 SQL、JOIN、交易的系統中,RDS 仍是有力的選項。
+在需要 SQL、JOIN、交易的系統中，RDS 仍是有力的選項。
 
 ### 想說「總之先用 RDS」
 
-對學習初期的個人開發來說,RDS 有時會顯得太重。
+對學習初期的個人開發來說，RDS 有時會顯得太重。
 
-如果只是儲存聯絡資料、學習紀錄、簡單的設定,從 DynamoDB 開始也是合理的選擇。
+如果只是儲存聯絡資料、學習紀錄、簡單的設定，從 DynamoDB 開始也是合理的選擇。
 
 ## 總結
 
@@ -180,10 +184,10 @@ DynamoDB 與 RDS 並沒有誰比較好的問題。
 
 只是用途不同。
 
-DynamoDB 適合在 Serverless 架構下,高速處理單純的資料。
+DynamoDB 適合在 Serverless 架構下，高速處理單純的資料。
 
 RDS 則適合需要 SQL 或關聯的業務資料。
 
-本網站的 MVP 中,動態資料只有聯絡表單儲存,所以採用 DynamoDB。
+本網站的 MVP 中，動態資料只有聯絡表單儲存，所以採用 DynamoDB。
 
-能夠說明清楚這個選擇的理由,本身就是 AWS 作品集中很重要的學習成果。
+能夠說明清楚這個選擇的理由，本身就是 AWS 作品集中很重要的學習成果。

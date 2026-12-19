@@ -1,0 +1,72 @@
+---
+comparisonId: "cmp-018"
+slug: "amplify-hosting-vs-s3-cloudfront"
+title: "Next.js のホスティングを比較：Amplify Hosting と S3＋CloudFront"
+description: "静的エクスポートとリクエスト時のレンダリングを区別して、Amplify Hosting と S3＋CloudFront を選びます。"
+category: "Compute"
+level: "beginner"
+examScopes: ["CLF-C02", "SAA-C03"]
+services: ["amplify", "s3", "cloudfront"]
+tags: ["hosting", "ssr", "comparison"]
+priority: "medium"
+published: true
+publishedAt: "2026-12-17"
+locale: "ja"
+---
+
+# Next.js のホスティングを比較：Amplify Hosting と S3＋CloudFront
+
+## 選択のポイント
+
+まず、リクエストごとにサーバーで HTML を生成する必要があるかを確認します。このサイトは `output: "export"` で生成したファイルを Amazon S3 に置き、Amazon CloudFront で配信しています。リリース時だけ更新する教材サイトで、既存のリリースやキャッシュの制御を維持したいなら、静的配信を続けます。新規サイトで Git によるビルドやプレビューが主な要件なら、Amplify Hosting の静的ホスティングを検討します。
+
+## 比較表
+
+| 要件 | AWS Amplify Hosting | Amazon S3＋Amazon CloudFront |
+|---|---|---|
+| ビルド時に生成する HTML、JavaScript、CSS | 静的ファイルを配信します。Git 連携でブランチごとのビルドとデプロイを管理できます。 | チームのリリース手順で生成・アップロードし、CloudFront が S3 のオブジェクトを配信します。 |
+| リクエスト時に生成する HTML | Next.js の SSR に対応した環境を使用し、該当するバージョンと機能を確認します。 | S3 はオブジェクトを保存し、CloudFront は配信します。Next.js の SSR には別のコンピューティングオリジンが必要です。 |
+| リリースとキャッシュの管理 | ホスティングと CDN はマネージドですが、ブランチ、環境、バージョン互換性、公開条件はチームが設定します。 | 成果物のアップロード、キャッシュ、エラー時のルーティング、復旧をチームが管理します。 |
+
+## 初学者向け説明
+
+静的エクスポートはビルド時にファイルを生成します。ブラウザーで JavaScript を実行したり API を呼び出したりしても、HTML の配信時にホスティング側で Next.js を実行する必要はありません。サーバーサイドレンダリング（SSR）では、リクエストを受けてからサーバー側で Next.js を実行し、HTML を返します。
+
+## 試験ガイドと判断のポイント
+
+試験範囲は AWS Amplify の用語解説にある公式ガイドで確認してください。設計では、HTML を一度生成して配信できるのか、リクエスト固有のデータが必要なのかを見極めます。サービスが試験ガイドに掲載されていても、フレームワークのすべての機能が対象とは限りません。
+
+## 実務での使い分け
+
+### 新しい教材のリリース時に更新するサイト
+
+AWS Cert Roadmap Lab は静的エクスポートを S3 から CloudFront 経由で配信しています。OAC（オリジンアクセスコントロール）を使えば、CloudFront から非公開の通常の S3 バケットにアクセスできます。S3 のウェブサイトエンドポイントには OAC を使用できません。リリース、キャッシュ、復旧手順をすでに運用しているなら、この構成を維持します。新規の静的サイトでブランチのプレビューが主な要件なら、Amplify Hosting の Git 連携でブランチごとのビルドとデプロイを管理できます。[AWS：非公開の S3 オリジン](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)・[AWS：ブランチデプロイ](https://docs.aws.amazon.com/amplify/hosting/userguide/multi-environments.html)
+
+### リクエストごとにログイン中の利用者向け HTML を生成するダッシュボード
+
+最初に返す HTML がログイン中の利用者とリクエスト時点で取得したデータに依存するなら、マネージド SSR を検討し、必要な機能が対応範囲に含まれるかを確認します。Amplify Hosting compute と Amplify Gen 3 の Next.js 対応表は別です。Gen 3 のガイドは Next.js 15.5.15 以降に対応し、16.2 以降を推奨しています。この記述は Amplify Hosting compute のバージョン保証ではありません。S3＋CloudFront の構成では、SSR が必要なページ向けに別のコンピューティングオリジンが必要です。[AWS：Amplify Hosting compute](https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html)・[AWS：Amplify Gen 3 の Next.js 対応](https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html)
+
+## よくある誤解
+
+- **「CloudFront が Next.js サーバーを動かしてくれる」** CDN によるオブジェクト配信は、Next.js のサーバーランタイムの提供とは異なります。
+- **「Amplify Hosting には Amplify バックエンドが必須」** ホスティングだけでも利用できます。バックエンドはアプリに必要な場合に追加します。[AWS：Amplify Hosting の概要](https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html)
+- **「Next.js のすべてのリリースと機能に同じように対応する」** ランタイムを選ぶ前に、使用する製品世代の機能別対応表を確認します。[AWS：Gen 3 と Amplify Hosting の違い](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-gen3-vs-amplify-hosting.html)
+
+## まとめ
+
+AWS Cert Roadmap Lab の静的エクスポートには既存の S3＋CloudFront 構成を維持します。Git によるプレビューが主な要件ならマネージドな静的ホスティングを、リクエスト時の HTML 生成が必要なら対応する SSR ランタイムを選びます。
+
+## AWS公式リファレンス
+
+- [Amplify Hosting とは](https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html)
+- [機能ブランチのデプロイ](https://docs.aws.amazon.com/amplify/hosting/userguide/multi-environments.html)
+- [Amplify Hosting compute の Next.js 対応](https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html)
+- [Amplify Gen 3 の Next.js 対応](https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html)
+- [Amplify Gen 3 と Amplify Hosting の違い](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-gen3-vs-amplify-hosting.html)
+- [CloudFront OAC で Amazon S3 オリジンへのアクセスを制限する](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+## 関連用語
+
+- [AWS Amplify](/terms/amplify)
+- [Amazon S3](/terms/s3)
+- [Amazon CloudFront](/terms/cloudfront)

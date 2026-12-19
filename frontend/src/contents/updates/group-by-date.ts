@@ -10,6 +10,6 @@ export function groupUpdatesByDate(items: readonly UpdateItem[]): DailyUpdateGro
     entries.push(item);
     groups.set(item.date, entries);
   }
-  return [...groups].sort(([a], [b]) => a < b ? 1 : a > b ? -1 : 0)
+  return [...groups].sort(([a], [b]) => !a ? (b ? -1 : 0) : !b ? 1 : a < b ? 1 : a > b ? -1 : 0)
     .map(([date, entries]) => ({ date, items: entries }));
 }

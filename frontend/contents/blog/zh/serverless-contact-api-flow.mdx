@@ -22,13 +22,15 @@ updatedAt: "2026-08-20"
 
 # 使用 API Gateway + Lambda + DynamoDB 建立聯絡 API 的流程
 
-即使是靜態網站,像聯絡表單這類使用者輸入也需要儲存的地方。本網站使用 API Gateway + Lambda + DynamoDB 組成聯絡 API。
+即使是靜態網站，像聯絡表單這類使用者輸入也需要儲存的地方。本網站使用 API Gateway + Lambda + DynamoDB 組成聯絡 API。
 
 ## 結論
 
 前端呼叫 POST /contact,API Gateway 觸發 Lambda,Lambda 驗證輸入值後寫入 DynamoDB。
 
 ## 整體流程
+
+![API Gateway 接收表單請求，Lambda 驗證輸入與蜜罐欄位，寫入 DynamoDB 後回傳成功。](/images/blog/serverless-contact-api-flow/contact-validation-save.zh-240.jpg)
 
 1. 使用者在聯絡表單中輸入內容
 2. 前端進行必填檢查與 email 格式檢查
@@ -42,19 +44,21 @@ updatedAt: "2026-08-20"
 
 ## 為什麼不只在前端驗證
 
-前端的檢查是為了改善使用者體驗,在安全性上不可信任。
+前端的檢查是為了改善使用者體驗，在安全性上不可信任。
 
-由於 API 可能被直接呼叫,Lambda 端也會檢查必填項目、字數、email 格式與 honeypot。
+由於 API 可能被直接呼叫，Lambda 端也會檢查必填項目、字數、email 格式與 honeypot。
 
 ## DynamoDB 中儲存的資料
 
+![DynamoDB 儲存包含正文的聯絡紀錄，日誌保留識別碼與錯誤類型，不記完整信箱或正文。](/images/blog/serverless-contact-api-flow/storage-vs-logs.zh-240.jpg)
+
 儲存的項目包含 contactId、createdAt、name、email、subject、message、sourcePage、status、userAgent 等。
 
-不過,CloudWatch Logs 中不會輸出完整的 email 或訊息內文。Log 只輸出 requestId、contactId、錯誤類型等,調查所需的最小資訊。
+不過，CloudWatch Logs 中不會輸出完整的 email 或訊息內文。Log 只輸出 requestId、contactId、錯誤類型等，調查所需的最小資訊。
 
 ## CORS 的處理方式
 
-正式環境中,允許的 Origin 僅限定於正式網域。開發環境的 localhost 只在開發時允許。
+正式環境中，允許的 Origin 僅限定於正式網域。開發環境的 localhost 只在開發時允許。
 
 避免將 CORS 設為 `*` 直接上線運作。
 
@@ -74,5 +78,5 @@ updatedAt: "2026-08-20"
 
 ## 延伸閱讀
 
-- [Amazon API Gateway 是什麼?寫給初學者的 HTTP API 解說](/blog/apigateway-beginner-http-api)
-- [Amazon DynamoDB 是什麼?寫給初學者的 NoSQL 解說](/blog/dynamodb-beginner-nosql)
+- [Amazon API Gateway 是什麼？寫給初學者的 HTTP API 解說](/blog/apigateway-beginner-http-api)
+- [Amazon DynamoDB 是什麼？寫給初學者的 NoSQL 解說](/blog/dynamodb-beginner-nosql)

@@ -1,0 +1,251 @@
+# AWS Cert Roadmap Lab | #451 CloudShell examples (text only)
+# Do not run this whole file. Copy one labeled block at a time.
+# The target is Tokyo ap-northeast-1. Do not use the existing contact API,
+# deployment role, website bucket, production workflow, or staging template.
+# Blocks A–B build local files and read identity/API metadata only.
+# Blocks C–D have live effects if run; Vincent only after separate approval.
+# Never send IAM ARNs, codes, temporary credentials or moderation text to Slack.
+
+# === A. Build a local ZIP from the approved release revision ===
+(
+  set -euo pipefail
+  umask 077
+  read -r -p 'Exact reviewed 40-character source SHA: ' SHA
+  [[ "$SHA" =~ ^[a-f0-9]{40}$ ]] || exit 1
+  WORK=$(mktemp -d "$HOME/aws451-bundle.XXXXXX")
+  git init --quiet "$WORK/repo"
+  git -C "$WORK/repo" remote add origin https://github.com/vincentmango-wen/aws-cert-roadmap-lab.git
+  git -C "$WORK/repo" fetch --quiet --depth=1 origin "$SHA"
+  git -C "$WORK/repo" checkout --quiet --detach FETCH_HEAD
+  test "$(git -C "$WORK/repo" rev-parse HEAD)" = "$SHA"
+  if [[ "$(node --version 2>/dev/null || true)" != v22.13.0 ]]; then
+    case "$(uname -m)" in
+      x86_64) ARCH=x64 ;;
+      aarch64) ARCH=arm64 ;;
+      *) echo 'Unsupported CloudShell platform'; exit 1 ;;
+    esac
+    NAME="node-v22.13.0-linux-$ARCH"
+    (
+      cd "$WORK"
+      BASE=https://nodejs.org/dist/v22.13.0
+      curl -fsS --proto '=https' "$BASE/SHASUMS256.txt" -o SHASUMS256.txt
+      curl -fsS --proto '=https' "$BASE/$NAME.tar.xz" -o "$NAME.tar.xz"
+      grep -F "  $NAME.tar.xz" SHASUMS256.txt | sha256sum -c -
+      tar -xf "$NAME.tar.xz"
+    )
+    export PATH="$WORK/$NAME/bin:$PATH"
+  fi
+  test "$(node --version)" = v22.13.0
+  (
+    cd "$WORK/repo/frontend"
+    npm ci --no-audit --no-fund --cache "$WORK/npm-cache"
+    node scripts/export-blog-comments-catalog.mjs > "$WORK/catalog.json"
+  )
+  cd "$WORK/repo"
+  python3 backend/blog-comments/package.py "$WORK/aws451-blog-comments.zip" --catalog "$WORK/catalog.json"
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s backend/blog-comments
+  unzip -l "$WORK/aws451-blog-comments.zip"
+  sha256sum "$WORK/aws451-blog-comments.zip"
+  printf 'CloudShell download path: %s\n' "$WORK/aws451-blog-comments.zip"
+)
+
+# === B. Generate exact policy JSON files locally; this does not attach them ===
+# Run B before making the Lambda roles with API_ID blank; repeat with the generated
+# API ID for moderator-invoke.json. Copy your existing dedicated MFA identity ARN
+# from IAM. Do not input root, the deployer, a shared role, or an STS session ARN.
+(
+  set -euo pipefail
+  umask 077
+  export ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+  test -n "$ACCOUNT_ID"
+  read -r -p 'Confirm the production account number in the AWS console: ' VERIFY
+  test "$VERIFY" = "$ACCOUNT_ID"
+  read -r -p 'Exact existing MFA operator IAM ARN: ' OPERATOR_ARN
+  read -r -p 'API ID for prod (leave blank until API exists): ' API_ID
+  export OPERATOR_ARN API_ID
+  POLICIES=$(mktemp -d "$HOME/aws451-policies.XXXXXX")
+  cd "$POLICIES"
+  python3 - <<'PY451POLICIES'
+import json, os, re
+from pathlib import Path
+
+account, operator, api = (os.environ[k] for k in ("ACCOUNT_ID", "OPERATOR_ARN", "API_ID"))
+region = "ap-northeast-1"
+if not re.fullmatch(r"[0-9]{12}", account):
+    raise SystemExit("Bad account")
+if not re.fullmatch(rf"arn:aws:iam::{account}:(?:user|role)/[A-Za-z0-9_+=,.@/-]+", operator):
+    raise SystemExit("Expected a same-account exact IAM principal")
+if operator.endswith("/aws376-weekly-production"):
+    raise SystemExit("Do not use the existing deployment role")
+if api and not re.fullmatch(r"[a-z0-9]{10}", api):
+    raise SystemExit("Bad API ID")
+base = "aws451-blog-prod"
+pending = f"arn:aws:dynamodb:{region}:{account}:table/{base}-pending"
+public = f"arn:aws:dynamodb:{region}:{account}:table/{base}-public"
+
+def save(name, *statements):
+    Path(name + ".json").write_text(json.dumps({"Version": "2012-10-17", "Statement": list(statements)}, indent=2) + "\n")
+
+def table(actions, arn, keys, transaction=False):
+    condition = {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": keys},
+                 "Null": {"dynamodb:LeadingKeys": "false"}}
+    if transaction:
+        condition["StringEquals"] = {"dynamodb:EnclosingOperation": "TransactWriteItems"}
+    return {"Effect": "Allow", "Action": ["dynamodb:" + x for x in actions],
+            "Resource": arn, "Condition": condition}
+
+def logs(suffix):
+    return {"Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+            "Resource": f"arn:aws:logs:{region}:{account}:log-group:/aws/lambda/{base}-{suffix}:log-stream:*"}
+
+save("lambda-trust", {"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"},
+                      "Action": "sts:AssumeRole"})
+save("submit-permissions", logs("submit"),
+     table(["GetItem"], pending, ["INTENT"]),
+     table(["UpdateItem"], pending, ["RATE"], True),
+     table(["PutItem"], pending, ["QUEUE", "INTENT"], True))
+save("read-permissions", logs("read"), table(["Query"], public, ["BLOG#*"]))
+save("moderate-permissions", logs("moderate"),
+     table(["GetItem", "Query"], pending, ["QUEUE"]),
+     table(["DeleteItem"], pending, ["QUEUE"], True),
+     table(["PutItem"], pending, ["AUDIT#*"], True),
+     table(["PutItem", "UpdateItem", "DeleteItem"], public, ["BLOG#*"], True))
+save("moderator-trust", {"Effect": "Allow", "Principal": {"AWS": operator},
+                       "Action": "sts:AssumeRole",
+                       "Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}})
+save("operator-assume", {"Effect": "Allow", "Action": "sts:AssumeRole",
+                         "Resource": f"arn:aws:iam::{account}:role/{base}-moderator"})
+if api:
+    p = f"arn:aws:execute-api:{region}:{account}:{api}/prod"
+    save("moderator-invoke", {"Effect": "Allow", "Action": "execute-api:Invoke",
+                             "Resource": [p + "/GET/v1/moderation/blog-comments",
+                                          p + "/POST/v1/moderation/blog-comments/actions"]})
+print("MODERATOR_PREFIX=arn:aws:sts::" + account + ":assumed-role/" + base + "-moderator/")
+PY451POLICIES
+  printf 'Local JSON policy directory: %s\n' "$POLICIES"
+  ls -1
+)
+
+# === C. Add tightly scoped API Gateway invocation permissions (live IAM change) ===
+# Run only for the dedicated API after Vincent approves resource creation. The three
+# Lambda flags must be false. Do not attach a REST API, catch-all route or Lambda URL.
+# If the console has already added these exact statements, inspect and leave them.
+# If it added a broader statement, add/verify these first, then remove ONLY the
+# broader Sid for this new API from the same new function. Never edit contact Lambdas.
+(
+  set -euo pipefail
+  REGION=ap-northeast-1
+  ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+  read -r -p 'Confirm the production account number in the AWS console: ' VERIFY
+  test "$VERIFY" = "$ACCOUNT_ID"
+  API_ID="$(aws apigatewayv2 get-apis --region "$REGION" --query "Items[?Name=='aws451-blog-prod-http'].ApiId" --output text)"
+  [[ "$API_ID" =~ ^[a-z0-9]{10}$ ]] || { echo 'Expected exactly one dedicated HTTP API'; exit 1; }
+  API_TYPE=$(aws apigatewayv2 get-api --region "$REGION" --api-id "$API_ID" --query ProtocolType --output text)
+  test "$API_TYPE" = HTTP
+  for SUFFIX in submit read moderate; do
+    FLAG=$(aws lambda get-function-configuration --region "$REGION" --function-name "aws451-blog-prod-$SUFFIX" --query Environment.Variables.COMMENTS_ENABLED --output text)
+    test "$FLAG" = false
+  done
+  PREFIX="arn:aws:execute-api:$REGION:$ACCOUNT_ID:$API_ID/prod"
+  grant() {
+    aws lambda add-permission --region "$REGION" --function-name "aws451-blog-prod-$1" --statement-id "$2" \
+      --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "$PREFIX/$3"
+  }
+  grant submit prod-blog-post 'POST/v1/blog/*/*/comments'
+  grant read prod-blog-get 'GET/v1/blog/*/*/comments'
+  grant moderate prod-queue-get 'GET/v1/moderation/blog-comments'
+  grant moderate prod-queue-action 'POST/v1/moderation/blog-comments/actions'
+)
+
+# === C2. Apply route rate limits if the console does not show per-route settings ===
+# Live stage settings of the dedicated API only; optional after the owner approves it.
+(
+  set -euo pipefail
+  REGION=ap-northeast-1
+  ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+  read -r -p 'Confirm the production account number in the AWS console: ' VERIFY
+  test "$VERIFY" = "$ACCOUNT_ID"
+  API_ID="$(aws apigatewayv2 get-apis --region "$REGION" --query "Items[?Name=='aws451-blog-prod-http'].ApiId" --output text)"
+  [[ "$API_ID" =~ ^[a-z0-9]{10}$ ]] || exit 1
+  aws apigatewayv2 update-stage --region "$REGION" --api-id "$API_ID" --stage-name prod \
+    --default-route-settings '{"ThrottlingRateLimit":5,"ThrottlingBurstLimit":10}' \
+    --route-settings '{"POST /v1/blog/{locale}/{postId}/comments":{"ThrottlingRateLimit":1,"ThrottlingBurstLimit":2},"GET /v1/moderation/blog-comments":{"ThrottlingRateLimit":1,"ThrottlingBurstLimit":2},"POST /v1/moderation/blog-comments/actions":{"ThrottlingRateLimit":1,"ThrottlingBurstLimit":2}}' \
+    --query '{StageName:StageName,Default:DefaultRouteSettings,Routes:RouteSettings}'
+)
+
+# === D. Define the production moderator helper in your private CloudShell ===
+# Copy this definition once in an MFA-authenticated CloudShell session.
+# Credentials live only in each subshell. Do not enable shell tracing.
+# No AWS resource is created by defining this function; actions below can publish.
+aws451_moderate() (
+  set -euo pipefail
+  set +x
+  umask 077
+  REGION=ap-northeast-1
+  ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+  test "$ACCOUNT_ID" = "$AWS451_ACCOUNT_ID"
+  [[ "$AWS451_API_ID" =~ ^[a-z0-9]{10}$ ]] || exit 1
+  URL="https://$AWS451_API_ID.execute-api.$REGION.amazonaws.com/prod/v1/moderation/blog-comments"
+  case "$1" in
+    queue)
+      if [[ -n "${2-}" ]]; then
+        [[ "$2" =~ ^[0-9]{10}#[a-f0-9]{32}$ ]] || exit 1
+        ARGS=(--get --data-urlencode "after=$2")
+      else
+        ARGS=(--request GET)
+      fi
+      ;;
+    action)
+      test -r "$2"
+      [[ "$(wc -c < "$2")" -le 12000 ]] || exit 1
+      URL="$URL/actions"
+      ARGS=(--request POST --header 'Content-Type: application/json' --data-binary "@$2")
+      ;;
+    *) echo 'Usage: aws451_moderate queue [cursor] | action private.json' >&2; exit 2 ;;
+  esac
+  CREDS="$(aws sts assume-role --role-arn "arn:aws:iam::$ACCOUNT_ID:role/aws451-blog-prod-moderator" \
+    --role-session-name aws451-review --duration-seconds 900 \
+    --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+  read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN <<< "$CREDS"
+  unset CREDS
+  export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+  EXPECTED="arn:aws:sts::$ACCOUNT_ID:assumed-role/aws451-blog-prod-moderator/aws451-review"
+  test "$(aws sts get-caller-identity --query Arn --output text)" = "$EXPECTED"
+  printf 'user = "%s:%s"\nheader = "X-Amz-Security-Token: %s"\n' "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "$AWS_SESSION_TOKEN" |
+    curl -q --config - --proto '=https' --aws-sigv4 "aws:amz:$REGION:execute-api" \
+      --fail-with-body --silent --show-error --max-time 15 --write-out '\nHTTP %{http_code}\n' "${ARGS[@]}" "$URL"
+)
+
+# Set local nonsecret identifiers from the approved AWS Console account/API.
+# These are not keys. Recheck the name and exact API ID visually before use.
+read -r -p 'Approved AWS production account ID: ' AWS451_ACCOUNT_ID
+read -r -p 'Approved aws451-blog-prod-http API ID: ' AWS451_API_ID
+export AWS451_ACCOUNT_ID AWS451_API_ID
+aws451_moderate queue
+# Next page only if response contains a next cursor:
+# aws451_moderate queue '0000000000#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+# === E. Operator action examples; choose ONE JSON body and edit its ID/text ===
+# Save the single body to a private local file (umask 077; mktemp; nano <file>).
+# For staged/smoke examples below, replace the fake pending key, public ID and
+# context with the values shown in queue or returned by the public GET.
+# Do not paste the unreviewed text into this file, chat, or source control.
+# Then: aws451_moderate action "$PRIVATE_FILE" ; rm -f "$PRIVATE_FILE"
+# Approve (requires explicitly reviewed text):
+{"action":"approve","id":"0000000000#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","text":"本文補充，謝謝。"}
+# Reject:
+{"action":"reject","id":"0000000000#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+# Site reply (one thread level):
+{"action":"reply","id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","locale":"zh","postId":"blog-001","text":"謝謝提醒，我會核對這個段落。"}
+# Unpublish:
+{"action":"unpublish","id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","locale":"zh","postId":"blog-001"}
+
+# === F. Public-read probes; do not send any personal information ===
+# Run only after AWS451_API_ID is filled from the dedicated production API.
+# Before activation the first returns 404; after activation article eligibility,
+# access-control header and public projection are all independently verified.
+URL="https://$AWS451_API_ID.execute-api.ap-northeast-1.amazonaws.com/prod/v1/blog"
+curl -sSi -H 'Origin: https://www.aws-cert-roadmap-lab.com' "$URL/zh/blog-001/comments"
+curl -sSi -H 'Origin: https://www.aws-cert-roadmap-lab.com' "$URL/ja/blog-001/comments"
+curl -sSi -H 'Origin: https://www.aws-cert-roadmap-lab.com' "$URL/zh/blog-002/comments"
+curl -sSi -H 'Origin: https://www.aws-cert-roadmap-lab.com' "$URL/zh/clf-013/comments"

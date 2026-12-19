@@ -1,0 +1,86 @@
+---
+postId: "blog-029"
+slug: "aws-login-sign-in-duration-vs-sts-session"
+title: "AWS 登入與 STS 憑證為什麼在不同時間到期？"
+description: "用一個唯讀沙盒案例分辨 AWS Sign-In 登入期限、STS AssumeRole 憑證期限、角色上限與角色串接，並用兩個時間戳確認是哪一邊到期。"
+category: "Security"
+tags: ["AWS Sign-In", "AWS STS", "IAM", "AWS CLI"]
+targetKeywords: ["AWS Sign-In 登入時長", "STS AssumeRole 憑證到期"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-17"
+updatedAt: "2026-12-17"
+---
+
+# AWS 登入與 STS 憑證為什麼在不同時間到期？
+
+早上九點，你用 AWS CLI 登入，並另外為手上的查核工作取得一組唯讀角色的短效憑證。十五分鐘後，原本的登入設定檔仍能運作，但另一個程序拿著那組舊憑證呼叫 API 卻失敗了。這兩個結果可以同時成立。不必先把登入延長，也不必先把所有角色的期限調高；應先辨認失效的是哪一組憑證、哪個流程發出的，以及這次呼叫實際用了哪個身分。
+
+![兩條時間線對照可續期的 AWS Sign-In 登入和獨立到期的 STS 憑證。](/images/blog/aws-login-sign-in-duration-vs-sts-session/timeline.zh-240.jpg)
+
+本文聚焦 AWS Sign-In 的 OAuth 登入，例如支援的 AWS CLI `aws login`、SDK 與 MCP 用戶端，並把它和另外呼叫 AWS STS `AssumeRole` 取得的憑證分開。下列沙盒設計和時刻是教學示例，並非本站正式環境設定或實測紀錄。
+
+## 三種時間，不要拿同一個數字回答
+
+**登入工作階段**回答的是「這個已授權用戶端還能不能在不要求人重新登入的情況下更新存取」。在支援的流程與設定下，管理員可設定最長九十天的登入時長。這是可設定的上限，不是每個角色或用戶端都預設九十天。若角色沒有另外設定登入時長，AWS 文件說明會採用角色既有的 `MaxSessionDuration`；這是未設定時的回退值，不表示兩個設定控制同一種工作階段。
+
+**OAuth 存取權杖**的期限較短。仍在有效登入視窗內時，支援的用戶端可以透過更新權杖取得新的存取權杖。把這個行為理解為「換一張新的通行證」就夠了，不是把之前那一張延長。用戶端若不支援續期、被政策阻擋，或者登入已被撤銷，也不能因為畫面曾經顯示登入成功，就假定後續仍能更新。
+
+**STS `AssumeRole` 回傳的特定憑證**有自己的到期時間。即使呼叫者還能用原本的登入設定檔工作，那一組已核發的存取金鑰、秘密金鑰與工作階段權杖也不會自行續期。支援重新取得憑證的設定檔可能重新呼叫 STS 並換一組，但一個固定使用舊憑證的程序不會一起更新。排查時應看失敗的程序，而不只是在另一個正常的終端機重新登入。
+
+## 角色上限、這次請求、角色串接
+
+角色的 `MaxSessionDuration` 可設為一到十二小時，未另設時上限預設一小時。直接呼叫 `AssumeRole` 時，`DurationSeconds` 是這一次要請求的秒數，最少九百秒，不能大於目標角色的上限。省略它時，這支 API 預設請求一小時，不會自動拿到角色允許的最長時間。例如，角色上限設四小時，仍然可以只請求十五分鐘。
+
+如果是拿某個角色發出的憑證再去扮演另一個角色，也就是角色串接，新工作階段最多一小時。即使目標角色設定十二小時，串接請求兩小時也會失敗，不會自動降為一小時。如果你的來源設定檔本身就是角色工作階段，這條限制一樣要列入判斷。本例只請求十五分鐘，這個長度也符合串接上限，但是否允許扮演角色仍由信任與權限政策決定。
+
+這些是本文使用的 CLI／API 規則。EC2 執行個體角色由 AWS 服務發放、輪替的憑證，以及主控台切換角色的瀏覽器工作階段，都不能直接套用下方的命令或時間數字。
+
+## 沙盒設計：讓兩種到期彼此可區分
+
+假設一個 AWS 沙盒已有兩個用途分明的身分：一個用於個人登入及查自己的工作階段，另一個是給診斷工作使用的最小權限唯讀角色。比方說，只允許它讀一個指定的測試物件，而不是讓它列出整個帳號。把二十四小時視為沙盒明確選用的登入上限示例，讓工作日內不必為每次查核重做登入；診斷工作則刻意請求十五分鐘的憑證，因為只需要短時間確認一次，沒有理由跟登入維持同樣久。
+
+在示意時序中，兩者都在第一天 UTC 九點開始：九點十五分是這組 STS 憑證的到期，第二天九點才是登入到期。設計選用不同的工作設定檔，是為了讓這個差異可以觀察，而不是為了製造一個更長的憑證。前提是測試者已獲准在沙盒查看自己的 AWS Sign-In 工作階段並扮演測試角色。若兩者的取得時刻不同，請分別記錄起點，不要把兩個到期時間直接相減當作憑證效期。
+
+## 驗證：只追蹤識別正確的兩個時間戳
+
+先確認你看的 AWS Sign-In 工作階段是測試設定檔所屬身分建立的。從同一身分的工作階段清單私下找出工作階段 ARN；不同的擁有者或區域可能使查詢找不到結果。第一個指令只取登入的 `expiresAt`，它是 Unix 秒。第二個指令會發起一次新的 `AssumeRole`，但只顯示回應中的 `Credentials.Expiration`，不顯示憑證，也不會把這組憑證安裝到目前的 shell。把兩個時間轉為 UTC 再比對。下列尖括號都是占位符，請不要把實際值貼到截圖或工單。
+
+```sh
+aws signin get-session \
+  --session-arn '<SIGN_IN_SESSION_ARN>' \
+  --profile '<SIGN_IN_PROFILE>' --region '<SIGN_IN_REGION>' \
+  --query 'expiresAt' --output text
+
+aws sts assume-role \
+  --role-arn 'arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>' \
+  --role-session-name '<SESSION_NAME>' --duration-seconds 900 \
+  --profile '<SOURCE_PROFILE>' \
+  --query 'Credentials.Expiration' --output text
+```
+
+如果你還需在核准沙盒驗證「舊憑證真的無法使用」，要讓測試程序固定使用那一份快照，不讓設定檔、環境變數或 SDK 自動換到另一組憑證。用同一個唯讀操作在到期前後各查一次，並將正常登入設定檔另作對照。若只在期限後重下 `AssumeRole`，測到的是「能否取得新憑證」，不是「舊憑證是否仍有效」。公開紀錄只需保留 UTC 時間、測試條件與預期或實際的結果類型；不要開除錯輸出、讀取憑證快取，或公開帳號 ID、ARN、角色名稱和權杖。本篇沒有在 AWS 上執行這項驗證。
+
+## 怎麼從錯誤判斷下一步
+
+- **看到 `ExpiredToken`**：先確認是失敗的程序持有舊憑證，還是它正常換新卻讀到另一份設定檔。用新設定檔執行成功，不能證明舊憑證被續期。
+- **看到 `AccessDenied`**：先核對實際身分、角色信任與操作權限。延長任何一方的時長都不會多授予權限。若請求在取得憑證前就失敗，也要檢查請求的秒數和來源是否已是角色。
+- **登入被撤銷了**：撤銷登入工作階段和撤銷已發出的角色憑證是不同的操作。不要假定登入一撤銷，下游已核發的 STS 憑證就立刻失效。應依發證機制與角色撤銷程序另行確認，避免在正式環境用撤銷來試探。
+
+若使用 IAM Identity Center 的 `aws sso login`，先查 Identity Center 的登入與 permission set；若是 GitHub Actions，應查 OIDC 工作負載的角色設定。這兩者都不應拿本文的二十四小時示例當成可調參數。
+
+## 延伸學習
+
+先用 [IAM 使用者、角色與政策的比較](/zh/comparisons/iam-user-vs-role-vs-policy) 分清身分和授權，再用 [CLF-C02 練習題：IAM 角色與短效憑證](/zh/questions/clf-010) 檢查自己能否辨認角色憑證。
+
+可延伸閱讀本站的 [IAM 權限入門](/zh/blog/clf-iam-basics) 和 [GitHub Actions OIDC 部署](/zh/blog/github-actions-oidc-deploy)。
+
+## AWS 官方參考
+
+- [AWS Security Blog：延長受支援的 AWS Sign-In 時長](https://aws.amazon.com/blogs/security/extend-aws-sign-in-duration-up-to-90-days-for-aws-cli-sdk-and-mcp/)
+- [AWS Sign-In：管理登入工作階段](https://docs.aws.amazon.com/signin/latest/userguide/oauth-sign-in-session-management.html)
+- [AWS Sign-In GetSession：到期欄位格式](https://docs.aws.amazon.com/signin/latest/APIReference/API_GetSession.html)
+- [IAM：角色設定與兩種時長](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_update-role-settings.html)
+- [AWS STS AssumeRole：請求時長與角色串接](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html)
+- [IAM：撤銷角色短效憑證](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html)
+- [AWS CLI：設定 IAM Identity Center](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)

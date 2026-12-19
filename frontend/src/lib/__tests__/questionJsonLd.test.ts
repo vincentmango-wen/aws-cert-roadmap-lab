@@ -12,7 +12,7 @@ import clfJa from "../../../contents/questions/clf-c02.ja.json";
 
 const clfQuestions = clfJa as Question[];
 
-const baseQuestion: Question = {
+const baseQuestion: Extract<Question, { correctChoiceId: string }> = {
   questionId: "test-001",
   exam: "CLF-C02",
   category: "Cloud Concepts",
@@ -70,6 +70,27 @@ function getQuestionNode(jsonLd: Record<string, unknown>): QuestionNode {
 }
 
 describe("buildQuestionQuizJsonLd", () => {
+  it.each(["ja", "en", "zh"] as const)("emits both correct choices in choice order for %s", (locale) => {
+    const { correctChoiceId, ...data } = baseQuestion;
+    expect(correctChoiceId).toBe("C");
+    const question: Question = {
+      ...data,
+      questionType: "multiple",
+      correctChoiceIds: ["E", "B"],
+      choices: [...data.choices, { choiceId: "E", text: "Distinct fifth option" }],
+    };
+    const json = buildQuestionQuizJsonLd(question, locale);
+    const node = getQuestionNode(json);
+    expect(json.inLanguage).toBe(locale);
+    expect(node.eduQuestionType).toBe("Multiple response");
+    expect(node.answerCount).toBe(2);
+    expect(node.acceptedAnswer).toEqual([
+      expect.objectContaining({ position: 1, text: question.choices[1].text }),
+      expect.objectContaining({ position: 4, text: "Distinct fifth option" }),
+    ]);
+    expect(node.suggestedAnswer.map((answer) => answer.position)).toEqual([0, 2, 3]);
+  });
+
   it("(1) correctChoiceId becomes acceptedAnswer and remaining choices become suggestedAnswer", () => {
     const jsonLd = buildQuestionQuizJsonLd(baseQuestion, "ja");
     const node = getQuestionNode(jsonLd);
@@ -101,27 +122,33 @@ describe("buildQuestionQuizJsonLd", () => {
     }
   });
 
-  it("(1b) acceptedAnswer matches correctChoiceId for every real clf-c02.ja.json question", () => {
+  it("(1b) acceptedAnswer and suggestedAnswer match the answer key for every real clf-c02.ja.json question", () => {
     const violations: string[] = [];
 
     for (const question of clfQuestions) {
       const jsonLd = buildQuestionQuizJsonLd(question, "ja");
       const node = getQuestionNode(jsonLd);
-      const correctChoice = question.choices.find(
-        (choice) => choice.choiceId === question.correctChoiceId,
+      const ids = question.questionType === "multiple" ? question.correctChoiceIds : [question.correctChoiceId];
+      const correct = question.choices.flatMap(({ choiceId, text }, position) =>
+        ids.some((id) => id === choiceId) ? [{ position, text }] : [],
       );
-
-      if (!correctChoice) {
-        violations.push(`${question.questionId}: correctChoice not found`);
-        continue;
+      const accepted = Array.isArray(node.acceptedAnswer) ? node.acceptedAnswer : [node.acceptedAnswer];
+      const incorrect = question.choices.flatMap(({ choiceId, text }, position) =>
+        ids.some((id) => id === choiceId) ? [] : [{ position, text }],
+      );
+      if (
+        node.answerCount !== ids.length ||
+        accepted.length !== ids.length ||
+        correct.length !== ids.length ||
+        accepted.some((answer, index) => answer?.text !== correct[index]?.text || answer?.position !== correct[index]?.position)
+      ) {
+        violations.push(`${question.questionId}: acceptedAnswer does not match the annotated choices`);
       }
-      if (node.acceptedAnswer.text !== correctChoice.text) {
-        violations.push(`${question.questionId}: acceptedAnswer text mismatch`);
-      }
-      if (node.suggestedAnswer.length !== question.choices.length - 1) {
-        violations.push(
-          `${question.questionId}: suggestedAnswer length=${node.suggestedAnswer.length}`,
-        );
+      if (
+        node.suggestedAnswer.length !== incorrect.length ||
+        node.suggestedAnswer.some((answer, index) => answer.text !== incorrect[index]?.text || answer.position !== incorrect[index]?.position)
+      ) {
+        violations.push(`${question.questionId}: suggestedAnswer does not match the remaining choices`);
       }
       if (node.text !== question.question) {
         violations.push(`${question.questionId}: question text mismatch`);
@@ -292,7 +319,7 @@ describe("buildQuestionQuizJsonLd", () => {
 });
 
 function buildQuestionJsonLdWith(
-  overrides: Partial<Question>,
+  overrides: Partial<Extract<Question, { correctChoiceId: string }>>,
 ): Record<string, unknown> {
   return buildQuestionQuizJsonLd({ ...baseQuestion, ...overrides }, "ja");
 }

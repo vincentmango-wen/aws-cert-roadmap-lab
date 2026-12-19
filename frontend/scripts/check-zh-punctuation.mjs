@@ -68,6 +68,47 @@ function ambiguousPeriod(raw, offset) {
     || /\b(?:(?:[a-z]\.)+[a-z]|etc|vs|mr|mrs|ms|dr|prof|inc|ltd|no)$/iu.test(before);
 }
 
+/** Apply the same punctuation rules to a source leaf from either parser. */
+export function scanProseMarks(raw, record, { protectArns = false } = {}) {
+  const spans = protectedSpans(raw);
+  if (protectArns) {
+    for (const match of raw.matchAll(/\barn:[^\s<>`"「」『』【】、。，；：？！（）]+/giu)) {
+      spans.push([match.index, match.index + match[0].length]);
+    }
+  }
+  const isProtected = (offset) => escapedAt(raw, offset)
+    || spans.some(([from, to]) => from <= offset && offset < to);
+  const hanBefore = (i) => HAN_BEFORE.test(raw.slice(0, i));
+  const hanAfter = (i) => HAN_AFTER.test(raw.slice(i + 1));
+  for (const match of raw.matchAll(/[,.;:?!]/gu)) {
+    const i = match.index;
+    const glyph = match[0];
+    if (isProtected(i) || (!hanBefore(i) && !hanAfter(i)) || (glyph === "." && ambiguousPeriod(raw, i))) continue;
+    record(i, PUNCTUATION_RULE, glyph, PUNCTUATION[glyph]);
+  }
+
+  let open;
+  let depth = 0;
+  for (const match of raw.matchAll(/[()\n\r]/gu)) {
+    const i = match.index;
+    const glyph = match[0];
+    if (glyph === "\n" || glyph === "\r") {
+      open = undefined;
+      depth = 0;
+    } else if (!isProtected(i)) {
+      if (glyph === "(") {
+        if (depth === 0) open = i;
+        depth++;
+      } else if (depth > 0) {
+        depth--;
+        if (depth === 0 && open !== undefined && (hanBefore(open) || hanAfter(i))) {
+          record(open, PARENTHESIS_RULE, "()", "（）", i);
+        }
+      }
+    }
+  }
+}
+
 function sourceLocations(source) {
   const lines = source.split(/\r\n|\n|\r/u);
   const starts = [0, ...Array.from(source.matchAll(/\r\n|\n|\r/gu), (breakAt) => breakAt.index + breakAt[0].length)];
@@ -117,11 +158,6 @@ export async function scanZhPunctuation(source, file) {
 
     const start = node.position.start.offset;
     const raw = body.slice(start, node.position.end.offset);
-    const spans = protectedSpans(raw);
-    const isProtected = (offset) => escapedAt(raw, offset)
-      || spans.some(([from, to]) => from <= offset && offset < to);
-    const hanBefore = (i) => HAN_BEFORE.test(raw.slice(0, i));
-    const hanAfter = (i) => HAN_AFTER.test(raw.slice(i + 1));
     const record = (offset, rule, glyph, replacement, closeAt) => {
       const { line, column, text } = locate(frontmatter.length + start + offset);
       const closingColumn = closeAt === undefined ? undefined : locate(frontmatter.length + start + closeAt).column;
@@ -136,33 +172,7 @@ export async function scanZhPunctuation(source, file) {
       findings.push({ file, line, column, closingColumn, rule, glyph, replacement, fingerprint: `${rule}:${digest}` });
     };
 
-    for (const match of raw.matchAll(/[,.;:?!]/gu)) {
-      const i = match.index;
-      const glyph = match[0];
-      if (isProtected(i) || (!hanBefore(i) && !hanAfter(i)) || (glyph === "." && ambiguousPeriod(raw, i))) continue;
-      record(i, PUNCTUATION_RULE, glyph, PUNCTUATION[glyph]);
-    }
-
-    let open;
-    let depth = 0;
-    for (const match of raw.matchAll(/[()\n\r]/gu)) {
-      const i = match.index;
-      const glyph = match[0];
-      if (glyph === "\n" || glyph === "\r") {
-        open = undefined;
-        depth = 0;
-      } else if (!isProtected(i)) {
-        if (glyph === "(") {
-          if (depth === 0) open = i;
-          depth++;
-        } else if (depth > 0) {
-          depth--;
-          if (depth === 0 && open !== undefined && (hanBefore(open) || hanAfter(i))) {
-            record(open, PARENTHESIS_RULE, "()", "（）", i);
-          }
-        }
-      }
-    }
+    scanProseMarks(raw, record);
   }
 
   try {
@@ -241,6 +251,8 @@ async function main() {
   for (const finding of introduced) console.error(formatFinding(finding));
   console.log(`[zh-blog-punctuation] ${files.length} posts; ${findings.length - introduced.length} legacy findings; ${introduced.length} new findings.`);
   if (introduced.length) process.exitCode = 1;
+  const { runAdditionalContentCheck } = await import("./zh-content-punctuation.mjs");
+  await runAdditionalContentCheck();
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {

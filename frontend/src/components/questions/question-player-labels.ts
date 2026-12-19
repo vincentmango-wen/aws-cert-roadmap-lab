@@ -22,6 +22,11 @@ export type QuestionPlayerLabels = {
     hard: string;
   };
   choicesTitle: string;
+  multiplePrompt: string;
+  multipleSelected: string;
+  multipleRule: string;
+  multipleSubmit: string;
+  multipleRetry: string;
   submitLabel: string;
   retryLabel: string;
   resultTitle: string;
@@ -75,6 +80,11 @@ export const questionPlayerLabelsByLocale: Record<
       hard: "難しい",
     },
     choicesTitle: "選択肢",
+    multiplePrompt: "2つ選択してください",
+    multipleSelected: "選択済み",
+    multipleRule: "2 つとも正しい場合のみ正解です。部分点はありません。",
+    multipleSubmit: "回答を送信",
+    multipleRetry: "もう一度解く",
     submitLabel: "回答する",
     retryLabel: "もう一度選ぶ",
     resultTitle: "回答結果",
@@ -118,6 +128,11 @@ export const questionPlayerLabelsByLocale: Record<
       hard: "Hard",
     },
     choicesTitle: "Choices",
+    multiplePrompt: "Choose two answers",
+    multipleSelected: "Selected",
+    multipleRule: "Both choices must be correct. No partial credit.",
+    multipleSubmit: "Submit answer",
+    multipleRetry: "Try again",
     submitLabel: "Submit answer",
     retryLabel: "Try again",
     resultTitle: "Result",
@@ -161,6 +176,11 @@ export const questionPlayerLabelsByLocale: Record<
       hard: "困難",
     },
     choicesTitle: "選項",
+    multiplePrompt: "選出兩個答案",
+    multipleSelected: "已選",
+    multipleRule: "兩個選項必須都正確，不給部分分數。",
+    multipleSubmit: "提交答案",
+    multipleRetry: "再試一次",
     submitLabel: "送出答案",
     retryLabel: "重新作答",
     resultTitle: "作答結果",

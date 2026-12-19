@@ -36,9 +36,9 @@ describe.each(["ja", "en", "zh"] as const)("certification route %s", (locale) =>
     const modulePath = `../(site)${prefix}/certifications/page`;
     const { default: Page } = await import(modulePath);
     const html = renderToStaticMarkup(<Page />);
-    const codes = [...html.matchAll(/<strong\b[^>]*>([^<]+)<\/strong>/g)].map(match => match[1]);
-    expect(codes).toHaveLength(26);
-    for (const code of ["CLF-C02", "AIF-C01", "SAA-C03", "DVA-C03", "SOA-C03", "MLA-C01 / MLA-C02"]) {
+    const codes = [...html.matchAll(/<span\b[^>]*style="background-color:#[A-Fa-f0-9]{6};color:#[A-Fa-f0-9]{6}"[^>]*>([A-Z]{3}-C[0-9]{2})<\/span>/g)].map(match => match[1]);
+    expect(codes).toHaveLength(28);
+    for (const code of ["CLF-C02", "AIF-C01", "SAA-C03", "DVA-C03", "SOA-C03", "MLA-C01", "MLA-C02"]) {
       expect(codes.filter(value => value === code)).toHaveLength(2);
     }
   });
