@@ -16,7 +16,7 @@ a(){
     return "$rc"
   fi
 }
-cf(){ a cloudfront "$@"; }
+cf(){ a cloudfront --output json "$@"; }
 hash(){ sha256sum "$1" | awk '{print $1}'; }
 jqcanon(){ jq -cS . "$1"; }
 s_hash(){ jqcanon "$1" | sha256sum | awk '{print $1}'; }
