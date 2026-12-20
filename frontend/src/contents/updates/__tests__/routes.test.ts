@@ -202,3 +202,22 @@ it.each([
     correctionNotes: { errors: [], entries: [] },
   });
 });
+
+it.each([
+  ["ja", JaUpdates],
+  ["en", EnUpdates],
+  ["zh", ZhUpdates],
+] as const)("publishes only the supported CPU-credit correction for 010 in %s", (locale, Page) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+  const article = articleSources.readArticleCandidates().find(({ id }) => id === "blog-010");
+  const notes = article?.translations[locale]?.correctionNotes?.entries;
+  expect(notes?.map(({ date }) => date)).toEqual(["2026-11-21", "2026-12-20"]);
+  const html = renderToStaticMarkup(createElement(Page));
+  const cards = html.match(/<article id="blog:blog-010"[^>]*>[\s\S]*?<\/article>/g) ?? [];
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toContain('<time dateTime="2026-12-20">');
+  expect(cards[0]).toContain('data-change-notes="available"');
+  expect(cards[0]).toContain("viewing_metrics_with_cloudwatch.html#cpu-credit-metrics");
+  expect(cards[0]).not.toContain("MonitoringLogData.html");
+  expect(cards[0]).not.toContain("ec2-performance-status-checks");
+});

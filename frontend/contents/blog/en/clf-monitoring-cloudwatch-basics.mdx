@@ -16,7 +16,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-11-21"
+updatedAt: "2026-12-20"
 ---
 
 # CloudWatch Basics for Cloud Practitioner Candidates
@@ -25,7 +25,9 @@ Once you publish an application on AWS, you need to check whether it is running,
 
 ## Summary
 
-![Metrics show numeric trends. Logs show application output. Alarms notify when conditions are met.](/images/blog/clf-monitoring-cloudwatch-basics/metrics-logs-alarms.en-240.jpg)
+![Metrics show trends, logs describe events, and alarms evaluate conditions that can trigger configured actions.](/images/blog/clf-monitoring-cloudwatch-basics/metrics-logs-alarms.en-240.jpg)
+
+An alarm changes state based on its evaluation. It sends a notification only if a notification action is configured for that transition.
 
 CloudWatch is a monitoring service that handles metrics, logs, and alarms for AWS resources. Even in personal development, it helps you check Lambda errors and API invocation counts.
 
@@ -36,6 +38,8 @@ Metrics are numeric data. You can check Lambda invocation counts, error counts, 
 When an incident occurs, start by using Metrics to see which service is showing increased errors.
 
 Amazon EC2 basic monitoring has no additional charge. Status check metrics are available every 1 minute, and other default metrics every 5 minutes. Paid detailed monitoring provides default instance metrics every 1 minute; an opt-in metric category can add a 10-second CPU utilization metric. This does not change the default intervals and is separate from EC2 performance status checks, which are available at no additional charge on supported accelerated computing instances.
+
+For burstable T-family instances, CPU-credit metrics such as `CPUCreditUsage` and `CPUCreditBalance` are published every five minutes only, even when detailed monitoring is enabled. Choose the alarm period for the specific metric rather than assuming every EC2 metric becomes one-minute.
 
 ## CloudWatch Logs
 
@@ -48,6 +52,26 @@ However, writing full email addresses or full contact form messages to logs is r
 Alarms notify you when a specified condition is met. For example, you can set an alarm to notify you when Lambda Errors exceed a certain threshold.
 
 Alarms are not required for an MVP, but they become more valuable as traffic grows.
+
+## A monitoring exercise: zero is not missing
+
+Suppose a small contact API writes a structured log entry with a severity, an opaque request ID, and a short outcome code. When someone reports an error, start with the metric to see whether the problem is isolated or recurring, then inspect the matching log entries for its cause. Do not put the full email address, message body, or secret in the logs. The log group may contain routine informational messages even when nobody reports a problem; that is different from a log group that received nothing.
+
+Use a CloudWatch Logs metric filter to add one to a custom error counter for each event that matches `ERROR`. This is an illustrative configuration, not evidence from this site's production account. For this counter, leave dimensions off and set the filter's default value to zero. The default is emitted only for a period in which logs are ingested but no events match. A filter that assigns dimensions cannot use a default value. With no incoming logs, there is no datapoint; the filter does not know whether the application was idle or the logging path failed.
+
+| Synthetic one-minute period | What the filter observes | Metric |
+| --- | --- | --- |
+| An error occurred | Logs include one matching event | 1 |
+| Activity, no matching errors | Logs arrive; none match | 0, with the configured default |
+| No logs arrive | Nothing is available to match | Missing, not 0 |
+
+Set a one-minute period, a threshold of at least one error, and require two of three datapoints to breach. A complete set of `[1, 0, 1]` breaches in two periods and enters `ALARM`; those two points need not be consecutive. For the separate missing-data exercise, assume there are no real datapoints anywhere in the alarm's evaluation range, not just in the latest three periods. With the missing treatment set to `missing`, it goes to `INSUFFICIENT_DATA`. CloudWatch can look back beyond the configured three periods for real points, and it only substitutes missing values when it needs to. Do not mark absent logs as healthy by default: choose a policy based on whether the signal is expected to be continuous, or monitor delivery separately.
+
+In a disposable exercise, send one synthetic matching event, send only nonmatching events in another minute, and stop sending events for long enough to empty the evaluation range. Compare three layers: the ingested events, the counter's real datapoints, and the alarm's state. This distinguishes a broken filter or missing log delivery from an actual error-free minute. If you configure an SNS notification action, verify delivery separately from the alarm state; a state change does not imply a recipient received a message.
+
+For cost, track Logs ingestion separately from retained storage; shorter retention does not undo ingestion. A custom metric created by the filter and its alarm can also be billed separately. Keep log detail limited to what the incident investigation needs and check the current pricing for the Region and metric type rather than treating the exercise as free by default.
+
+[CloudWatch Logs metric filters](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html) · [Alarm evaluation](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-evaluation.html) · [Missing data](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html) · [CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/)
 
 ## Differences from CloudTrail and AWS Config
 
@@ -75,8 +99,8 @@ On this site, the targets for monitoring are the Lambda logs of the contact API,
 
 ## Recommended Next Reads
 
-- [Differences Between CloudWatch, CloudTrail, and AWS Config](/comparisons/cloudwatch-vs-cloudtrail-vs-config)
-- [How to Check Lambda Logs in CloudWatch](/blog/lambda-cloudwatch-logs-check)
+- [Differences Between CloudWatch, CloudTrail, and AWS Config](/en/comparisons/cloudwatch-vs-cloudtrail-vs-config)
+- [CloudWatch glossary](/en/terms/cloudwatch)
 
 ## Corrections
 
@@ -85,3 +109,9 @@ On this site, the targets for monitoring are the Lambda logs of the contact API,
 - Clarified EC2 basic and detailed monitoring intervals, the basic-monitoring exception for status checks, and the opt-in 10-second CPU metric. Default intervals did not change.
 
 References: [EC2 detailed monitoring guide](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/manage-detailed-monitoring.html) / [AWS launch announcement](https://aws.amazon.com/about-aws/whats-new/2026/11/ec2-performance-status-checks/).
+
+### 2026-12-20
+
+- Clarified that EC2 T-family CPU-credit metrics remain at five-minute intervals even with detailed monitoring. This is distinct from CPU utilization.
+
+References: [Amazon EC2 CPU-credit metrics](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/viewing_metrics_with_cloudwatch.html#cpu-credit-metrics).
