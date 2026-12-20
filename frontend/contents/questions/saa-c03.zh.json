@@ -2695,7 +2695,7 @@
     "category": "Resilient Architectures",
     "domain": "Design Resilient Architectures",
     "difficulty": "hard",
-    "question": "以平均分散於 3 個可用區域的 Auto Scaling 群組,營運一個尖峰時段需要常態 6 台處理能力的 Web 應用程式。若希望在 1 個可用區域完全停止時仍維持尖峰時段的處理能力,下列哪項最小台數設定最為合適?",
+    "question": "以平均分散於 3 個可用區域的 Auto Scaling 群組，營運一個尖峰時段需要常態 6 台處理能力的 Web 應用程式。若希望在 1 個可用區域完全停止時仍維持尖峰時段的處理能力，下列哪項最小台數設定最為合適？",
     "choices": [
       {
         "choiceId": "A",
@@ -2703,24 +2703,24 @@
       },
       {
         "choiceId": "B",
-        "text": "12 台(每個可用區域 4 台)"
+        "text": "12 台（每個可用區域 4 台）"
       },
       {
         "choiceId": "C",
-        "text": "9 台(每個可用區域 3 台)"
+        "text": "9 台（每個可用區域 3 台）"
       },
       {
         "choiceId": "D",
-        "text": "6 台(每個可用區域 2 台)"
+        "text": "6 台（每個可用區域 2 台）"
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "平均配置於 3 個可用區域時,失去 1 個可用區域即等同於同時失去整體的三分之一台數。必須以剩餘的三分之二支應尖峰時段所需的 6 台,因此需要 6 ÷ (1 - 1/3) = 9 台。若每個可用區域各配置 3 台,在失去 1 個可用區域後仍會剩下 6 台。",
+    "explanation": "平均配置於 3 個可用區域時，失去 1 個可用區域即等同於同時失去整體的三分之一台數。必須以剩餘的三分之二支應尖峰時段所需的 6 台，因此需要 6 ÷ (1 - 1/3) = 9 台。若每個可用區域各配置 3 台，在失去 1 個可用區域後仍會剩下 6 台。",
     "choiceExplanations": {
-      "A": "7 台無法被 3 整除,各可用區域的台數並不均等,若失去台數最多的可用區域,剩餘將為 5 台以下,不符合需求。",
-      "B": "雖然滿足需求本身,但失去 1 個可用區域後仍剩下 8 台,屬於過度的配置。由於常態會產生 4 台份的多餘成本,作為最小台數並不適切。",
-      "C": "正解。失去 1 個可用區域後仍剩下 6 台,可維持尖峰時段的處理能力。",
-      "D": "每個可用區域 2 台、合計 6 台的情況下,失去 1 個可用區域後只剩 4 台,低於尖峰時段所需的 6 台。"
+      "A": "7 台無法被 3 整除，各可用區域的台數並不均等，若失去台數最多的可用區域，剩餘將為 5 台以下，不符合需求。",
+      "B": "雖然滿足需求本身，但失去 1 個可用區域後仍剩下 8 台，屬於過度的配置。由於常態會產生 4 台份的多餘成本，作為最小台數並不適切。",
+      "C": "正解。失去 1 個可用區域後仍剩下 6 台，可維持尖峰時段的處理能力。",
+      "D": "每個可用區域 2 台、合計 6 台的情況下，失去 1 個可用區域後只剩 4 台，低於尖峰時段所需的 6 台。"
     },
     "relatedServices": [
       "auto-scaling",
@@ -2743,7 +2743,7 @@
     "published": true,
     "createdAt": "2026-07-31",
     "updatedAt": "2026-07-31",
-    "practicalNote": "僅僅「做成多可用區域」並不足以承受可用區域故障。EC2 Auto Scaling 群組雖會嘗試將執行個體平均配置到所指定的多個子網路(即可用區域),但只要 1 個可用區域停止,該可用區域上的執行個體便會同時失去。因此,若要在可用區域故障後仍維持所需的處理能力,便需要事先將「會失去的部分」納入計算而確保台數的靜態穩定性(static stability)概念。設所需能力為 N、可用區域數為 Z,則為承受 1 個可用區域喪失所需的總台數為 N ÷ (1 - 1/Z) 無條件進位後的值。2 個可用區域為 N 的 2 倍,3 個為 1.5 倍,4 個約為 1.34 倍,可用區域數越多,所需的多餘率越低。\n\n此處常有「可用區域故障後 Auto Scaling 會自動於其餘可用區域補充,應該不需要多餘台數吧」的反駁,但實際上補充需要執行個體啟動、初始化、通過健康檢查的時間,且可用區域故障時同一區域的其他使用者也會同時要求容量,未必能立即取得所需容量。在故障的瞬間就以「已經運作中的狀態」持有所需能力,即為靜態穩定性的要點。相關設定方面,若將 Auto Scaling 群組的健康檢查類型不僅設為 EC2 而設為 ELB,則因程序異常而應用程式無回應的執行個體也會成為替換對象。\n\nSAA-C03 中,會以「即使 1 個可用區域停止仍希望維持效能」的附加條件,出成選擇最小台數或所需容量的計算題。掌握 3 可用區域架構為所需能力的 1.5 倍、2 可用區域架構為 2 倍的比例,即可即答。選擇過度台數的選項在成本最佳化的觀點下為誤答,因此以「選出滿足需求的最小架構」的方式判讀相當重要。",
+    "practicalNote": "僅僅「做成多可用區域」並不足以承受可用區域故障。EC2 Auto Scaling 群組雖會嘗試將執行個體平均配置到所指定的多個子網路（即可用區域），但只要 1 個可用區域停止，該可用區域上的執行個體便會同時失去。因此，若要在可用區域故障後仍維持所需的處理能力，便需要事先將「會失去的部分」納入計算而確保台數的靜態穩定性（static stability）概念。設所需能力為 N、可用區域數為 Z，則為承受 1 個可用區域喪失所需的總台數為 N ÷ (1 - 1/Z) 無條件進位後的值。2 個可用區域為 N 的 2 倍，3 個為 1.5 倍，4 個約為 1.34 倍，可用區域數越多，所需的多餘率越低。\n\n此處常有「可用區域故障後 Auto Scaling 會自動於其餘可用區域補充，應該不需要多餘台數吧」的反駁，但實際上補充需要執行個體啟動、初始化、通過健康檢查的時間，且可用區域故障時同一區域的其他使用者也會同時要求容量，未必能立即取得所需容量。在故障的瞬間就以「已經運作中的狀態」持有所需能力，即為靜態穩定性的要點。相關設定方面，若將 Auto Scaling 群組的健康檢查類型不僅設為 EC2 而設為 ELB，則因程序異常而應用程式無回應的執行個體也會成為替換對象。\n\nSAA-C03 中，會以「即使 1 個可用區域停止仍希望維持效能」的附加條件，出成選擇最小台數或所需容量的計算題。掌握 3 可用區域架構為所需能力的 1.5 倍、2 可用區域架構為 2 倍的比例，即可即答。選擇過度台數的選項在成本最佳化的觀點下為誤答，因此以「選出滿足需求的最小架構」的方式判讀相當重要。",
     "officialDocs": [
       {
         "label": "Amazon EC2 Auto Scaling(AWS 官方)",
@@ -2765,19 +2765,19 @@
     "category": "Resilient Architectures",
     "domain": "Design Resilient Architectures",
     "difficulty": "normal",
-    "question": "希望針對使用 Amazon EBS、Amazon RDS、Amazon DynamoDB、Amazon EFS 的多個系統,統一定義備份的取得排程與保留期間,並可稽核是否有遺漏取得。下列哪項服務最為合適?",
+    "question": "希望針對使用 Amazon EBS、Amazon RDS、Amazon DynamoDB、Amazon EFS 的多個系統，統一定義備份的取得排程與保留期間，並可稽核是否有遺漏取得。下列哪項服務最為合適？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "個別設定各服務的自動備份功能,並以 Lambda 函式定期彙總設定內容並產生報告"
+        "text": "個別設定各服務的自動備份功能，並以 Lambda 函式定期彙總設定內容並產生報告"
       },
       {
         "choiceId": "B",
-        "text": "以 AWS Config 規則評估備份設定的合規狀態,不合規時執行自動修復動作"
+        "text": "以 AWS Config 規則評估備份設定的合規狀態，不合規時執行自動修復動作"
       },
       {
         "choiceId": "C",
-        "text": "以 AWS Backup 建立備份計畫與備份保存庫,並以標籤為基礎指派資源"
+        "text": "以 AWS Backup 建立備份計畫與備份保存庫，並以標籤為基礎指派資源"
       },
       {
         "choiceId": "D",
@@ -2785,11 +2785,11 @@
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "AWS Backup 為可將橫跨多個 AWS 服務的備份,以備份計畫這個單一定義統一管理的受管服務。由於可用標籤指派資源,易於防止遺漏取得,亦支援以合規報告進行稽核。",
+    "explanation": "AWS Backup 為可將橫跨多個 AWS 服務的備份，以備份計畫這個單一定義統一管理的受管服務。由於可用標籤指派資源，易於防止遺漏取得，亦支援以合規報告進行稽核。",
     "choiceExplanations": {
-      "A": "由於各服務的設定方式與保留期間的指定方式皆不同,無法維持設定的一致性,新資源也容易發生遺漏取得。自製彙總的營運負擔亦依然存在。",
-      "B": "AWS Config 為評估設定是否符合所定規則的服務,並不進行備份取得本身。雖可作為稽核的輔助,但不滿足需求核心的統一取得管理。",
-      "C": "正解。以備份計畫定義頻率、保留期間、複製目的地,並將資源指派設為標籤基礎,新資源也會自動成為保護對象。",
+      "A": "由於各服務的設定方式與保留期間的指定方式皆不同，無法維持設定的一致性，新資源也容易發生遺漏取得。自製彙總的營運負擔亦依然存在。",
+      "B": "AWS Config 為評估設定是否符合所定規則的服務，並不進行備份取得本身。雖可作為稽核的輔助，但不滿足需求核心的統一取得管理。",
+      "C": "正解。以備份計畫定義頻率、保留期間、複製目的地，並將資源指派設為標籤基礎，新資源也會自動成為保護對象。",
       "D": "Amazon Data Lifecycle Manager 可管理的僅限 EBS 快照與 EBS-backed AMI,RDS、DynamoDB、EFS 皆非其對象。"
     },
     "relatedServices": [
@@ -2816,7 +2816,7 @@
     "published": true,
     "createdAt": "2026-07-31",
     "updatedAt": "2026-07-31",
-    "practicalNote": "AWS Backup 為用以橫跨多個 AWS 服務定義、執行、稽核備份的受管服務。支援的資源包含 EBS 磁碟區、EC2 執行個體、RDS / Aurora、DynamoDB、EFS、FSx、Storage Gateway、S3、DocumentDB、Neptune 等,不需要分別運用各服務所具備的個別備份功能,即可以備份計畫(backup plan)這一個定義指定頻率、備份時段、保留期間、移轉至冷儲存,以及複製至其他區域 / 其他帳戶。所取得的備份會存放於備份保存庫(backup vault),並以 KMS 金鑰加密。\n\n營運上的要點有兩項。第一,將保護對象資源的指派設為標籤基礎後,新建立的資源也會自動套用備份計畫,可從結構上防止最容易發生的遺漏取得事故。第二,啟用 Vault Lock 後可使備份進入禁止刪除或縮短保留期間的 WORM(Write Once Read Many)狀態,實現勒索軟體對策與法規因應所要求的「無法刪除的備份」。若與 AWS Organizations 搭配,可將備份政策套用至整個組織,並可透過 AWS Backup Audit Manager 自動產生合規報告。\n\nSAA-C03 中,「希望統一管理多個服務的備份」「希望統一保留期間的政策」「希望因應稽核」等需求下,AWS Backup 即為正解。有時會以 Amazon Data Lifecycle Manager 作為誤答並列,但可憑 DLM 的對象僅限 EBS 快照與 EBS-backed AMI 這點加以區別。AWS Config 是「評估設定是否合規」的服務而非「取得備份」的服務,此職責差異也應一併掌握。",
+    "practicalNote": "AWS Backup 為用以橫跨多個 AWS 服務定義、執行、稽核備份的受管服務。支援的資源包含 EBS 磁碟區、EC2 執行個體、RDS / Aurora、DynamoDB、EFS、FSx、Storage Gateway、S3、DocumentDB、Neptune 等，不需要分別運用各服務所具備的個別備份功能，即可以備份計畫（backup plan）這一個定義指定頻率、備份時段、保留期間、移轉至冷儲存，以及複製至其他區域 / 其他帳戶。所取得的備份會存放於備份保存庫（backup vault），並以 KMS 金鑰加密。\n\n營運上的要點有兩項。第一，將保護對象資源的指派設為標籤基礎後，新建立的資源也會自動套用備份計畫，可從結構上防止最容易發生的遺漏取得事故。第二，啟用 Vault Lock 後可使備份進入禁止刪除或縮短保留期間的 WORM（Write Once Read Many）狀態，實現勒索軟體對策與法規因應所要求的「無法刪除的備份」。若與 AWS Organizations 搭配，可將備份政策套用至整個組織，並可透過 AWS Backup Audit Manager 自動產生合規報告。\n\nSAA-C03 中，「希望統一管理多個服務的備份」「希望統一保留期間的政策」「希望因應稽核」等需求下，AWS Backup 即為正解。有時會以 Amazon Data Lifecycle Manager 作為誤答並列，但可憑 DLM 的對象僅限 EBS 快照與 EBS-backed AMI 這點加以區別。AWS Config 是「評估設定是否合規」的服務而非「取得備份」的服務，此職責差異也應一併掌握。",
     "officialDocs": [
       {
         "label": "AWS Backup(AWS 官方)",
@@ -2838,32 +2838,32 @@
     "category": "Resilient Architectures",
     "domain": "Design Resilient Architectures",
     "difficulty": "normal",
-    "question": "有一個依序執行 5 個 Lambda 函式的批次處理,目前是以各函式直接呼叫下一個函式的方式串連。當中途失敗時,難以追蹤是在哪個步驟失敗,也難以僅重新執行失敗的步驟。下列哪項改善措施最為合適?",
+    "question": "有一個依序執行 5 個 Lambda 函式的批次處理，目前是以各函式直接呼叫下一個函式的方式串連。當中途失敗時，難以追蹤是在哪個步驟失敗，也難以僅重新執行失敗的步驟。下列哪項改善措施最為合適？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "以 AWS Step Functions 的狀態機定義工作流程,並於各狀態設定 Retry 與 Catch"
+        "text": "以 AWS Step Functions 的狀態機定義工作流程，並於各狀態設定 Retry 與 Catch"
       },
       {
         "choiceId": "B",
-        "text": "將 5 項處理整合為 1 個 Lambda 函式,並於函式內以 try-catch 實作錯誤處理"
+        "text": "將 5 項處理整合為 1 個 Lambda 函式，並於函式內以 try-catch 實作錯誤處理"
       },
       {
         "choiceId": "C",
-        "text": "以 Amazon SQS 佇列串連各函式的呼叫,失敗的訊息則於可見性逾時經過後重新傳遞"
+        "text": "以 Amazon SQS 佇列串連各函式的呼叫，失敗的訊息則於可見性逾時經過後重新傳遞"
       },
       {
         "choiceId": "D",
-        "text": "以 Amazon EventBridge 的規則依序觸發各函式,並將失敗事件輸出至 CloudWatch Logs"
+        "text": "以 Amazon EventBridge 的規則依序觸發各函式，並將失敗事件輸出至 CloudWatch Logs"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "AWS Step Functions 會將工作流程的各步驟定義為狀態,並以執行歷程加以視覺化。由於可對各狀態宣告式地設定 Retry(附退避的重試)與 Catch(錯誤時的分歧),因此易於追蹤在何處失敗,以及進行部分的重新執行。",
+    "explanation": "AWS Step Functions 會將工作流程的各步驟定義為狀態，並以執行歷程加以視覺化。由於可對各狀態宣告式地設定 Retry（附退避的重試）與 Catch(錯誤時的分歧)，因此易於追蹤在何處失敗，以及進行部分的重新執行。",
     "choiceExplanations": {
-      "A": "正解。可從執行歷程的圖表找出失敗的狀態,並藉由 Retry / Catch 宣告式地撰寫暫時性故障的自動回復與失敗時的補償處理。",
+      "A": "正解。可從執行歷程的圖表找出失敗的狀態，並藉由 Retry / Catch 宣告式地撰寫暫時性故障的自動回復與失敗時的補償處理。",
       "B": "只將流程整合成一個 Lambda 函式，不會自動提供逐步重試，也無法顯示究竟在哪個步驟失敗。若沒有管理工作流程狀態或檢查點，重試可能重複已完成的步驟。延長單次呼叫逾時不會解決這些流程要求。\n\n更正說明（2026-11-21）：AWS 於 2026-11-19 宣布，商業區域的隨需 Lambda Event Functions 可設定最多 30 分鐘的單次呼叫逾時；這不是預設值，也不適用於所有 Lambda 執行模式。Lambda Managed Instances 的限制依呼叫方式而異；呼叫端、整合服務或事件來源也可能有更短的限制。請參考下方 AWS 官方公告與技術說明。",
-      "C": "以 SQS 串連雖可達成鬆散耦合,但無法保有整個工作流程進行到哪裡的狀態,分歧、平行執行、以步驟為單位的重新執行也都必須自行實作。",
-      "D": "EventBridge 負責事件的傳遞,並不進行工作流程的狀態管理或以步驟為單位的重試控制。即使留下失敗的記錄,重新執行的控制仍須自製。"
+      "C": "以 SQS 串連雖可達成鬆散耦合，但無法保有整個工作流程進行到哪裡的狀態，分歧、平行執行、以步驟為單位的重新執行也都必須自行實作。",
+      "D": "EventBridge 負責事件的傳遞，並不進行工作流程的狀態管理或以步驟為單位的重試控制。即使留下失敗的記錄，重新執行的控制仍須自製。"
     },
     "relatedServices": [
       "step-functions",
@@ -2887,7 +2887,7 @@
     "published": true,
     "createdAt": "2026-07-31",
     "updatedAt": "2026-11-21",
-    "practicalNote": "AWS Step Functions 為將多個服務呼叫定義為「狀態機」,並由服務端管理其執行狀態的協調服務。狀態包含 Task(呼叫 Lambda 或其他服務)、Choice(條件分歧)、Parallel(平行執行)、Map(對陣列的反覆)、Wait(等待)、Fail / Succeed 等,並以名為 Amazon States Language 的 JSON 基礎定義描述。由於各 Task 皆可宣告式地撰寫 Retry(依錯誤種類的重試次數、間隔、退避率)與 Catch(錯誤時的遷移目標狀態),可將重試處理與復原處理自應用程式碼中分離。\n\n「Lambda 函式直接呼叫下一個 Lambda 函式」的函式鏈結,在小規模時尚可運作,但步驟一多便會迅速難以掌控。由於整體進行狀況並未儲存於任何地方,難以確定失敗地點,從中途重新開始的機制也必須自製。呼叫端的 Lambda 在等待被呼叫端完成期間仍持續計費,亦屬浪費。改用 Step Functions 後,每次執行皆會留下歷程,可於主控台的圖表一眼確定失敗的狀態,替換輸入後的重新執行也相當容易。工作流程類型有 Standard(最長 1 年、每次執行的嚴謹歷程、依狀態遷移計費)與 Express(最長 5 分鐘、高吞吐量、依執行時間與記憶體計費)兩種,長時間的業務工作流程選擇 Standard,大量的短時間事件處理則選擇 Express。\n\nSAA-C03 中,「希望依序執行多步驟的處理」「希望追蹤在哪個步驟失敗」「希望內建重試與錯誤處理」等需求下,Step Functions 即為正解。誤答則排列出整合為 Lambda、以 SQS 串連、以 EventBridge 串連等。SQS 與 EventBridge 的職責為「鬆散耦合的訊息傳遞」而不進行工作流程的狀態管理,此區別即為判斷的決定關鍵。",
+    "practicalNote": "AWS Step Functions 為將多個服務呼叫定義為「狀態機」，並由服務端管理其執行狀態的協調服務。狀態包含 Task(呼叫 Lambda 或其他服務)、Choice(條件分歧)、Parallel(平行執行)、Map(對陣列的反覆)、Wait(等待)、Fail / Succeed 等，並以名為 Amazon States Language 的 JSON 基礎定義描述。由於各 Task 皆可宣告式地撰寫 Retry（依錯誤種類的重試次數、間隔、退避率）與 Catch(錯誤時的遷移目標狀態)，可將重試處理與復原處理自應用程式碼中分離。\n\n「Lambda 函式直接呼叫下一個 Lambda 函式」的函式鏈結，在小規模時尚可運作，但步驟一多便會迅速難以掌控。由於整體進行狀況並未儲存於任何地方，難以確定失敗地點，從中途重新開始的機制也必須自製。呼叫端的 Lambda 在等待被呼叫端完成期間仍持續計費，亦屬浪費。改用 Step Functions 後，每次執行皆會留下歷程，可於主控台的圖表一眼確定失敗的狀態，替換輸入後的重新執行也相當容易。工作流程類型有 Standard（最長 1 年、每次執行的嚴謹歷程、依狀態遷移計費）與 Express（最長 5 分鐘、高吞吐量、依執行時間與記憶體計費）兩種，長時間的業務工作流程選擇 Standard，大量的短時間事件處理則選擇 Express。\n\nSAA-C03 中，「希望依序執行多步驟的處理」「希望追蹤在哪個步驟失敗」「希望內建重試與錯誤處理」等需求下，Step Functions 即為正解。誤答則排列出整合為 Lambda、以 SQS 串連、以 EventBridge 串連等。SQS 與 EventBridge 的職責為「鬆散耦合的訊息傳遞」而不進行工作流程的狀態管理，此區別即為判斷的決定關鍵。",
     "officialDocs": [
       {
         "label": "AWS Step Functions(AWS 官方)",
@@ -2917,7 +2917,7 @@
     "category": "High-Performing Architectures",
     "domain": "Design High-Performing Architectures",
     "difficulty": "hard",
-    "question": "在多個區域的 Network Load Balancer 上,營運使用 UDP 的即時對戰遊戲伺服器。希望降低全球玩家的延遲,並在區域故障時於短時間內切換至其他區域。此外,由於某些因素,嵌入用戶端的連線目的地 IP 位址無法變更。下列哪項服務最為合適?",
+    "question": "在多個區域的 Network Load Balancer 上，營運使用 UDP 的即時對戰遊戲伺服器。希望降低全球玩家的延遲，並在區域故障時於短時間內切換至其他區域。此外，由於某些因素，嵌入用戶端的連線目的地 IP 位址無法變更。下列哪項服務最為合適？",
     "choices": [
       {
         "choiceId": "A",
@@ -2937,12 +2937,12 @@
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "AWS Global Accelerator 提供 2 個固定的任播 IP 位址,並從最近的邊緣站點經由 AWS 的全球網路轉送至最適當的端點。其同時支援 TCP 與 UDP,且健康檢查失敗時的切換不依賴 DNS 的 TTL,因此速度快。",
+    "explanation": "AWS Global Accelerator 提供 2 個固定的任播 IP 位址，並從最近的邊緣站點經由 AWS 的全球網路轉送至最適當的端點。其同時支援 TCP 與 UDP，且健康檢查失敗時的切換不依賴 DNS 的 TTL，因此速度快。",
     "choiceExplanations": {
-      "A": "延遲型路由雖可回傳延遲最小的區域,但由於是以 DNS 為基礎,會受到用戶端或解析器快取 TTL 的影響,切換需要時間,也不滿足固定 IP 位址的需求。",
+      "A": "延遲型路由雖可回傳延遲最小的區域，但由於是以 DNS 為基礎，會受到用戶端或解析器快取 TTL 的影響，切換需要時間，也不滿足固定 IP 位址的需求。",
       "B": "正解。靜態 IP、支援 UDP、經由 AWS 骨幹的低延遲、不依賴 DNS 的快速容錯移轉等需求皆可滿足。",
-      "C": "Application Load Balancer 為處理 HTTP/HTTPS 的第 7 層負載平衡器,不支援 UDP。雖然使用 IP 位址類型的目標群組搭配跨區域 VPC 對等互連,確實可以註冊其他區域的執行個體,但既然無法處理 UDP,就無法滿足本題需求,而且 ALB 也不提供固定的 IP 位址。",
-      "D": "CloudFront 為以 HTTP/HTTPS 內容傳遞為對象的 CDN,無法處理 UDP 流量,也不是提供固定 IP 位址作為連線目的地的機制。"
+      "C": "Application Load Balancer 為處理 HTTP/HTTPS 的第 7 層負載平衡器，不支援 UDP。雖然使用 IP 位址類型的目標群組搭配跨區域 VPC 對等互連，確實可以註冊其他區域的執行個體，但既然無法處理 UDP，就無法滿足本題需求，而且 ALB 也不提供固定的 IP 位址。",
+      "D": "CloudFront 為以 HTTP/HTTPS 內容傳遞為對象的 CDN，無法處理 UDP 流量，也不是提供固定 IP 位址作為連線目的地的機制。"
     },
     "relatedServices": [
       "elb",
@@ -2966,7 +2966,7 @@
     "published": true,
     "createdAt": "2026-07-31",
     "updatedAt": "2026-07-31",
-    "practicalNote": "AWS Global Accelerator 會為每個加速器配發 2 個任播靜態 IP 位址,於最近的 AWS 邊緣站點接收送往該位址的通訊,並經由 AWS 的全球網路(骨幹)送往區域的端點。端點可指定 Network Load Balancer、Application Load Balancer、EC2 執行個體、Elastic IP,並可透過各區域的流量撥號盤或各端點的權重控制分配。相較於經由網際網路的路徑,可減少封包遺失與抖動,且同時支援 TCP / UDP 為其特徵。\n\n與 CloudFront 的使用區分為第一個分歧點。CloudFront 以 HTTP / HTTPS 為對象,於邊緣快取內容並傳遞,擅長靜態內容與影音傳遞。Global Accelerator 不具備快取,負責的是不限通訊協定的封包轉送最佳化,因此適合遊戲、VoIP、IoT、金融交易等非 HTTP 且要求低延遲的工作負載。與 Route 53 延遲型路由的差異在於切換速度。Route 53 是以 DNS 回應改變目的地,因此在用戶端或解析器的快取 TTL 到期之前,仍會持續使用舊的目的地。Global Accelerator 則是在用戶端所見的目的地 IP 維持不變的情況下切換內部的轉送目標,因此不受 DNS 快取影響即可切換。此外,靜態 IP 也符合希望登錄至防火牆允許清單,或不得不將 IP 嵌入用戶端的需求。\n\nSAA-C03 中,若出現「UDP」「非 HTTP 通訊協定」「需要靜態 IP」「不依賴 DNS 的快速容錯移轉」「全球性的延遲削減」等關鍵字,Global Accelerator 即為正解。誤答則排列出 CloudFront(僅限 HTTP、以快取為目的)、Route 53 延遲型路由(依賴 DNS 而切換較慢)、跨區域的 ALB(若使用 IP 位址類型的目標群組搭配跨區域 VPC 對等互連,也可以註冊其他區域的執行個體,而執行個體 ID 類型的目標則僅限於負載平衡器所在的 VPC;無論如何,ALB 為處理 HTTP / HTTPS 的第 7 層負載平衡器,不支援 UDP 也不提供靜態 IP,因此無法滿足本題需求)等。題目問的是 CloudFront 或 Global Accelerator,可從所處理的通訊協定與是否需要快取加以判讀。",
+    "practicalNote": "AWS Global Accelerator 會為每個加速器配發 2 個任播靜態 IP 位址，於最近的 AWS 邊緣站點接收送往該位址的通訊，並經由 AWS 的全球網路（骨幹）送往區域的端點。端點可指定 Network Load Balancer、Application Load Balancer、EC2 執行個體、Elastic IP，並可透過各區域的流量撥號盤或各端點的權重控制分配。相較於經由網際網路的路徑，可減少封包遺失與抖動，且同時支援 TCP / UDP 為其特徵。\n\n與 CloudFront 的使用區分為第一個分歧點。CloudFront 以 HTTP / HTTPS 為對象，於邊緣快取內容並傳遞，擅長靜態內容與影音傳遞。Global Accelerator 不具備快取，負責的是不限通訊協定的封包轉送最佳化，因此適合遊戲、VoIP、IoT、金融交易等非 HTTP 且要求低延遲的工作負載。與 Route 53 延遲型路由的差異在於切換速度。Route 53 是以 DNS 回應改變目的地，因此在用戶端或解析器的快取 TTL 到期之前，仍會持續使用舊的目的地。Global Accelerator 則是在用戶端所見的目的地 IP 維持不變的情況下切換內部的轉送目標，因此不受 DNS 快取影響即可切換。此外，靜態 IP 也符合希望登錄至防火牆允許清單，或不得不將 IP 嵌入用戶端的需求。\n\nSAA-C03 中，若出現「UDP」「非 HTTP 通訊協定」「需要靜態 IP」「不依賴 DNS 的快速容錯移轉」「全球性的延遲削減」等關鍵字，Global Accelerator 即為正解。誤答則排列出 CloudFront(僅限 HTTP、以快取為目的)、Route 53 延遲型路由（依賴 DNS 而切換較慢）、跨區域的 ALB（若使用 IP 位址類型的目標群組搭配跨區域 VPC 對等互連，也可以註冊其他區域的執行個體，而執行個體 ID 類型的目標則僅限於負載平衡器所在的 VPC；無論如何，ALB 為處理 HTTP / HTTPS 的第 7 層負載平衡器，不支援 UDP 也不提供靜態 IP，因此無法滿足本題需求）等。題目問的是 CloudFront 或 Global Accelerator，可從所處理的通訊協定與是否需要快取加以判讀。",
     "officialDocs": [
       {
         "label": "AWS Global Accelerator(AWS 官方)",
@@ -2992,19 +2992,19 @@
     "choices": [
       {
         "choiceId": "A",
-        "text": "建立 gp3 磁碟區,並將 IOPS 佈建為 30,000"
+        "text": "建立 gp3 磁碟區，並將 IOPS 佈建為 30,000"
       },
       {
         "choiceId": "B",
-        "text": "建立 io2 磁碟區,並佈建所需的 IOPS"
+        "text": "建立 io2 磁碟區，並佈建所需的 IOPS"
       },
       {
         "choiceId": "C",
-        "text": "建立 st1(輸送量最佳化 HDD)磁碟區"
+        "text": "建立 st1（輸送量最佳化 HDD）磁碟區"
       },
       {
         "choiceId": "D",
-        "text": "建立大容量的 gp2 磁碟區,並利用隨容量等比增加的基準 IOPS"
+        "text": "建立大容量的 gp2 磁碟區，並利用隨容量等比增加的基準 IOPS"
       }
     ],
     "correctChoiceId": "B",
