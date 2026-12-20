@@ -25,7 +25,7 @@ const cases = [
   ["saa-decoupling-sqs-sns-eventbridge", "2026-11-09"],
   ["s3-beginner-object-storage", "2026-12-17"],
   ["lambda-beginner-serverless", "2026-12-18"],
-  ["apigateway-beginner-http-api", "2026-08-20"],
+  ["apigateway-beginner-http-api", "2026-12-20"],
   ["dynamodb-beginner-nosql", "2026-08-20"],
   ["cloudfront-beginner-cdn", "2026-08-20"],
   ["aws-portfolio-serverless-architecture", "2026-08-20"],
@@ -187,4 +187,28 @@ it.each(["en", "zh", "ja"] as const)("keeps the OIDC grants separate and limited
       Resource: "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>",
     },
   ]);
+});
+
+it.each(["en", "zh", "ja"] as const)("publishes the HTTP API browser boundary correction in %s", (locale) => {
+  const slug = "apigateway-beginner-http-api";
+  const content = loadBlogContent(locale, slug)?.content ?? "";
+  const notes = parseCorrectionNotes(content, locale);
+  expect(notes).toMatchObject({ errors: [], entries: [{ date: "2026-12-20" }] });
+  const correction = JSON.stringify(notes.entries[0]);
+  for (const source of ["http-api-cors", "http-api-jwt-authorizer", "http-api-throttling"]) {
+    expect(correction).toContain(`https://docs.aws.amazon.com/apigateway/latest/developerguide/${source}.html`);
+  }
+  for (const marker of ["/feedback", "https://preview.example.test", "OPTIONS /{proxy+}", "HTTP 200", "HTTP 400", "HTTP 429"]) {
+    expect(content).toContain(marker);
+  }
+  for (const figure of ["request-to-integration", "api-type-choice"]) {
+    expect(content).toContain(`/images/blog/${slug}/${figure}.${locale}-240.jpg`);
+  }
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  const publishedPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  for (const path of ["/terms/api-gateway", "/architectures/serverless-api-basic"]) {
+    const localizedPath = `${prefix}${path}`;
+    expect(content).toContain(`](${localizedPath})`);
+    expect(publishedPaths.has(localizedPath)).toBe(true);
+  }
 });

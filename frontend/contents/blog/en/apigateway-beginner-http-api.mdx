@@ -16,58 +16,63 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-20"
 ---
 
 # What Is Amazon API Gateway? A Beginner's Guide to HTTP API
 
-Amazon API Gateway is a service that creates the entry point for your web APIs. By combining it with Lambda, you can build serverless APIs.
+A feedback form works on the main website, but an approved preview can send the same request and fail to show a success message. Is the API broken, or did the browser block access to its response? This guide separates those cases. The worked exercise below is an original, simulated configuration for a training API. It does not describe settings measured on the live site.
 
 ![API Gateway accepts the browser's POST /contact and invokes the configured contact-submit Lambda function.](/images/blog/apigateway-beginner-http-api/request-to-integration.en-240.jpg)
 
-## Summary
+## Follow the request before choosing an API type
 
-API Gateway receives HTTP requests from browsers and frontends, then routes them to backends such as Lambda.
-
-## What API Gateway Does
-
-The frontend does not call Lambda directly. Instead, it sends HTTP requests to an API Gateway endpoint. API Gateway receives the request and invokes the configured Lambda function.
-
-In this project, the contact form calls `POST /contact`, and API Gateway invokes the `contact-submit` Lambda function.
+API Gateway matches an HTTP method and path to a route and invokes the configured integration. The illustration depicts an example contact route: a browser sends `POST /contact` to API Gateway, and the gateway invokes the contact function. It does not depict authorization or a CORS check. The example below uses a separate training-only `POST /feedback` route to make the boundary clear. In this design, Lambda validates the input and decides whether it is safe to store. The gateway and the function have different responsibilities even when both requests and errors appear in one browser panel.
 
 ## HTTP API vs REST API
 
 ![Consider HTTP API for a small API and compare REST API if the project needs additional features.](/images/blog/apigateway-beginner-http-api/api-type-choice.en-240.jpg)
 
-API Gateway offers two main types: HTTP API and REST API. For an MVP, we prefer HTTP API because it is simpler and easier to keep low-cost.
+Start with the features the application needs, not the name of the API. A small JSON API with a Lambda integration and an optional JWT authorizer can start with HTTP API. If the design calls for API keys with usage plans, native request validation, or the API Gateway response cache, check the REST API feature table first; those are not equivalent features on HTTP API. For this exercise no feature depends on them, so HTTP API keeps the front door simple and moves application validation into Lambda. A team that needs traffic controls beyond the route throttle must choose those controls separately. [AWS feature comparison](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html)
 
-REST API has more features, but HTTP API is often enough for a small contact API.
+## Keep three independent checks visible
 
-## CORS Considerations
+An origin consists of a scheme, host, and port. In the exercise, only `https://preview.example.test` may read the cross-origin API response in browser JavaScript. That decision is not evidence of who sent the request. A JWT authorizer can validate the expected issuer, audience and route scope before a request reaches Lambda; a public route deliberately configured without such an authorizer has no equivalent identity check. Lambda still validates fields even after a valid token. In an unauthenticated product, filtering malformed input and using traffic controls are separate from browser CORS, and an allowed browser origin is not a substitute for either. [AWS HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html) · [AWS JWT authorizers](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)
 
-When you call an API from a browser, you need to configure CORS. In production, limit the allowed origin to your own domain or your CloudFront domain.
+In the fixture the API is at `https://api.example.test`, with one JWT-protected route. The frontend sends a short JSON message and an Authorization header. API Gateway's CORS configuration allows the exact preview origin, method `POST` and headers `authorization` and `content-type`; the example does not use cookies. The preflight itself must be answerable without requiring a JWT. AWS documents a special case for a protected `$default` route, which can require a higher-priority unauthenticated `OPTIONS /{proxy+}` route with an integration. Do not open the protected POST route to fix an OPTIONS failure. When managed CORS is enabled for HTTP APIs, API Gateway supplies the configured headers and ignores competing CORS headers returned by the integration. [AWS HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)
 
-If you allow `*` in production, external sites can use your API freely, which increases risk. Even in an MVP, design your CORS rules to restrict access to your production origin.
+## Run the comparison on paper or in an isolated mock
 
-## Rate Limiting and Spam Protection
+Use a fake message, a stub success response, and inspectable counters for POST invocations and writes. Clear the counters for each case. Compare the browser's request list to the gateway and Lambda counters rather than treating a console message as proof that nothing happened. These are expected outcomes, not live deployment results.
 
-A contact API is an easy target for spam. Start with a honeypot field and input validation. As traffic grows, consider rate limiting on the API Gateway side and other countermeasures.
+| Input | Expected boundary | Expected write |
+| --- | --- | --- |
+| Approved preview, allowed preflight, fixture token, valid JSON | OPTIONS succeeds; browser sends POST and reads HTTP 200 | 1 |
+| Unlisted origin, same JSON and headers | Browser gets no matching allow-origin approval and does not send this preflighted POST | 0 |
+| Direct non-browser request, missing token | CORS is irrelevant; route authorization rejects it before Lambda | 0 |
+| Direct request, fixture token, malformed JSON | Lambda receives POST; validation returns HTTP 400 | 0 |
 
-## Key Points for the Exam
+The second row applies to a request that needs preflight. A simple cross-origin browser request may already have reached the server even if JavaScript cannot read the response; the check is not a universal request barrier. A non-browser client does not enforce browser CORS at all. If only preflight fails, inspect the Origin, allowed method and headers. If POST is rejected before Lambda is invoked, investigate route authorization. If Lambda was invoked, look at validation results before deciding to adjust CORS.
 
-- API Gateway is the entry point for APIs
-- Combining it with Lambda lets you build serverless APIs
-- HTTP API is a good fit for simple APIs
-- CORS configuration is often required
-- Use Cognito JWT Authorizer or similar when you need authentication
+## Diagnose the first failing step
 
-## Related Terms
+Suppose the preview starts sending an extra header after a frontend update, while the API code is unchanged. The existing two allowed headers no longer cover the preflight. In the simulated trace, look for the extra name in `Access-Control-Request-Headers`, confirm that no POST appears, and keep the authorizer in place. Remove an unnecessary header in the frontend, or allow one required header explicitly after reviewing the contract; do not change `allowOrigins` or reflect arbitrary requested headers. Repeat the rejected-origin and missing-token cases after the fix. They must still be blocked at their respective boundaries.
 
-- [Amazon API Gateway](/terms/api-gateway)
-- [AWS Lambda](/terms/lambda)
-- [Amazon DynamoDB](/terms/dynamodb)
+If the approved preview still fails after OPTIONS succeeds, make a second pass with a fresh fixture token and the same message. Check whether the configured audience and scope match the route instead of logging or copying the raw Authorization header. If the POST response reaches JavaScript and says HTTP 400, compare the submitted field types and size with the handler’s accepted input. Keeping those observations separate makes it possible to fix a browser configuration without exposing an endpoint or changing the data stored by the application.
 
-## Read Next
+## Set a traffic ceiling without promising a hard cap
 
-- [Building a Contact API with API Gateway, Lambda, and DynamoDB](/blog/serverless-contact-api-flow)
-- [How to Check Lambda Logs in CloudWatch](/blog/lambda-cloudwatch-logs-check)
+Throttle for the expected burst and sustained request rate, and plan what a client should do on HTTP 429. API Gateway throttling is a best-effort target, not an exact request ceiling or a spending limit. Monitor requests, errors and usage; keep request bodies and tokens out of routine logs. An HTTP 200 in this exercise says the modeled handler stored its data once; it says nothing about whether a second submission would be deduplicated. If retries or duplicate submissions matter, make persistence and retry behavior a separate part of your design. [AWS HTTP API throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
+
+## Read next
+
+- [Amazon API Gateway: route and integration basics](/en/terms/api-gateway)
+- [Serverless API architecture: API Gateway, Lambda and DynamoDB](/en/architectures/serverless-api-basic)
+
+## Corrections
+
+### 2026-12-20
+
+The earlier wording implied restricting the browser origin would prevent API misuse. This correction separates browser response access and preflight from route authorization, application validation, and best-effort throttling, and adds a simulated exercise to check each boundary. No site resources or production API settings were changed.
+
+[AWS: HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html) · [AWS: HTTP API JWT authorizers](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html) · [AWS: HTTP API throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
