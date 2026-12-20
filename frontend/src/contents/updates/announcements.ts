@@ -2135,5 +2135,36 @@ export const announcements: Announcement[] = [{
         }
       }
     ]
+  },
+  {
+    "id": "aif-c01-091-140",
+    "eventKind": "new",
+    "category": "question-bank",
+    "date": "2026-12-19",
+    "published": true,
+    "translations": {
+      "zh": {
+        "title": "新增 50 題 AIF-C01 練習題",
+        "summary": "新增第 091 至 140 題，涵蓋五個考試領域，包括 42 題單選及 8 題五選二複選。每題皆提供繁體中文、日文及英文，附逐項解析、實務備註和 AWS 官方參考資料。"
+      },
+      "ja": {
+        "title": "AIF-C01 の練習問題を 50 問追加",
+        "summary": "五つの試験分野を対象に、091〜140 の 50 問を追加しました。単一選択が 42 問、五つから二つを選ぶ複数選択が 8 問です。繁体字中国語、日本語、英語で、各選択肢の解説、実務上のポイント、AWS 公式資料を確認できます。"
+      },
+      "en": {
+        "title": "50 additional AIF-C01 practice questions",
+        "summary": "Adds questions 091–140 across five domains: 42 single-answer questions and eight Choose two questions. Each question includes per-choice explanations, a practical note, and official AWS references in Traditional Chinese, Japanese, and English."
+      }
+    },
+    "links": [
+      {
+        "path": "/questions/aif",
+        "labels": {
+          "zh": "查看 AIF-C01 題庫",
+          "ja": "AIF-C01 の問題を見る",
+          "en": "View AIF-C01 questions"
+        }
+      }
+    ]
   }
 ];
