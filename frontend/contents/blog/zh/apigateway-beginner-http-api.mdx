@@ -16,58 +16,67 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-20"
 ---
 
 # 什麼是 Amazon API Gateway？HTTP API 新手入門解說
 
-Amazon API Gateway 是用來建立 Web API 入口的服務。搭配 Lambda 一起使用，就能建構出無伺服器架構的 API。
+同一份回饋表單在主站可以使用，換到已核准的預覽站卻收不到成功訊息。問題在 API，還是瀏覽器不讓網頁讀取回應？這篇文章用一個原創、可重現的假例，將兩種狀況與其他常見錯誤拆開。下文只示範教學用設定與預期結果，不描述本站正式環境的配置，也沒有向正式環境送出請求。
 
 ![API Gateway 收到瀏覽器的 POST /contact，再呼叫設定好的 contact-submit Lambda 函式。](/images/blog/apigateway-beginner-http-api/request-to-integration.zh-240.jpg)
 
-## 結論
+## 先看請求走到哪裡
 
-API Gateway 是接收瀏覽器與前端送來的 HTTP 請求，並將其轉送到 Lambda 等後端服務的入口。
-
-## API Gateway 的角色
-
-前端不會直接呼叫 Lambda，而是將 HTTP 請求送往 API Gateway 的端點。API Gateway 收到請求後，會呼叫設定好的 Lambda。
-
-在這個專案中，聯絡表單會呼叫 POST /contact,由 API Gateway 啟動 contact-submit Lambda。
+API Gateway 根據 HTTP 方法與路徑比對路由，再呼叫設定好的後端整合。上圖的聯絡表單是入口示意：瀏覽器送出 `POST /contact`，由閘道叫用聯絡函式。這張圖不顯示身分檢查，也不代表閘道先擋下了所有未核准來源。下方改用教學專用的 `POST /feedback`，才能直接比較不同情境，而不把正式聯絡表單套進範例。閘道主要決定請求要送到哪裡；在這個設計裡，Lambda 再檢查資料格式、欄位範圍和業務條件，只有通過才寫入。
 
 ## HTTP API 與 REST API
 
 ![小型 API 可先考慮 HTTP API，需要額外功能時再與 REST API 比較。](/images/blog/apigateway-beginner-http-api/api-type-choice.zh-240.jpg)
 
-API Gateway 分為 HTTP API 與 REST API 兩種。在 MVP 階段，我們會優先使用較為簡單且成本較低的 HTTP API。
+先列需求，再選類型。小型 JSON API 若需要 Lambda 整合與選用的 JWT 授權器，可以從 HTTP API 開始。若設計需要 API key 配用量方案、API Gateway 內建的請求驗證或回應快取，應先比較 REST API 的功能；不能假設 HTTP API 有相同配套。這個假例不靠上述功能，因此選 HTTP API 處理請求路由，將應用程式的輸入驗證放在 Lambda。這樣把改動來源拆開：增加路由時改閘道設定，新增資料欄位時修改驗證規則，不用把表單實作和閘道類型一起換。若之後要加入路由限流以外的保護，也應依需求設計，而不是因為換 API 類型就認定已防止濫用。[AWS：HTTP API 與 REST API 功能比較](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html)
 
-REST API 的功能較為豐富，但對於小規模的聯絡 API 而言，HTTP API 通常已經足夠應付。
+## 瀏覽器讀取、路由授權、輸入驗證是三件事
 
-## CORS 的注意事項
+網頁的 Origin 由通訊協定、主機與連接埠組成。CORS 回應允許特定 Origin 的瀏覽器 JavaScript 讀到跨來源回應，它不會證明誰送了請求。JWT 授權器核對預期的簽發者、對象與路由權限範圍，路由拒絕請求就不必呼叫 Lambda；刻意不配置此授權的公開路由沒有同等的身分檢查。即使權杖有效，應用程式仍要檢查輸入。反過來說，若某項產品需求讓路由不要求登入，也不能把縮小 Origin 清單當成身分限制，仍須另外評估輸入控制與流量策略。[AWS：HTTP API 的 CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)・[AWS：JWT 授權器](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)
 
-當需要從瀏覽器呼叫 API 時，必須設定 CORS。在正式環境中，應將允許的 Origin 限制為自有網域或 CloudFront 網域。
+假例的 API 在 `https://api.example.test`。只有 `https://preview.example.test` 列在允許清單，允許的實際方法是 `POST`，允許標頭為 `authorization` 與 `content-type`；前端送一小段 JSON 和測試權杖，不使用 Cookie。瀏覽器先發出 OPTIONS 預檢，這個請求本身需要能在沒有 JWT 的情況下取得回應。AWS 文件特別提到，若有附授權器的 `$default` 路由，可能需要獨立、不要求授權的 `OPTIONS /{proxy+}` 路由與後端整合，以較高優先順序處理預檢。預檢有問題，不要拿掉 POST 本身的授權。
 
-如果正式環境設定允許 `*`，將提高 API 被外部網站濫用的風險。即便在 MVP 階段，也應設計為僅允許正式環境的 Origin。
+當 HTTP API 開啟代管 CORS 時，回應標頭以 API Gateway 的設定為準，後端自行加的 CORS 標頭不會覆蓋它。不要同時改前端允許位址、後端回應和路由授權，否則即使畫面突然正常，團隊也不知道哪個控制解決的是哪種問題。先確認哪一步沒有符合預期，再去查管理該步的設定。[AWS：代管 CORS 與預檢行為](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)
 
-## 速率限制與防垃圾訊息對策
+## 用合成輸入驗證邊界
 
-聯絡 API 容易成為垃圾訊息的攻擊目標。初期可先導入 honeypot 與輸入值限制，等流量上升後再考慮 API Gateway 端的限流或其他補強措施。
+用繞開正式環境的模擬 API，準備一筆不含個資的假訊息、固定的成功回應與可讀取的 POST 呼叫次數及寫入計數器。每個案例先將計數器歸零，再對照瀏覽器請求清單、閘道紀錄和函式是否真的收到請求。不要看到開發者工具顯示 CORS 錯誤，就推論資料一定沒有寫入。以下是預期值，不是實際部署結果。
 
-## 考試重點
+| 模擬輸入 | 應看到的邊界 | 預期寫入 |
+| --- | --- | --- |
+| 核准的預覽來源、預檢通過、測試權杖及有效 JSON | 瀏覽器送出 POST 並讀到 HTTP 200 | 1 筆 |
+| 沒列入的來源，其他 JSON 及標頭不變 | 這個需要預檢的 POST 缺少相符的允許來源，瀏覽器不送 POST | 0 筆 |
+| 非瀏覽器直接送請求，不帶權杖 | 不適用瀏覽器 CORS；路由授權在叫用 Lambda 前就拒絕 | 0 筆 |
+| 直接送出請求，帶測試權杖，但 JSON 無效 | 函式收到 POST，輸入驗證回傳 HTTP 400 | 0 筆 |
 
-- API Gateway 是 API 的入口
-- 可搭配 Lambda 建構無伺服器 API
-- HTTP API 適用於結構簡單的 API
-- 有時需要設定 CORS
-- 需要驗證時可使用 Cognito JWT Authorizer 等機制
+第二列只適用於會預檢的請求。某些跨來源的簡單請求不先預檢，可能早已送到伺服器，瀏覽器的 JavaScript 仍不得讀回應；非瀏覽器用戶端也不會執行瀏覽器的 CORS 規則。遇到錯誤時先把問題縮小：只有 OPTIONS 不通，檢查 Origin、方法和標頭；看得到 POST，但函式沒被叫用，查路由的授權決定；函式有被叫用，再查輸入拒絕原因。任何一個階段通過，都不能代替下一個階段的驗證。
 
-## 相關名詞
+假例刻意只驗到一次提交。如果畫面逾時，實際上可能是函式已回應且寫入，回應卻沒有被讀到，也可能是根本沒收到 POST。若產品必須重試，就另外規劃重送後是否會重複寫入，而不是只要看到前端沒顯示成功就允許無限制重送。這也是先看閘道、函式和資料三份訊號的理由。
 
-- [Amazon API Gateway](/terms/api-gateway)
-- [AWS Lambda](/terms/lambda)
-- [Amazon DynamoDB](/terms/dynamodb)
+## 只修第一個失敗的環節
 
-## 接下來推薦閱讀
+假設更新前端後，預覽站多送了一個新標頭，但 API 程式沒變。原先只允許兩個標頭的設定不再涵蓋這次預檢。先在模擬請求的 `Access-Control-Request-Headers` 裡找到多出的標頭，確認沒有 POST 出現，路由授權先不動。若前端不需要它，就移除標頭；若確認是必要的一部分，才在檢視介面契約後明確加入那一個。不要同時放寬所有來源，也不照單全收每個請求想要的標頭。修完重做未核准來源和不帶權杖兩列，它們仍應在各自的邊界被拒絕。
 
-- [使用 API Gateway + Lambda + DynamoDB 建立聯絡 API 的流程](/blog/serverless-contact-api-flow)
-- [如何透過 CloudWatch 確認 Lambda 的日誌](/blog/lambda-cloudwatch-logs-check)
+如果 OPTIONS 成功，核准的預覽仍不能完成，第二輪換一個新的測試權杖，使用同樣內容送出。核對 JWT 的對象、路由所需的權限範圍，不把原始授權標頭抄進日誌或處理紀錄。假如瀏覽器讀得到 POST 回應，且收到 HTTP 400，先比對欄位型別和長度是否符合函式驗證規則。把這幾項觀察拆開，才能修好前端配置，又不因此誤開入口或改變應用程式寫入的資料。
+
+## 限流是流量目標，不是保證上限
+
+上線估算先寫下平常流量和短時尖峰，設定對應的速率與突發目標，並先決定收到 HTTP 429 時由誰檢查、是否需要等待後重試。API Gateway 的限流依盡力而為原則運作，不是絕對的請求上限，更不能當作支出上限。驗收時應一起觀察請求量、拒絕率及帳務用量；常態日誌不要保存請求正文或 JWT。這樣後續看到錯誤率上升，能先區分是流量、輸入還是授權規則出了問題，不需要為了除錯放寬整個入口。[AWS：HTTP API 請求限流](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
+
+## 延伸閱讀
+
+- [Amazon API Gateway：路由與後端整合](/zh/terms/api-gateway)
+- [無伺服器 API 架構：從 API Gateway 到 Lambda 和 DynamoDB](/zh/architectures/serverless-api-basic)
+
+## 更正說明
+
+### 2026-12-20
+
+先前文字容易讓人誤以為限制瀏覽器來源就能避免 API 被濫用。這次區分瀏覽器讀取回應及預檢、路由授權、輸入驗證與盡力而為的限流，並增加可比對每層結果的模擬練習。此次只更正文章，未修改本站 API 設定或 AWS 資源。
+
+[AWS：HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)・[AWS：HTTP API JWT 授權器](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)・[AWS：HTTP API 限流](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
