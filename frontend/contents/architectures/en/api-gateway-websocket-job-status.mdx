@@ -1,0 +1,42 @@
+# Push job status over WebSockets with API Gateway
+
+## The reader’s decision: push a signal, not the only copy
+
+A report-export screen waits for several asynchronous steps. A user wants to see the result without issuing a new HTTP request every second, but a laptop can sleep between updates. The design must notify the right owner and recover after a disconnect. This is an original hypothetical exercise; its accounts, job identifiers, and expected outcomes do not come from a deployed AWS environment. Keep the existing submission and worker path separate. The WebSocket announces progress while the persisted job record remains the source of truth.
+
+Polling a read API can be simpler for one short, infrequent operation or an application that already refreshes on demand. Choose push here because multiple open screens benefit from a signal as progress changes; retain on-demand reads because a live connection does not survive every interruption. Do not send report data inside the notification. The client receives just a job ID, version, and state, then follows the authorized read path for more detail.
+
+## Bind the connection to the authenticated subject
+
+At `$connect`, use a supported authentication configuration and reject any connection that cannot be tied to a trusted subject. Store the service-supplied connection ID with that subject and a short-lived mapping. The diagram uses a single API and stage. Do not let a browser claim a different owner or tell the notifier which recipient to use. In API Gateway WebSocket APIs, authorization occurs at connection time; this does not prove that an application message is authorized to access an arbitrary job or that an already open connection should remain eligible after access changes. The application must check the relationship between the subject and the job, and define how an expired or revoked session stops receiving updates. [AWS: connection and disconnection routes](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api-route-keys-connect-disconnect.html)
+
+## Store progress before trying to deliver it
+
+The worker updates the job record, for example `r-24 / owner A / version 2 / ready`, before sending a notification hint. Update the version monotonically and persist state and version together; the receiver can ignore an older or duplicate version. The notifier reads the owner from the trusted job record and looks up their authorized, active connections. Its IAM role may call only the intended management API for this application and stage. It signs the management request to `POST @connections` with SigV4; those credentials never enter the frontend. A worker retry or notifier failure cannot undo the stored state. If notification delivery has stricter durability requirements, consider a separately managed outbox and retry policy; the diagram does not promise exactly-once delivery. [AWS: use the management connection API](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-how-to-call-websocket-api-connections.html)
+
+## Treat a stale connection as a normal boundary
+
+A management call can return Gone when the connection is no longer available. It can also occur if publishing before a connection is fully established; this example waits until setup is complete. For an established stale connection, remove only the original mapping, conditional on the ID still matching. Do not remove another device or a new connection belonging to the same subject. The `$disconnect` route is best-effort, so neither delivery of that event nor prompt background expiry is a correctness requirement. Recheck the retained state after reconnect through a newly authenticated read path, verify the requested job belongs to the subject, and merge according to versions rather than arrival order. [AWS: callback errors and communication](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-how-to-call-websocket-api-connections.html)
+
+## Worked checks with two synthetic owners
+
+Start with a job called `r-24`, owner A, version 1 `processing`, and independent A and B connections. A second device is allowed for A but never shares B's identity. The worker commits version 2 `ready`, and the notification adapter records destination, version and outcome without secrets. Verify the following expected results in a stub or deliberately isolated fixture. Receiving a notification at one browser does not prove B was excluded; capture the recipient list as well as the final display.
+
+| Change injected into the fixture | Expected evidence |
+| --- | --- |
+| A and B are connected; worker commits v2 | A receives v2; the notifier never calls the management API for B |
+| B requests the same job ID via readback | The application denies that read and returns no job data |
+| Management API returns 410 for A's old connection | Only that mapping is removed; the job record is still v2 |
+| A authenticates again and reads the job | The latest state is v2; a delayed v1 signal does not regress the display |
+
+A useful operations check separates failed worker writes, callback failures, and rejected reads, rather than counting all warnings as the same outage. Log only opaque diagnostic identifiers and sanitized results. Estimate costs from connection minutes and metered WebSocket messages, then account for worker, persistence and logging separately. An open idle connection is not a free replacement for polling at every scale. The exercise uses no live calls or measured performance. [AWS: API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
+
+When diagnosing a report that looks stuck, compare the stored version with the UI version before increasing notification frequency. If storage is still at v1, investigate the worker; retrying announcement of v2 will not create state. If storage is at v2 and A reads v2 after reconnect, look at the mapping and callback evidence, not the report generator. A cleanup clock in storage is not an authorization check: the notifier must check a mapping’s eligibility when selecting it. Also test that a stale 410 response for an older connection does not remove a new mapping while A reconnects.
+
+## Further study
+
+- [Amazon API Gateway: routes and integrations](/en/terms/api-gateway)
+- [Serverless HTTP API architecture](/en/architectures/serverless-api-basic): compare request/response with a push notification channel.
+- [Amazon DynamoDB](/en/terms/dynamodb): consider keyed access for job state and connection mappings.
+
+Written and maintained by [AWS Cert Roadmap Lab](https://github.com/vincentmango-wen/aws-cert-roadmap-lab). Original learning material; no official exam coverage is claimed.
