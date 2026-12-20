@@ -8,6 +8,8 @@ Use [blog-028](../../frontend/contents/blog/en/lambda-durable-execution-pause-re
 - Put an opening figure after the introductory paragraph and a concept figure just below its heading. Keep the figure on a standalone Markdown line with blank lines around it. Do not put figures in tables or replace code, examples, or source links.
 - Keep the same figure order and meaning in Traditional Chinese, Japanese, and English. Write a short localized title and at most three short supporting lines or phrases (ideally one clause per bullet). Check line breaks at both mobile widths rather than shrinking type to force a fit. Preserve identifiers and official AWS product names.
 
+**Make the illustration visual first and use text as support.** State the one thing the reader should understand before drawing. Use position, paths or arrows, scale, explicit boundaries, or distinct shapes to show that relationship; icons alone are not evidence unless their arrangement communicates it. Limit in-image text to a short title, short labels, units or sample values needed to interpret the visual. Put definitions, steps, exact identifiers not needed on the figure, and caveats in the surrounding article or caption; preserve the takeaway in localized alt text. A reviewer should still be able to identify the main relationship if the explanatory text is hidden. Check all three locales at desktop and both mobile breakpoints, and reflow or simplify crowded designs rather than shrinking type. Use symbols or patterns as well as color, and label illustrative values as examples.
+
 ## Format and assets
 
 | Variant (CSS) | Encoded at 2× | Target maximum |
