@@ -30,9 +30,10 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
     ...actual,
     readPerAnnouncement: (...args: Parameters<typeof actual.readPerAnnouncement>) => {
       const rows = actual.readPerAnnouncement(...args);
-      // Historical landing-page fixtures predate this undated first-deployment notice.
+      // Historical landing-page fixtures predate these undated first-deployment notices.
       // Keep the fixture focused without changing how the live archive renders it.
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-17") rows.delete("issue-496-amplify");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("clf-c02-143-192");
       return rows;
     },
   };
@@ -122,6 +123,19 @@ it("renders the Amplify glossary announcement without a fabricated release date"
     const updatePage = renderToStaticMarkup(createElement(Updates));
     expect(updatePage).toContain(`id="${anchor}"`);
     expect(updatePage).toContain('data-first-publication-id="issue-496-amplify"');
+  }
+});
+
+it("renders the new CLF-C02 batch once per locale with a first-deployment date slot", () => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+  const anchor = "announcement:clf-c02-143-192";
+  for (const [prefix, , pages, Updates] of localizedPages) {
+    const section = sectionMarkup(renderToStaticMarkup(createElement(pages[3])));
+    expect(regionIds(section).filter((id) => id === anchor)).toHaveLength(1);
+    expect(section).toContain(`href="${prefix}/updates#${anchor}"`);
+    const updates = renderToStaticMarkup(createElement(Updates));
+    expect(updates.split(`<article id="${anchor}"`)).toHaveLength(2);
+    expect(updates).toContain('data-first-publication-id="clf-c02-143-192"');
   }
 });
 
