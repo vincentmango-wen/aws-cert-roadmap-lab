@@ -21,7 +21,7 @@ const cases = [
   ["saa-multi-az-high-availability", "2026-08-20"],
   ["saa-vpc-public-private-subnet", "2026-08-02"],
   ["saa-s3-cloudfront-oac-design", "2026-08-20"],
-  ["saa-database-selection-rds-dynamodb", "2026-08-02"],
+  ["saa-database-selection-rds-dynamodb", "2026-12-20"],
   ["saa-decoupling-sqs-sns-eventbridge", "2026-11-09"],
   ["s3-beginner-object-storage", "2026-12-17"],
   ["lambda-beginner-serverless", "2026-12-18"],
