@@ -16,7 +16,7 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-11-21"
+updatedAt: "2026-12-20"
 ---
 
 # 為 Cloud Practitioner 解說 CloudWatch 的基礎
@@ -25,7 +25,9 @@ updatedAt: "2026-11-21"
 
 ## 結論
 
-![指標呈現數值變化。 日誌可查看應用程式輸出。 警示在符合條件時通知。](/images/blog/clf-monitoring-cloudwatch-basics/metrics-logs-alarms.zh-240.jpg)
+![指標呈現數值趨勢，日誌記下事件，警示評估條件並在狀態變更時執行已設定的動作。](/images/blog/clf-monitoring-cloudwatch-basics/metrics-logs-alarms.zh-240.jpg)
+
+警示先依規則切換狀態，只有對該狀態變更設定通知動作，才會送出通知。
 
 CloudWatch 是處理 AWS 資源指標、日誌與告警的監控服務。即使是個人開發，在確認 Lambda 錯誤或 API 呼叫次數時也非常實用。
 
@@ -36,6 +38,8 @@ Metrics 指的是數值型資料。可以查看 Lambda 的執行次數、錯誤�
 發生故障時，先用 Metrics 確認「哪個服務的錯誤正在增加」。
 
 Amazon EC2 的基本監控不另收費：狀態檢查指標每 1 分鐘提供，其餘預設指標每 5 分鐘提供。付費的詳細監控會每 1 分鐘提供預設的執行個體指標；若另外選用指標類別，可新增每 10 秒提供的 CPU 使用率指標。這不會改變預設間隔，也不同於適用於支援的加速運算執行個體、且不另收費的 EC2 效能狀態檢查。
+
+對可突增效能的 T 系列執行個體，`CPUCreditUsage`、`CPUCreditBalance` 等 CPU credit 指標只以 5 分鐘間隔提供，即使開啟詳細監控也一樣。設定警示時要看該指標本身的頻率，不宜假設所有 EC2 指標一律改成每分鐘。
 
 ## CloudWatch Logs
 
@@ -48,6 +52,26 @@ Logs 是用來檢視應用程式或 Lambda 所輸出日誌的功能。當聯絡�
 Alarm 是在符合指定條件時發出通知的機制。例如「當 Lambda Errors 超過一定數量時就通知」就是典型用法。
 
 在 MVP 階段不見得是必要的，但等到使用量開始增加時，導入的價值就會變高。
+
+## 監控設計練習：零次錯誤不等於沒有資料
+
+假設一個小型聯絡 API 以結構化日誌記錄事件等級、不透明的請求 ID 和簡短結果碼。收到使用者回報時，我會先看指標，確認異常是單次發生，還是在短時間內反覆發生；接著回到同一時段的日誌找具體原因。日誌不印完整信箱、聯絡正文或秘密。即使沒有任何人回報故障，日誌群組仍可能收到一般的成功紀錄，這與完全沒有收到日誌不同。
+
+用 CloudWatch Logs 的指標篩選條件，把每一筆符合 `ERROR` 的事件加到自訂錯誤計數。本例不指定維度，並把篩選條件的預設值設為 0。只有該時段有日誌進來、卻沒有任何事件符合，才會補上 0；有維度的篩選條件不能設定預設值。假如整段沒有匯入日誌，該指標沒有資料點。單看這個空缺，分不出服務沒有流量、應用已停止寫日誌或收集路徑出了問題。以下是合成設計練習，不是正式環境的監控結果。
+
+| 一分鐘的假資料 | 篩選條件看到什麼 | 指標結果 |
+| --- | --- | --- |
+| 有一筆錯誤 | 匯入的日誌中有一筆符合 | 1 |
+| 有活動但無匹配 | 有匯入日誌；沒有匹配 | 0，須已設定預設值 |
+| 完全沒有匯入 | 沒有事件可以檢查 | 缺資料，不是 0 |
+
+把警示設定為一分鐘一點、門檻大於等於 1，三點中有兩點超標才觸發。完整序列 `[1, 0, 1]` 會進入 `ALARM`，因為兩個超標點不必連續。缺資料另外測：假設警示整段評估範圍沒有任何實際資料點，不只是最近三個時段沒點，並將缺值處理設為 `missing`，此時是 `INSUFFICIENT_DATA`。因為 CloudWatch 可能往前三點之外找較舊的實點，只有在必要時才代入缺值，不能用最近三點的空白直接推斷狀態。如果某訊號本來就只在事件發生時送出，處理方式應與原本預期持續上報的訊號不同。要偵測持續訊號的中斷，可以另外監控傳送狀態，而不是把缺值當成服務健康。
+
+在可丟棄的測試環境，可以先送一筆會匹配的假日誌，換一分鐘只送正常訊息，再停止送出足夠久，讓評估範圍完全沒有資料。核對三層：原始事件有沒有進來、自訂指標有哪些實際點、警示最後處於哪個狀態。這樣才分得清是沒有錯誤、篩選條件寫錯，還是連日誌都沒收到。若有設定 SNS 通知，把通知送達另列為驗收，不用警示圖上的狀態代替通知送達證據。這裡的數字和預期結果都是用來核對設計，並非測得的 AWS 行為值。
+
+成本上，Logs 收集與保留儲存是不同用量，縮短留存不會抹掉已收集的流量。從篩選條件產生的自訂指標與其警示也可能分開計費。先決定排查真的需要哪些欄位與保留多久，再依區域和指標類型確認當前定價，不把這組練習當成一定免費；保留的資料也應由有需要的人才能讀取。
+
+[日誌指標篩選條件](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html)｜[警示評估](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-evaluation.html)｜[缺值處理](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html)｜[CloudWatch 定價](https://aws.amazon.com/cloudwatch/pricing/)
 
 ## 與 CloudTrail、AWS Config 的差異
 
@@ -75,8 +99,8 @@ CloudWatch 擅長監控與日誌，CloudTrail 擅長記錄 API 操作歷史，AW
 
 ## 延伸閱讀
 
-- [CloudWatch、CloudTrail、AWS Config 的差異](/comparisons/cloudwatch-vs-cloudtrail-vs-config)
-- [用 CloudWatch 檢視 Lambda 日誌的方法](/blog/lambda-cloudwatch-logs-check)
+- [CloudWatch、CloudTrail、AWS Config 的差異](/zh/comparisons/cloudwatch-vs-cloudtrail-vs-config)
+- [CloudWatch 詞條](/zh/terms/cloudwatch)
 
 ## 更正說明
 
@@ -85,3 +109,9 @@ CloudWatch 擅長監控與日誌，CloudTrail 擅長記錄 API 操作歷史，AW
 - 釐清 EC2 基本與詳細監控的預設指標間隔、基本監控中狀態檢查的例外，以及需另外選用的 10 秒 CPU 指標；預設間隔未變。
 
 參考： [EC2 詳細監控指南](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/manage-detailed-monitoring.html) / [AWS 發布公告](https://aws.amazon.com/about-aws/whats-new/2026/11/ec2-performance-status-checks/)。
+
+### 2026-12-20
+
+- 釐清：EC2 T 系列的 CPU credit 指標即使啟用詳細監控，仍維持 5 分鐘間隔；這不是 CPU 使用率指標。
+
+參考： [Amazon EC2 CPU credit 指標](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/viewing_metrics_with_cloudwatch.html#cpu-credit-metrics)。

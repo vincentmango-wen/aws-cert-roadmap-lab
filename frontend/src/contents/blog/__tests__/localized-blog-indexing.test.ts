@@ -17,7 +17,7 @@ const cases = [
   ["clf-aws-global-infrastructure", "2026-08-20"],
   ["clf-aws-pricing-basics", "2026-11-09"],
   ["clf-iam-basics", "2026-11-21"],
-  ["clf-monitoring-cloudwatch-basics", "2026-11-21"],
+  ["clf-monitoring-cloudwatch-basics", "2026-12-20"],
   ["saa-multi-az-high-availability", "2026-08-20"],
   ["saa-vpc-public-private-subnet", "2026-08-02"],
   ["saa-s3-cloudfront-oac-design", "2026-08-20"],
