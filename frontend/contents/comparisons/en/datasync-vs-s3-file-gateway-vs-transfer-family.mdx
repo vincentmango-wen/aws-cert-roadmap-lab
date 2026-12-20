@@ -1,0 +1,66 @@
+# DataSync, S3 File Gateway, or Transfer Family: decide who opens the file
+
+## Selection at a glance
+
+A regional wholesaler is separating three workloads that currently use one network file server. Operations wants a first copy of an NFS archive in Amazon S3 and a nightly delivery of changes. Warehouse staff still open files through an SMB share; replacing their desktop tools is out of scope. A new supplier can send files only over SFTP and should never write to another supplier's directory. All three workflows can end in object storage, but that does not make the services interchangeable. Decide who initiates each operation, what interface that person or process expects, and how you will know that a transfer or change is complete.
+
+The worked example below uses fictitious paths and files. All verification results are expectations for a disposable test environment, not observations from an AWS deployment. It intentionally separates the archive, warehouse, and partner ingress prefixes. No two clients are expected to maintain one shared writable file view over the same objects.
+
+## Comparison table
+
+| Reader or writer contract | First choice | Example boundary and evidence |
+| --- | --- | --- |
+| A scheduled service copies data from one location to another | AWS DataSync | `archive/`; review the task execution and verify changed content at the destination |
+| An application still opens files through an NFS or SMB share | Amazon S3 File Gateway | `warehouse/`; validate through the share after any necessary inventory refresh |
+| A partner connects to a managed SFTP endpoint | AWS Transfer Family | `partner-ingress/partner-a/`; confirm the successful write and neighboring-path denial |
+
+## How to choose in practice
+
+### Move the archive with a one-way task
+
+Define an on-premises NFS location and a destination in an S3 general purpose bucket under the archive prefix. A DataSync agent needs access to the export. Choose the corresponding agent and validate the NFS configuration for the task mode; both Basic and Enhanced support NFS-to-S3, but their supported settings are not identical. Assign the S3 location an IAM role limited to the destination and related operations rather than reusing an employee's permissions. The relocation job doesn't give warehouse users a mount point. It performs a transfer between locations. [NFS locations](https://docs.aws.amazon.com/datasync/latest/userguide/create-nfs-location.html) · [Task modes](https://docs.aws.amazon.com/datasync/latest/userguide/choosing-task-mode.html) · [S3 locations](https://docs.aws.amazon.com/datasync/latest/userguide/create-s3-location.html)
+
+For the example, select changed data, allow overwrite and preserve destination-only data. The first run copies the new archive into the empty destination. Later runs compare the source and destination and copy differences. If an operator turns overwrite off, a previously copied object can remain unchanged even though the source now has a different version. Deletion is a separate choice: don't turn a retention archive into a mirror by removing destination objects absent from the current source. Don't infer that the task runs in both directions or that preserving file metadata will reproduce the NAS access policy in S3. Give the old application an explicit cutover plan if it is eventually going to stop using the NAS. [Transfer and metadata settings](https://docs.aws.amazon.com/datasync/latest/userguide/configure-metadata.html) · [Metadata DataSync copies](https://docs.aws.amazon.com/datasync/latest/userguide/metadata-copied.html)
+
+The first fixture contains `migration-a.txt` and `keep.txt`. Save the starting bytes or a locally calculated checksum for each. After the first run, compare both destination files against that list. Before the second run, change the bytes of `migration-a.txt` without touching `keep.txt`. Expect the destination to contain the new version of the changed file and the same original bytes for the untouched one. If you also place a destination-only test object under the archive prefix, expect it to remain with this preservation setting. Review the task report as well as the file contents: a successful second run does not mean that every file was transferred a second time. With only-transferred-data verification, the additional end check covers the transferred data and metadata, not a complete comparison of both locations. The all-data end check is not available in Enhanced mode; even in Basic, check the destination storage-class restrictions. [Verification options](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html)
+
+### Keep the SMB workflow behind File Gateway
+
+For the warehouse, use an SMB share served by S3 File Gateway. Its local cache on the gateway and S3-backed share let the warehouse continue with a file interface. That is different from claiming that the bucket's normal object API is a shared SMB file system. Pick a clear writer for each path: the daily archive task does not publish into the warehouse prefix, and a process that updates warehouse objects directly in S3 is a deliberate exception, not a second uncoordinated editor. Test how people work with open files, rename workflows, and directory listings before replacing a general-purpose file server. [What S3 File Gateway provides](https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html)
+
+For the exception, edit `refresh.txt` in S3 while the test client has the old version closed. Check the object directly first. Start a refresh for the relevant share, wait for the matching refresh-complete notification, then list the directory again and reopen the file from an SMB client. Expect the new contents on the fresh read, not a guarantee that an already-open handle will change. Record the separate points when the object changed, the refresh finished, and the client saw the result. A successful API response merely starts the asynchronous inventory refresh and does not prefetch the entire share into local cache. When troubleshooting, don't equate a correct object listing with proof that every client is already reading new bytes. [RefreshCache API](https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_RefreshCache.html) · [Refreshing a file share](https://docs.aws.amazon.com/filegateway/latest/files3/refresh-cache.html)
+
+### Give external partners a managed endpoint
+
+Use Transfer Family for a supplier who already has an SFTP client and does not need a mounted office share. Map the partner's logical root to its own inbound prefix. The mapping provides the client-facing view; the storage role and, where appropriate, a restrictive S3 session policy enforce what the authenticated identity may do to actual objects. Keep the authentication decision separate from the storage authorization. In this exercise, upload one harmless file as partner-a to its own inbound location and confirm the expected S3 object. Then use a designated integration test to confirm that the same identity cannot list or write into partner-b's prefix. Check from an authorized observer that no object appeared there. A logical path rejection alone does not prove the backing IAM permissions are scoped, so review those separately. Do not restore broad access just to make a client directory listing work. [SFTP endpoint](https://docs.aws.amazon.com/transfer/latest/userguide/sftp-for-transfer-family.html) · [Logical directories](https://docs.aws.amazon.com/transfer/latest/userguide/logical-dir-mappings.html) · [Roles and storage access](https://docs.aws.amazon.com/transfer/latest/userguide/requirements-roles.html)
+
+When estimating cost, keep the charging units distinct. For example, budget enabled-protocol endpoint hours and the expected data processed by Transfer Family, not just the minutes during which a supplier is logged in. An enabled endpoint can still incur hourly charges with no file traffic. Estimate DataSync transfer usage and the S3 request and storage consequences separately; keep separate allowances for the gateway and its backing storage and transfer usage. Rates depend on Region, selected service mode or configuration, and storage behavior. Compare numbers from the same Region and time period rather than reusing a rate seen in a different example. [Transfer Family pricing](https://aws.amazon.com/aws-transfer-family/pricing/) · [DataSync pricing](https://aws.amazon.com/datasync/pricing/) · [Storage Gateway pricing](https://aws.amazon.com/storagegateway/pricing/)
+
+## Common misconceptions
+
+One common mistake is to choose by what is in the bucket at the end. Seeing an object in S3 tells you neither how a desktop client opened it nor whether a supplier can reach a sibling prefix. Use the task report and file checks for the first decision, the reopen-and-read fixture for the second, and positive and negative access checks under the same identity for the third. Don't add a return path to DataSync and call it synchronized shared storage.
+
+## Summary
+
+Choose DataSync for an initial copy and scheduled differences, File Gateway for clients that must keep a file share, and Transfer Family for a partner whose interface is SFTP. Keep the three writable prefixes separate and verify each handoff before treating the workflow as ready.
+
+## Official AWS references
+
+- [DataSync NFS source locations](https://docs.aws.amazon.com/datasync/latest/userguide/create-nfs-location.html)
+- [DataSync transfer options](https://docs.aws.amazon.com/datasync/latest/apireference/API_Options.html)
+- [DataSync integrity verification](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html)
+- [S3 File Gateway overview](https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html)
+- [RefreshCache and completion](https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_RefreshCache.html)
+- [Transfer Family logical directories](https://docs.aws.amazon.com/transfer/latest/userguide/logical-dir-mappings.html)
+- [Transfer Family storage access roles](https://docs.aws.amazon.com/transfer/latest/userguide/requirements-roles.html)
+- [Transfer Family pricing units](https://aws.amazon.com/aws-transfer-family/pricing/)
+
+## Related terms
+
+- [S3 vs. EBS vs. EFS](/en/comparisons/s3-vs-ebs-vs-efs): compare an object destination with a mounted NFS file system before deciding who needs to keep a file interface.
+
+## Related questions
+
+- [SAA-064: NAS migration practice question](/en/questions/saa-064): test the distinction between a one-time initial copy and daily change transfers with verification.
+
+Maintained by the [AWS Cert Roadmap Lab project](/en/about).

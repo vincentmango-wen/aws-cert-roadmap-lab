@@ -1,0 +1,64 @@
+# DataSync、S3 File Gateway 還是 Transfer Family？先分清楚誰在搬、掛載或上傳
+
+## 選擇重點
+
+一家區域批發商準備把資料集中到 Amazon S3。資訊部門要先搬完總公司 NAS 裡的歷史資料，之後每晚複製變更。倉庫的盤點程式不能改成呼叫 S3 API，必須保留 SMB 網路磁碟機。外部供應商則只會接 SFTP，且不得看到其他供應商的進貨檔。這是三種工作，不是三種可互換的上傳方式。先把 S3 資料區分成搬遷封存、倉庫共用和合作夥伴收件三個前綴，各自指定可寫入者，再選擇搬運任務、檔案閘道或對外傳輸端點。下文是自行設計的假想情境及驗收預期，未在 AWS 執行，也不代表量測數據。
+
+## 比較表
+
+| 不可妥協的需求 | 優先評估 | 驗收重點 |
+| --- | --- | --- |
+| 既有 NFS NAS 要做首次搬遷及每晚複製變更 | AWS DataSync | 目的地的檔案內容、變更範圍、覆寫與刪除設定 |
+| 倉庫仍需掛載 SMB 並持續讀寫 | Amazon S3 File Gateway | 用戶端可掛載、寫入可回查、更新快取後可讀到外部內容 |
+| 外部供應商以 SFTP 交件，不得存取別人的前綴 | AWS Transfer Family | 正向上傳及跨供應商拒絕兩種結果 |
+
+## 實務選型
+
+### DataSync：一次搬完，之後依任務複製變更
+
+總公司既有 NFS NAS 不需要再提供一個雲端網路磁碟給使用者，只要有可排程的資料複製。可部署能存取 NAS 的 DataSync 代理程式，將 NFS 匯出設為來源，S3 封存前綴設為目的地，再啟動首次搬遷。目的地一開始是空的，所以即使設定為只傳有所變更的資料，第一次仍要把符合任務範圍的檔案搬過去。之後安排夜間執行，把複製來源、目的地、執行時段和失敗處理交給同一份作業說明。若排程錯過營業交接，次日上午應能從任務執行紀錄看出最後一次成功時間，不能只看排程存在就把當晚資料視為已交付。[NFS 來源設定](https://docs.aws.amazon.com/datasync/latest/userguide/create-nfs-location.html) · [DataSync 任務選項](https://docs.aws.amazon.com/datasync/latest/apireference/API_Options.html)
+
+夜間任務設定只傳變更（CHANGED）、允許覆寫（ALWAYS）、保留目的地獨有物件（PRESERVE），並驗證本次傳輸的項目（ONLY_FILES_TRANSFERRED）。覆寫和保留目的地資料要分開設定。允許覆寫是為了更新搬遷副本，不代表要跟著清掉來源已刪除的檔案；若日後改成鏡像刪除，也要先核對任務模式及刪除選項的限制，並在隔離前綴確認結果，不能把「只搬變更」和「自動刪除」當成同一項功能。這是一條從 NAS 到 S3 的單向任務。即使另外建立反向任務，也不會變成會處理衝突的雙向複寫，尤其不能讓兩邊各自覆寫同名資料後期待設定自動合併內容。[傳輸、覆寫、刪除設定](https://docs.aws.amazon.com/datasync/latest/apireference/API_Options.html)
+
+先建立 migration-a.txt 和 keep.txt，兩個檔案都應出現在第一次搬遷的目的地。記下兩個檔案的內容雜湊，第二次只修改來源的 migration-a.txt，讓 keep.txt 保持不動；另放一個僅存在 S3 的對照物件。夜間任務完成後，預期第一個物件等於新版內容，第二個仍等於原內容，對照物件仍存在。要驗證 keep.txt 未被重複傳輸，另對照執行報告的跳過項目，不能只因內容相同就推論沒有重寫。資料驗證也不能只寫「已核對」：Basic 與 Enhanced 都能在任務結束時加驗本次已傳輸的資料，但這不是全量掃描。全量驗證不支援 Enhanced，Basic 也須先確認目的地儲存類別等條件。全量比對不是所有任務模式或儲存類別都可使用，應先查文件，再把夜間驗證範圍寫入交接紀錄。[資料完整性驗證](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html) · [任務報告](https://docs.aws.amazon.com/datasync/latest/userguide/task-reports.html)
+
+### S3 File Gateway：保留 SMB 掛載，不把物件儲存當成共用磁碟
+
+倉庫需要的是辦公室內原有程式能持續開啟網路磁碟，不是每晚收到一份封存副本。S3 File Gateway 可提供 SMB 檔案共享，以 S3 支援持久儲存並在閘道端保留本機快取。倉庫的程式經 SMB 存取閘道，由閘道處理檔案與 S3 物件之間的對應；用戶端不是直接掛載 S3 的原生 NFS 或 SMB 介面。可先讓測試工作站掛載共享、建立唯一檔名及關閉檔案，再分別從工作站讀回及確認 S3 目的地已出現對應內容。只看到檔案在工作站可讀，不足以證明上傳已完成。若特定程式依賴多人同時寫入的鎖定語意，先用實際程式和預計採用的用戶端驗證，不能從「能掛載」推論全部相容。[S3 File Gateway 運作方式](https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html)
+
+日常操作以倉庫透過閘道寫入為主，不開放另一條資料管線同時修改同一個物件。為了驗證外部更新的可見性，在隔離測試前綴先讓工作站讀取 refresh.txt 舊版，關閉檔案，再從 S3 端寫入新內容。對應的共享和目錄發出 RefreshCache，記錄 NotificationId，等待相符的快取重新整理完成通知，然後重新開啟檔案比對新版內容。API 受理不等於快取已更新，也不要以某次很快讀到新版就推論其他寫入路徑一定即時一致。如果驗收還看到舊資料，先分開檢查更新請求、完成通知及用戶端是否仍持有原本開啟的檔案。重新整理是讓共享重新得知 S3 端的變動，不是跨寫入端的鎖定或衝突解決機制。[RefreshCache API 與完成通知](https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_RefreshCache.html)
+
+### Transfer Family：給外部夥伴一個 SFTP 入口，而不是一份 S3 管理權限
+
+外部供應商不需要掛載內網共享，也不需要知道 S3 路徑細節。可用 Transfer Family 提供 SFTP，讓 partner-a 登入後看到的根目錄只對應自己的 inbound 前綴。邏輯目錄處理的是登入後看到什麼，以及虛擬路徑要指向哪裡；真正可對 S3 執行的操作仍應由使用者的 IAM 角色及適用的工作階段政策限縮。角色僅授予需要的物件操作，並將需要的列出權限限制於自己的前綴。若供應商只負責交檔，先確認它的用戶端實際需要哪些操作，不因上傳成功就加上刪除權，也不以藏起目錄代替權限測試。[邏輯目錄對應](https://docs.aws.amazon.com/transfer/latest/userguide/logical-dir-mappings.html) · [用戶 IAM 權限](https://docs.aws.amazon.com/transfer/latest/userguide/requirements-roles.html)
+
+使用 partner-a 的測試身分從 SFTP 上傳一個獨一的檔名，預期 S3 在 partner-a 的 inbound 前綴收到正確內容。接著使用同一身分嘗試列出或寫入 partner-b 的收件位置，預期被拒；也要由有權限的內部測試者核對對方前綴沒有新增物件。目錄映射可能在前端就拒絕請求，因此另外審查後端的有效 IAM 範圍，避免把只驗證虛擬路徑誤報為已驗證 S3 權限。針對用戶端重傳，明訂是否容許相同檔名覆蓋；若業務每次交件都要保留原檔，可讓合作夥伴使用含批次識別碼的命名規則並檢查是否撞名。即使平日沒有傳輸，啟用的 SFTP 伺服器端點仍可能產生依啟用協定按端點時數計量的費用；預算要同時看端點、傳輸和相關 S3 用量，不能只乘每月上傳量。[Transfer Family 定價](https://aws.amazon.com/aws-transfer-family/pricing/)
+
+## 常見誤解
+
+三條路徑都看得到 S3 物件，不代表工作完成的條件一致。搬遷以任務資料和檔案內容為證據，掛載要由用戶端重新讀取，夥伴交件則要用同一身分驗證許可和拒絕。不要把其中一條路徑的成功當成另外兩條也可上線。
+
+## 總結
+
+先問今天要完成的是「把舊資料複製到指定目的地」、「保留程式已經掛載的檔案共享」，還是「讓外部夥伴用既有協定安全交件」。三種路徑可以同時使用 S3，卻不能共用同一個可寫區當成同步機制。驗收至少要留下三份不同的證據：搬遷任務的變更與保留結果、SMB 端在快取刷新後重讀的新版內容，以及同一個 SFTP 身分的上傳成功和跨夥伴拒絕結果。將實際執行的證據和此處的預期分開記錄，再決定能否切換正式流程。
+
+## AWS 官方參考
+
+- [DataSync 的 NFS 來源](https://docs.aws.amazon.com/datasync/latest/userguide/create-nfs-location.html)
+- [DataSync 傳輸選項](https://docs.aws.amazon.com/datasync/latest/apireference/API_Options.html)
+- [DataSync 完整性驗證](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html)
+- [S3 File Gateway 運作方式](https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html)
+- [RefreshCache 與完成通知](https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_RefreshCache.html)
+- [Transfer Family 邏輯目錄](https://docs.aws.amazon.com/transfer/latest/userguide/logical-dir-mappings.html)
+- [Transfer Family 儲存端 IAM 角色](https://docs.aws.amazon.com/transfer/latest/userguide/requirements-roles.html)
+- [Transfer Family 計費單位](https://aws.amazon.com/aws-transfer-family/pricing/)
+
+## 相關用語
+
+- [S3、EBS 與 EFS 比較](/zh/comparisons/s3-vs-ebs-vs-efs)：複習 S3 物件儲存與 EFS 網路檔案系統的差異，理解為什麼倉庫的 SMB 掛載和供應商的 SFTP 路徑需要由不同服務提供。
+
+## 相關題目
+
+- [SAA-064：NAS 到 S3 的初次遷移及每日變更](/zh/questions/saa-064)：練習從來源協定、增量需求和驗證要求，判斷是否應選 DataSync。
+
+編輯與維護：[AWS 認證學習路線圖專案](/zh/about)。
