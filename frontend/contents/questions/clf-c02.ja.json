@@ -8510,5 +8510,2931 @@
     "published": true,
     "createdAt": "2026-12-18",
     "updatedAt": "2026-12-18"
+  },
+  {
+    "questionId": "clf-143",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "easy",
+    "question": "二つのアベイラビリティーゾーンにそれぞれプライベートサブネットがあります。ゾーン型 NAT ゲートウェイを使い、各サブネットの外向き通信を別のゾーンに依存させない配置はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "各サブネットと同じゾーンに NAT ゲートウェイを置く"
+      },
+      {
+        "choiceId": "B",
+        "text": "第一ゾーンの NAT ゲートウェイを共用する"
+      },
+      {
+        "choiceId": "C",
+        "text": "両方の NAT ゲートウェイを第一ゾーンに置く"
+      },
+      {
+        "choiceId": "D",
+        "text": "別リージョンに NAT ゲートウェイを置く"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "各プライベートサブネットのルートを同じゾーンの NAT ゲートウェイに向ければ、外向き経路が一つのゾーンに集中しません。",
+    "choiceExplanations": {
+      "A": "正解です。各プライベートサブネットのルートを同じゾーンの NAT ゲートウェイに向ければ、外向き経路が一つのゾーンに集中しません。",
+      "B": "第一ゾーンのゲートウェイを共用すると、第二ゾーンの経路も第一ゾーンに依存します。",
+      "C": "二台あっても同じゾーンなら、両方の経路がそのゾーンに依存します。",
+      "D": "別リージョンのゾーン型 NAT ゲートウェイは、この VPC のローカルな外向き経路にはなりません。"
+    },
+    "practicalNote": "ゾーン内の冗長性と、複数のゾーンが独立した外向き経路を持つことは別です。設計の確認では、各プライベートサブネットに実際に関連付けられているルートテーブルを開き、デフォルトルートの宛先となるゲートウェイのゾーンを調べます。ゲートウェイを二台作成していても、両サブネットが同じ一台を参照していれば依存は残ります。サブネット、ルート、ゲートウェイ、ゾーンの対応を運用資料に残します。リージョン型 NAT を評価する場合には、別の方式としてその経路設定と条件を確認します。\n\n障害演習をする場合は、どちらの経路が停止する想定かをテスト環境で区別して確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html"
+      }
+    ],
+    "relatedServices": [
+      "nat-gateway"
+    ],
+    "relatedTerms": [
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
+    ],
+    "tags": [
+      "availability-zone"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-144",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "normal",
+    "question": "対応する EBS Multi-AZ ボリュームは待機 EC2 に接続済みです。ストレージの切り替えには成功しましたが、利用者は障害側のアプリに接続しています。復旧を完了するには何をしますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "待機側のボリュームを別リージョンにコピーする"
+      },
+      {
+        "choiceId": "B",
+        "text": "EBS による通信先の自動変更を待つ"
+      },
+      {
+        "choiceId": "C",
+        "text": "切り替え前に毎回ボリュームを切断する"
+      },
+      {
+        "choiceId": "D",
+        "text": "待機側のアプリを起動して確認し、通信先を変更する"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "EBS の切り替えはアクティブなストレージ複製を変更しますが、アプリ起動や経路変更は行いません。待機側のアプリを確認してから通信先を切り替えます。",
+    "choiceExplanations": {
+      "A": "昇格済みのローカル複製を利用できます。別リージョンへのコピーでは利用者の通信先は変わりません。",
+      "B": "EBS が変更するのはアクティブな複製であり、クライアントの通信先ではありません。",
+      "C": "待機側には昇格前から接続できます。毎回の事前切断は必要ありません。",
+      "D": "正解です。EBS の切り替えはアクティブなストレージ複製を変更しますが、アプリ起動や経路変更は行いません。待機側のアプリを確認してから通信先を切り替えます。"
+    },
+    "practicalNote": "運用手順ではストレージの復旧とアプリの復旧を別の確認項目にします。複製の昇格後は OS の手順に従ってディスクを再認識し、ファイルシステムをマウントします。待機側で本番データを更新しないテスト要求を処理し、予想した応答が返ってから利用者の経路を切り替えます。その後も実際の利用者経路で応答を確認します。複製の昇格とアプリの成功をそれぞれ記録すると、演習後に復旧のどの工程で時間を要したかが分かります。複製が正常でもアプリの確認が失敗した場合は切り替えを見送ります。\n\nアプリの確認が通らない場合は、ストレージの状態を理由に本番通信を切り替えないようにします。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-145",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "normal",
+    "question": "自前管理のホストで動く API を ECS on Fargate に移します。自社のアプリイメージを使い、必要なメモリも確保します。チームが指定するものはどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ホスト OS のパッチ適用時間帯"
+      },
+      {
+        "choiceId": "B",
+        "text": "物理サーバーの交換計画"
+      },
+      {
+        "choiceId": "C",
+        "text": "コンテナホストの作成スクリプト"
+      },
+      {
+        "choiceId": "D",
+        "text": "コンテナイメージとタスクのメモリ"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "ECS on Fargate では AWS が基盤ホストを管理します。チームは引き続きタスク定義でコンテナイメージと必要なメモリを指定します。",
+    "choiceExplanations": {
+      "A": "Fargate ではホスト OS の保守をチームが手配する必要はありません。",
+      "B": "物理サーバーの交換は AWS が担当するインフラの保守です。",
+      "C": "Fargate のタスクを実行するためにチーム自身がホストを作成する必要はありません。",
+      "D": "正解です。ECS on Fargate では AWS が基盤ホストを管理します。チームは引き続きタスク定義でコンテナイメージと必要なメモリを指定します。"
+    },
+    "practicalNote": "自前のホストから移すときは、既存の保守項目をそのまま引き継がず、タスク定義を見直します。イメージが予定したリリースを指していることを確認し、代表的なリクエストで必要なメモリを検証します。アプリのエラー、コンテナの再起動、メモリ不足はホストの保守とは分けて追跡します。負荷が変わった場合は、一つのタスクのメモリを変えるのか、タスク数を変えるのかを先に区別します。基盤を任せても AWS がアプリの版や設定を決めるわけではないため、判断理由を運用資料に残します。\n\nメモリ不足が起きた場合は、当時のタスク設定やリクエストの条件を残すと、設定不足かアプリの問題かを切り分けられます。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html"
+      }
+    ],
+    "relatedServices": [
+      "fargate"
+    ],
+    "relatedTerms": [
+      "ecs"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "shared-responsibility"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-146",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "normal",
+    "question": "Firehose が送信元からデータを受け付けています。負荷の高い時間に S3 への配信が遅れていないか判断するには、どの指標が直接役立ちますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Firehose の S3 配信データの鮮度"
+      },
+      {
+        "choiceId": "B",
+        "text": "送信側の成功リクエスト数"
+      },
+      {
+        "choiceId": "C",
+        "text": "現在の送信インスタンス数"
+      },
+      {
+        "choiceId": "D",
+        "text": "S3 バケットの総使用量"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "DeliveryToS3.DataFreshness は Firehose 内で最も古いレコードが到着してからの経過時間を示し、受付と適時の S3 配信を区別するのに役立ちます。",
+    "choiceExplanations": {
+      "A": "正解です。DeliveryToS3.DataFreshness は Firehose 内で最も古いレコードが到着してからの経過時間を示し、受付と適時の S3 配信を区別するのに役立ちます。",
+      "B": "送信処理の成功は受付を示しますが、S3 への配信完了は示しません。",
+      "C": "インスタンス数では受付済みデータの配信待ち時間は分かりません。",
+      "D": "総使用量には古いデータも含まれ、現在の配信遅延は分かりません。"
+    },
+    "practicalNote": "判別可能な ID を持つテストデータを分離したプレフィックスへ送ります。S3 オブジェクトの到着時刻と ID を確かめ、データ鮮度の指標と照合します。待ち時間が悪化したら送信側の成功率だけで判断せず、配信エラーと宛先の権限も確認します。\n\n投入時刻と到着の目安を先に記録します。鮮度の指標が正常でも全件の到着を証明できないため、想定したデータと宛先で読めた内容を照合します。ID が欠けた場合はログと確認用プレフィックスを残してから原因を調べます。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/monitoring-with-cloudwatch-metrics.html"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
+    ],
+    "tags": [
+      "monitoring"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-147",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "normal",
+    "question": "テスト環境と本番環境で同じ Lambda パッケージを使います。デプロイ後も、機密でないログレベルと API URL を環境ごとに再パッケージせず変更する必要があります。どの設計が適切ですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "両環境の設定をデプロイパッケージに含める"
+      },
+      {
+        "choiceId": "B",
+        "text": "両環境で本番用の設定パスを参照する"
+      },
+      {
+        "choiceId": "C",
+        "text": "ログレベルだけを共通の設定パスに置く"
+      },
+      {
+        "choiceId": "D",
+        "text": "Parameter Store の環境別パスから設定を読む"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "Parameter Store のパスを環境別に分けると、同じアプリが自環境の非機密値二つを読み取れ、コードの再パッケージも不要です。",
+    "choiceExplanations": {
+      "A": "値をパッケージに入れると、値の変更時に再パッケージが必要です。",
+      "B": "本番パスだけでは本番と異なるテスト用の設定が取得できません。",
+      "C": "共通のログレベルでは環境ごとの差を表現できず、API URL も解決しません。",
+      "D": "正解です。Parameter Store のパスを環境別に分けると、同じアプリが自環境の非機密値二つを読み取れ、コードの再パッケージも不要です。"
+    },
+    "practicalNote": "/test/app と /prod/app のように一定の規則で環境別のパスを決めます。リリース前には両方の値が意図したパスから取得できること、各実行ロールの読み取り範囲が適切であることを確認します。設定変更の手順は先にテスト環境で試し、機密値は平文の設定と分けて扱います。\n\nコードを再構築しない変更も、本番の設定変更として記録します。読み取りに失敗した場合は実行ロールと実際のパスを先に調べます。設定を戻した後は両環境の値を再確認し、テストと本番を取り違えていないことを確かめます。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/sysman-paramstore-hierarchies.html"
+      }
+    ],
+    "relatedServices": [
+      "systems-manager"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "secrets-manager-vs-parameter-store"
+    ],
+    "tags": [
+      "configuration"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-148",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "easy",
+    "question": "同じゾーンに二つのEBSディスクを持つ検証環境があります。誤削除後に特定のファイルを取り戻せるか、何を行えば確認できますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "最新のスナップショットが一覧にあることを確認する"
+      },
+      {
+        "choiceId": "B",
+        "text": "インスタンスタイプを確認する"
+      },
+      {
+        "choiceId": "C",
+        "text": "スナップショットから独立したボリュームを復元しデータを確認する"
+      },
+      {
+        "choiceId": "D",
+        "text": "アタッチ済みディスクの数を確認する"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "独立したディスクへ復元して指定データを読めば、バックアップに必要な内容があるか確認できます。",
+    "choiceExplanations": {
+      "A": "一覧への表示だけではファイルを確認できません。",
+      "B": "インスタンスタイプは復元結果に無関係です。",
+      "C": "正解です。独立したディスクへ復元して指定データを読めば、バックアップに必要な内容があるか確認できます。",
+      "D": "ディスク数はバックアップの中身を示しません。"
+    },
+    "practicalNote": "隔離した環境で復元ボリュームを検査し、既知のファイルと照合します。一時ボリュームの後片付けと元のバックアップの保全は別の作業です。\n\nバックアップ、待機系の存在、実際の復旧は別の証拠です。事前に受け入れ条件を定義し、本番データを含まないサンプルで確認します。どの時点へ戻ったか、障害中に何が起きたか、復旧後に必要な操作を完了できるかを記録します。変更を伴う確認は低リスクの環境で行い、期待した差分と読み戻しの結果を記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs"
+    ],
+    "relatedTerms": [
+      "aws-backup"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-149",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "hard",
+    "question": "店舗ごとのイベントが Kinesis に届きます。復旧演習では一店舗のテストイベントを順に再生し、本番リーダーのチェックポイントは動かしません。どの二つが適切ですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "本番リーダーの位置を最初に巻き戻す"
+      },
+      {
+        "choiceId": "B",
+        "text": "独立したテストリーダーで保持期間内に再生する"
+      },
+      {
+        "choiceId": "C",
+        "text": "同一キーで順序を指定し、PutRecord を逐次実行"
+      },
+      {
+        "choiceId": "D",
+        "text": "テストイベントごとにパーティションキーを変える"
+      },
+      {
+        "choiceId": "E",
+        "text": "保持期間が過ぎてからイベントを再生する"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "C"
+    ],
+    "explanation": "独立したリーダーで保持中のデータを再生すれば、本番リーダーの位置は変わりません。店舗内ではキーを統一し、PutRecord で順序を指定して一件ずつ送ります。",
+    "choiceExplanations": {
+      "A": "本番のチェックポイントを巻き戻すと、分離して試す要件に反します。",
+      "B": "正解です。テスト側は保持中のデータを読め、本番側は自分の読み取り位置を維持できます。",
+      "C": "正解です。同じキーで同じシャードに届き、PutRecord の順序指定で送信順を維持します。",
+      "D": "キーを変えると別シャードに届くことがあり、シャード間の相対順序は保証されません。",
+      "E": "保持期間を過ぎたレコードは、そのストリームから再生できません。"
+    },
+    "practicalNote": "合成 ID で分離演習を行い、テストリーダーの開始位置を記録します。演習中のリシャーディングを避け、同じキーへの書き込みは同時実行せずにイベントを順に送信します。再生順は対象シャードの範囲で比較し、ストリーム全体の順序とは扱いません。\n\nテスト側のチェックポイントは本番側の状態と分離します。保持期間は障害に気付くまでと再生を準備するまでの両方を考慮します。期限が過ぎた場合は保持期間を伸ばしても過去のデータは戻らないので、別に保存したデータを使います。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html"
+      },
+      {
+        "label": "AWS 技術リファレンス 2",
+        "url": "https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecord.html"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
+    ],
+    "tags": [
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-150",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "easy",
+    "question": "Fargate サービスには待機タスクが必要ですが、夜もピーク時のタスク数を維持しており余裕が過剰です。需要低下に合わせて余分な容量を減らすにはどうしますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ピーク時のタスク数を常に設定する"
+      },
+      {
+        "choiceId": "B",
+        "text": "利用率に応じて ECS のサービスのタスク数を調整する"
+      },
+      {
+        "choiceId": "C",
+        "text": "全タスクのメモリを増やす"
+      },
+      {
+        "choiceId": "D",
+        "text": "タスクの指標をデプロイ通知に置き換える"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "ECS のサービスの Auto Scaling は低需要時にタスクを減らし、需要が増えれば増やせます。必要な余力は最小タスク数で維持します。",
+    "choiceExplanations": {
+      "A": "常にピーク時の台数を維持すると、夜間も余分なタスクが残ります。",
+      "B": "正解です。ECS のサービスの Auto Scaling は低需要時にタスクを減らし、需要が増えれば増やせます。必要な余力は最小タスク数で維持します。",
+      "C": "メモリの増加はタスクの個数を調整せず、夜間の余分なタスクを減らしません。",
+      "D": "デプロイ通知には需要に応じてタスク数を調整する機能がありません。"
+    },
+    "practicalNote": "静かな時間帯でも必要なタスク数を下限に、予測した需要に見合う値を上限に設定し、代表的な通信で目標値を決めます。変更前後のタスク数と利用者の応答時間を比較します。応答が悪化する場合は台数減少だけを成功とせず、目標値や下限を見直します。\n\n節約できた容量とサービスの健全性はセットで記録します。リスクの小さい時間帯で挙動を見てから目標値を徐々に調整します。タスク数の変更と各タスクの割当容量の変更は別なので、後者の影響を混同しません。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs"
+    ],
+    "relatedTerms": [
+      "fargate"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "elasticity"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-151",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "normal",
+    "question": "自前の Kafka を移行します。基盤をマネージドにしつつ、既存の Kafka プロデューサーとコンシューマーの API を維持したい場合、どのサービスが適切ですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Amazon Kinesis Data Streams"
+      },
+      {
+        "choiceId": "B",
+        "text": "Amazon Managed Streaming for Apache Kafka"
+      },
+      {
+        "choiceId": "C",
+        "text": "Amazon Data Firehose の Direct PUT"
+      },
+      {
+        "choiceId": "D",
+        "text": "Amazon S3 のイベント通知"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Amazon MSK は Kafka の基盤を管理しつつ、Kafka のプロデューサーとコンシューマーをサポートします。移行前にクラスターの認証とクライアント設定を確認します。",
+    "choiceExplanations": {
+      "A": "Kinesis Data Streams は独自 API でストリームを扱い、Kafka 互換のブローカーではありません。",
+      "B": "正解です。Amazon MSK は Kafka の基盤を管理しつつ、Kafka のプロデューサーとコンシューマーをサポートします。移行前にクラスターの認証とクライアント設定を確認します。",
+      "C": "Firehose の Direct PUT は配信データの受付用で、Kafka のプロデューサーとコンシューマーのための入口ではありません。",
+      "D": "S3 イベント通知は Kafka のプロデューサーとコンシューマーの API を提供しません。"
+    },
+    "practicalNote": "本番でないトピックと実際に近いクライアントで試します。送信側と受信側の両方が選択したクラスターに認証できることを確認し、既知のパーティションキーを使ってテストします。イベントの受け付けだけでなく、アプリが依存する API と挙動も確認します。\n\nクラスター構成、クライアント認証、移行前後の期待動作を分けて記録します。接続に失敗したら通信と認証の設定を先に調べ、Kafka API 自体が合わないと早合点しません。切り替えには送信と読み取りの両方の証拠を残します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [
+      "kinesis"
+    ],
+    "relatedComparisons": [
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
+    ],
+    "tags": [
+      "migration"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-152",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "normal",
+    "question": "学習サイトは検出した利用者の国に対応する言語のエンドポイントを返し、それより速い別のエンドポイントは使いません。どの Route 53 ルーティングポリシーが適切ですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "レイテンシールーティング"
+      },
+      {
+        "choiceId": "B",
+        "text": "加重ルーティング"
+      },
+      {
+        "choiceId": "C",
+        "text": "位置情報ルーティング"
+      },
+      {
+        "choiceId": "D",
+        "text": "フェイルオーバールーティング"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "位置情報ルーティングは DNS クエリの地理的な位置に対応する設定済みのレコードを選びます。応答速度での選択や、障害時の待機先への切り替えとは異なります。",
+    "choiceExplanations": {
+      "A": "レイテンシールーティングは性能で選び、国別に設定した行き先には対応しません。",
+      "B": "加重ルーティングは設定した重みに従い、検出した国では振り分けません。",
+      "C": "正解です。位置情報ルーティングは DNS クエリの地理的な位置に対応する設定済みのレコードを選びます。応答速度での選択や、障害時の待機先への切り替えとは異なります。",
+      "D": "フェイルオーバールーティングは正常性に従い、国別の行き先は選びません。"
+    },
+    "practicalNote": "未設定または判定できない場所に備え、デフォルトレコードを用意します。公開前に対象地域から DNS の応答を抽出して意図した行き先を確認します。位置情報に基づく振り分けは、顧客データの保存場所を保証するものではありません。\n\n演習には本番でないレコードを用い、設定済みと未設定の位置を確認します。DNS キャッシュで旧回答が残る可能性も考えます。データの保存場所が要件なら、DNS の応答とは別にストレージと複製先を検証します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geo.html"
+      }
+    ],
+    "relatedServices": [
+      "route53"
+    ],
+    "relatedTerms": [
+      "cloudfront"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "region"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-153",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "normal",
+    "question": "通常の RDS データベースでは SQL エンジンとリレーショナルスキーマを維持します。書き込み用の DB インスタンスのメモリが不足する場合、どの拡張が最も直接的ですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "リードレプリカの数を増やす"
+      },
+      {
+        "choiceId": "B",
+        "text": "DynamoDB のプロビジョンドキャパシティーを増やす"
+      },
+      {
+        "choiceId": "C",
+        "text": "メモリの多い RDS DB インスタンスクラスを選ぶ"
+      },
+      {
+        "choiceId": "D",
+        "text": "書き込み用 DB を別の DNS レコードへ移す"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "DB インスタンスクラスは使用できるコンピュートとメモリを決めます。メモリの多いクラスを選べば、SQL エンジンやスキーマを変えずにライターを拡張できます。",
+    "choiceExplanations": {
+      "A": "リードレプリカは読み取りを分散できますが、現在のライター自体のメモリは増やしません。",
+      "B": "DynamoDB の設定では通常の RDS ライターのメモリは変わりません。",
+      "C": "正解です。DB インスタンスクラスは使用できるコンピュートとメモリを決めます。メモリの多いクラスを選べば、SQL エンジンやスキーマを変えずにライターを拡張できます。",
+      "D": "DNS レコードの変更は DB インスタンスのメモリには影響しません。"
+    },
+    "practicalNote": "変更前にメモリの逼迫とクエリの動作を確認します。選んだクラスがエンジンや配置構成で利用できるかを確認し、変更時の中断にも備えます。拡張後は利用者の応答時間とメモリを実測します。クエリやスキーマに別の課題があれば、クラス変更とは分けて扱います。\n\nリードレプリカと合わせた平均ではなく、書き込み側の値を見ます。中断を伴う変更の前に許容時間とロールバック手順を準備します。拡張後も遅延が続く場合は、クエリ処理やロックを個別に調べます。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.DBInstanceClass.html"
+      }
+    ],
+    "relatedServices": [
+      "rds"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "rds-vs-dynamodb"
+    ],
+    "tags": [
+      "database"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-154",
+    "exam": "CLF-C02",
+    "category": "Cloud Concepts",
+    "domain": "Cloud Concepts",
+    "difficulty": "hard",
+    "question": "オンデマンド Lambda の本番ピークのリクエスト率は演習と同じですが、一件の実行に時間がかかります。利用可能な同時実行枠は同じです。どのリスクを確認すべきですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "必要な同時実行数が増え、枠に達する可能性"
+      },
+      {
+        "choiceId": "B",
+        "text": "同じリクエスト率なら同時実行数も必ず同じ"
+      },
+      {
+        "choiceId": "C",
+        "text": "実行時間が延びると同時に動く処理が減る"
+      },
+      {
+        "choiceId": "D",
+        "text": "メモリを増やせば同時実行枠が必ず増える"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "必要な同時実行数はリクエスト率と実行時間の積がおおよその目安です。到着率が同じでも実行時間が長いと処理が重なり、同じ枠を使い切る場合があります。",
+    "choiceExplanations": {
+      "A": "正解です。必要な同時実行数はリクエスト率と実行時間の積がおおよその目安です。到着率が同じでも実行時間が長いと処理が重なり、同じ枠を使い切る場合があります。",
+      "B": "実行時間が異なるなら、到着率が同じでも同時実行数は同じとは限りません。",
+      "C": "到着率が同じなら、処理が長びくと終了前に重なる数が増え得ます。",
+      "D": "関数のメモリ設定を変えても、同時実行枠は自動的に増えません。"
+    },
+    "practicalNote": "本番を代表する実行時間とピーク時の到着率で見積もり、実際に使える枠と比較します。必要なら同じアカウントの他の関数が使う容量も考慮します。定常状態の見積もりと急な負荷への拡張速度は別に確認します。\n\n平均時間を使ったのか、ピークを踏まえた保守的な見積もりなのかも記録します。管理された環境でスロットリングと完了件数を観察し、本番を見積もります。枠を超えそうなら別関数の需要と起動時の拡張条件も調べます。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "scalability"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-155",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "normal",
+    "question": "Lambda 関数には自動ローテーションに対応する DB 認証情報が一つ必要です。チームの他の認証情報を読めないようにします。どの二つが要件を満たしますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "パスワードを Lambda のパッケージに埋め込む"
+      },
+      {
+        "choiceId": "B",
+        "text": "全シークレットを読める実行ロールを共用する"
+      },
+      {
+        "choiceId": "C",
+        "text": "Secrets Manager に保存しローテーションを設定する"
+      },
+      {
+        "choiceId": "D",
+        "text": "関数から自分の IAM ロールを変更できるようにする"
+      },
+      {
+        "choiceId": "E",
+        "text": "実行ロールの読み取りを対象シークレットに限定する"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ],
+    "explanation": "Secrets Manager は対応する認証情報をローテーションできます。関数は実行時に認証情報を取得し、実行ロールの読み取りを対象だけに絞れば、他のシークレットを読む権限は不要です。",
+    "choiceExplanations": {
+      "A": "埋め込み値は実行時に取得されず、ローテーション後に古くなることがあります。",
+      "B": "全件を読めるロールは関数に必要なアクセス範囲を超えます。",
+      "C": "正解です。Secrets Manager はアプリに埋め込まずにデータベース認証情報をローテーションできます。",
+      "D": "取得に IAM ロールの変更権限は不要であり、関数の責務にも含まれません。",
+      "E": "正解です。読み取りを対象リソースに絞れば、他を許可せず必要な値だけを取得できます。"
+    },
+    "practicalNote": "テスト環境で管理したローテーションを行い、関数が新しい認証情報を取得できることを確認します。同じ実行ロールで無関係なテスト用シークレットが拒否されることも確かめます。カスタマーマネージドキーを使用する場合は、必要な KMS の権限を別に確認します。\n\n結果には利用したロールと操作の成功・失敗だけを残し、認証情報の値は残しません。動作していても古い値を使っていないかを確認し、取得失敗時は権限を広げる前に更新時刻や取得の流れを調べます。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
+      },
+      {
+        "label": "AWS 技術リファレンス 2",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_iam-policies.html"
+      }
+    ],
+    "relatedServices": [
+      "secrets-manager"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "secrets-manager-vs-parameter-store",
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "least-privilege"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-156",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "easy",
+    "question": "運用者はときどき高権限が必要ですが、日常のIDには恒久的に持たせません。許可された一時アクセスを得る方法はどれですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "管理者権限を恒久的に付与する"
+      },
+      {
+        "choiceId": "B",
+        "text": "許可されたロールに切り替える"
+      },
+      {
+        "choiceId": "C",
+        "text": "共有IAMユーザーキーを作る"
+      },
+      {
+        "choiceId": "D",
+        "text": "ルートユーザーのパスワードを共有する"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "許可済みロールへの切替で、一時的なセッション権限を得られます。",
+    "choiceExplanations": {
+      "A": "恒久的な付与は時間制限を満たしません。",
+      "B": "正解です。許可済みロールへの切替で、一時的なセッション権限を得られます。",
+      "C": "共有キーは個別の一時ロールセッションではありません。",
+      "D": "ルートの共有は操作者を識別しづらく危険です。"
+    },
+    "practicalNote": "高い権限を本番で使う前に、引き受け可能な主体、セッション操作、終了時刻を照合します。日常IDに同じ権限を直接残さないことも確認します。\n\n主体、操作、対象リソース、条件を組み合わせて許可を評価します。問題の切り分けに管理者権限を使わず、独立したテスト対象で許可と拒否を確認します。証跡には判断に必要な最小情報だけを残し、認証情報そのものは含めません。変更を伴う確認は低リスクの環境で行い、期待した差分と読み戻しの結果を記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-console.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "authentication"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-157",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "normal",
+    "question": "監査担当者は一つの AWS アカウントにサインイン済みで、別のアカウントを時々読み取る必要があります。相手側で新しい長期のユーザー認証情報を発行しない方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "別アカウントの読み取り専用ロールを引き受ける"
+      },
+      {
+        "choiceId": "B",
+        "text": "別アカウントでユーザーを作りアクセスキーを共有する"
+      },
+      {
+        "choiceId": "C",
+        "text": "自分のアカウント内だけの読み取り権限を追加する"
+      },
+      {
+        "choiceId": "D",
+        "text": "最初のアカウントだけにあるグループに追加する"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "相手側の信頼関係を設定したロールなら、許可された読み取り権限の一時認証情報を使えます。相手側で別の IAM ユーザーや長期キーを作る必要はありません。",
+    "choiceExplanations": {
+      "A": "正解です。相手側の信頼関係を設定したロールなら、許可された読み取り権限の一時認証情報を使えます。相手側で別の IAM ユーザーや長期キーを作る必要はありません。",
+      "B": "相手側で長期認証情報が増えるため、要件に反します。",
+      "C": "自分のアカウントだけの権限では、相手側を読み取れません。",
+      "D": "自分側のグループに加えるだけでは、相手側へのアクセスは成立しません。"
+    },
+    "practicalNote": "相手側のロールが想定した呼び出し元を信頼し、必要な読み取りアクションに絞っているかを確認します。ロール切り替え後は許可された読み取りと、許可されないはずの別操作を試します。セッションの期限を確認し、一時認証情報を記録して使い回さないようにします。\n\n信頼ポリシーは誰がロールを引き受けられるかを定め、権限は引き受けた後の操作を定めます。テストに失敗した場合は、切り替えそのものが拒否されたのか、切り替えの後に操作が拒否されたのかを区別します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "access-control"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-158",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "hard",
+    "question": "Lambda は DynamoDB の一つのテーブルに書き込み、GitHub Actions は S3 の一つのバケットへアップロードします。リリース後も相手の操作を許可しない設計はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "両方を許可するロールを異なるセッション名で共用する"
+      },
+      {
+        "choiceId": "B",
+        "text": "対象アクションとリソースを個別に絞った別ロールを使う"
+      },
+      {
+        "choiceId": "C",
+        "text": "デプロイ用ロールに両方を許可しセッションを短くする"
+      },
+      {
+        "choiceId": "D",
+        "text": "Lambda が必要に応じデプロイ用ロールを引き受ける"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Lambda には対象テーブルへの書き込みだけ、GitHub Actions には対象バケットへのアップロードだけを許可します。ロールごとに操作とリソースを絞ります。",
+    "choiceExplanations": {
+      "A": "セッション名が違っても、共用ロールにある許可は取り除かれません。",
+      "B": "正解です。Lambda には対象テーブルへの書き込みだけ、GitHub Actions には対象バケットへのアップロードだけを許可します。ロールごとに操作とリソースを絞ります。",
+      "C": "セッションを短くしても、不要なデータベース操作の許可は残ります。",
+      "D": "Lambda がアップロード用のロールを引き受けられると、分離の要件を満たしません。"
+    },
+    "practicalNote": "新しいアクションを追加するたびに各ロールの信頼関係と許可を別々に確認します。テストアカウントでは自分の操作が成功し、もう一方の操作は拒否されることを確かめます。新しいポリシーだけでなく、既存ポリシーの付け先の変更にも注意します。\n\n同じポリシーを複数のロールに付けると、変更で双方の許可範囲が変わる場合があります。名前だけに頼らず実際の付け先を確認します。手順の変更後は、他のテーブルやバケットに対象範囲が広がっていないことも見直します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+      },
+      {
+        "label": "AWS 技術リファレンス 2",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "least-privilege"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-159",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "easy",
+    "question": "AWS Config で S3 バケットを記録済みです。設定を変えず、匿名の読み取りを許す構成に対して準拠評価を得るにはどれを使いますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "S3 のパブリックアクセスブロック設定の変更"
+      },
+      {
+        "choiceId": "B",
+        "text": "パブリック書き込みを禁止する Config マネージドルール"
+      },
+      {
+        "choiceId": "C",
+        "text": "パブリック読み取りを禁止する Config マネージドルール"
+      },
+      {
+        "choiceId": "D",
+        "text": "CloudTrail のオブジェクト読み取り活動レポート"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "パブリック読み取りを禁止する AWS Config のマネージドルールは、構成の準拠を評価して報告します。ルール自体はバケットのアクセス制御を変更しません。",
+    "choiceExplanations": {
+      "A": "ブロック設定はアクセスを防げますが、評価だけではなくバケットの設定を変更します。",
+      "B": "パブリック書き込み用のルールは書き込みの評価であり、公開読み取りは評価しません。",
+      "C": "正解です。パブリック読み取りを禁止する AWS Config のマネージドルールは、構成の準拠を評価して報告します。ルール自体はバケットのアクセス制御を変更しません。",
+      "D": "読み取り活動の報告から構成が匿名アクセスを許可するかどうかは証明できません。"
+    },
+    "practicalNote": "対象バケットの構成記録を設定し、適用できるマネージドルールを使用します。管理されたテスト環境で、あらかじめ準拠と非準拠が分かっている設定の結果を見ます。本番データを公開して試す必要はありません。\n\n検出と防止を区別します。ルールは評価結果を通知できますが、アクセスの可否はバケットのアクセス制御などの適用設定で決まります。評価結果とアクセス設定を分けて記録し、対象リソースの見落としがないかも確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/s3-bucket-public-read-prohibited.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-config"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "compliance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-160",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "normal",
+    "question": "EC2上のアプリが非公開のS3バケットを読み取ります。個人のIAMアクセスキーをホストに配布せずに読み取るには何を設定しますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "バケットの読み取りを許可したインスタンスロール"
+      },
+      {
+        "choiceId": "B",
+        "text": "AMIに埋め込む共有IAMアクセスキー"
+      },
+      {
+        "choiceId": "C",
+        "text": "読み取り用のインバウンド通信ルール"
+      },
+      {
+        "choiceId": "D",
+        "text": "アプリ用のマネジメントコンソールのパスワード"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "EC2上のアプリはロールの一時認証情報を取得でき、ロールのポリシーで読み取り先を必要なS3リソースに絞れます。",
+    "choiceExplanations": {
+      "A": "正解です。EC2上のアプリはロールの一時認証情報を取得でき、ロールのポリシーで読み取り先を必要なS3リソースに絞れます。",
+      "B": "AMIに含めたキーは配布されるため、失効やローテーションも別に管理する必要があります。",
+      "C": "ネットワークの通信制御だけでは、アプリにS3オブジェクトの読み取り権限は追加されません。",
+      "D": "コンソール用のパスワードでは、アプリからS3へのAPIリクエストに署名できません。"
+    },
+    "practicalNote": "デプロイのインスタンスプロファイルを確認し、SDKの認証情報の取得順序も調べます。環境変数に残った古いキーを使っていれば、ロールを追加しただけでは切り替わりません。\n\n検証用アカウントで、許可したテスト用オブジェクトを読み取れることと、許可していない別のバケットからは読み取れないことを確認します。以前のキーの利用者と失効手順も記録し、他の定期処理への影響を把握した後で廃止します。アクセス失敗時に権限を広げる前に、どの認証情報でリクエストしたかと対象のリソースを確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "role"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-161",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "normal",
+    "question": "関数は既存の実行ロールを引き受けられます。引き受ける主体は変えず、追加リソース一つの読み取りだけを許可するには何を変更しますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "信頼ポリシーに新しいプリンシパルを追加する"
+      },
+      {
+        "choiceId": "B",
+        "text": "関数用に別のAWSアカウントを作成する"
+      },
+      {
+        "choiceId": "C",
+        "text": "追加対象に対して全操作を許可する"
+      },
+      {
+        "choiceId": "D",
+        "text": "ロールの許可ポリシーに必要な読み取りを追加する"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "許可ポリシーが対象と操作を決めます。追加リソースの読み取りだけを許可し、信頼ポリシーは変えません。",
+    "choiceExplanations": {
+      "A": "信頼ポリシーを変えると引き受けられる主体が変わり、主体を増やさない要件に反します。",
+      "B": "別アカウントは管理対象を増やすだけで、現在不足している読み取り権限は付与しません。",
+      "C": "すべての操作の許可では、指定のリソースを読み取るという必要範囲を超えます。",
+      "D": "正解です。許可ポリシーが対象と操作を決めます。追加リソースの読み取りだけを許可し、信頼ポリシーは変えません。"
+    },
+    "practicalNote": "ロールの変更前に、現在の許可ポリシーとそのロールを利用している関数を確認します。対象の識別子と使用するAPI操作を特定し、承認済みの非本番で追加の読み取りが成功することと、許可対象外の書き込みは拒否されることを確認します。\n\nレビューでは信頼ポリシーの差分を分けて確認し、引き受けられる主体が増えていないことを記録します。対象にリソースポリシーや暗号鍵の条件がある場合は、それらも切り分けて確認します。原因が分からないまま権限の範囲を広げるのは避けます。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "policy"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-162",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "hard",
+    "question": "一つのサブネットに複数チームのリソースがあります。特定の送信元をサブネット全体で拒否しつつ、DBへの接続をアプリのリソースに限定するには、どの二つの制御を組み合わせますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "対象範囲を拒否するネットワークACL"
+      },
+      {
+        "choiceId": "B",
+        "text": "アプリのセキュリティグループだけを許可するDBのグループ"
+      },
+      {
+        "choiceId": "C",
+        "text": "サブネット全体を拒否するセキュリティグループ"
+      },
+      {
+        "choiceId": "D",
+        "text": "全ホストからDBへ向けるルート"
+      },
+      {
+        "choiceId": "E",
+        "text": "DBのセキュリティグループの削除"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "B"
+    ],
+    "explanation": "ネットワークACLは明示的な拒否を指定でき、関連付けたサブネットに出入りする通信に適用されます。リソース単位のグループでアプリのグループを参照すれば、変化する個々のアドレスを保守せずに接続元を絞れます。",
+    "choiceExplanations": {
+      "A": "正解です。ネットワークACLは明示的な拒否を指定でき、関連付けたサブネットに出入りする通信に適用されます。",
+      "B": "正解です。リソース単位のグループでアプリのグループを参照すれば、変化する個々のアドレスを保守せずに接続元を絞れます。",
+      "C": "セキュリティグループはリソースに適用され、明示的な拒否ルールは作成できません。",
+      "D": "ルートは経路を提供する仕組みで、DBへの接続元をアプリに限定する機能ではありません。",
+      "E": "リソース側の制御をなくしても、接続元のアプリを制限する要件は満たせません。"
+    },
+    "practicalNote": "変更前に二つのネットワーク境界を図に分けて記録します。ネットワークACLでは広い許可より対象範囲の拒否が先に評価されることと、許可する通信の戻り方向にも対応するルールがあることを確認します。\n\nDBのセキュリティグループには、必要なポートをアプリ側のグループからだけ許可します。本番に似た検証環境で、許可されたアプリの通信、同じサブネット内の別グループからの通信、拒否対象からの通信をそれぞれテストします。ログを比較し、予想外の拒否や別チームへの影響があれば本番への反映は保留します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+      },
+      {
+        "label": "AWS 技術リファレンス 2",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+      }
+    ],
+    "relatedServices": [
+      "vpc"
+    ],
+    "relatedTerms": [
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "security-group-vs-nacl"
+    ],
+    "tags": [
+      "access-control"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-163",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "easy",
+    "question": "アプリのイベントをCloudWatch Logsに送信しています。そのロググループでイベントを保つ期間を制御する設定はどれですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "CloudTrailイベントの検索範囲"
+      },
+      {
+        "choiceId": "B",
+        "text": "ロググループの保持期間"
+      },
+      {
+        "choiceId": "C",
+        "text": "メトリクスアラームの評価期間"
+      },
+      {
+        "choiceId": "D",
+        "text": "ダッシュボード更新間隔"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "CloudWatch Logsではロググループの保持設定がイベントの保存期間を制御します。",
+    "choiceExplanations": {
+      "A": "CloudTrailイベント履歴は別の記録です。",
+      "B": "正解です。CloudWatch Logsではロググループの保持設定がイベントの保存期間を制御します。",
+      "C": "アラーム評価間隔はログ保持を制御しません。",
+      "D": "更新間隔は表示だけに関係します。"
+    },
+    "practicalNote": "本番の各グループから保持日数を読み戻し、費用、監査、障害調査の条件に照合します。似た名前のグループでも同一設定とは限りません。\n\n許可、実際の操作、設定変更のどれを確認するか定義し、記録元、時刻、識別子、保持期間を選びます。記録がないのは未設定の可能性もあり、操作がなかった証明ではありません。顧客の内容を含まないテスト記録を優先します。想定外の結果が出たら先に対象と適用条件を読み直し、根拠のない設定の変更は行いません。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "logs"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-164",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "normal",
+    "question": "アプリは既存SNSトピック一つに通知を送るだけで、購読を変更しません。どの権限を許可すればよいですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "全トピックのSNS操作を全許可する"
+      },
+      {
+        "choiceId": "B",
+        "text": "対象トピックだけに発行権限を付与する"
+      },
+      {
+        "choiceId": "C",
+        "text": "メッセージの受信側にだけ読み取りを許可する"
+      },
+      {
+        "choiceId": "D",
+        "text": "対象トピックの購読権限を付与する"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "対象トピックの発行許可だけなら、購読を管理せずに通知を送れます。",
+    "choiceExplanations": {
+      "A": "SNSの全許可は範囲が広すぎます。",
+      "B": "正解です。対象トピックの発行許可だけなら、購読を管理せずに通知を送れます。",
+      "C": "受信側を読み取れてもトピックへ発行できません。",
+      "D": "購読権限では通知を発行できません。"
+    },
+    "practicalNote": "発行者、購読設定の運用者、受信側の許可を分離します。テスト用のトピックを確認し、アプリのロールへ購読管理を追加しないようにします。\n\n主体、操作、対象リソース、条件を組み合わせて許可を評価します。問題の切り分けに管理者権限を使わず、独立したテスト対象で許可と拒否を確認します。証跡には判断に必要な最小情報だけを残し、認証情報そのものは含めません。変更を伴う確認は低リスクの環境で行い、期待した差分と読み戻しの結果を記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-using-identity-based-policies.html"
+      }
+    ],
+    "relatedServices": [
+      "sns"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "least-privilege"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-165",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "normal",
+    "question": "検証環境ではEC2インスタンスをIPv4のNAT装置として使います。経路、通信ルール、アドレス変換は設定済みです。自分宛てでない通信を転送するには、どのEC2設定を変えますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "NATインスタンスの送信元／送信先チェックを無効化する"
+      },
+      {
+        "choiceId": "B",
+        "text": "全クライアントにパブリックアドレスを付ける"
+      },
+      {
+        "choiceId": "C",
+        "text": "仮想ネットワークからインターネットへの経路を削除する"
+      },
+      {
+        "choiceId": "D",
+        "text": "インターネットへの通信にS3ゲートウェイエンドポイントを設定する"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "NATインスタンスは自分が送信元でも送信先でもないパケットを転送するため、EC2側のこのチェックを無効化します。",
+    "choiceExplanations": {
+      "A": "正解です。NATインスタンスは自分が送信元でも送信先でもないパケットを転送するため、EC2側のこのチェックを無効化します。",
+      "B": "クライアントはプライベートなままにして、設定済みのNATインスタンスへ外向きの通信を送れます。",
+      "C": "パブリック側の経路はインターネットに出るこの構成に必要であり、転送を妨げるものではありません。",
+      "D": "S3のゲートウェイエンドポイントはS3への経路を提供しますが、任意の外部サーバーには到達できません。"
+    },
+    "practicalNote": "破棄できる検証用インスタンスで、プライベートサブネットの経路が指定のNATを指すこと、OSで転送とアドレス変換が設定済みであること、パブリック側の経路があることを別々に確認します。EC2側のチェックを無効にしても、これらの設定が自動で変わるわけではありません。\n\n既知の外部宛先への通信と戻りの応答を確認し、調査中にクライアントを一律に公開しないようにします。将来マネージドNAT Gatewayへ移す場合は、インスタンス固有の設定を引き継がず、可用性と費用も別に検討します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/work-with-nat-instances.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2"
+    ],
+    "relatedTerms": [
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
+    ],
+    "tags": [
+      "networking"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-166",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "easy",
+    "question": "DBは指定のアプリ用セキュリティグループからだけ接続を許可します。アプリのプライベートIPは変わります。DB側の受信ルールで何を送信元に使えますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "VPCフローログID"
+      },
+      {
+        "choiceId": "B",
+        "text": "アプリのセキュリティグループID"
+      },
+      {
+        "choiceId": "C",
+        "text": "現時点のクライアント公開IP一覧"
+      },
+      {
+        "choiceId": "D",
+        "text": "データベースのサブネットID"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "送信元セキュリティグループを参照すれば、個々の変更されるアドレスを管理せずに済みます。",
+    "choiceExplanations": {
+      "A": "フローログIDは送信元として使えません。",
+      "B": "正解です。送信元セキュリティグループを参照すれば、個々の変更されるアドレスを管理せずに済みます。",
+      "C": "公開IPでは対象のプライベート通信を表せません。",
+      "D": "サブネットIDは受信ルールの送信元に指定できません。"
+    },
+    "practicalNote": "対象グループに所属するインターフェイスと、所属しないものの両方で扱いを確認します。ポート、ルート、データベースの認証はそれぞれ別の条件です。\n\nDNS、ネットワークの到達性、アプリの認可は別の制御です。許可する場所と除外する場所の双方から確認し、想定する境界を記録します。応答しないだけでは遮断設定の証明にならず、DNSや経路の誤りもあり得ます。変更を伴う確認は低リスクの環境で行い、期待した差分と読み戻しの結果を記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+      }
+    ],
+    "relatedServices": [
+      "vpc"
+    ],
+    "relatedTerms": [
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "security-group-vs-nacl"
+    ],
+    "tags": [
+      "security-group"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-167",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "normal",
+    "question": "アクセスキーは定期更新が必要です。監査担当は呼び出し総数でなく古いキーの準拠判定を求めています。どの仕組みが役立ちますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "AWS Configルールでアクセスキーの経過日数を評価する"
+      },
+      {
+        "choiceId": "B",
+        "text": "IAMコンソールへのログイン傾向を見る"
+      },
+      {
+        "choiceId": "C",
+        "text": "監査出力にS3ライフサイクルルールを付ける"
+      },
+      {
+        "choiceId": "D",
+        "text": "API呼び出し数にアラームを設定する"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "Configルールはキーの経過日数をしきい値と比較して準拠結果を示します。",
+    "choiceExplanations": {
+      "A": "正解です。Configルールはキーの経過日数をしきい値と比較して準拠結果を示します。",
+      "B": "コンソールのログイン傾向はキーの更新を示しません。",
+      "C": "S3ライフサイクルは保存オブジェクトを扱います。",
+      "D": "呼び出し合計ではキーの年齢を測れません。"
+    },
+    "practicalNote": "ルール出力は準拠の判定で、キーの自動更新や未使用を証明しません。設定しきい値、評価時刻、対象のリソースを確認します。\n\n許可、実際の操作、設定変更のどれを確認するか定義し、記録元、時刻、識別子、保持期間を選びます。記録がないのは未設定の可能性もあり、操作がなかった証明ではありません。顧客の内容を含まないテスト記録を優先します。想定外の結果が出たら先に対象と適用条件を読み直し、根拠のない設定の変更は行いません。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/access-keys-rotated.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-config"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "configuration"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-168",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "normal",
+    "question": "パブリックNAT Gatewayにはセキュリティグループを直接関連付けられません。そのゲートウェイがあるサブネットに出入りする通信は、どのサブネット単位の機能で制御できますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "そのサブネットのネットワークACL"
+      },
+      {
+        "choiceId": "B",
+        "text": "ゲートウェイに直接付けるセキュリティグループ"
+      },
+      {
+        "choiceId": "C",
+        "text": "EC2アプリのロールに付けるIAMポリシー"
+      },
+      {
+        "choiceId": "D",
+        "text": "オブジェクトの読み取りを許可するS3バケットポリシー"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "ネットワークACLはサブネット境界の通信を制御し、NAT Gatewayが属するサブネットにも適用されます。",
+    "choiceExplanations": {
+      "A": "正解です。ネットワークACLはサブネット境界の通信を制御し、NAT Gatewayが属するサブネットにも適用されます。",
+      "B": "EC2のNATインスタンスとは異なり、NAT Gatewayにはセキュリティグループを付けられません。",
+      "C": "IAMポリシーはAWSの操作を認可するもので、サブネット内のパケットを制御しません。",
+      "D": "バケットポリシーはS3のリソースへのアクセスを管理し、サブネットの通信を制御しません。"
+    },
+    "practicalNote": "まずNAT Gatewayが配置されているサブネットと、そこに同居するほかのリソースを特定します。ネットワークACLはゲートウェイだけでなく、サブネット全体に影響します。ステートレスなため、外向きの許可だけで済ませず、戻り方向の通信も一覧にします。\n\n本番の経路を再現した検証環境で、許可したクライアントが外部宛ての応答を受け取れることと、許可対象外の通信が遮断されることを確認します。ほかの負荷への影響が分からない場合は、変更前に必要な経路の担当者と整理して記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html"
+      }
+    ],
+    "relatedServices": [
+      "vpc"
+    ],
+    "relatedTerms": [
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
+    ],
+    "tags": [
+      "networking"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-169",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "hard",
+    "question": "設定変更後にLambda関数が失敗し始めました。担当者がアプリの例外と、設定変更APIの呼び出し元を突き合わせるには、どの二つの記録を確認しますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "その月のAWSの請求書"
+      },
+      {
+        "choiceId": "B",
+        "text": "対象関数のCloudWatch Logs"
+      },
+      {
+        "choiceId": "C",
+        "text": "関連するCloudTrail管理イベント"
+      },
+      {
+        "choiceId": "D",
+        "text": "現在のAWS Configのスナップショットだけ"
+      },
+      {
+        "choiceId": "E",
+        "text": "CDNのキャッシュヒット数のグラフ"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "C"
+    ],
+    "explanation": "CloudWatch Logsには関数が出力したエラーが含まれ、アプリの例外を確認できます。CloudTrailの管理イベントには設定APIと呼び出しのアイデンティティ情報が記録され、変更元を調べられます。",
+    "choiceExplanations": {
+      "A": "請求書には例外の内容も、設定を変更したAPI呼び出し元も記録されません。",
+      "B": "正解です。CloudWatch Logsには関数が出力したエラーが含まれ、アプリの例外を確認できます。",
+      "C": "正解です。CloudTrailの管理イベントには設定APIと呼び出しのアイデンティティ情報が記録され、変更元を調べられます。",
+      "D": "設定のスナップショットは状態を示しますが、例外とAPI呼び出し元の記録を代替できません。",
+      "E": "CDNのグラフは配信の指標であり、関数の例外や設定変更の詳細は示しません。"
+    },
+    "practicalNote": "調査の最初に対象のリージョンと関数を揃え、参照するストリームとイベントを絞ります。最初に失敗した呼び出しの時刻、取得可能なリクエスト識別子、実際に出力された例外を記録します。\n\nCloudTrailでは本人情報を確認し、関数の実行ロールを人の操作者と見なさないようにします。さらに、関数の対象バージョンと変更の適用先を照合します。時刻が重なるだけでは因果関係は確定しないため、非本番環境で挙動を再現できる条件を整理し、調査記録に認証情報や機微な入力を含めないようにします。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html"
+      },
+      {
+        "label": "AWS 技術リファレンス 2",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/logging-using-cloudtrail.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudtrail"
+    ],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "audit"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-170",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "easy",
+    "question": "同じアベイラビリティーゾーン内でEC2ホストを交換します。取り外し済みで正常なEBSデータボリュームを直接再利用するにはどの方法が適していますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "空のS3バケットを作成する"
+      },
+      {
+        "choiceId": "B",
+        "text": "交換先のインスタンスにボリュームをアタッチする"
+      },
+      {
+        "choiceId": "C",
+        "text": "代わりにEFSファイルシステムをマウントする"
+      },
+      {
+        "choiceId": "D",
+        "text": "先にボリュームをマシンイメージにコピーする"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "アタッチ可能なEBSボリュームは、同じアベイラビリティーゾーンにあるEC2にアタッチできます。",
+    "choiceExplanations": {
+      "A": "空のバケットから既存のブロックデバイスや、その中にあったディスクデータを直接再利用することはできません。",
+      "B": "正解です。アタッチ可能なEBSボリュームは、同じアベイラビリティーゾーンにあるEC2にアタッチできます。",
+      "C": "EFSはネットワークファイルストレージであり、既存のEBSデータボリュームを直接アタッチできません。",
+      "D": "同じゾーン内で既存のデータボリュームをアタッチするだけなら、マシンイメージの作成は不要です。"
+    },
+    "practicalNote": "OSの起動用ではないボリュームを移す前に、IDとゾーンを確認し、旧ホストの書き込みが停止していることを確かめます。新しいホストへのアタッチ後は、OSが識別したデバイスの容量やファイルシステムのラベルを照合します。\n\n必要なデータが入ったボリュームを初期化しないようにしてください。承認された手順でマウントした後、既知のファイルの内容やチェックサムを確認し、それから処理を再開します。デバイスや内容が記録と一致しなければ、書き込みを始めず識別からやり直します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-attaching-volume.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "storage"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-171",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "対応する二つ目のアベイラビリティーゾーンで、EBS Multi-AZボリュームを待機インスタンスに事前にアタッチしました。昇格前に待機側は複製をどう使えますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "待機側のデータをマウントできず、読み書きもできない"
+      },
+      {
+        "choiceId": "B",
+        "text": "ファイルシステムを読み取り専用でマウントできる"
+      },
+      {
+        "choiceId": "C",
+        "text": "データの書き込みだけできる"
+      },
+      {
+        "choiceId": "D",
+        "text": "アクティブ側のスナップショットを取ればマウントできる"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "待機側でデバイスが見える場合でも、複製の昇格前はファイルシステムのマウントもデータ入出力もできません。",
+    "choiceExplanations": {
+      "A": "正解です。待機側でデバイスが見える場合でも、複製の昇格前はファイルシステムのマウントもデータ入出力もできません。",
+      "B": "待機状態は読み取り専用モードではなく、昇格前はデータの入出力に対応しません。",
+      "C": "昇格するまで待機側で読み取りも書き込みもできず、一方だけ許可される状態ではありません。",
+      "D": "スナップショット作成は待機側の昇格ではなく、待機側のデータアクセスも有効にしません。"
+    },
+    "practicalNote": "前提のボリュームが対応環境のEBS Multi-AZであることを確認し、一般的な単一ゾーンのボリュームや、スナップショットから復元した別のボリュームと区別します。承認された非本番の切り替え試験では、まずアクティブ側と待機側の状態を記録します。\n\n役割の切り替えを確認してから、OSのデバイス認識、ファイルシステムのマウント、アプリの復旧をそれぞれ検証します。デバイスが見えるだけでは入出力できる証拠にはなりません。役割の状態が想定と違う場合は、運用手順の次の操作を始めず確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "availability"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-172",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "API GatewayでREST APIとHTTP APIを比較しています。別のCDNを増やさずに、API Gatewayの組み込み機能で応答をキャッシュするにはどの選択が適切ですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "REST APIでステージキャッシュを設定する"
+      },
+      {
+        "choiceId": "B",
+        "text": "HTTP APIで応答キャッシュを設定する"
+      },
+      {
+        "choiceId": "C",
+        "text": "HTTP APIのスロットリング上限を引き上げる"
+      },
+      {
+        "choiceId": "D",
+        "text": "どちらでも応答が自動でキャッシュされる"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "API GatewayのREST APIではステージキャッシュを設定し、対象となるメソッドの応答をキャッシュできます。",
+    "choiceExplanations": {
+      "A": "正解です。API GatewayのREST APIではステージキャッシュを設定し、対象となるメソッドの応答をキャッシュできます。",
+      "B": "HTTP APIには、REST APIが提供する組み込みのステージキャッシュ機能はありません。",
+      "C": "スロットリングは許可するリクエスト頻度の制御であり、応答を保持する機能ではありません。",
+      "D": "APIの種類に関係なく自動で働く機能ではなく、REST APIでもキャッシュ設定が必要です。"
+    },
+    "practicalNote": "リクエスト単価だけで選ばず、API種別の機能表を移行の前に確認します。試験用のREST APIステージで応答を共有してよいメソッドと入力を整理します。キャッシュの有効期限、料金、認可に関係するパラメーターも設計に含め、代表的なリクエストでヒットとミスを確認します。\n\n利用者ごとに内容が異なる応答を無条件にキャッシュすると、別の利用者に誤った内容を返すおそれがあります。運用前にキャッシュを停止する方法と、想定外に古い応答が返った場合の切り分け方法も記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html"
+      },
+      {
+        "label": "AWS 技術リファレンス 2",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "api-gateway-vs-alb-vs-cloudfront"
+    ],
+    "tags": [
+      "api-gateway"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-173",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "hard",
+    "question": "グローバルサイトはALBのパス別ルールでECSターゲットグループを切り替えています。そのルーティングを作り直さずに、再利用可能な応答をエッジでキャッシュするにはどの構成が適切ですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ALBをNLBに置き換えて応答をキャッシュする"
+      },
+      {
+        "choiceId": "B",
+        "text": "既存のALBをCloudFrontのオリジンとして指定する"
+      },
+      {
+        "choiceId": "C",
+        "text": "すべてのアプリのパスをS3ウェブサイトに送る"
+      },
+      {
+        "choiceId": "D",
+        "text": "ALBのターゲットグループ通信をCloudFrontに転送する"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "CloudFrontがエッジ配信とキャッシュを行い、既存ALBのパス別ルールとECSターゲットグループは維持できます。",
+    "choiceExplanations": {
+      "A": "NLBは伝送層の接続を分散するもので、HTTP応答を保持するエッジキャッシュは提供しません。",
+      "B": "正解です。CloudFrontがエッジ配信とキャッシュを行い、既存ALBのパス別ルールとECSターゲットグループは維持できます。",
+      "C": "S3の静的ウェブサイトは、複数のECSターゲットグループへのアプリルーティングを行えません。",
+      "D": "役割が逆です。CloudFrontはロードバランサーをオリジンとして利用し、ALB側の転送先にはなりません。"
+    },
+    "practicalNote": "共有できる応答を返すパスと、認証済みの利用者に固有のパスを先に分けます。既存のALBリスナールールは残し、CloudFrontを前段に置いた検証環境で、キャッシュ対象の応答と、共有せずオリジンに送る応答の両方を確認します。\n\nALBに到達したパスが今までどおり適切なターゲットグループに届くことも確認します。ALBへのリクエスト数を導入前後で比較すると、オリジンへの通信が減ったか判断できます。ヒット率のために応答が変化する入力を無条件に省かないようにします。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistS3AndCustomOrigins.html"
+      },
+      {
+        "label": "AWS 技術リファレンス 2",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-rules.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront"
+    ],
+    "relatedTerms": [
+      "elb"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "cdn"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-174",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "同じCloudFrontディストリビューションで、素材パスをS3へ、その他を既存オリジンへ送ります。新しいパスとオリジンを対応付ける機能はどれですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "素材URL用の二つ目の証明書"
+      },
+      {
+        "choiceId": "B",
+        "text": "素材パスに一致する順序付きキャッシュビヘイビア"
+      },
+      {
+        "choiceId": "C",
+        "text": "ドメインのDNSフェイルオーバーポリシー"
+      },
+      {
+        "choiceId": "D",
+        "text": "ディストリビューションの料金クラス変更"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "パスパターンを使うビヘイビアで一致する要求のオリジンを選び、不一致なら既定の動作を使えます。",
+    "choiceExplanations": {
+      "A": "証明書はホスト名を証明し、パスを選びません。",
+      "B": "正解です。パスパターンを使うビヘイビアで一致する要求のオリジンを選び、不一致なら既定の動作を使えます。",
+      "C": "DNSではURLのパスからオリジンを選べません。",
+      "D": "料金クラスはオリジンのルーティングを設定しません。"
+    },
+    "practicalNote": "代表的な素材URLと既定パスについて実際に一致するビヘイビアを確認します。広いパターンが詳細なパターンより先に一致しないかも確認します。\n\n異なるパス、名前、クエリ値ごとに、選択される内容や端点を確認します。名前が解決したことやHTTP成功だけでは正しい版の証明になりません。クライアントや中間のキャッシュが前の結果を保持する期間にも注意します。変更を伴う確認は低リスクの環境で行い、期待した差分と読み戻しの結果を記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "hosting"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-175",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "二つの公開エンドポイントは正常です。新しい方へのDNS応答割合を最初は小さくし、後から増やすにはどのRoute 53ポリシーを使いますか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "複数値回答ルーティング"
+      },
+      {
+        "choiceId": "B",
+        "text": "フェイルオーバールーティング"
+      },
+      {
+        "choiceId": "C",
+        "text": "加重ルーティング"
+      },
+      {
+        "choiceId": "D",
+        "text": "レイテンシーベースのルーティング"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "加重ルーティングは相対的な重みに応じてDNS応答を選びます。",
+    "choiceExplanations": {
+      "A": "複数値回答では指定比率を調整しません。",
+      "B": "フェイルオーバーは正常性で主系と待機系を選びます。",
+      "C": "正解です。加重ルーティングは相対的な重みに応じてDNS応答を選びます。",
+      "D": "レイテンシーベースは重みによる割合を指定できません。"
+    },
+    "practicalNote": "重みの変更後は実トラフィックと結果を確認します。再帰リゾルバーのキャッシュがあるため、DNS応答の比率と利用者リクエストの比率は必ずしも一致しません。\n\n異なるパス、名前、クエリ値ごとに、選択される内容や端点を確認します。名前が解決したことやHTTP成功だけでは正しい版の証明になりません。クライアントや中間のキャッシュが前の結果を保持する期間にも注意します。想定外の結果が出たら先に対象と適用条件を読み直し、根拠のない設定の変更は行いません。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html"
+      }
+    ],
+    "relatedServices": [
+      "route53"
+    ],
+    "relatedTerms": [
+      "route53"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "dns"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-176",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "hard",
+    "question": "非 HTTP の TCP ゲーム通信には許可リストに登録できる静的 IP が必要です。別の HTTPS 更新サイトではエッジキャッシュが必要です。要件を満たす方法を二つ選んでください。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Route 53 で TCP 通信を高速化する"
+      },
+      {
+        "choiceId": "B",
+        "text": "CloudFront で TCP ゲーム通信を転送する"
+      },
+      {
+        "choiceId": "C",
+        "text": "Global Accelerator で更新ファイルをキャッシュする"
+      },
+      {
+        "choiceId": "D",
+        "text": "TCP サービスの前段に Global Accelerator を置く"
+      },
+      {
+        "choiceId": "E",
+        "text": "CloudFront で更新ファイルを配信する"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "D",
+      "E"
+    ],
+    "explanation": "Global Accelerator は TCP の入口に静的 IP を提供します。CloudFront は対象の HTTPS コンテンツをエッジでキャッシュします。",
+    "choiceExplanations": {
+      "A": "Route 53 は名前解決を行い、TCP 接続の経路を高速化しません。",
+      "B": "CloudFront では任意の非 HTTP の TCP 通信をゲームサーバーへ転送できません。",
+      "C": "Global Accelerator にはコンテンツをキャッシュする機能がありません。",
+      "D": "正解です。Global Accelerator は TCP リスナーに対応し、静的 IP を提供します。",
+      "E": "正解です。CloudFront は条件を満たす HTTPS レスポンスをエッジでキャッシュできます。"
+    },
+    "practicalNote": "許可した IP での接続と、同じファイルを再取得したときのキャッシュヒットは別々に確認します。\n\nTCP 側は、クライアントが実際に接続した宛先 IP と、背後のテスト用エンドポイントを切り替えた後の入口 IP を記録します。HTTPS 側は同じパスとパラメーターで二回取得し、キャッシュの状態とオリジンが受けた要求数を比較します。ヒットしない場合は、キャッシュ可能な応答か、キャッシュキーに不要な値が含まれていないかを切り分けます。入口への到達と配信負荷の低減は別の合格条件です。",
+    "officialDocs": [
+      {
+        "label": "Global Accelerator のリスナーと静的 IP",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-components.html"
+      },
+      {
+        "label": "CloudFront のエッジキャッシュ",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront"
+    ],
+    "relatedTerms": [
+      "cloudfront"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "networking"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-177",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "easy",
+    "question": "複数のテナントが SQS Standard キューを共有し、あるテナントの急増で他の処理が遅れます。キューの種類を変えずに fair queues を利用する設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "MessageGroupId にテナント識別子を指定する"
+      },
+      {
+        "choiceId": "B",
+        "text": "全テナントで同じ MessageGroupId を使う"
+      },
+      {
+        "choiceId": "C",
+        "text": "メッセージの保持期間を延ばす"
+      },
+      {
+        "choiceId": "D",
+        "text": "配信遅延をゼロにする"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "テナント別に MessageGroupId を設定すると、fair queues がテナントを識別し、急増したテナントが他に与える待ち時間の影響を抑えられます。",
+    "choiceExplanations": {
+      "A": "正解です。SQS はグループ ID を使ってテナントごとのメッセージを判別します。",
+      "B": "同じ識別子では、キューがテナントを区別できません。",
+      "C": "保持期間は期限を制御し、テナント間の公平性は制御しません。",
+      "D": "配信遅延をゼロにしてもテナントを識別できません。"
+    },
+    "practicalNote": "一方のテナントだけ負荷を増やし、もう一方の滞留時間を観察します。公平性は処理順序の保証とは別です。\n\n急増前と急増中で、静かなテナントに同じ数とサイズのテストメッセージを送ります。送信時の MessageGroupId、キューへの投入時刻、受信時刻、処理完了時刻を個別に記録します。滞留の差が改善しなければ、二つのテナントが識別子を共有していないか、消費側が飽和していないかを切り分けます。全体平均で小規模なテナントの待ち時間を隠さず、時間短縮を厳密な FIFO 順序の証拠にもしません。",
+    "officialDocs": [
+      {
+        "label": "SQS の fair queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fair-queues.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "sqs-standard-vs-fifo"
+    ],
+    "tags": [
+      "queue"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-178",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "端末ごとにグループ化した SQS FIFO の 1 バッチに、ある端末の更新二件と別の端末の更新一件があります。端末内の順序を保ちつつ並行処理する方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "同じ端末の更新も含め、全メッセージを並行処理する"
+      },
+      {
+        "choiceId": "B",
+        "text": "グループ内は受信順、異なるグループ間は並行で処理する"
+      },
+      {
+        "choiceId": "C",
+        "text": "すべてのメッセージを端末 ID で一括ソートする"
+      },
+      {
+        "choiceId": "D",
+        "text": "同じグループで後の更新から先に処理する"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "FIFO はグループ内の順序を保ちます。消費側がバッチを処理するときもグループ内はその順番を守り、別のグループは独立して進められます。",
+    "choiceExplanations": {
+      "A": "グループ内を並行にすると後の更新が先に完了する場合があります。",
+      "B": "正解です。グループ内を直列にしても、別のグループを止める必要はありません。",
+      "C": "ID の一括ソートはグループ内の受信順を保証しません。",
+      "D": "後の更新から処理すると必要な順序が逆になります。"
+    },
+    "practicalNote": "隔離した検証で連番を付け、ハンドラーの開始順ではなく、結果が反映された順番を確認します。\n\n最初の更新だけを意図的に遅くします。同じ端末の二件目が先に確定せず、別の端末の更新は独立して完了できることを確認します。最初の処理が失敗して再試行するケースも用意し、結果が不明なまま同じグループの次の更新を確定しないことを検証します。受信順が正しいのに書き込み順が逆の場合は、グループ設定を変える前に、消費側がバッチ全体を無条件に並列実行していないか確認します。",
+    "officialDocs": [
+      {
+        "label": "SQS FIFO の受信とグループ化",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "sqs-standard-vs-fifo"
+    ],
+    "tags": [
+      "messaging"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-179",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "クリックイベントの送信元から直接レコードを送れます。読み取り処理を作成・運用せず、データをバッファリングして S3 に配信する方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Kinesis Data Streams のみを使い、読み手を自作する"
+      },
+      {
+        "choiceId": "B",
+        "text": "S3 を送信先に指定した Amazon Data Firehose に送る"
+      },
+      {
+        "choiceId": "C",
+        "text": "SQS に送り、コンシューマーを設定しない"
+      },
+      {
+        "choiceId": "D",
+        "text": "SNS のメール購読でイベントを受け取る"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Amazon Data Firehose は Direct PUT でレコードを受け付け、バッファリングして S3 に配信するため、独自の読み取り処理は不要です。",
+    "choiceExplanations": {
+      "A": "読み手を自作する方法は、運用不要という要件に反します。",
+      "B": "正解です。Firehose はデータをバッファリングし、指定した S3 に配信します。",
+      "C": "コンシューマーのない SQS キューはメッセージを S3 に書き込みません。",
+      "D": "メール購読には S3 オブジェクトとしてまとめて配信する機能はありません。"
+    },
+    "practicalNote": "出力された S3 オブジェクトにテストレコードがあることを確かめます。送信 API の成功だけでは配信先への着信を証明できません。\n\n識別子が異なる少数のレコードを送り、レコード間に改行が必要かを事前に決めます。バッファリングの後、指定した S3 プレフィックスで各識別子を探し、受け付けから保存までの時間を測ります。送信が成功してもオブジェクトが現れなければ、配信ログ、宛先の権限、バッファ設定の順に確認してから再送を判断します。応答内のレコード ID を保存完了とは見なさず、入力一件につき一つの S3 オブジェクトができるとも仮定しません。",
+    "officialDocs": [
+      {
+        "label": "Data Firehose の配信とバッファリング",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/basic-deliver.html"
+      },
+      {
+        "label": "Firehose に直接送信する",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/writing-with-sdk.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "kinesis"
+    ],
+    "relatedTerms": [
+      "s3",
+      "kinesis"
+    ],
+    "relatedComparisons": [
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
+    ],
+    "tags": [
+      "messaging"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-180",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "Lambda のクリーンアップを、オブジェクトが増えない日も毎日実行します。常時稼働のスケジュール用ホストを管理しない方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Amazon EventBridge Scheduler で定期実行を設定する"
+      },
+      {
+        "choiceId": "B",
+        "text": "EventBridge イベントバスで S3 オブジェクト作成イベントを照合する"
+      },
+      {
+        "choiceId": "C",
+        "text": "SQS キューの可視性タイムアウトを延ばす"
+      },
+      {
+        "choiceId": "D",
+        "text": "発行元のない SNS トピックに関数を購読登録する"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "EventBridge Scheduler は、業務イベントや常時稼働ホストを必要とせず、定期スケジュールに従って Lambda を呼び出せます。",
+    "choiceExplanations": {
+      "A": "正解です。定期スケジュールが、設定した間隔で対象の関数を直接呼び出します。",
+      "B": "オブジェクトが作成されない日は照合するイベントがありません。",
+      "C": "可視性タイムアウトは受信後に適用され、日次の起動は設定できません。",
+      "D": "通知が発行されなければ、購読だけでは定期起動しません。"
+    },
+    "practicalNote": "オブジェクトが増えない日に、設定と Lambda の呼び出し回数を確認します。実行ロールには対象関数の呼び出しだけを許可します。\n\n非本番の関数に短い間隔で設定し、対象バケットに新規オブジェクトを入れずに、起動予定時刻と Lambda の呼び出し時刻を比較します。呼び出されない場合は、スケジュールの状態、実行ロールの権限、柔軟な時間枠の設定を順に確認します。確認後に日次へ切り替え、検証用スケジュールは停止します。関数が起動しても処理が失敗する可能性があるので、起動通知とクリーンアップ結果は別に記録します。",
+    "officialDocs": [
+      {
+        "label": "EventBridge Scheduler",
+        "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/using-eventbridge-scheduler.html"
+      }
+    ],
+    "relatedServices": [
+      "eventbridge",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "eventbridge",
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "sns-vs-sqs-vs-eventbridge"
+    ],
+    "tags": [
+      "operations"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-181",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "easy",
+    "question": "Step Functions の同期 Express が HTTP 200 を返しました。ワークフロー自体の成否を判断するには何を確認しますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "設定されている実行日"
+      },
+      {
+        "choiceId": "B",
+        "text": "HTTP レスポンスコードだけ"
+      },
+      {
+        "choiceId": "C",
+        "text": "レスポンス本文の status フィールド"
+      },
+      {
+        "choiceId": "D",
+        "text": "ステートマシンの名前"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "StartSyncExecution は実行が失敗しても HTTP 200 を返すことがあります。実行結果は本文の status で確認します。",
+    "choiceExplanations": {
+      "A": "実行日はワークフローの成否を示す値ではありません。",
+      "B": "実行が失敗した場合でも HTTP 200 は返り得ます。",
+      "C": "正解です。status フィールドで成功・失敗・タイムアウトを判別できます。",
+      "D": "ステートマシン名は実行対象を示しますが、結果は示しません。"
+    },
+    "practicalNote": "既知の成功と失敗を一回ずつ試し、HTTP コードと業務結果は別に記録します。機微な要求データは記録しません。\n\nテスト用のタスクを意図的に失敗させ、HTTP 200 でも本文が失敗なら、業務上の成功として扱わないことを検証します。成功と失敗に加え、タイムアウト時に呼び出し側が何を受け取れるかも確認します。結果が分からない場合は、業務キーで副作用を照合してから再試行を判断します。監視では、呼び出しの権限不足と、要求は受理されたが途中のタスクで失敗した場合を区別します。",
+    "officialDocs": [
+      {
+        "label": "StartSyncExecution のレスポンス項目",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/apireference/API_StartSyncExecution.html"
+      }
+    ],
+    "relatedServices": [
+      "step-functions"
+    ],
+    "relatedTerms": [
+      "step-functions"
+    ],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "workflow"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-182",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "hard",
+    "question": "短時間ジョブを大量に扱う非同期Expressでは同じ処理が複数回実行されることがあります。運用には各ステップの記録も必要です。対策はどれですか？（二つ選択）",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "請求アラームを実行ログにする"
+      },
+      {
+        "choiceId": "B",
+        "text": "ワークフローのCloudWatch Logsを有効にする"
+      },
+      {
+        "choiceId": "C",
+        "text": "下流の処理を冪等にする"
+      },
+      {
+        "choiceId": "D",
+        "text": "Expressが一回だけ実行すると想定する"
+      },
+      {
+        "choiceId": "E",
+        "text": "ExpressごとのStep Functions固有イベント履歴を読む"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "C"
+    ],
+    "explanation": "冪等な処理は同じ論理操作が再実行されても副作用を重複させません。CloudWatch Logsを設定して実行詳細を確認できます。",
+    "choiceExplanations": {
+      "A": "請求アラームに実行ステップは残りません。",
+      "B": "正解です。CloudWatch Logsを設定して実行詳細を確認できます。",
+      "C": "正解です。冪等な処理は同じ論理操作が再実行されても副作用を重複させません。",
+      "D": "非同期Expressは少なくとも一回の実行です。",
+      "E": "ExpressではStandardの固有履歴は利用できません。"
+    },
+    "practicalNote": "合成識別子で同じ論理操作の再実行を試し、副作用が重複しないことを確認します。ログ詳細も別に確認し、秘密や顧客情報を残さないようにします。\n\n識別可能な一回のテストで、想定する実行と記録の道筋を書き出します。起動、各ステップ、業務上の最終結果は別々に照合します。再試行、タイムアウト、呼び出しの成功コードだけでは業務処理の完了を証明しません。変更を伴う確認は低リスクの環境で行い、期待した差分と読み戻しの結果を記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+      },
+      {
+        "label": "AWS 技術リファレンス 2",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/cw-logs.html"
+      }
+    ],
+    "relatedServices": [
+      "step-functions"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "workflow"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-183",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "短命なアプリ接続が多く、RDS Proxy対応のデータベースの接続数が上限に近づきます。同じDBを使いながら接続を再利用するサービスはどれですか？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Amazon RDS Proxy"
+      },
+      {
+        "choiceId": "B",
+        "text": "Amazon RDSのスナップショット"
+      },
+      {
+        "choiceId": "C",
+        "text": "CloudFrontのオリジングループ"
+      },
+      {
+        "choiceId": "D",
+        "text": "S3ゲートウェイエンドポイント"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "RDS ProxyはDB接続をプールして再利用し、クライアント接続の頻繁な増減を吸収します。",
+    "choiceExplanations": {
+      "A": "正解です。RDS ProxyはDB接続をプールして再利用し、クライアント接続の頻繁な増減を吸収します。",
+      "B": "スナップショットはSQL接続を受け付けません。",
+      "C": "オリジングループはDB接続を管理しません。",
+      "D": "S3エンドポイントはS3への経路です。"
+    },
+    "practicalNote": "アプリ側の接続とDBに張られた接続を別々に計測します。セッションの使い方によってプール効率が変わるため、実際に近い処理で確認します。\n\n選んだ機能が解決する対象を定義してから、同じ条件で設定前後を比較します。境界条件でアプリが期待どおりに動くかは別に検証し、データベースの稼働状態や設定値の変更だけを成功の証拠としません。想定外の結果が出たら先に対象と適用条件を読み直し、根拠のない設定の変更は行いません。",
+    "officialDocs": [
+      {
+        "label": "AWS 技術リファレンス",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+      }
+    ],
+    "relatedServices": [
+      "rds"
+    ],
+    "relatedTerms": [
+      "rds"
+    ],
+    "relatedComparisons": [
+      "rds-proxy-vs-read-replica-vs-elasticache"
+    ],
+    "tags": [
+      "database"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-184",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "normal",
+    "question": "DynamoDB のパーティションキーは端末 ID、ソートキーは時刻です。他の端末を走査せず、指定端末の最近の更新を複数取得する方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "テーブルを Scan し、端末 ID と時刻で絞り込む"
+      },
+      {
+        "choiceId": "B",
+        "text": "端末 ID と時刻のソートキー条件で Query する"
+      },
+      {
+        "choiceId": "C",
+        "text": "端末 ID だけで GetItem を呼び出す"
+      },
+      {
+        "choiceId": "D",
+        "text": "要求ごとにテーブル全体を S3 にエクスポートする"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Query は一つのパーティションキー値を指定し、ソートキー条件で時刻の範囲を絞れるため、テーブル全体を走査する必要がありません。",
+    "choiceExplanations": {
+      "A": "Scan は広い範囲を読み取ってからフィルターを適用します。",
+      "B": "正解です。Query は既知のパーティションキーとソートキーの範囲で絞り込めます。",
+      "C": "複合プライマリキーの GetItem には両方のキー値が必要です。",
+      "D": "全体のエクスポートは、最近の更新だけを取得する方法ではありません。"
+    },
+    "practicalNote": "異なる二つの端末 ID と時刻の範囲で確認します。更新が多い場合は、ページをまたいだ結果も確認します。\n\n検証テーブルに、区間の直前、区間内、直後のレコードと、同時刻に別の端末から届いたレコードを入れます。境界を含めるか除くか、別の端末が結果に混ざらないかを確認します。結果が一ページに収まらないときは、最後の時刻から推測せず、返された継続キーで次のページを取得します。実際に他の属性での検索が頻繁なら、スキャンに戻す前に、アクセスパターンとインデックス設計を検討します。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB の Query",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.html"
+      },
+      {
+        "label": "DynamoDB の Scan",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Scan.html"
+      },
+      {
+        "label": "DynamoDB の GetItem",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_GetItem.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "rds-vs-dynamodb"
+    ],
+    "tags": [
+      "nosql"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-185",
+    "exam": "CLF-C02",
+    "category": "Cloud Technology and Services",
+    "domain": "Cloud Technology and Services",
+    "difficulty": "easy",
+    "question": "同じ AZ の対応 EC2 インスタンス二台で、一つの io2 EBS ブロックボリュームを使います。同時書き込みはアプリ側で制御済みです。両方に接続できる機能はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "EBS スナップショットのコピー"
+      },
+      {
+        "choiceId": "B",
+        "text": "EFS マウントターゲット"
+      },
+      {
+        "choiceId": "C",
+        "text": "S3 バージョニング"
+      },
+      {
+        "choiceId": "D",
+        "text": "EBS Multi-Attach"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "EBS Multi-Attach は、同じ AZ にある対応 EC2 インスタンスが一つの対応ボリュームを同時にアタッチできるようにします。",
+    "choiceExplanations": {
+      "A": "スナップショットのコピーでは稼働中のブロックボリュームを共有できません。",
+      "B": "EFS のマウントターゲットはファイルアクセス用で、既存の EBS を接続しません。",
+      "C": "S3 バージョニングはオブジェクトの履歴を保持し、ブロック機器を接続しません。",
+      "D": "正解です。Multi-Attach は同じ AZ の対応インスタンスでアタッチを共有できます。"
+    },
+    "practicalNote": "インスタンスとボリュームの対応を確認します。共有ブロックアクセスだけでは、同時書き込みは調整されません。\n\n同じ AZ の対応インスタンス二台と、消去可能な検証用ボリュームで接続を確認します。両方のホストから同じデバイスが見えることと、アプリ側で書き込みを調整できることを分けて確認します。デバイスを検出できても同時書き込みが安全とは限らず、排他的な利用を前提とするファイルシステムを両方からマウントしてはいけません。目的が単なるファイル共有なら、共有ファイルシステムを改めて選びます。",
+    "officialDocs": [
+      {
+        "label": "EBS Multi-Attach",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "ebs"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "storage"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-186",
+    "exam": "CLF-C02",
+    "category": "Billing, Pricing, and Support",
+    "domain": "Billing, Pricing, and Support",
+    "difficulty": "easy",
+    "question": "Route 53、CloudFront、AWS Global Accelerator の検証環境に一週間通信がない。Global Accelerator に発生し続ける料金はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "トラフィックの転送割増料金"
+      },
+      {
+        "choiceId": "B",
+        "text": "アクセラレーターの時間料金"
+      },
+      {
+        "choiceId": "C",
+        "text": "Route 53 のクエリ料金"
+      },
+      {
+        "choiceId": "D",
+        "text": "CloudFront のリクエスト料金"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "通信がなくても、アクセラレーターが存在する時間に応じて AWS が課金する。",
+    "choiceExplanations": {
+      "A": "処理したトラフィックがなければ、その転送に対する割増料金は発生しない。",
+      "B": "正解です。通信がなくても、アクセラレーターが存在する時間に応じて AWS が課金する。",
+      "C": "このケースでは Route 53 のホストゾーンのクエリはない。",
+      "D": "CloudFront のリクエストはアクセラレーターの時間料金とは別である。"
+    },
+    "practicalNote": "アクセラレーターを DNS やキャッシュの選択肢と比較するときは、作成してから削除するまでの時間と、実際に処理したデータ量を別々に見積もる。検証が終わったら依存する名前やアプリケーションがないことを確認し、承認された手順で不要なリソースを片付ける。\n\n流量がゼロのダッシュボードだけを見て、課金も止まったと判断しない。テストの終了日、担当者、予定される固定費、転送量の仮定を残すと、後から請求を確認したときに一時利用との対応が明確になる。",
+    "officialDocs": [
+      {
+        "label": "AWS 料金の説明",
+        "url": "https://aws.amazon.com/global-accelerator/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront"
+    ],
+    "relatedTerms": [
+      "route53"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "pricing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-187",
+    "exam": "CLF-C02",
+    "category": "Billing, Pricing, and Support",
+    "domain": "Billing, Pricing, and Support",
+    "difficulty": "hard",
+    "question": "AWS PrivateLink インターフェイスエンドポイントを二つのアベイラビリティーゾーンに設置している。週末は通信が減るが、両方のエンドポイントは残す。見積もりに入れる項目を二つ選べ。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "各有効ゾーンのエンドポイント時間"
+      },
+      {
+        "choiceId": "B",
+        "text": "インターネットゲートウェイへのルート数"
+      },
+      {
+        "choiceId": "C",
+        "text": "エンドポイントが処理したデータ量"
+      },
+      {
+        "choiceId": "D",
+        "text": "ゲートウェイエンドポイントのルート数"
+      },
+      {
+        "choiceId": "E",
+        "text": "セキュリティグループのルール数"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ],
+    "explanation": "エンドポイントを設置した各ゾーンの時間が、週末も課金される。PrivateLink のデータ処理量は、設置時間とは別に課金される。",
+    "choiceExplanations": {
+      "A": "正解です。エンドポイントを設置した各ゾーンの時間が、週末も課金される。",
+      "B": "インターネットゲートウェイへのルート数はこの料金を決めない。",
+      "C": "正解です。PrivateLink のデータ処理量は、設置時間とは別に課金される。",
+      "D": "ここではゲートウェイ型ではなくインターフェイス型を使う。",
+      "E": "セキュリティグループはアクセスを制御し、この二つの課金量を定義しない。"
+    },
+    "practicalNote": "設置時間とデータ処理量を別々に見積もる。週末の通信が減っても、各ゾーンに残したエンドポイントの時間は減らない。\n\n一方、必要なゾーンを固定費だけで削ると、障害時の使い方に影響しうる。対象リージョンと実際に通る経路を明記し、可用性と料金の両方を見る。経路ごとのデータ量の前提を残しておけば、翌月に通信量の予測だけが変わった場合にも、固定部分と使用量の差を切り分けて説明できる。通信が少ないゾーンにも、障害対策としての役割があるかを別途確認する。",
+    "officialDocs": [
+      {
+        "label": "AWS 料金の説明",
+        "url": "https://aws.amazon.com/privatelink/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "vpc"
+    ],
+    "relatedTerms": [
+      "vpc-endpoint"
+    ],
+    "relatedComparisons": [
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
+    ],
+    "tags": [
+      "vpc"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-188",
+    "exam": "CLF-C02",
+    "category": "Billing, Pricing, and Support",
+    "domain": "Billing, Pricing, and Support",
+    "difficulty": "normal",
+    "question": "ECS on Fargate でタスク数と実行時間は同じまま、次のタスク定義で要求メモリだけを増やす。vCPU とリクエスト数は変わらない。何の料金が上がるか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "リクエスト数が同じなので何も変わらない"
+      },
+      {
+        "choiceId": "B",
+        "text": "Fargate のメモリ料金"
+      },
+      {
+        "choiceId": "C",
+        "text": "課金対象のタスク時間"
+      },
+      {
+        "choiceId": "D",
+        "text": "EC2 ホストの稼働料金"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "設定したタスクメモリと課金時間で計算するため、メモリを増やすとその部分が上がる。",
+    "choiceExplanations": {
+      "A": "アプリケーションのリクエスト数は Fargate のタスク料金の算定基準ではない。",
+      "B": "正解です。設定したタスクメモリと課金時間で計算するため、メモリを増やすとその部分が上がる。",
+      "C": "問題ではタスク数と実行時間を変えないとしている。",
+      "D": "Fargate では自己管理 EC2 のホスト稼働時間を直接請求する形ではない。"
+    },
+    "practicalNote": "見積もりには監視グラフ上の平均メモリ使用量ではなく、タスク定義で指定したリソースと課金対象の稼働時間を使う。より大きい設定を選ぶ前に、CPU とメモリの組み合わせが有効かを確認し、負荷をそろえて応答時間が改善するかを測る。\n\nデータ転送や課金対象の追加ストレージは別の行に残す。これにより、その月だけ料金が上がったときに、設定の差なのかタスク数やほかの使用量が変わったのかを後から切り分けられる。vCPU も変更する場合は、その差額をメモリとは別に記録する。",
+    "officialDocs": [
+      {
+        "label": "AWS 料金の説明",
+        "url": "https://aws.amazon.com/fargate/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "ecs"
+    ],
+    "relatedTerms": [
+      "fargate"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "compute"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-189",
+    "exam": "CLF-C02",
+    "category": "Billing, Pricing, and Support",
+    "domain": "Billing, Pricing, and Support",
+    "difficulty": "normal",
+    "question": "オンデマンドの Lambda Event Functions と Lambda Managed Instances を比較する。Managed Instances のコンピュート料金の違いを反映する見積もりはどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Lambda リクエストに EC2 容量と管理料金を加える"
+      },
+      {
+        "choiceId": "B",
+        "text": "関数に設定したメモリと呼び出し時間だけで計算"
+      },
+      {
+        "choiceId": "C",
+        "text": "容量料金なしで Lambda リクエストのみ"
+      },
+      {
+        "choiceId": "D",
+        "text": "ECS タスクの vCPU とメモリのみ"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "Managed Instances はリクエスト料金に加えて EC2 容量とその管理料金がかかる。",
+    "choiceExplanations": {
+      "A": "正解です。Managed Instances はリクエスト料金に加えて EC2 容量とその管理料金がかかる。",
+      "B": "呼び出し時間と設定メモリは通常のオンデマンド Event Functions の計算方法である。",
+      "C": "基盤となる EC2 容量と管理料金を除外することはできない。",
+      "D": "ECS のタスクリソースは Lambda Managed Instances の課金単位ではない。"
+    },
+    "practicalNote": "同じ負荷の想定で二つのモデルを比べる。リクエスト数と必要な EC2 容量を分けて見積もり、関数コードやパッケージが同じでも料金の基準は変わると考える。\n\n平均値だけでなくピークと閑散時間を記録し、対象リージョンとアカウントに適用される料金や割引を確認する。管理料金を別に示すと、請求の増減をリクエストの変化だけで説明しようとして判断を誤るのを防げる。切り替えの判断資料には、ピークと閑散時間を含む一日の比較と、元の料金表の参照日も残す。",
+    "officialDocs": [
+      {
+        "label": "AWS 料金の説明",
+        "url": "https://aws.amazon.com/lambda/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-190",
+    "exam": "CLF-C02",
+    "category": "Billing, Pricing, and Support",
+    "domain": "Billing, Pricing, and Support",
+    "difficulty": "easy",
+    "question": "検証環境で Secrets Manager のシークレットを保管しているが、今月は一度も読み取らない。無料枠を除き、引き続きかかりうるのはどの料金か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "シークレットの保管料金"
+      },
+      {
+        "choiceId": "B",
+        "text": "ゼロ回分の取得 API 料金"
+      },
+      {
+        "choiceId": "C",
+        "text": "自動起動する EC2 の料金"
+      },
+      {
+        "choiceId": "D",
+        "text": "Parameter Store の高度なパラメータ料金"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "アプリが値を取得しなくても、シークレットを保持している期間は課金される。",
+    "choiceExplanations": {
+      "A": "正解です。アプリが値を取得しなくても、シークレットを保持している期間は課金される。",
+      "B": "このケースでは取得 API を呼び出していない。",
+      "C": "シークレットを保持しても EC2 は起動しない。",
+      "D": "Secrets Manager と Parameter Store のリソースと料金は別である。"
+    },
+    "practicalNote": "請求を読むときは、保持するシークレットの数と、取得や管理に使った API 呼び出しの件数を分ける。使用頻度だけで不要と判断せず、所有者や復旧手順、定期ジョブなどの依存を先に確認する。\n\n非機密の設定には別の保存先も選べるが、料金だけを理由に認証情報を移して、適切なアクセス制御やローテーションを失わないようにする。削除しない理由や見直す日を残すと、翌月の固定部分を説明しやすい。変更後は、復旧手順で必要なシークレットを取得できることも確認する。",
+    "officialDocs": [
+      {
+        "label": "AWS 料金の説明",
+        "url": "https://aws.amazon.com/secrets-manager/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "secrets-manager"
+    ],
+    "relatedTerms": [
+      "systems-manager"
+    ],
+    "relatedComparisons": [
+      "secrets-manager-vs-parameter-store"
+    ],
+    "tags": [
+      "systems-manager"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-191",
+    "exam": "CLF-C02",
+    "category": "Billing, Pricing, and Support",
+    "domain": "Billing, Pricing, and Support",
+    "difficulty": "normal",
+    "question": "Kinesis Data Streams のプロビジョンドモードで週末もシャード数を維持する。プロデューサーはレコードを送信しない。どの容量料金が残るか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "未送信データの PUT 料金"
+      },
+      {
+        "choiceId": "B",
+        "text": "プロビジョンドシャードの時間料金"
+      },
+      {
+        "choiceId": "C",
+        "text": "Firehose の取り込み料金"
+      },
+      {
+        "choiceId": "D",
+        "text": "MSK クラスター単位の管理料金"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "レコードが送信されなくてもシャードは設置時間に応じて課金される。",
+    "choiceExplanations": {
+      "A": "書き込みがないので、この期間の対応する PUT ペイロード料金は発生しない。",
+      "B": "正解です。レコードが送信されなくてもシャードは設置時間に応じて課金される。",
+      "C": "このケースは Data Streams で、Firehose の配信ストリームではない。",
+      "D": "構成に MSK クラスターは含まれていない。"
+    },
+    "practicalNote": "プロビジョンドモードでは、シャードを維持した時間と実際の書き込み量を切り分ける。維持するシャードを減らす前に、次のピークや読者側の需要、その前に容量を確保できるかを確認する。\n\nアイドル容量の長さが支配的なら、現在のオンデマンド料金の条件と比較する。対象リージョンと予測期間を明記し、週末にレコードがなかったという理由だけで、設置済みの容量までゼロ円として扱わない。モードごとに、同じ読み取りトラフィックの仮定と同じ保持期間で試算する。",
+    "officialDocs": [
+      {
+        "label": "AWS 料金の説明",
+        "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [
+      "kinesis"
+    ],
+    "relatedComparisons": [
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
+    ],
+    "tags": [
+      "billing"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-192",
+    "exam": "CLF-C02",
+    "category": "Billing, Pricing, and Support",
+    "domain": "Billing, Pricing, and Support",
+    "difficulty": "hard",
+    "question": "Express ワークフローの Map 状態でより大きな入力を処理する。課金対象メモリと月間実行回数が増加し、一回の課金時間は同じである。ログと下流サービスを除いて増える料金の使用量はどれか。二つ選べ。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "実行リクエストの合計件数"
+      },
+      {
+        "choiceId": "B",
+        "text": "Standard の状態遷移単価"
+      },
+      {
+        "choiceId": "C",
+        "text": "EC2 インスタンスの稼働時間"
+      },
+      {
+        "choiceId": "D",
+        "text": "最大ペイロードクォータ"
+      },
+      {
+        "choiceId": "E",
+        "text": "メモリ時間の課金使用量の合計"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "E"
+    ],
+    "explanation": "実行が増えると Express の実行リクエストの件数が増える。一回の課金時間が同じでも、課金対象メモリと回数の増加により使用量の合計は増える。",
+    "choiceExplanations": {
+      "A": "正解です。実行が増えると Express の実行リクエストの件数が増える。",
+      "B": "このケースは Express であり、Standard の状態遷移料金は適用しない。",
+      "C": "このワークフローは EC2 インスタンス時間で課金されない。",
+      "D": "クォータは上限であり、測定される課金用の使用量ではない。",
+      "E": "正解です。一回の課金時間が同じでも、課金対象メモリと回数の増加により使用量の合計は増える。"
+    },
+    "practicalNote": "Express では実行リクエスト数と、各実行のメモリと課金時間を掛け合わせた量を集計する。設定変更前後の代表的な実行を比較し、状態の数だけを価格表に当てはめない。\n\n統合先の使用料や CloudWatch Logs は別の行にして、下流サービスの増加と混同しない。どの期間のトラフィックを比較したか、メモリと時間の仮定が同じかをメモしておくと、後から見積もりと実績が異なった際にも要因を切り分けられる。入力の件数が大きく違う場合は、サンプルを分けて比較する。",
+    "officialDocs": [
+      {
+        "label": "AWS 料金の説明",
+        "url": "https://aws.amazon.com/step-functions/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "step-functions"
+    ],
+    "relatedTerms": [
+      "step-functions"
+    ],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "step-functions"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
   }
 ]
