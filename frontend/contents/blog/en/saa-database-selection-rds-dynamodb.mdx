@@ -44,7 +44,7 @@ In a single transaction on the writer, run `UPDATE events SET remaining = remain
 
 ## 4. DynamoDB: put the condition on the Update
 
-Use one `TransactWriteItems` request with an Update on the event stock item and a Put on a different item whose key identifies the order. The Update has the condition `remaining > :zero`; the Put can require that the order key does not already exist. Use the Update action itself to check the stock. DynamoDB does not let a separate ConditionCheck and Update target the same item in one transaction. If either action fails, neither write is committed. Handle a transaction conflict separately from a failed stock condition: the former can merit a bounded retry, but the latter means this attempt did not obtain a seat.
+Use one `TransactWriteItems` request with an Update on the event stock item and a Put on a different item whose key identifies the order. The Update has the condition `remaining > :zero`, and the Put on the distinct order item must use `attribute_not_exists(orderId)` (here, `orderId` is the order item’s partition key). A repeat with the same order ID after the original commits fails that Put condition: the order is not overwritten and the transaction does not decrement stock again. Use the Update action itself to check the stock. DynamoDB does not let a separate ConditionCheck and Update target the same item in one transaction. If either action fails, neither write is committed. Handle a transaction conflict separately from a failed stock condition: the former can merit a bounded retry, but the latter means this attempt did not obtain a seat.
 
 ## 5. Verify outcomes, not just response codes
 
