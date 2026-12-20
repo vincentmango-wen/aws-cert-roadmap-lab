@@ -8505,48 +8505,48 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "easy",
-    "question": "A system needs EC2 instances in two failure-isolated locations in Tokyo while staying in the same AWS Region. Which placement meets both requirements?",
+    "question": "Two Availability Zones use separate private subnets. The team chooses zonal NAT gateways and wants each subnet's outbound path to avoid relying on the other zone. Which placement fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Two Availability Zones in Tokyo"
+        "text": "Use a zonal NAT gateway in each subnet's own zone"
       },
       {
         "choiceId": "B",
-        "text": "Two subnets in one Availability Zone"
+        "text": "Share one zonal NAT gateway in the first zone"
       },
       {
         "choiceId": "C",
-        "text": "Two Regions in Asia Pacific"
+        "text": "Put both zonal NAT gateways in the first zone"
       },
       {
         "choiceId": "D",
-        "text": "Two edge locations in Japan"
+        "text": "Move the zonal NAT gateway to another Region"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "The two zones are distinct failure-isolation locations within one Region.",
+    "explanation": "Keep each private subnet's route pointed at the zonal NAT gateway in its own Availability Zone. This avoids making both zones depend on a NAT gateway in one zone.",
     "choiceExplanations": {
-      "A": "Correct. The two zones are distinct failure-isolation locations within one Region.",
-      "B": "Both subnets share a zone failure boundary.",
-      "C": "Separate Regions break the single-Region requirement.",
-      "D": "Edge locations are not EC2 Availability Zones."
+      "A": "Correct. Keep each private subnet's route pointed at the zonal NAT gateway in its own Availability Zone. This avoids making both zones depend on a NAT gateway in one zone.",
+      "B": "A shared gateway makes the second zone's outbound path depend on the first zone.",
+      "C": "Two gateways in one zone leave both paths dependent on that zone.",
+      "D": "A zonal NAT gateway in another Region does not supply this VPC's local outbound path."
     },
-    "practicalNote": "Inventory instance zone IDs as well as subnet IDs so the failure-domain diversity is visible in the evidence.\n\nMap dependencies to the same failure boundaries. If an apparently redundant component still depends on one zone, a zone outage can still take the service down; distinguish that from a full-Region requirement.",
+    "practicalNote": "A NAT gateway has redundancy within its own zone, which is different from having independent paths in two zones. For a zonal design, inspect each private subnet's route table and match its default route's gateway to the correct zone. If considering regional NAT instead, evaluate that mode independently rather than applying the same placement rule.\n\nRecord which subnet uses which gateway. An extra gateway does not increase fault isolation until the routes actually use it.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html"
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html"
       }
     ],
     "relatedServices": [
-      "ec2"
+      "nat-gateway"
     ],
     "relatedTerms": [
       "vpc"
     ],
     "relatedComparisons": [
-      "aws-compute-ec2-lambda-ecs"
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
     ],
     "tags": [
       "availability-zone"
@@ -8561,48 +8561,48 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "The payments team can tolerate almost no lost data, but can spend up to one hour restoring service. Which objective describes the time allowed to restore service?",
+    "question": "A supported EBS Multi-AZ volume is already attached to the standby EC2 instance. Storage failover succeeded, but clients still reach the failed application. What completes service recovery?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Recovery point objective"
+        "text": "Copy the standby volume into another Region"
       },
       {
         "choiceId": "B",
-        "text": "The backup retention period"
+        "text": "Wait for EBS to redirect application traffic"
       },
       {
         "choiceId": "C",
-        "text": "The database maintenance window"
+        "text": "Detach the standby volume before every promotion"
       },
       {
         "choiceId": "D",
-        "text": "Recovery time objective"
+        "text": "Start and verify the standby application, then redirect traffic"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "RTO is the target for how long restoring service can take.",
+    "explanation": "EBS failover switches the active storage replica. It does not start the application or route clients, so verify the application on the standby instance before redirecting traffic.",
     "choiceExplanations": {
-      "A": "RPO measures acceptable data loss in time.",
-      "B": "Retention describes how far backups are kept.",
-      "C": "Maintenance windows schedule planned work, not incident recovery.",
-      "D": "Correct. RTO is the target for how long restoring service can take."
+      "A": "The promoted replica is already available locally; a regional copy does not redirect clients.",
+      "B": "EBS changes which storage replica is active, not where client requests go.",
+      "C": "The standby attachment can already exist before promotion. It is not mandatory to detach it first.",
+      "D": "Correct. EBS failover switches the active storage replica. It does not start the application or route clients, so verify the application on the standby instance before redirecting traffic."
     },
-    "practicalNote": "Time an isolated restore through service acceptance, and measure the restored data timestamp separately.\n\nA recovery plan is an assertion until exercised. Use nonproduction data to measure recovery against the actual acceptance criteria, and retain only the reviewed evidence, not a copied production payload.",
+    "practicalNote": "Separate storage recovery from application recovery in the runbook. On the promoted instance, follow the operating system's disk discovery and mounting procedure, then exercise a synthetic application request. Route clients only after the expected response. Record storage promotion and successful application access as separate checkpoints.\n\nKeep a separate checkpoint for client routing. If the app does not pass its functional check, storage readiness by itself is not authorization to redirect production traffic.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/plan-for-disaster-recovery-dr.html"
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
       }
     ],
     "relatedServices": [
-      "rds"
+      "ebs"
     ],
     "relatedTerms": [
-      "aws-backup"
+      "ec2"
     ],
     "relatedComparisons": [
-      "multi-az-vs-read-replica"
+      "s3-vs-ebs-vs-efs"
     ],
     "tags": [
       "resilience"
@@ -8617,45 +8617,45 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "A team moves from self-managed EC2 to a Lambda managed runtime with automatic updates. Its function bundles third-party dependencies. Which patching duty remains with the team?",
+    "question": "An API moves from self-managed hosts to ECS on Fargate. It must still meet its memory needs and run its own application image. What must its team specify?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Patch the underlying Lambda hosts"
+        "text": "The host operating-system patch window"
       },
       {
         "choiceId": "B",
-        "text": "Update the host hypervisor"
+        "text": "The physical server replacement plan"
       },
       {
         "choiceId": "C",
-        "text": "Replace the physical network hardware"
+        "text": "The container host provisioning script"
       },
       {
         "choiceId": "D",
-        "text": "Patch the libraries bundled with the function"
+        "text": "The container image and task memory"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "Automatic runtime updates do not maintain libraries the customer packages and deploys.",
+    "explanation": "With ECS on Fargate, AWS manages the underlying hosts. The team still defines the container image and allocates memory for its task.",
     "choiceExplanations": {
-      "A": "AWS maintains the underlying hosts for Lambda.",
-      "B": "The hypervisor is not managed by the customer.",
-      "C": "AWS operates the physical network infrastructure.",
-      "D": "Correct. Automatic runtime updates do not maintain libraries the customer packages and deploys."
+      "A": "Fargate removes host operating-system patching from the team's operational duties.",
+      "B": "Physical server replacement is an AWS infrastructure responsibility.",
+      "C": "The team does not provision the container hosts for Fargate tasks.",
+      "D": "Correct. With ECS on Fargate, AWS manages the underlying hosts. The team still defines the container image and allocates memory for its task."
     },
-    "practicalNote": "Keep the deployed dependency inventory tied to the function version rather than assuming a managed-runtime update fixes application dependencies.\n\nSeparate provider-managed infrastructure work from application and data decisions that remain with the customer. Write the expected verification and owner down rather than assuming that a managed service implies a fully managed application.",
+    "practicalNote": "Review the task definition when moving from host-based deployment. Verify that its image identifies the intended release and that its memory supports representative requests. Track task restarts or memory errors independently of host maintenance. A managed compute layer does not validate your application's configuration.\n\nVerify the application and task settings independently from the host service. Record a reproducible image reference and the observed memory needs for the next release.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html"
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html"
       }
     ],
     "relatedServices": [
-      "lambda"
+      "fargate"
     ],
     "relatedTerms": [
-      "ec2"
+      "ecs"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
@@ -8673,51 +8673,51 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "Jobs queue up under burst traffic. The owner wants to measure when customers get their completed results rather than whether the service is running. Which measurement directly addresses the requirement?",
+    "question": "A Firehose stream accepts uploads from a producer. During traffic bursts, the team needs to tell whether delivery to S3 is falling behind. Which signal directly helps?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Time from job acceptance to completed results"
+        "text": "Firehose delivery data freshness for S3"
       },
       {
         "choiceId": "B",
-        "text": "The number of worker deployments"
+        "text": "Number of successful producer requests"
       },
       {
         "choiceId": "C",
-        "text": "CPU utilization on the producer"
+        "text": "Current count of producer instances"
       },
       {
         "choiceId": "D",
-        "text": "The size of each message"
+        "text": "Total storage used by the S3 bucket"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "End-to-end time includes queue waiting and actual processing before completion.",
+    "explanation": "DeliveryToS3.DataFreshness shows the age of the oldest record in Firehose relative to arrival. It helps distinguish accepted input from timely delivery to S3.",
     "choiceExplanations": {
-      "A": "Correct. End-to-end time includes queue waiting and actual processing before completion.",
-      "B": "Deployment count does not measure customer waiting.",
-      "C": "Producer CPU does not measure consumer backlog.",
-      "D": "Message size alone does not show completion time."
+      "A": "Correct. DeliveryToS3.DataFreshness shows the age of the oldest record in Firehose relative to arrival. It helps distinguish accepted input from timely delivery to S3.",
+      "B": "The producer's success confirms acceptance, not completion of S3 delivery.",
+      "C": "An instance count does not measure how long accepted data waits for delivery.",
+      "D": "Total stored bytes include old data and do not reveal current delivery delay."
     },
-    "practicalNote": "Capture acceptance and successful-result timestamps using the same job identity; inspect queue age as a diagnostic, not a substitute for delivery evidence.\n\nUse the metric closest to the requirement before creating a threshold. Pair it with a diagnostic metric that points to cause, and record when you expect the on-call to act rather than treating a dashboard as the decision.",
+    "practicalNote": "Send a small batch with known IDs to an isolated prefix. Correlate the freshness metric with object arrival and the appearance of those IDs. If the metric worsens, collect the delivery error and permission diagnostics before attributing the lag to the producer.\n\nUse destination freshness as a delivery signal, not a proof that every individual record arrived. Keep the producer, delivery, and destination evidence distinct in the incident record.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_prevent_interaction_failure_loosely_coupled_system.html"
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/monitoring-with-cloudwatch-metrics.html"
       }
     ],
     "relatedServices": [
-      "sqs"
+      "kinesis"
     ],
     "relatedTerms": [
-      "cloudwatch"
+      "s3"
     ],
     "relatedComparisons": [
-      "sqs-standard-vs-fifo"
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
     ],
     "tags": [
-      "decoupling"
+      "monitoring"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -8729,51 +8729,51 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "Engineers set up alarms manually, but threshold values are often missed after handoffs. Which operational excellence practice makes future changes reproducible and reviewable?",
+    "question": "The same Lambda application runs in test and production. Each environment needs its own nonsecret log level and API URL without rebuilding the package. Which configuration design fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Give all operators broader write access"
+        "text": "Store both environments' settings in the deployment package"
       },
       {
         "choiceId": "B",
-        "text": "Document alarm thresholds after every incident"
+        "text": "Give both environments the production settings path"
       },
       {
         "choiceId": "C",
-        "text": "Keep each environment's settings in separate screenshots"
+        "text": "Store only the log level in a shared path"
       },
       {
         "choiceId": "D",
-        "text": "Store reproducible alarm settings in version control"
+        "text": "Read environment-specific settings from Parameter Store paths"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "Versioned configuration permits review and can be reapplied to recreate the same thresholds.",
+    "explanation": "Separate Parameter Store paths let the same application retrieve both nonsecret settings for its environment without rebuilding the code package.",
     "choiceExplanations": {
-      "A": "More permissions do not standardize alarm changes.",
-      "B": "Post-incident notes do not apply a repeatable configuration.",
-      "C": "Screenshots are not reusable deployment inputs.",
-      "D": "Correct. Versioned configuration permits review and can be reapplied to recreate the same thresholds."
+      "A": "Packaging the values makes changes require a new package.",
+      "B": "A production-only path does not supply the distinct test settings.",
+      "C": "A shared log-level entry cannot supply two distinct settings and leaves the URL unaddressed.",
+      "D": "Correct. Separate Parameter Store paths let the same application retrieve both nonsecret settings for its environment without rebuilding the code package."
     },
-    "practicalNote": "Use a reviewed alarm definition and compare the deployed threshold and notification target to it after applying the change.\n\nKeep the decision and evidence connected: identify the expected reduction or reproducibility goal, measure an ordinary operating period and check exceptions. A slogan or a service name does not establish the intended improvement.",
+    "practicalNote": "Use predictable paths such as /test/app and /prod/app. Before release, make sure each environment resolves both values from the intended path, and constrain its role appropriately. Test a configuration change in the test environment before applying the same operational procedure to production.\n\nHandle production changes as recorded configuration changes even when no code is rebuilt. Confirm both expected settings again after a rollback rather than inferring values from the path names.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/wellarchitected/2025-02-25/framework/ops_dev_integ_conf_mgmt_sys.html"
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/sysman-paramstore-hierarchies.html"
       }
     ],
     "relatedServices": [
-      "cloudwatch"
+      "systems-manager"
     ],
     "relatedTerms": [
-      "cloudformation"
+      "lambda"
     ],
     "relatedComparisons": [
-      "cloudwatch-vs-cloudtrail-vs-config"
+      "secrets-manager-vs-parameter-store"
     ],
     "tags": [
-      "well-architected"
+      "configuration"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -8841,27 +8841,27 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "hard",
-    "question": "A booking service wants to prove its standby Region can take over without touching production orders. Which two actions meet these goals?",
+    "question": "A Kinesis stream carries events from many shops. A recovery drill must replay one shop's test events in order without moving the live reader's checkpoint. Which two choices meet these requirements?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Inspect the primary dashboard without exercising the standby"
+        "text": "Set the live reader back to its earliest position"
       },
       {
         "choiceId": "B",
-        "text": "Route test traffic to the standby and verify end-to-end processing"
+        "text": "Replay before expiry through an independent test reader"
       },
       {
         "choiceId": "C",
-        "text": "Use synthetic orders in the recovery drill"
+        "text": "Use one partition key and serial PutRecord with sequence ordering"
       },
       {
         "choiceId": "D",
-        "text": "Reuse production customer orders for realism"
+        "text": "Use a different partition key for each test event"
       },
       {
         "choiceId": "E",
-        "text": "Assert recovery based only on the second Region existing"
+        "text": "Wait for the records to expire before replaying"
       }
     ],
     "questionType": "multiple",
@@ -8869,29 +8869,33 @@
       "B",
       "C"
     ],
-    "explanation": "Synthetic orders keep real customer transactions out of the exercise. Accepting and persisting the test orders proves a useful standby recovery path.",
+    "explanation": "Use a separate reader to replay retained events without changing the live reader's checkpoint. Send that shop's events serially using one key and PutRecord sequencing.",
     "choiceExplanations": {
-      "A": "Primary-only monitoring does not exercise the standby.",
-      "B": "Correct. Accepting and persisting the test orders proves a useful standby recovery path.",
-      "C": "Correct. Synthetic orders keep real customer transactions out of the exercise.",
-      "D": "Real orders violate the isolation requirement.",
-      "E": "The Region existing does not prove recovery behavior."
+      "A": "Moving the live reader's checkpoint violates the isolation requirement.",
+      "B": "Correct. The separate reader can start at the retained data while the live reader stays at its own position.",
+      "C": "Correct. One key keeps the writes on one shard during the drill. Serial PutRecord with SequenceNumberForOrdering preserves their sequence.",
+      "D": "Different keys can put the events in different shards where relative order is not guaranteed.",
+      "E": "Once the retention window expires, those stream records cannot be read back from the stream."
     },
-    "practicalNote": "Use dedicated test identifiers, validate that the standby can serve the complete synthetic transaction, and check that no operational queue or customer callback received it.\n\nA recovery plan is an assertion until exercised. Use nonproduction data to measure recovery against the actual acceptance criteria, and retain only the reviewed evidence, not a copied production payload.",
+    "practicalNote": "For the isolated drill, use synthetic record IDs and record the independent test reader's starting point. Avoid resharding during this exercise, and send the events in sequence without concurrent writes for that key. Compare the recovered order only within the chosen shard scope; do not infer global ordering.\n\nA recovery reader must store its checkpoints apart from the production reader. Keep the retention requirement longer than the time needed to discover the issue and perform the replay.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel13-bp03.html"
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html"
+      },
+      {
+        "label": "AWS technical reference 2",
+        "url": "https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecord.html"
       }
     ],
     "relatedServices": [
-      "ecs"
+      "kinesis"
     ],
     "relatedTerms": [
-      "route53"
+      "s3"
     ],
     "relatedComparisons": [
-      "aws-compute-ec2-lambda-ecs"
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
     ],
     "tags": [
       "resilience"
@@ -8906,51 +8910,51 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "easy",
-    "question": "Training hosts are idle throughout weekends. Which change applies the sustainability principle without interrupting scheduled classes?",
+    "question": "A Fargate service must keep some tasks ready, but its peak-sized fleet stays underused overnight. Which change reduces idle capacity as demand falls?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Store extra copies of temporary logs"
+        "text": "Set desired capacity permanently to the peak count"
       },
       {
         "choiceId": "B",
-        "text": "Stop idle training hosts between sessions"
+        "text": "Scale the ECS service task count with utilization"
       },
       {
         "choiceId": "C",
-        "text": "Move the same idle hosts to another Region"
+        "text": "Increase per-task memory for the whole fleet"
       },
       {
         "choiceId": "D",
-        "text": "Leave peak capacity running all week"
+        "text": "Replace task metrics with deployment notifications"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Stopping hosts outside teaching hours avoids running capacity that users do not need.",
+    "explanation": "ECS Service Auto Scaling can reduce running tasks when demand falls and increase them when it rises. A minimum task count keeps the needed capacity available.",
     "choiceExplanations": {
-      "A": "Extra log copies consume more storage.",
-      "B": "Correct. Stopping hosts outside teaching hours avoids running capacity that users do not need.",
-      "C": "Moving idle hosts does not remove idle work.",
-      "D": "Unneeded peak capacity keeps consuming resources."
+      "A": "Keeping peak capacity permanently retains the unused tasks overnight.",
+      "B": "Correct. ECS Service Auto Scaling can reduce running tasks when demand falls and increase them when it rises. A minimum task count keeps the needed capacity available.",
+      "C": "Increasing memory changes resources per task, not how many tasks remain idle.",
+      "D": "Release notifications do not scale the service with demand."
     },
-    "practicalNote": "Compare actual class schedules and idle hours before enabling a stop schedule. Persistent volumes may still exist and charge even when hosts are stopped.\n\nKeep the decision and evidence connected: identify the expected reduction or reproducibility goal, measure an ordinary operating period and check exceptions. A slogan or a service name does not establish the intended improvement.",
+    "practicalNote": "Choose a minimum that preserves service during quiet hours, a maximum that suits the forecast, and a target derived from representative traffic. Observe the task count and user-facing latency before and after scaling. If latency rises, reconsider the target or capacity floor rather than treating fewer tasks as success.\n\nTrack savings and service health together. Inspect both the scaling activity records and the actual resource use before changing the scaling target again.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/sustainability-pillar/sustainability-pillar.html"
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html"
       }
     ],
     "relatedServices": [
-      "ec2"
+      "ecs"
     ],
     "relatedTerms": [
-      "auto-scaling"
+      "fargate"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
-      "well-architected"
+      "elasticity"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -8962,48 +8966,48 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "A company subscribes to commercial SaaS to replace forms software it currently runs on EC2, without migrating the existing application. Which migration strategy describes the decision?",
+    "question": "A team migrating self-managed Kafka wants managed infrastructure and must retain its existing Kafka producer and consumer APIs. Which AWS service fits both requirements?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Rehost the application unchanged"
+        "text": "Amazon Kinesis Data Streams"
       },
       {
         "choiceId": "B",
-        "text": "Repurchase the capability as SaaS"
+        "text": "Amazon Managed Streaming for Apache Kafka"
       },
       {
         "choiceId": "C",
-        "text": "Retain the current system indefinitely"
+        "text": "Amazon Data Firehose with Direct PUT"
       },
       {
         "choiceId": "D",
-        "text": "Retire the capability without replacing it"
+        "text": "Amazon S3 with event notifications"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Repurchase replaces the existing product with a different commercial service, including an eligible SaaS replacement.",
+    "explanation": "Amazon MSK manages the Kafka infrastructure while supporting Kafka producers and consumers. Validate client authentication and settings for the selected cluster during migration.",
     "choiceExplanations": {
-      "A": "Rehosting keeps the application and relocates it.",
-      "B": "Correct. Repurchase replaces the existing product with a different commercial service, including an eligible SaaS replacement.",
-      "C": "Retaining leaves the current service in place.",
-      "D": "Retiring removes it without a substitute."
+      "A": "Kinesis Data Streams provides retained streams through its own APIs rather than a Kafka-compatible broker.",
+      "B": "Correct. Amazon MSK manages the Kafka infrastructure while supporting Kafka producers and consumers. Validate client authentication and settings for the selected cluster during migration.",
+      "C": "Firehose Direct PUT accepts delivery records, not native Kafka producers and consumers.",
+      "D": "S3 event notifications do not expose Kafka producer and consumer APIs."
     },
-    "practicalNote": "Inventory the data export and identity integrations even when the old application is not being moved; the vendor change does not eliminate those validation tasks.\n\nClarify which behavior is managed and which business requirement remains yours. Preserve the agreed validation criteria so a migration or managed-service decision is not confused with complete operational acceptance.",
+    "practicalNote": "Use a nonproduction topic and representative clients before migrating. Confirm that both producer and consumer can authenticate to the selected cluster, and test a known partition key. Preserve technically important client behavior rather than checking only whether the new service can receive an event.\n\nDocument the supported cluster configuration, client authentication, and migration acceptance criteria. Keep the existing clients available until you have evidence that both directions work.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html"
+        "url": "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
       }
     ],
     "relatedServices": [
-      "ec2"
+      "kinesis"
     ],
     "relatedTerms": [
-      "ec2"
+      "kinesis"
     ],
     "relatedComparisons": [
-      "aws-compute-ec2-lambda-ecs"
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
     ],
     "tags": [
       "migration"
@@ -9018,48 +9022,48 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "A contract requires a dataset to remain stored in the AWS Europe (Frankfurt) Region, although analysts may access it remotely. Which placement complies with the requirement?",
+    "question": "A training site must return the locale-specific endpoint associated with each visitor's detected country, even if another endpoint is faster. Which Route 53 routing policy fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Place data in whichever Region is cheapest"
+        "text": "Latency routing"
       },
       {
         "choiceId": "B",
-        "text": "Copy the originals to each analyst's closest Region"
+        "text": "Weighted routing"
       },
       {
         "choiceId": "C",
-        "text": "Keep the data in a Frankfurt S3 bucket"
+        "text": "Geolocation routing"
       },
       {
         "choiceId": "D",
-        "text": "Store replicas in Frankfurt and London"
+        "text": "Failover routing"
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "The bucket location keeps stored data within the required Region.",
+    "explanation": "Geolocation routing uses the geographic location of the query to select the configured record. That differs from choosing an endpoint for latency or switching to a standby.",
     "choiceExplanations": {
-      "A": "The cheapest Region may violate the contract.",
-      "B": "Local analyst replicas would store data elsewhere.",
-      "C": "Correct. The bucket location keeps stored data within the required Region.",
-      "D": "A London replica stores data outside Frankfurt."
+      "A": "Latency routing chooses for performance rather than mapping visitors to configured country records.",
+      "B": "Weighted routing distributes responses by configured weights rather than detected countries.",
+      "C": "Correct. Geolocation routing uses the geographic location of the query to select the configured record. That differs from choosing an endpoint for latency or switching to a standby.",
+      "D": "Failover routing selects primary or standby according to health, not by country."
     },
-    "practicalNote": "Review replication, backup destinations, and any exported copies separately from the remote location of the analyst.\n\nDocument exactly what must remain in a Region and what may transit or be accessed elsewhere. A deployment name or the location of a console session is not a substitute for inspecting the actual storage and copy settings.",
+    "practicalNote": "Set a default record for locations you do not configure or Route 53 does not recognize. Sample DNS answers from the relevant locations before launch. DNS location-based routing helps direct visitors but is not a guarantee about the location where customer data is stored.\n\nUse nonproduction records when rehearsing. Check the default result as well as configured countries; otherwise an unhandled location may have no useful answer.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geo.html"
       }
     ],
     "relatedServices": [
-      "s3"
+      "route53"
     ],
     "relatedTerms": [
-      "s3"
+      "cloudfront"
     ],
     "relatedComparisons": [
-      "s3-vs-ebs-vs-efs"
+      "route53-vs-cloudfront-vs-global-accelerator"
     ],
     "tags": [
       "region"
@@ -9074,51 +9078,51 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "A team uses automated RDS backups instead of running its own daily backup scripts. Which decision remains the team's responsibility?",
+    "question": "A conventional RDS database must keep its SQL engine and relational schema. Its writer consistently needs more memory. Which scaling choice most directly addresses the constraint?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Upgrade the storage appliance firmware"
+        "text": "Raise its read replica count"
       },
       {
         "choiceId": "B",
-        "text": "Decide which hardware stores the managed backups"
+        "text": "Raise DynamoDB provisioned capacity"
       },
       {
         "choiceId": "C",
-        "text": "Select an appropriate automated backup retention period"
+        "text": "Choose an RDS DB instance class with more memory"
       },
       {
         "choiceId": "D",
-        "text": "Select the host's hypervisor patch level"
+        "text": "Move the writer to an additional DNS record"
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "The customer chooses a retention setting that supports its recovery requirements; AWS runs the automated backups.",
+    "explanation": "The DB instance class determines available compute and memory. Selecting a class with more memory can scale the writer without changing the SQL engine or relational schema.",
     "choiceExplanations": {
-      "A": "The customer does not patch managed storage firmware.",
-      "B": "Hardware placement is part of the managed service.",
-      "C": "Correct. The customer chooses a retention setting that supports its recovery requirements; AWS runs the automated backups.",
-      "D": "The underlying hypervisor is operated by AWS."
+      "A": "Read replicas offload suitable reads but do not increase the current writer's own memory.",
+      "B": "DynamoDB capacity is unrelated to a conventional RDS writer's memory.",
+      "C": "Correct. The DB instance class determines available compute and memory. Selecting a class with more memory can scale the writer without changing the SQL engine or relational schema.",
+      "D": "A DNS record does not change the memory of a database instance."
     },
-    "practicalNote": "Confirm the chosen retention at the database and practice a restore. Do not treat an independent cross-Region disaster recovery copy as inherent in every retention policy.\n\nClarify which behavior is managed and which business requirement remains yours. Preserve the agreed validation criteria so a migration or managed-service decision is not confused with complete operational acceptance.",
+    "practicalNote": "Check actual database memory pressure and query behavior before resizing. Verify the larger class is offered for the engine and deployment configuration, and account for modification interruptions. Compare application latency and memory after the change rather than assuming that a larger instance fixes query or schema problems.\n\nMeasure the writer rather than averaging it together with replicas. Keep a rollback option and confirm it is viable before beginning a disruptive modification.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html"
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.DBInstanceClass.html"
       }
     ],
     "relatedServices": [
       "rds"
     ],
     "relatedTerms": [
-      "aws-backup"
+      "dynamodb"
     ],
     "relatedComparisons": [
       "rds-vs-dynamodb"
     ],
     "tags": [
-      "managed-infrastructure"
+      "database"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -9130,45 +9134,45 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "hard",
-    "question": "The test account scales to the peak forecast. Production quotas are unverified. Which preparation reduces the risk of being unable to scale during launch?",
+    "question": "An on-demand Lambda launch has the same peak request rate as a rehearsal, but production requests take longer. Both use the same concurrency allowance. Which additional risk should the team check?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Compare production Region quotas against projected peak consumption before the event"
+        "text": "Higher required concurrency could reach the allowance"
       },
       {
         "choiceId": "B",
-        "text": "Assume test and production quotas are identical"
+        "text": "Matching request rate guarantees the same concurrency"
       },
       {
         "choiceId": "C",
-        "text": "Use a larger load generator without checking quotas"
+        "text": "Longer duration lowers the number of simultaneous executions"
       },
       {
         "choiceId": "D",
-        "text": "Extend the billing alert period to cover the event"
+        "text": "More function memory always raises the concurrency allowance"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "Quota checks use the actual production account, target Region, and forecast peak consumption.",
+    "explanation": "Required concurrency is approximately request rate multiplied by duration. At the same rate, longer-running requests can overlap more and consume the unchanged allowance.",
     "choiceExplanations": {
-      "A": "Correct. Quota checks use the actual production account, target Region, and forecast peak consumption.",
-      "B": "Test accounts can have different quotas.",
-      "C": "More load generation does not establish production limits.",
-      "D": "Billing alerts do not change scaling quotas."
+      "A": "Correct. Required concurrency is approximately request rate multiplied by duration. At the same rate, longer-running requests can overlap more and consume the unchanged allowance.",
+      "B": "The same arrival rate does not mean the same concurrency when execution time changes.",
+      "C": "At a constant request rate, longer executions can increase the number still running simultaneously.",
+      "D": "Function memory does not automatically increase the concurrency allowance."
     },
-    "practicalNote": "Inventory limits for the supporting dependencies as well as the main EC2 fleet, and verify any approved increase before treating it as available capacity.\n\nSuccessful tests under one account and quota set do not prove another account can scale to the same level. Record the measured peak, expected requirements, and the actual limits where the release will operate.",
+    "practicalNote": "Use representative durations and peak rates for the production estimate, then compare with the usable allowance, including other functions when appropriate. Pay attention to the temporal shape of a burst and scaling limits separately; a steady-state estimate is not proof that a sudden burst can be absorbed.\n\nRecord what the estimate assumes about average and peak execution duration. Validate throttling and completion behavior using an appropriately sized environment rather than generating unsafe production traffic.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/manage-service-quotas-and-constraints.html"
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
       }
     ],
     "relatedServices": [
-      "ec2"
+      "lambda"
     ],
     "relatedTerms": [
-      "auto-scaling"
+      "cloudwatch"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
@@ -9186,27 +9190,27 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "normal",
-    "question": "An audit role in account A reads an export encrypted by account B's customer-managed KMS key. Object read access already exists, and grants are not used. Which two policies must authorize decryption?",
+    "question": "A Lambda function needs one database credential with supported automatic rotation. It must not have permission to read the team's other credentials. Which two actions meet both requirements?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "The destination VPC route table"
+        "text": "Store the password in the Lambda package"
       },
       {
         "choiceId": "B",
-        "text": "The S3 lifecycle configuration"
+        "text": "Share an execution role that can read every secret"
       },
       {
         "choiceId": "C",
-        "text": "The key policy in account B"
+        "text": "Store the credential in Secrets Manager and configure rotation"
       },
       {
         "choiceId": "D",
-        "text": "The caller's MFA device settings"
+        "text": "Give the function permission to change its own IAM role"
       },
       {
         "choiceId": "E",
-        "text": "The caller role's IAM policy in account A"
+        "text": "Scope the execution role's secret read to the required secret"
       }
     ],
     "questionType": "multiple",
@@ -9214,36 +9218,37 @@
       "C",
       "E"
     ],
-    "explanation": "The key-owning account must authorize the external account or identity in its key policy. The external role needs identity permission for the decrypt action on that key.",
+    "explanation": "Secrets Manager can rotate the supported credential. The function retrieves it at runtime, and an execution role limited to that secret prevents access to other secrets through that permission.",
     "choiceExplanations": {
-      "A": "Routing does not replace either KMS authorization.",
-      "B": "Lifecycle rules do not grant decryption rights.",
-      "C": "Correct. The key-owning account must authorize the external account or identity in its key policy.",
-      "D": "MFA enrollment alone does not authorize decrypt requests.",
-      "E": "Correct. The external role needs identity permission for the decrypt action on that key."
+      "A": "An embedded password is not retrieved at runtime and can go stale after rotation.",
+      "B": "A role that reads every secret exceeds the stated access scope.",
+      "C": "Correct. Secrets Manager supports rotating the database credential without storing it in the application package.",
+      "D": "Changing IAM roles is not necessary for runtime credential retrieval and exceeds the function's duties.",
+      "E": "Correct. A resource-scoped read permission lets the function retrieve its secret without granting access to the others."
     },
-    "practicalNote": "Read the object and the KMS key policies independently. An allowed S3 read by itself does not prove that the encrypted payload can be decrypted.\n\nEvaluate the effective identity, target resource, action, and relevant conditions together. Keep auditable test evidence to distinguish the intended rule from inherited rights and from failures caused by networking.",
+    "practicalNote": "In a test environment, run a controlled rotation and verify that the function can obtain the new credential. Test an unrelated secret against the exact execution role and confirm that access is denied. Check any applicable KMS permissions separately if using a customer-managed key.\n\nKeep the credential content out of logs and reports. Prove only the operation's success and denial for the unrelated secret, recording which role was exercised.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
       },
       {
         "label": "AWS technical reference 2",
-        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/control-access.html"
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_iam-policies.html"
       }
     ],
     "relatedServices": [
-      "kms"
+      "secrets-manager"
     ],
     "relatedTerms": [
       "iam"
     ],
     "relatedComparisons": [
+      "secrets-manager-vs-parameter-store",
       "iam-user-vs-role-vs-policy"
     ],
     "tags": [
-      "access-control"
+      "least-privilege"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -9311,150 +9316,38 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "normal",
-    "question": "A role can read a document under its identity policy, but the same account's bucket policy explicitly denies that read. What is the result if both policies apply?",
+    "question": "An auditor already signs into one AWS account and occasionally needs read access to a separate account. The second account must not issue another long-lived user credential. Which setup fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "The explicit deny takes precedence"
+        "text": "Allow the auditor to assume a read-only role in the second account"
       },
       {
         "choiceId": "B",
-        "text": "The newer policy takes precedence"
+        "text": "Create a second-account IAM user and share its access key"
       },
       {
         "choiceId": "C",
-        "text": "The request is allowed if the policies use the same account"
+        "text": "Give the existing user read access only in its own account"
       },
       {
         "choiceId": "D",
-        "text": "The identity allow takes precedence"
+        "text": "Associate the auditor with a group that exists only in the first account"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "An applicable explicit deny overrides an otherwise allowed action.",
+    "explanation": "A trusted role in the destination account provides temporary credentials with the role's allowed read permissions. An extra IAM user and long-lived key in that account are unnecessary.",
     "choiceExplanations": {
-      "A": "Correct. An applicable explicit deny overrides an otherwise allowed action.",
-      "B": "Policy creation order does not decide precedence.",
-      "C": "Being in the same account does not override a valid deny.",
-      "D": "An identity allow cannot override that explicit deny."
+      "A": "Correct. A trusted role in the destination account provides temporary credentials with the role's allowed read permissions. An extra IAM user and long-lived key in that account are unnecessary.",
+      "B": "This adds a long-lived credential in the second account, which violates the requirement.",
+      "C": "Permissions scoped only to the first account do not provide the requested second-account access.",
+      "D": "Adding the auditor to a source-account group alone does not establish destination access."
     },
-    "practicalNote": "Before considering remediation, identify which policy statement and conditions match the real principal, action, resource, and request context.\n\nEvaluate the effective identity, target resource, action, and relevant conditions together. Keep auditable test evidence to distinguish the intended rule from inherited rights and from failures caused by networking.",
+    "practicalNote": "Check that the destination role trusts the expected source principal and limits the permitted read actions. Validate the switch with a permitted read and an unrelated operation that should fail. Review session expiry rather than recording or reusing temporary credential values.\n\nThe destination role's trust answers who may assume it; its permissions answer what an assumed session may do. Check both to distinguish a switching error from an action denial.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
-      }
-    ],
-    "relatedServices": [
-      "iam"
-    ],
-    "relatedTerms": [
-      "s3"
-    ],
-    "relatedComparisons": [
-      "iam-user-vs-role-vs-policy"
-    ],
-    "tags": [
-      "policy"
-    ],
-    "published": true,
-    "createdAt": "2026-12-20",
-    "updatedAt": "2026-12-20"
-  },
-  {
-    "questionId": "clf-158",
-    "exam": "CLF-C02",
-    "category": "Security and Compliance",
-    "domain": "Security and Compliance",
-    "difficulty": "hard",
-    "question": "A team may customize the identity policies on new IAM roles, but permissions from those policies may not exceed a platform-team ceiling. Which mechanism enforces that ceiling?",
-    "choices": [
-      {
-        "choiceId": "A",
-        "text": "A tag applied after the role is created"
-      },
-      {
-        "choiceId": "B",
-        "text": "An IAM permissions boundary"
-      },
-      {
-        "choiceId": "C",
-        "text": "A user group membership rule"
-      },
-      {
-        "choiceId": "D",
-        "text": "A role trust policy alone"
-      }
-    ],
-    "correctChoiceId": "B",
-    "explanation": "The boundary limits identity-policy grants without granting those permissions by itself.",
-    "choiceExplanations": {
-      "A": "A tag alone does not constrain the role's identity grants.",
-      "B": "Correct. The boundary limits identity-policy grants without granting those permissions by itself.",
-      "C": "Group membership does not impose this ceiling on a role.",
-      "D": "A trust policy controls who can assume the role."
-    },
-    "practicalNote": "Define the allowed ceiling separately from the permissions each team actually needs. Review resource-based policies separately; the scenario asks only about identity grants.\n\nEvaluate the effective identity, target resource, action, and relevant conditions together. Keep auditable test evidence to distinguish the intended rule from inherited rights and from failures caused by networking.",
-    "officialDocs": [
-      {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
-      }
-    ],
-    "relatedServices": [
-      "iam"
-    ],
-    "relatedTerms": [
-      "organizations"
-    ],
-    "relatedComparisons": [
-      "iam-user-vs-role-vs-policy"
-    ],
-    "tags": [
-      "least-privilege"
-    ],
-    "published": true,
-    "createdAt": "2026-12-20",
-    "updatedAt": "2026-12-20"
-  },
-  {
-    "questionId": "clf-159",
-    "exam": "CLF-C02",
-    "category": "Security and Compliance",
-    "domain": "Security and Compliance",
-    "difficulty": "easy",
-    "question": "An administrator wants to evaluate hypothetical read access under an IAM identity policy without calling the production resource. Which tool is designed to preview the authorization result?",
-    "choices": [
-      {
-        "choiceId": "A",
-        "text": "AWS Config configuration timeline"
-      },
-      {
-        "choiceId": "B",
-        "text": "CloudWatch metrics"
-      },
-      {
-        "choiceId": "C",
-        "text": "IAM Policy Simulator"
-      },
-      {
-        "choiceId": "D",
-        "text": "AWS Artifact"
-      }
-    ],
-    "correctChoiceId": "C",
-    "explanation": "The simulator evaluates policy decisions without executing the target service action.",
-    "choiceExplanations": {
-      "A": "A configuration timeline shows recorded states, not policy simulation.",
-      "B": "Metrics describe observed measurements rather than hypothetical authorization.",
-      "C": "Correct. The simulator evaluates policy decisions without executing the target service action.",
-      "D": "Artifact provides compliance reports and agreements, not simulation."
-    },
-    "practicalNote": "The simulator is a preview, not proof of real-world access with every service policy and request condition. Test the exact identity and resource safely when needed.\n\nEvaluate the effective identity, target resource, action, and relevant conditions together. Keep auditable test evidence to distinguish the intended rule from inherited rights and from failures caused by networking.",
-    "officialDocs": [
-      {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html"
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
       }
     ],
     "relatedServices": [
@@ -9474,47 +9367,163 @@
     "updatedAt": "2026-12-20"
   },
   {
+    "questionId": "clf-158",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "hard",
+    "question": "A Lambda function writes to one DynamoDB table. GitHub Actions uploads to one S3 bucket. Neither identity may perform the other's action, even after a release. Which design provides that separation?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use a shared role with both permissions and separate session names"
+      },
+      {
+        "choiceId": "B",
+        "text": "Use separate roles scoped to the respective action and resource"
+      },
+      {
+        "choiceId": "C",
+        "text": "Give the deployment role both permissions with a short session"
+      },
+      {
+        "choiceId": "D",
+        "text": "Allow the Lambda role to assume the deployment role on request"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Give Lambda only the needed writes to the table and GitHub Actions only the needed uploads to the bucket. Separate, resource-scoped roles prevent either identity from inheriting the other's authority.",
+    "choiceExplanations": {
+      "A": "Different session names do not remove permissions already present on a shared role.",
+      "B": "Correct. Give Lambda only the needed writes to the table and GitHub Actions only the needed uploads to the bucket. Separate, resource-scoped roles prevent either identity from inheriting the other's authority.",
+      "C": "A short session limits time but does not remove the extra database permission.",
+      "D": "Allowing Lambda to assume the upload role defeats the required separation."
+    },
+    "practicalNote": "Review each role's trust and permissions separately whenever a new action is added. In a test account, check that each identity can perform its own operation and is denied the other identity's operation. Review attachment changes as well as new policies.\n\nA shared policy update affects every role that has that policy attached. Recheck the test table and deployment bucket explicitly when either workflow changes.",
+    "officialDocs": [
+      {
+        "label": "AWS technical reference",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+      },
+      {
+        "label": "AWS technical reference 2",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "least-privilege"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
+    "questionId": "clf-159",
+    "exam": "CLF-C02",
+    "category": "Security and Compliance",
+    "domain": "Security and Compliance",
+    "difficulty": "easy",
+    "question": "AWS Config records the team's S3 buckets. Reviewers need a compliance result for configurations that allow anonymous reads without changing any bucket settings. Which control fits?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "An S3 Block Public Access setting change"
+      },
+      {
+        "choiceId": "B",
+        "text": "A managed Config rule prohibiting public writes"
+      },
+      {
+        "choiceId": "C",
+        "text": "A managed Config rule prohibiting public reads"
+      },
+      {
+        "choiceId": "D",
+        "text": "A CloudTrail object read activity report"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "The managed AWS Config rule s3-bucket-public-read-prohibited evaluates a bucket's public-read configuration and reports compliance without itself changing access controls.",
+    "choiceExplanations": {
+      "A": "Changing a blocking setting can prevent access, but it changes the bucket instead of only evaluating it.",
+      "B": "The public-write rule evaluates public writes, not whether a bucket allows public reads.",
+      "C": "Correct. The managed AWS Config rule s3-bucket-public-read-prohibited evaluates a bucket's public-read configuration and reports compliance without itself changing access controls.",
+      "D": "A report of read activity cannot prove whether a configuration allows anonymous reads."
+    },
+    "practicalNote": "Enable configuration recording for the intended bucket resources and evaluate the applicable managed rule. In a controlled environment, inspect rule results for known compliant and noncompliant configurations without exposing production objects.\n\nDistinguish detection from prevention. Config can flag the result; the bucket's access controls still determine whether a request is permitted. Keep separate records of the evaluation and the access policy.",
+    "officialDocs": [
+      {
+        "label": "AWS technical reference",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/s3-bucket-public-read-prohibited.html"
+      }
+    ],
+    "relatedServices": [
+      "aws-config"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "cloudwatch-vs-cloudtrail-vs-config"
+    ],
+    "tags": [
+      "compliance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-20"
+  },
+  {
     "questionId": "clf-160",
     "exam": "CLF-C02",
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "normal",
-    "question": "A SaaS vendor uses one AWS account to assume roles for many customers. Which trust policy requirement helps protect each customer from requests confused with another customer?",
+    "question": "An application on EC2 reads a private S3 bucket. Operations must not distribute personal IAM access keys to these hosts. What should it configure?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "A customer-specific external ID"
+        "text": "An instance role with permission to read the bucket"
       },
       {
         "choiceId": "B",
-        "text": "The SaaS product's billing code"
+        "text": "A shared IAM user key in the machine image"
       },
       {
         "choiceId": "C",
-        "text": "The vendor's account name as a resource tag"
+        "text": "An inbound firewall rule authorizing reads"
       },
       {
         "choiceId": "D",
-        "text": "The customer's IAM user password"
+        "text": "A console password for the application"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "A vendor-issued unique external ID helps the vendor and AWS distinguish which customer the request is for.",
+    "explanation": "The EC2 application obtains temporary role credentials, and the role policy can limit reads to the required S3 resources.",
     "choiceExplanations": {
-      "A": "Correct. A vendor-issued unique external ID helps the vendor and AWS distinguish which customer the request is for.",
-      "B": "A billing code does not bind the role assumption request.",
-      "C": "A resource tag alone is not the required trust-policy request value.",
-      "D": "The customer password should not be shared with the vendor."
+      "A": "Correct. The EC2 application obtains temporary role credentials, and the role policy can limit reads to the required S3 resources.",
+      "B": "The key still has to be distributed and rotated when it is built into an image.",
+      "C": "Network rules control connectivity, not the application's permission to read an S3 object.",
+      "D": "A console password is not a credential that this application can use for signed S3 requests."
     },
-    "practicalNote": "Verify that the vendor generates a unique value per customer and that the explicit trust policy requires it. It is not a substitute for limiting the trusted principal.\n\nEvaluate the effective identity, target resource, action, and relevant conditions together. Keep auditable test evidence to distinguish the intended rule from inherited rights and from failures caused by networking.",
+    "practicalNote": "Inventory the EC2 instance profiles and check that the deployed SDK actually uses the default credential provider chain instead of picking up an older environment variable.\n\nIn a test account, read one approved object and confirm access to another bucket is denied. Remove the former credentials from the image pipeline only after recording their usages and planning revocation.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html"
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html"
       }
     ],
     "relatedServices": [
-      "iam"
+      "ec2"
     ],
     "relatedTerms": [
       "iam"
@@ -9535,38 +9544,38 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "normal",
-    "question": "The security team needs to identify individual IAM access keys that appear unused before contacting owners about revocation. Which record is the most direct starting point?",
+    "question": "A function already assumes its role. It needs read-only access to one more resource, without adding any other permissions or changing who can assume the role. What should change?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "The size of the policy attached to its owner"
+        "text": "Add a principal to the trust policy"
       },
       {
         "choiceId": "B",
-        "text": "The latest console password change for its owner"
+        "text": "Create another AWS account for the function"
       },
       {
         "choiceId": "C",
-        "text": "The number of groups its owner joined"
+        "text": "Allow all actions on the new resource"
       },
       {
         "choiceId": "D",
-        "text": "The most recent use recorded for that access key"
+        "text": "Add the required read permission to the role's permissions policy"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "Key-specific last-used information gives direct evidence for each key.",
+    "explanation": "The permissions policy controls actions on resources. Grant only the necessary read action on the additional resource and leave trust unchanged.",
     "choiceExplanations": {
-      "A": "Policy size measures neither execution nor last use.",
-      "B": "Password changes do not indicate programmatic key use.",
-      "C": "Group count says nothing about activity.",
-      "D": "Correct. Key-specific last-used information gives direct evidence for each key."
+      "A": "The trust policy changes who can assume the role, which is expressly outside the requirement.",
+      "B": "A separate account introduces new administration and does not grant the missing read permission.",
+      "C": "Allowing every action expands the privilege beyond the stated requirement to read.",
+      "D": "Correct. The permissions policy controls actions on resources. Grant only the necessary read action on the additional resource and leave trust unchanged."
     },
-    "practicalNote": "Cross-check owner, intended workload, and observed last activity. In a real rotation, removing an unused-looking credential should still follow the agreed rollout policy.\n\nDecide which kind of event must be recorded and which timestamps and identifiers allow correlation. An absent record is not proof of no activity if the relevant recording had not been configured.",
+    "practicalNote": "Inspect all policies attached to the execution role before changing anything, especially if other applications share it.\n\nReview the resource identifier and the actual API action, then test the new read and one disallowed write in an approved nonproduction setting. Keep the trust policy distinct in the review diff so the owner can see that the permitted caller has not changed.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_finding-unused.html"
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html"
       }
     ],
     "relatedServices": [
@@ -9579,7 +9588,7 @@
       "iam-user-vs-role-vs-policy"
     ],
     "tags": [
-      "audit"
+      "policy"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -9591,27 +9600,27 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "hard",
-    "question": "A bucket serves internal users and one approved external account. Auditors need to identify unintended external access without blocking their partner. Which two actions address that need?",
+    "question": "A subnet serves several teams. One address range must be blocked for the entire subnet; database access must stay limited to application resources. Which two controls meet those goals?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Review external-access findings for the bucket"
+        "text": "A network ACL deny covering the unwanted range"
       },
       {
         "choiceId": "B",
-        "text": "Compare granted principals with the approved partner account"
+        "text": "A database security group allowing only the application group"
       },
       {
         "choiceId": "C",
-        "text": "Mark every external finding as authorized"
+        "text": "A security group deny covering the whole subnet"
       },
       {
         "choiceId": "D",
-        "text": "Make the bucket public to simplify partner access"
+        "text": "A route allowing database traffic from every host"
       },
       {
         "choiceId": "E",
-        "text": "Turn off logging to reduce audit cost"
+        "text": "Removal of the database security group"
       }
     ],
     "questionType": "multiple",
@@ -9619,32 +9628,36 @@
       "A",
       "B"
     ],
-    "explanation": "External-access findings identify buckets and grant sources that allow access beyond the trust boundary. Comparing the principals against the approval distinguishes intended partner access from unintended grants.",
+    "explanation": "A subnet network ACL supports explicit denies and applies to traffic entering or leaving the associated subnet. A resource security group can restrict database connections to traffic from the application group without relying on changing individual IP addresses.",
     "choiceExplanations": {
-      "A": "Correct. External-access findings identify buckets and grant sources that allow access beyond the trust boundary.",
-      "B": "Correct. Comparing the principals against the approval distinguishes intended partner access from unintended grants.",
-      "C": "Approving every finding hides unauthorized paths.",
-      "D": "A public bucket would widen access beyond the partner.",
-      "E": "Logging changes do not identify the applicable owner-approved principals."
+      "A": "Correct. A subnet network ACL supports explicit denies and applies to traffic entering or leaving the associated subnet.",
+      "B": "Correct. A resource security group can restrict database connections to traffic from the application group without relying on changing individual IP addresses.",
+      "C": "Security groups apply to resources and cannot express explicit deny rules.",
+      "D": "A route provides a path; it does not give the database the requested application-level boundary.",
+      "E": "Removing the database's resource-level control does not meet the requirement to restrict which applications can connect."
     },
-    "practicalNote": "Inspect the source of authorized sharing, document the approved partner and scope, and verify the next analyzer result after any separately approved corrective action.\n\nEvaluate the effective identity, target resource, action, and relevant conditions together. Keep auditable test evidence to distinguish the intended rule from inherited rights and from failures caused by networking.",
+    "practicalNote": "Document the two independent boundaries before changing either one. The subnet deny must precede a broader allow in network ACL rule order, and the network ACL also needs applicable return rules for approved flows.\n\nSeparately check that the database security group limits the database port to the application group. Validate both approved and blocked paths in a lab representing the required topology.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-analyzer.html"
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+      },
+      {
+        "label": "AWS technical reference 2",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
       }
     ],
     "relatedServices": [
-      "s3"
+      "vpc"
     ],
     "relatedTerms": [
-      "iam"
+      "vpc"
     ],
     "relatedComparisons": [
-      "amplify-hosting-vs-s3-cloudfront"
+      "security-group-vs-nacl"
     ],
     "tags": [
-      "bucket-policy"
+      "access-control"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -9697,7 +9710,7 @@
       "cloudwatch"
     ],
     "relatedComparisons": [
-      "cloudwatch-vs-cloudtrail-vs-config"
+      "step-functions-standard-vs-express"
     ],
     "tags": [
       "logs"
@@ -9753,7 +9766,7 @@
       "iam"
     ],
     "relatedComparisons": [
-      "sns-vs-sqs-vs-eventbridge"
+      "iam-user-vs-role-vs-policy"
     ],
     "tags": [
       "least-privilege"
@@ -9768,48 +9781,48 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "normal",
-    "question": "An internal REST API must be accessed through the specified VPC endpoint and must not expose a publicly reachable API endpoint. Which API Gateway endpoint type fits?",
+    "question": "A lab uses an EC2 instance as an IPv4 NAT device. Routes, security rules, and address translation are configured. Which EC2 setting must allow forwarding packets addressed elsewhere?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Private REST API endpoint"
+        "text": "Disable the NAT instance's source/destination check"
       },
       {
         "choiceId": "B",
-        "text": "Regional public REST API endpoint"
+        "text": "Turn on a public address for every client"
       },
       {
         "choiceId": "C",
-        "text": "Public HTTP API with a low throttle"
+        "text": "Remove the virtual network's internet route"
       },
       {
         "choiceId": "D",
-        "text": "Edge-optimized public REST API endpoint"
+        "text": "Enable an S3 gateway endpoint for internet traffic"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "A private REST API is accessed through an interface VPC endpoint and can restrict the allowed endpoint.",
+    "explanation": "A NAT instance must forward packets for which it is not the original source or destination. Disabling the check permits that forwarding.",
     "choiceExplanations": {
-      "A": "Correct. A private REST API is accessed through an interface VPC endpoint and can restrict the allowed endpoint.",
-      "B": "A Regional public endpoint remains publicly reachable.",
-      "C": "Rate limits do not make a public API private.",
-      "D": "An edge-optimized public endpoint is still public."
+      "A": "Correct. A NAT instance must forward packets for which it is not the original source or destination. Disabling the check permits that forwarding.",
+      "B": "Clients can remain private and send their outbound packets to the configured NAT instance.",
+      "C": "The public-side route is required for this internet-bound NAT design, not an obstacle to forwarding.",
+      "D": "An S3 gateway endpoint routes traffic to Amazon S3, not to arbitrary hosts on the internet."
     },
-    "practicalNote": "Check both the endpoint reachability and whether the policy accepts the intended source. A private network route does not automatically grant API-level access.\n\nKeep DNS, network reachability, and application authorization as separate controls. Check a known permitted client and a deliberately excluded one before calling the network boundary verified.",
+    "practicalNote": "Use a disposable lab instance and confirm that the private-subnet route points to the intended NAT instance, that operating-system forwarding and translation are set up, and that the NAT instance has its public path.\n\nThe EC2 check is separate from each of those controls. If replacing the lab design with a managed NAT Gateway, do not carry over EC2-specific settings; evaluate cost and high availability separately.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-private-apis.html"
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/work-with-nat-instances.html"
       }
     ],
     "relatedServices": [
-      "api-gateway"
+      "ec2"
     ],
     "relatedTerms": [
-      "vpc-endpoint"
+      "vpc"
     ],
     "relatedComparisons": [
-      "api-gateway-vs-alb-vs-cloudfront"
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
     ],
     "tags": [
       "networking"
@@ -9936,51 +9949,51 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "normal",
-    "question": "An Application Load Balancer in Tokyo must terminate HTTPS. The team has a CloudFront certificate in US East (N. Virginia). Which option lets the Tokyo ALB use a suitable ACM certificate?",
+    "question": "A team cannot attach a security group to its public NAT gateway. Which supported subnet-level control can filter traffic entering or leaving that gateway's subnet?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Request or import a suitable certificate in Tokyo"
+        "text": "The subnet network ACL"
       },
       {
         "choiceId": "B",
-        "text": "Attach the North Virginia certificate directly to the Tokyo load balancer"
+        "text": "A security group applied directly to the gateway"
       },
       {
         "choiceId": "C",
-        "text": "Request the certificate in the DNS registrar's Region"
+        "text": "An IAM policy attached to an EC2 application role"
       },
       {
         "choiceId": "D",
-        "text": "Copy the listener rule to Tokyo instead of obtaining a certificate"
+        "text": "An S3 bucket policy granting object read access"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "An ALB needs its certificate in the same Region; CloudFront's certificate location does not change that rule.",
+    "explanation": "A network ACL filters traffic at the subnet boundary and applies to the subnet associated with the NAT gateway.",
     "choiceExplanations": {
-      "A": "Correct. An ALB needs its certificate in the same Region; CloudFront's certificate location does not change that rule.",
-      "B": "A North Virginia certificate cannot attach directly to this Tokyo ALB.",
-      "C": "The registrar's geography does not determine the ALB certificate Region.",
-      "D": "Listener configuration does not create or replace ACM certificates."
+      "A": "Correct. A network ACL filters traffic at the subnet boundary and applies to the subnet associated with the NAT gateway.",
+      "B": "Unlike an EC2 NAT instance, a NAT gateway does not accept a security group attachment.",
+      "C": "IAM actions govern AWS authorization, not the packet filtering for a gateway subnet.",
+      "D": "An S3 bucket policy controls access to S3 resources, not arbitrary subnet traffic."
     },
-    "practicalNote": "If a CDN and regional load balancer both terminate TLS, list the listener and certificate for each termination point separately.\n\nKeep DNS, network reachability, and application authorization as separate controls. Check a known permitted client and a deliberately excluded one before calling the network boundary verified.",
+    "practicalNote": "Check which subnet contains the gateway. A network ACL affects other resources in that subnet, too, so inventory planned flows and scope the change carefully.\n\nBecause the ACL is stateless, examine both directions instead of adding an outbound rule alone. In a representative nonproduction topology, confirm an approved client still receives responses before rolling out any policy.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html"
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html"
       }
     ],
     "relatedServices": [
-      "acm"
+      "vpc"
     ],
     "relatedTerms": [
-      "elb"
+      "vpc"
     ],
     "relatedComparisons": [
-      "alb-vs-nlb-vs-cloudfront"
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
     ],
     "tags": [
-      "security"
+      "networking"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -9992,27 +10005,27 @@
     "category": "Security and Compliance",
     "domain": "Security and Compliance",
     "difficulty": "hard",
-    "question": "Engineers assume roles as attributable principals to read private reports. Auditors must correlate the principal assuming a role with the objects read by that session. Which two records should be retained?",
+    "question": "After a configuration change, a Lambda function starts failing. Investigators need the application exception and the caller of the configuration API. Which two records should they examine?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Billing summaries by AWS service"
+        "text": "The month's account invoice"
       },
       {
         "choiceId": "B",
-        "text": "The relevant STS AssumeRole management event"
+        "text": "The function's CloudWatch Logs"
       },
       {
         "choiceId": "C",
-        "text": "CloudTrail data events for reads on the report objects"
+        "text": "The relevant CloudTrail management event"
       },
       {
         "choiceId": "D",
-        "text": "CloudWatch EC2 memory metrics"
+        "text": "A current AWS Config snapshot alone"
       },
       {
         "choiceId": "E",
-        "text": "A list of HTTP status codes without actor identities"
+        "text": "A graph of CDN cache hits"
       }
     ],
     "questionType": "multiple",
@@ -10020,36 +10033,36 @@
       "B",
       "C"
     ],
-    "explanation": "The STS event helps identify the principal that requested the role session. Enabled S3 object data events can record actual object reads by the session.",
+    "explanation": "CloudWatch Logs contains the function's emitted error output, which can provide the application exception. The CloudTrail management event records the configuration API call and identity context, which can help identify its caller.",
     "choiceExplanations": {
-      "A": "Billing totals cannot identify who read objects.",
-      "B": "Correct. The STS event helps identify the principal that requested the role session.",
-      "C": "Correct. Enabled S3 object data events can record actual object reads by the session.",
-      "D": "EC2 memory metrics do not provide role or S3 access evidence.",
-      "E": "Status codes alone do not identify the caller or object."
+      "A": "The invoice does not capture the exception or identify the caller of the configuration action.",
+      "B": "Correct. CloudWatch Logs contains the function's emitted error output, which can provide the application exception.",
+      "C": "Correct. The CloudTrail management event records the configuration API call and identity context, which can help identify its caller.",
+      "D": "A configuration snapshot shows settings but cannot replace the application exception and the API caller record.",
+      "E": "A CDN metrics graph reports delivery performance, not function error details or configuration changes."
     },
-    "practicalNote": "Set the object data event selector before the audit window and preserve consistent session identifiers. Event history alone does not provide the object's data events.\n\nDecide which kind of event must be recorded and which timestamps and identifiers allow correlation. An absent record is not proof of no activity if the relevant recording had not been configured.",
+    "practicalNote": "Identify the exact AWS Region and function before selecting log streams. Record the first failed invocation and the timestamps and request identifiers available for the relevant change.\n\nVerify the recorded CloudTrail identity context rather than assuming that an execution role is the human operator. This makes the relationship between the change and the failure testable instead of assuming that simultaneous events prove causation.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_control-access_monitor.html"
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html"
       },
       {
         "label": "AWS technical reference 2",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/cloudtrail-logging-s3-info.html"
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/logging-using-cloudtrail.html"
       }
     ],
     "relatedServices": [
-      "iam"
+      "cloudwatch"
     ],
     "relatedTerms": [
       "cloudtrail"
     ],
     "relatedComparisons": [
-      "iam-user-vs-role-vs-policy"
+      "cloudwatch-vs-cloudtrail-vs-config"
     ],
     "tags": [
-      "authentication"
+      "audit"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -10061,51 +10074,51 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "easy",
-    "question": "Two colleagues upload reports under the same S3 object key. Which feature should be enabled beforehand to retain both uploads after the overwrite?",
+    "question": "An EC2 host is being replaced by another in the same Availability Zone. Its healthy, detached EBS data volume must be reused directly. Which option fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "S3 server access logging"
+        "text": "Create an empty S3 bucket"
       },
       {
         "choiceId": "B",
-        "text": "S3 Versioning"
+        "text": "Attach the volume to the replacement instance"
       },
       {
         "choiceId": "C",
-        "text": "S3 inventory reporting"
+        "text": "Mount an EFS file system instead"
       },
       {
         "choiceId": "D",
-        "text": "S3 Transfer Acceleration"
+        "text": "Copy the volume into a machine image first"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Versioning retains distinct versions for repeated writes to the same object key.",
+    "explanation": "An available EBS volume can be attached to an EC2 instance in the same Availability Zone.",
     "choiceExplanations": {
-      "A": "Access logs can record requests, not previous object contents.",
-      "B": "Correct. Versioning retains distinct versions for repeated writes to the same object key.",
-      "C": "Inventory reports metadata rather than storing overwritten content.",
-      "D": "Transfer Acceleration changes the upload path, not retained versions."
+      "A": "An empty bucket cannot reuse a block device or make its existing disk data available.",
+      "B": "Correct. An available EBS volume can be attached to an EC2 instance in the same Availability Zone.",
+      "C": "An EFS file system provides different network file storage and cannot directly attach that EBS volume.",
+      "D": "Creating a machine image is unnecessary to attach the existing data volume in the same zone."
     },
-    "practicalNote": "Verify both version IDs and the contents of an earlier version on a disposable object before relying on this behavior. Versioning also changes storage and retention planning.\n\nUse known test data when exercising lifecycle, tiering, and recovery decisions. Keep evidence of the expected current and noncurrent state and avoid writing to live files simply to prove a setting.",
+    "practicalNote": "Before moving a non-root data volume, verify its identifier and zone, stop writes before detaching from the old host, and identify the device after attachment on the replacement.\n\nDo not format a disk that contains required data. Test the file system mount and validate a known file or checksum before directing application traffic back to the replacement.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html"
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-attaching-volume.html"
       }
     ],
     "relatedServices": [
-      "s3"
+      "ebs"
     ],
     "relatedTerms": [
-      "s3"
+      "ec2"
     ],
     "relatedComparisons": [
       "s3-vs-ebs-vs-efs"
     ],
     "tags": [
-      "s3"
+      "storage"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -10117,51 +10130,51 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "normal",
-    "question": "Access patterns change unpredictably for large media objects eligible for tiering, but access must stay immediate. Which option can tier them automatically without requiring restores?",
+    "question": "An EBS Multi-AZ volume is already attached to a standby instance in a supported second Availability Zone. Without promotion, how can the standby use the replica?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "S3 Intelligent-Tiering without optional asynchronous archive tiers"
+        "text": "It cannot mount or access the standby replica's data"
       },
       {
         "choiceId": "B",
-        "text": "S3 One Zone-IA with monthly manual moves"
+        "text": "It can mount the file system read-only"
       },
       {
         "choiceId": "C",
-        "text": "S3 Standard with no tiering"
+        "text": "It can write data but cannot read it"
       },
       {
         "choiceId": "D",
-        "text": "S3 Glacier Flexible Retrieval for every object"
+        "text": "It can mount after taking a snapshot of the active volume"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "Its automatic access tiers offer immediate reads when optional asynchronous archive tiers are not enabled.",
+    "explanation": "A standby EC2 instance may see an attached device, but cannot mount the file system or serve data I/O before promotion.",
     "choiceExplanations": {
-      "A": "Correct. Its automatic access tiers offer immediate reads when optional asynchronous archive tiers are not enabled.",
-      "B": "Manual One Zone-IA moves do not automatically respond to access changes.",
-      "C": "Standard alone does not automatically tier objects by access.",
-      "D": "Flexible Retrieval requires a restore before normal access."
+      "A": "Correct. A standby EC2 instance may see an attached device, but cannot mount the file system or serve data I/O before promotion.",
+      "B": "Standby access is not a read-only mode; the replica does not serve data I/O before promotion.",
+      "C": "Neither reads nor writes are available from the standby replica before promotion.",
+      "D": "Creating a snapshot does not promote the standby replica or enable its data path."
     },
-    "practicalNote": "Check object eligibility and the enabled tier set separately, then account for monitoring and automation charges when comparing alternatives.\n\nUse known test data when exercising lifecycle, tiering, and recovery decisions. Keep evidence of the expected current and noncurrent state and avoid writing to live files simply to prove a setting.",
+    "practicalNote": "Check that the scenario really uses the EBS Multi-AZ feature in a supported environment, rather than a traditional zonal disk or a separately restored volume.\n\nDuring an approved nonproduction failover exercise, write down active and standby states, wait for the role change to finish, then verify operating system discovery and application recovery separately. Seeing a device is not proof of readable storage.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
       }
     ],
     "relatedServices": [
-      "s3"
+      "ebs"
     ],
     "relatedTerms": [
-      "s3"
+      "ec2"
     ],
     "relatedComparisons": [
       "s3-vs-ebs-vs-efs"
     ],
     "tags": [
-      "storage"
+      "availability"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -10173,51 +10186,55 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "normal",
-    "question": "A versioned bucket must expire versions 90 days after they stop being current while retaining the current version. Which rule meets the requirement?",
+    "question": "A team is choosing between API Gateway REST and HTTP APIs. It requires a built-in API Gateway response cache without adding a separate CDN. Which type satisfies the requirement?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Expire noncurrent object versions"
+        "text": "REST API with stage caching configured"
       },
       {
         "choiceId": "B",
-        "text": "Abort incomplete multipart uploads"
+        "text": "HTTP API with response caching configured"
       },
       {
         "choiceId": "C",
-        "text": "Transition current versions to another storage class"
+        "text": "HTTP API with a higher throttling limit"
       },
       {
         "choiceId": "D",
-        "text": "Expire current object versions"
+        "text": "Either API type automatically caches responses"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "Noncurrent expiration applies after a version is superseded and does not target the current version.",
+    "explanation": "API Gateway REST APIs offer a stage cache that can cache supported method responses when configured.",
     "choiceExplanations": {
-      "A": "Correct. Noncurrent expiration applies after a version is superseded and does not target the current version.",
-      "B": "Aborting multipart uploads does not expire completed versions.",
-      "C": "Transition changes storage class rather than expiring old versions.",
-      "D": "Current expiration changes the lifecycle of the active version."
+      "A": "Correct. API Gateway REST APIs offer a stage cache that can cache supported method responses when configured.",
+      "B": "The HTTP API type does not offer the REST API built-in cache.",
+      "C": "A throttling limit controls permitted request rates; it does not create response storage.",
+      "D": "Caching is not automatic across API types. The REST API cache must be configured."
     },
-    "practicalNote": "Read the exact filters, current-version settings, and noncurrent-version settings separately. Verify intended scope using a small test prefix before deploying a deletion policy.\n\nUse known test data when exercising lifecycle, tiering, and recovery decisions. Keep evidence of the expected current and noncurrent state and avoid writing to live files simply to prove a setting.",
+    "practicalNote": "Check the feature matrix before using a cheaper API type as a drop-in replacement. On a test REST API stage, document which methods and inputs can safely share a cached response.\n\nReview the TTL, authorization-sensitive request parameters, and the extra charge for the cache, then check cache hits and misses with representative requests. Do not enable response caching broadly for personalized data.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html"
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html"
+      },
+      {
+        "label": "AWS technical reference 2",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html"
       }
     ],
     "relatedServices": [
-      "s3"
+      "api-gateway"
     ],
     "relatedTerms": [
-      "s3"
+      "lambda"
     ],
     "relatedComparisons": [
-      "s3-vs-ebs-vs-efs"
+      "api-gateway-vs-alb-vs-cloudfront"
     ],
     "tags": [
-      "storage"
+      "api-gateway"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -10229,48 +10246,52 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "hard",
-    "question": "A CloudFront origin varies pages by lang but not by utm_source. Which cache key policy keeps the correct language without fragmenting the cache by analytics source?",
+    "question": "A global site uses an ALB to route application paths to different ECS target groups. It also needs edge caching for cacheable responses without reimplementing that application routing. Which design fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Exclude both query parameters"
+        "text": "Use an NLB instead of the ALB to cache responses"
       },
       {
         "choiceId": "B",
-        "text": "Include lang but exclude utm_source"
+        "text": "Put CloudFront in front of the existing ALB origin"
       },
       {
         "choiceId": "C",
-        "text": "Include all query parameters"
+        "text": "Send all application paths to one S3 website endpoint"
       },
       {
         "choiceId": "D",
-        "text": "Include utm_source but exclude lang"
+        "text": "Configure the ALB to send target-group traffic to CloudFront"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Including the language selector preserves distinct variants without allocating cache entries per analytics value.",
+    "explanation": "CloudFront handles edge delivery and caching, while the existing ALB keeps its path routing and ECS target groups.",
     "choiceExplanations": {
-      "A": "Omitting lang can reuse the wrong language variant.",
-      "B": "Correct. Including the language selector preserves distinct variants without allocating cache entries per analytics value.",
-      "C": "Including analytics parameters fragments equivalent content into separate entries.",
-      "D": "This wrongly fragments tracking values while mixing language variants."
+      "A": "An NLB distributes transport connections and does not provide an edge cache for HTTP responses.",
+      "B": "Correct. CloudFront handles edge delivery and caching, while the existing ALB keeps its path routing and ECS target groups.",
+      "C": "A static S3 website cannot perform the application routing to separate ECS target groups.",
+      "D": "This reverses the intended roles: CloudFront uses the load balancer as an origin, not as an outbound target."
     },
-    "practicalNote": "Fetch two language variants as well as two analytics variants of the same language. Confirm content and cache behavior independently; forwarding to the origin is a separate policy choice.\n\nRouting and caching changes need a paired verification. Confirm the content or endpoint chosen for a specific request and its control parameters rather than assuming that successful resolution or an HTTP success proves the intended variant.",
+    "practicalNote": "List the paths that produce reusable responses separately from authenticated or personalized application paths.\n\nPut CloudFront in front of the ALB without discarding the existing listener rules, and test a cacheable response and a path that must be forwarded without sharing it. Verify that the origin path preserves the listener routing, and compare the ALB request count before and after the test.",
     "officialDocs": [
       {
         "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/controlling-the-cache-key.html"
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistS3AndCustomOrigins.html"
+      },
+      {
+        "label": "AWS technical reference 2",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-rules.html"
       }
     ],
     "relatedServices": [
       "cloudfront"
     ],
     "relatedTerms": [
-      "cloudfront"
+      "elb"
     ],
     "relatedComparisons": [
-      "api-gateway-vs-alb-vs-cloudfront"
+      "alb-vs-nlb-vs-cloudfront"
     ],
     "tags": [
       "cdn"
@@ -10326,7 +10347,7 @@
       "s3"
     ],
     "relatedComparisons": [
-      "api-gateway-vs-alb-vs-cloudfront"
+      "alb-vs-nlb-vs-cloudfront"
     ],
     "tags": [
       "hosting"
@@ -10397,27 +10418,27 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "hard",
-    "question": "A public domain apex must point to an ALB. An internal API name must resolve only in the designated VPC. Which two DNS choices meet these requirements?",
+    "question": "A game uses non-HTTP TCP sessions that require allowlisted static IP addresses. Its separate HTTPS patch-download site needs edge caching. Which two choices satisfy the requirements?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Point the public apex at a private name from an unrelated VPC"
+        "text": "Use Route 53 as a TCP accelerator"
       },
       {
         "choiceId": "B",
-        "text": "Use a CNAME at the public zone apex"
+        "text": "Enable TCP session forwarding through CloudFront"
       },
       {
         "choiceId": "C",
-        "text": "Put the internal name only in the public zone"
+        "text": "Cache patches with Global Accelerator"
       },
       {
         "choiceId": "D",
-        "text": "Associate a private hosted zone with the intended VPC for the internal name"
+        "text": "Front the TCP service with Global Accelerator"
       },
       {
         "choiceId": "E",
-        "text": "Create a public apex alias pointing to the ALB"
+        "text": "Deliver the patches through CloudFront"
       }
     ],
     "questionType": "multiple",
@@ -10425,36 +10446,36 @@
       "D",
       "E"
     ],
-    "explanation": "Route 53 alias records can point the zone apex to a supported load balancer. A private hosted zone limits resolution to associated VPCs and configured resolver access.",
+    "explanation": "Global Accelerator provides static addresses for the TCP entry point. CloudFront serves cacheable HTTPS files from edge locations.",
     "choiceExplanations": {
-      "A": "An unrelated VPC's internal DNS cannot provide public ALB resolution.",
-      "B": "A CNAME cannot be used at the hosted zone apex.",
-      "C": "A public zone does not provide private-only resolution.",
-      "D": "Correct. A private hosted zone limits resolution to associated VPCs and configured resolver access.",
-      "E": "Correct. Route 53 alias records can point the zone apex to a supported load balancer."
+      "A": "Route 53 resolves DNS queries; it does not accelerate TCP sessions.",
+      "B": "CloudFront does not forward arbitrary non-HTTP TCP sessions to a game server.",
+      "C": "Global Accelerator does not cache downloadable objects.",
+      "D": "Correct. Global Accelerator fronting supported endpoints provides static addresses and supports TCP listeners.",
+      "E": "Correct. CloudFront caches eligible HTTPS responses at edge locations."
     },
-    "practicalNote": "Test the apex publicly and the private name from associated and unrelated networks. A private DNS name is not by itself a network or application authorization control.\n\nRouting and caching changes need a paired verification. Confirm the content or endpoint chosen for a specific request and its control parameters rather than assuming that successful resolution or an HTTP success proves the intended variant.",
+    "practicalNote": "Test the game connection through the allowlisted addresses and check for cache hits on repeated patch downloads separately. A successful connection does not prove a cache hit.\n\nFor the TCP test, record the destination IP that the client actually used and verify behavior after the endpoint changes. For the HTTPS test, repeat the identical request and compare the cache status and origin request count.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-to-elb-load-balancer.html"
+        "label": "Global Accelerator listeners and static IPs",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-components.html"
       },
       {
-        "label": "AWS technical reference 2",
-        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zones-private.html"
+        "label": "CloudFront edge caching",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
       }
     ],
     "relatedServices": [
-      "route53"
+      "cloudfront"
     ],
     "relatedTerms": [
-      "elb"
+      "cloudfront"
     ],
     "relatedComparisons": [
       "route53-vs-cloudfront-vs-global-accelerator"
     ],
     "tags": [
-      "dns"
+      "networking"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -10466,38 +10487,38 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "easy",
-    "question": "A team does not want unprocessed SQS messages to remain indefinitely. Which setting determines how long a message can remain in the queue?",
+    "question": "Several tenants share an SQS Standard queue. One tenant's burst slows the others. Which message change enables fair queues without switching queue types?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Message retention period"
+        "text": "Set MessageGroupId to the tenant identifier"
       },
       {
         "choiceId": "B",
-        "text": "Visibility timeout"
+        "text": "Set the same MessageGroupId for all tenants"
       },
       {
         "choiceId": "C",
-        "text": "Long polling wait time"
+        "text": "Set a longer retention period"
       },
       {
         "choiceId": "D",
-        "text": "Delivery delay"
+        "text": "Set the delivery delay to zero"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "Retention determines when unretrieved or undeleted messages age out.",
+    "explanation": "Using tenant identifiers as MessageGroupId values lets fair queues distinguish traffic and mitigate the noisy tenant's impact on others.",
     "choiceExplanations": {
-      "A": "Correct. Retention determines when unretrieved or undeleted messages age out.",
-      "B": "Visibility controls temporary hiding after a receive.",
-      "C": "Long polling controls how long a receive call waits.",
-      "D": "Delivery delay postpones a newly sent message's first availability."
+      "A": "Correct. SQS uses each group identifier to identify one tenant's messages.",
+      "B": "One shared identifier prevents distinguishing tenants in the queue.",
+      "C": "Retention controls expiration, not fairness between active tenants.",
+      "D": "Delivery delay does not identify a message's tenant."
     },
-    "practicalNote": "Set retention from the deadline for recovering a backlog, not from average function duration. Adjust visibility and retry behavior independently.\n\nVerify the actual delivery behavior with a representative message and a control case. Record the effective wait, routing or storage policy separately instead of treating all queue timers and delivery settings as interchangeable.",
+    "practicalNote": "Test with one busy tenant and one quiet tenant. Compare dwell time for the quiet tenant rather than treating fair queues as an ordering guarantee.\n\nSend an equal-sized control workload for the quiet tenant before and during the burst. Compare its enqueue-to-receive times and record the sender's MessageGroupId separately from whether the worker completed the job.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-queue-parameters.html"
+        "label": "SQS fair queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fair-queues.html"
       }
     ],
     "relatedServices": [
@@ -10522,38 +10543,38 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "normal",
-    "question": "A quiet queue returns many empty responses. Workers may wait briefly during receives, but deliveries should not be delayed. Which setting should change?",
+    "question": "An SQS FIFO batch contains two updates for one device and one for another, with one group per device. How can workers preserve order per device while processing unrelated work concurrently?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Increase the queue delivery delay"
+        "text": "Run every message in parallel, including both updates for the first device"
       },
       {
         "choiceId": "B",
-        "text": "Enable long polling on receives"
+        "text": "Process each group in receive order; allow separate groups to run concurrently"
       },
       {
         "choiceId": "C",
-        "text": "Extend the message retention period"
+        "text": "Sort every message globally by the device identifier"
       },
       {
         "choiceId": "D",
-        "text": "Increase visibility timeout for received messages"
+        "text": "Process later updates before earlier updates within the same group"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Long polling can wait for messages and reduce empty receives without delaying new message availability.",
+    "explanation": "FIFO preserves ordering within a group. The consumer must preserve that order while it processes the batch; different groups can advance independently.",
     "choiceExplanations": {
-      "A": "Delivery delay initially hides new messages.",
-      "B": "Correct. Long polling can wait for messages and reduce empty receives without delaying new message availability.",
-      "C": "Retention does not change what happens on an empty receive.",
-      "D": "Visibility timeout acts after a message is received."
+      "A": "Parallel work within one group can finish the later update first.",
+      "B": "Correct. Sequential processing per group preserves order without serializing unrelated groups.",
+      "C": "Sorting identifiers globally does not enforce the received order within each group.",
+      "D": "Processing later updates first reverses the order the group requires."
     },
-    "practicalNote": "Check empty-receive rates alongside message age while making sure the client timeout allows the chosen receive wait. Keep worker runtime and visibility settings independent.\n\nVerify the actual delivery behavior with a representative message and a control case. Record the effective wait, routing or storage policy separately instead of treating all queue timers and delivery settings as interchangeable.",
+    "practicalNote": "Inject distinct sequence markers in an isolated test and verify committed effects, not merely when each handler started.\n\nMake the first update deliberately slower than the second in the test worker. The second update must not commit before the first for that device; a different device should still be able to complete its own update.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html"
+        "label": "SQS FIFO receive and grouping logic",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html"
       }
     ],
     "relatedServices": [
@@ -10578,48 +10599,54 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "normal",
-    "question": "An existing SNS topic publishes reports for several areas. The Tokyo subscriber wants only its own area, without the publisher deciding individual recipients. What should be configured?",
+    "question": "A clickstream producer can send records directly to an AWS delivery service. The team needs buffered delivery to S3, without writing or operating a reader. Which setup fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "A lifecycle rule for the published messages"
+        "text": "Use Kinesis Data Streams alone and write a custom reader"
       },
       {
         "choiceId": "B",
-        "text": "A subscription filter policy for the Tokyo subscriber"
+        "text": "Send records to an Amazon Data Firehose stream targeting S3"
       },
       {
         "choiceId": "C",
-        "text": "A topic policy denying every message published from Tokyo"
+        "text": "Send messages to SQS and leave the queue without a consumer"
       },
       {
         "choiceId": "D",
-        "text": "A longer visibility timeout on the subscriber queue"
+        "text": "Publish events to an SNS email subscription"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "The Tokyo subscription can filter on a relevant attribute or body field without per-subscriber routing by the publisher.",
+    "explanation": "Amazon Data Firehose accepts records through Direct PUT and buffers and delivers them to S3 without a custom reader.",
     "choiceExplanations": {
-      "A": "No lifecycle rule provides SNS subscriber filtering.",
-      "B": "Correct. The Tokyo subscription can filter on a relevant attribute or body field without per-subscriber routing by the publisher.",
-      "C": "Denying publishing from Tokyo is not selecting reports for Tokyo.",
-      "D": "Visibility controls a message after receipt, not routing."
+      "A": "Writing a custom reader conflicts with the operational requirement.",
+      "B": "Correct. Firehose handles buffered delivery to the configured S3 destination.",
+      "C": "An unconsumed queue does not write its messages to S3.",
+      "D": "Email subscriptions do not deliver batches of records into S3 objects."
     },
-    "practicalNote": "Verify one intended region and one excluded region using known test messages. Check filter scope and attribute spelling before blaming publisher routing.\n\nVerify the actual delivery behavior with a representative message and a control case. Record the effective wait, routing or storage policy separately instead of treating all queue timers and delivery settings as interchangeable.",
+    "practicalNote": "Verify a test record in the resulting S3 object. A successful producer call confirms ingestion, not that its bytes have arrived at the destination.\n\nInclude unique record identifiers and delimiters in a small test batch. Check the destination prefix for every identifier after buffering, and investigate delivery diagnostics if API acceptance is not followed by object creation.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html"
+        "label": "Data Firehose delivery and buffering",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/basic-deliver.html"
+      },
+      {
+        "label": "Send directly to Firehose",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/writing-with-sdk.html"
       }
     ],
     "relatedServices": [
-      "sns"
+      "s3",
+      "kinesis"
     ],
     "relatedTerms": [
-      "sqs"
+      "s3",
+      "kinesis"
     ],
     "relatedComparisons": [
-      "sns-vs-sqs-vs-eventbridge"
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
     ],
     "tags": [
       "messaging"
@@ -10634,45 +10661,47 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "normal",
-    "question": "A task must run at 7 a.m. Taipei time daily, even without business events. Which feature directly supports that local schedule?",
+    "question": "A Lambda cleanup function must run daily even when no objects arrive. The team wants no always-on scheduler host. Which setup meets both constraints?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "EventBridge Scheduler with a time zone"
+        "text": "Set a recurring schedule in Amazon EventBridge Scheduler"
       },
       {
         "choiceId": "B",
-        "text": "An EventBridge rule matching order-created events"
+        "text": "Match S3 object-created events on an EventBridge event bus"
       },
       {
         "choiceId": "C",
-        "text": "An SNS subscription filter on a matching attribute"
+        "text": "Increase the visibility timeout on an SQS queue"
       },
       {
         "choiceId": "D",
-        "text": "An SQS visibility timeout"
+        "text": "Subscribe the function to an SNS topic with no publisher"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "Scheduler can run a recurring schedule in the chosen time zone without an external business event.",
+    "explanation": "EventBridge Scheduler can invoke Lambda on a recurring schedule without a producer event or an always-on scheduling host.",
     "choiceExplanations": {
-      "A": "Correct. Scheduler can run a recurring schedule in the chosen time zone without an external business event.",
-      "B": "An event-pattern rule waits for a matching input event.",
-      "C": "A subscription filter does not generate periodic invocations.",
-      "D": "Visibility timeout applies to messages already received."
+      "A": "Correct. A recurring schedule directly invokes the target at the configured interval.",
+      "B": "An object-created rule has no matching event on a quiet day.",
+      "C": "Visibility timeout is measured after receipt; it does not schedule daily invocations.",
+      "D": "A subscription without publishes will not initiate calls on a schedule."
     },
-    "practicalNote": "Record the time zone, target and acceptable timing window in the schedule definition. Verify observed execution and handle different retry behavior independently.\n\nStart with one test execution and an expected evidence trail. Identify the signal that says work was invoked, and separately the signal that proves the intended business outcome, so that monitoring does not mask retries or failures.",
+    "practicalNote": "Check the configured schedule and invocation metric on a quiet day. Give the scheduling execution role access only to the intended function.\n\nUse a test function and a short schedule first. Verify the invocation while the source bucket stays unchanged, and distinguish permission failures from deliveries delayed by an enabled flexible window.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
+        "label": "EventBridge Scheduler",
+        "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/using-eventbridge-scheduler.html"
       }
     ],
     "relatedServices": [
-      "eventbridge"
+      "eventbridge",
+      "lambda"
     ],
     "relatedTerms": [
-      "eventbridge"
+      "eventbridge",
+      "lambda"
     ],
     "relatedComparisons": [
       "sns-vs-sqs-vs-eventbridge"
@@ -10690,45 +10719,45 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "easy",
-    "question": "A billing workflow already runs in Step Functions and must write a simple DynamoDB record without maintaining a Lambda function that only forwards the API call. Which option fits?",
+    "question": "A Step Functions Synchronous Express request returns HTTP 200. Which value tells the caller whether the workflow itself succeeded?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Attach the DynamoDB table as an EBS volume"
+        "text": "The configured execution date"
       },
       {
         "choiceId": "B",
-        "text": "Write the item to a CloudWatch dashboard"
+        "text": "The HTTP response code alone"
       },
       {
         "choiceId": "C",
-        "text": "Use the native Step Functions integration for DynamoDB"
+        "text": "The status field in the response body"
       },
       {
         "choiceId": "D",
-        "text": "Read the DynamoDB backup from Step Functions"
+        "text": "The state machine's name"
       }
     ],
     "correctChoiceId": "C",
-    "explanation": "The native integration supports a DynamoDB PutItem task directly, using the workflow's execution role.",
+    "explanation": "StartSyncExecution can return HTTP 200 even when the workflow fails. Read the body status for the execution outcome.",
     "choiceExplanations": {
-      "A": "EBS volumes cannot mount a DynamoDB table.",
-      "B": "A dashboard displays metrics rather than writing items to a table.",
-      "C": "Correct. The native integration supports a DynamoDB PutItem task directly, using the workflow's execution role.",
-      "D": "Reading a backup does not create an item."
+      "A": "The date does not report the workflow outcome.",
+      "B": "HTTP 200 can accompany an unsuccessful execution.",
+      "C": "Correct. The status field distinguishes success from failure or timeout.",
+      "D": "The state machine name identifies what ran, not how it ended."
     },
-    "practicalNote": "Check which operations the native integration supports, and grant only the intended permissions to the workflow role. A more complex transformation may still need code.\n\nStart with one test execution and an expected evidence trail. Identify the signal that says work was invoked, and separately the signal that proves the intended business outcome, so that monitoring does not mask retries or failures.",
+    "practicalNote": "Test one known success and one known failure. Log the application outcome separately from the HTTP code, without recording sensitive payloads.\n\nIn the failure test, assert that a 200 response with a failed body produces a failed business result. For uncertain responses, reconcile the operation before retrying rather than assuming nothing happened.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-ddb.html"
+        "label": "StartSyncExecution response fields",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/apireference/API_StartSyncExecution.html"
       }
     ],
     "relatedServices": [
       "step-functions"
     ],
     "relatedTerms": [
-      "dynamodb"
+      "step-functions"
     ],
     "relatedComparisons": [
       "step-functions-standard-vs-express"
@@ -10871,38 +10900,46 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "normal",
-    "question": "A DynamoDB table should remove expired jobs eventually. Immediate deletion is unnecessary because the application checks expiry itself. Which feature fits?",
+    "question": "An existing DynamoDB table stores updates with device ID as partition key and time as sort key. How can workers retrieve one device's recent updates without scanning other devices?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "DynamoDB Streams alone"
+        "text": "Scan the table and filter by device ID and time"
       },
       {
         "choiceId": "B",
-        "text": "DynamoDB Time to Live"
+        "text": "Query using device ID and a sort key condition on time"
       },
       {
         "choiceId": "C",
-        "text": "A global secondary index"
+        "text": "GetItem using only the device ID"
       },
       {
         "choiceId": "D",
-        "text": "DynamoDB point-in-time recovery"
+        "text": "Export the whole table to S3 for each request"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "TTL uses a timestamp attribute to make expired items eligible for later deletion.",
+    "explanation": "Query matches a single partition key value and can narrow the results using a condition on the sort key, without scanning the whole table.",
     "choiceExplanations": {
-      "A": "Streams alone record changes but do not schedule expiry.",
-      "B": "Correct. TTL uses a timestamp attribute to make expired items eligible for later deletion.",
-      "C": "An index changes query access, not deletion eligibility.",
-      "D": "Point-in-time recovery restores data rather than expiring it."
+      "A": "Scan reads broadly before applying its filter.",
+      "B": "Correct. Query uses the known partition key and can restrict its sort key range.",
+      "C": "GetItem requires both key values for a table with a composite primary key.",
+      "D": "Exporting the full table is not a targeted lookup of recent updates."
     },
-    "practicalNote": "Keep any security boundary in the application check so a physically retained expired row cannot be treated as active. Confirm TTL on the intended attribute.\n\nMeasure the problem the selected feature actually addresses. Comparing observations before and after a change gives better evidence than treating any setting change or a healthy status indicator as verification of the application guarantee.",
+    "practicalNote": "Test two different device IDs and a time range. Verify pagination if the selected device has a large number of recent records.\n\nInsert records just before, inside, and just after the expected time interval in a test table. Confirm the boundary behavior and use the continuation key when the first page is incomplete.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+        "label": "DynamoDB Query",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.html"
+      },
+      {
+        "label": "DynamoDB Scan",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Scan.html"
+      },
+      {
+        "label": "DynamoDB GetItem",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_GetItem.html"
       }
     ],
     "relatedServices": [
@@ -10927,45 +10964,46 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "easy",
-    "question": "Linux workers need to mount an existing EFS file system through a VPC. Which resource provides a network endpoint for mounting it?",
+    "question": "Two compatible EC2 instances in one Availability Zone need the same io2 EBS block volume. The application already coordinates concurrent writes. Which feature enables both attachments?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "An EBS snapshot"
+        "text": "EBS snapshot copy"
       },
       {
         "choiceId": "B",
-        "text": "An EFS backup recovery point"
+        "text": "EFS mount targets"
       },
       {
         "choiceId": "C",
-        "text": "An S3 object key"
+        "text": "S3 Versioning"
       },
       {
         "choiceId": "D",
-        "text": "An EFS mount target"
+        "text": "EBS Multi-Attach"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "An EFS mount target is the VPC network endpoint used by a client mounting the file system.",
+    "explanation": "EBS Multi-Attach enables multiple eligible EC2 instances in one Availability Zone to attach the same supported volume.",
     "choiceExplanations": {
-      "A": "A snapshot is backup data, not a network endpoint.",
-      "B": "A recovery point does not accept mounts.",
-      "C": "An object key names stored content, not an NFS endpoint.",
-      "D": "Correct. An EFS mount target is the VPC network endpoint used by a client mounting the file system."
+      "A": "A copied snapshot does not share one live block volume.",
+      "B": "EFS mount targets provide access to file storage, not the existing EBS block volume.",
+      "C": "S3 Versioning retains object versions rather than attaching block devices.",
+      "D": "Correct. Multi-Attach enables both same-zone instances to attach the supported volume."
     },
-    "practicalNote": "Check mount target availability for the intended placement and verify network permissions and client access independently. Avoid confusing an EFS access point with the network endpoint.\n\nUse known test data when exercising lifecycle, tiering, and recovery decisions. Keep evidence of the expected current and noncurrent state and avoid writing to live files simply to prove a setting.",
+    "practicalNote": "Verify instance and volume compatibility. Do not treat shared block access as a shared filesystem that automatically coordinates writes.\n\nTest on a disposable volume with two compatible instances in the same zone. Verify application write coordination, and do not mount a filesystem that assumes exclusive access on both hosts.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html"
+        "label": "EBS Multi-Attach",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
       }
     ],
     "relatedServices": [
-      "efs"
+      "ebs",
+      "ec2"
     ],
     "relatedTerms": [
-      "vpc"
+      "ebs"
     ],
     "relatedComparisons": [
       "s3-vs-ebs-vs-efs"
@@ -10983,51 +11021,51 @@
     "category": "Billing, Pricing, and Support",
     "domain": "Billing, Pricing, and Support",
     "difficulty": "easy",
-    "question": "Finance wants to compare two months of EC2 costs with an upfront commitment spread over its term instead of showing it all in the payment month. Which Cost Explorer metric fits?",
+    "question": "A trial uses Route 53, CloudFront, and AWS Global Accelerator. There are no queries or requests to any component during one week. Which Global Accelerator charge still applies?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Unblended cost"
+        "text": "Data transfer premium for traffic"
       },
       {
         "choiceId": "B",
-        "text": "Amortized cost"
+        "text": "Accelerator hourly fee"
       },
       {
         "choiceId": "C",
-        "text": "A pricing estimate with no billing records"
+        "text": "Route 53 query charges"
       },
       {
         "choiceId": "D",
-        "text": "A daily CPU utilization metric"
+        "text": "CloudFront request charges"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Amortized cost allocates upfront commitment charges over the applicable period.",
+    "explanation": "AWS bills for each hour that the accelerator remains provisioned, even with no traffic.",
     "choiceExplanations": {
-      "A": "Unblended cost does not spread the upfront commitment in this way.",
-      "B": "Correct. Amortized cost allocates upfront commitment charges over the applicable period.",
-      "C": "A pricing estimate is not historical allocated cost.",
-      "D": "CPU utilization does not allocate billed commitments."
+      "A": "Zero traffic does not generate a data transfer premium for the accelerator.",
+      "B": "Correct. AWS bills for each hour that the accelerator remains provisioned, even with no traffic.",
+      "C": "There were no requests to a Route 53 hosted zone in this scenario.",
+      "D": "CloudFront request pricing is unrelated to the idle accelerator."
     },
-    "practicalNote": "Compare amortized amounts on the same time basis when reviewing workload economics. For cash-flow reconciliation, use the actual invoice rather than the amortized view.\n\nSeparate the meter, scope, and rate. Record the account, Region, time period, and usage assumptions for both sides of a comparison, and distinguish modeled costs from billing records, allowances, or a spend cap.",
+    "practicalNote": "When comparing this accelerator with a DNS- or cache-based option, track the time the accelerator exists separately from the bytes it serves.\n\nAn idle test accelerator still has a fixed fee; if the test is complete, evaluate whether to remove the accelerator rather than assuming disuse stops the charge.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-advanced.html"
+        "label": "AWS pricing",
+        "url": "https://aws.amazon.com/global-accelerator/pricing/"
       }
     ],
     "relatedServices": [
-      "cost-explorer"
+      "cloudfront"
     ],
     "relatedTerms": [
-      "cost-explorer"
+      "route53"
     ],
     "relatedComparisons": [
-      "aws-compute-ec2-lambda-ecs"
+      "route53-vs-cloudfront-vs-global-accelerator"
     ],
     "tags": [
-      "cost-explorer"
+      "pricing"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -11039,27 +11077,27 @@
     "category": "Billing, Pricing, and Support",
     "domain": "Billing, Pricing, and Support",
     "difficulty": "hard",
-    "question": "Products A and B share one account but need separate cost alerts. Their product tags exist but are not activated for allocation. Which two actions meet the requirement?",
+    "question": "A private service uses an AWS PrivateLink interface endpoint in two Availability Zones. Traffic drops on weekends, but the endpoint remains provisioned in both zones. Which two inputs belong in its estimate?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Configure a filtered cost budget for each product"
+        "text": "Endpoint hours in each enabled Availability Zone"
       },
       {
         "choiceId": "B",
-        "text": "Set higher CPU alarms for each product"
+        "text": "Number of internet gateway routes"
       },
       {
         "choiceId": "C",
-        "text": "Activate the product cost allocation tag"
+        "text": "Bytes processed by the endpoint"
       },
       {
         "choiceId": "D",
-        "text": "Use the same cost dimension value for both products"
+        "text": "Number of gateway endpoint route entries"
       },
       {
         "choiceId": "E",
-        "text": "Use only a single unfiltered account budget"
+        "text": "Number of security group rules"
       }
     ],
     "questionType": "multiple",
@@ -11067,40 +11105,32 @@
       "A",
       "C"
     ],
-    "explanation": "Activation makes the product tag usable for cost allocation reporting after processing. A separate filtered budget can track the cost attributed to each product.",
+    "explanation": "PrivateLink charges hours for each Availability Zone where the interface endpoint is provisioned, including weekends. PrivateLink also charges for the amount of data processed through the endpoint, separately from endpoint hours.",
     "choiceExplanations": {
-      "A": "Correct. A separate filtered budget can track the cost attributed to each product.",
-      "B": "CPU alarms measure utilization rather than attributed costs.",
-      "C": "Correct. Activation makes the product tag usable for cost allocation reporting after processing.",
-      "D": "Identical dimension values do not separate the products.",
-      "E": "An unfiltered budget combines both product amounts."
+      "A": "Correct. PrivateLink charges hours for each Availability Zone where the interface endpoint is provisioned, including weekends.",
+      "B": "Internet gateway route count does not determine PrivateLink interface endpoint pricing.",
+      "C": "Correct. PrivateLink also charges for the amount of data processed through the endpoint, separately from endpoint hours.",
+      "D": "The question concerns an interface endpoint rather than gateway endpoint route entries.",
+      "E": "Security group rules control network access, not the PrivateLink pricing dimensions in the question."
     },
-    "practicalNote": "Confirm activation and check that spend appears under recognizable tag values before relying on filtered alerts. Shared or untagged costs still require a separate allocation decision.\n\nSeparate the meter, scope, and rate. Record the account, Region, time period, and usage assumptions for both sides of a comparison, and distinguish modeled costs from billing records, allowances, or a spend cap.",
+    "practicalNote": "Estimate the two meters independently. A quieter weekend may lower processed data without changing endpoint-hours.\n\nKeep the Availability Zones that the workload actually requires; reducing redundancy simply to remove hourly fees can make the service less resilient. Use the rates for the actual Region and document which traffic enters the estimate.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
-      },
-      {
-        "label": "AWS technical reference 2",
-        "url": "https://docs.aws.amazon.com/en_en/awsaccountbilling/latest/aboutv2/activating-tags.html"
-      },
-      {
-        "label": "AWS technical reference 3",
-        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-create-filters.html"
+        "label": "AWS pricing",
+        "url": "https://aws.amazon.com/privatelink/pricing/"
       }
     ],
     "relatedServices": [
-      "aws-budgets"
+      "vpc"
     ],
     "relatedTerms": [
-      "cost-explorer"
+      "vpc-endpoint"
     ],
     "relatedComparisons": [
-      "aws-compute-ec2-lambda-ecs"
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
     ],
     "tags": [
-      "budget"
+      "vpc"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -11112,51 +11142,51 @@
     "category": "Billing, Pricing, and Support",
     "domain": "Billing, Pricing, and Support",
     "difficulty": "normal",
-    "question": "A company has stable compute spend but expects to move between EC2 families, Regions, and Lambda. It wants commitment discounts, not reserved capacity. Which plan fits?",
+    "question": "An ECS service on Fargate keeps the same tasks running for the same time. The next task definition requests more memory with unchanged vCPU and request volume. What should finance expect?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "EC2 Spot Instances reserved for the entire term"
+        "text": "No change because request volume is unchanged"
       },
       {
         "choiceId": "B",
-        "text": "Compute Savings Plans"
+        "text": "Higher Fargate memory charges"
       },
       {
         "choiceId": "C",
-        "text": "An On-Demand Capacity Reservation in one zone"
+        "text": "A higher number of billed task-hours"
       },
       {
         "choiceId": "D",
-        "text": "EC2 Instance Savings Plans for one family and Region"
+        "text": "A higher charge for EC2 host uptime"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Compute Savings Plans can cover eligible usage across EC2 families and Regions and Lambda.",
+    "explanation": "Fargate charges for provisioned task memory over the billed time, so a larger memory request raises that component.",
     "choiceExplanations": {
-      "A": "Spot capacity is interruptible, not a fixed-term reservation.",
-      "B": "Correct. Compute Savings Plans can cover eligible usage across EC2 families and Regions and Lambda.",
-      "C": "A capacity reservation alone does not cover cross-service discount needs.",
-      "D": "EC2 Instance Savings Plans are specific to a family and Region and do not cover Lambda."
+      "A": "Fargate task compute is not metered by requests to the application.",
+      "B": "Correct. Fargate charges for provisioned task memory over the billed time, so a larger memory request raises that component.",
+      "C": "Changing the task definition does not change the stated task count or runtime.",
+      "D": "Fargate does not bill the customer for dedicated EC2 host uptime as ECS on self-managed EC2 would."
     },
-    "practicalNote": "Model the stable hourly spend floor before choosing a commitment. Treat compute discount coverage and the ability to launch capacity as independent decisions.\n\nSeparate the meter, scope, and rate. Record the account, Region, time period, and usage assumptions for both sides of a comparison, and distinguish modeled costs from billing records, allowances, or a spend cap.",
+    "practicalNote": "Use the task definition and the time billed for tasks, not average memory usage in a utilization chart. Before choosing a larger size, compare valid CPU-and-memory combinations and verify that application latency actually improves.\n\nInclude existing storage and networking charges separately.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
+        "label": "AWS pricing",
+        "url": "https://aws.amazon.com/fargate/pricing/"
       }
     ],
     "relatedServices": [
-      "ec2"
+      "ecs"
     ],
     "relatedTerms": [
-      "lambda"
+      "fargate"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
-      "savings-plans"
+      "compute"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -11168,46 +11198,42 @@
     "category": "Billing, Pricing, and Support",
     "domain": "Billing, Pricing, and Support",
     "difficulty": "normal",
-    "question": "The team has a regional EC2 Reserved Instance discount but needs capacity in a specific Availability Zone for an event. Which separate mechanism needs no additional long-term commitment?",
+    "question": "A team is comparing standard on-demand Lambda Event Functions with Lambda Managed Instances. Which estimate captures the compute pricing difference for Managed Instances?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "An On-Demand Capacity Reservation in the target zone"
+        "text": "Lambda requests plus EC2 capacity and a management fee"
       },
       {
         "choiceId": "B",
-        "text": "A larger EC2 Savings Plans commitment alone"
+        "text": "Only per-invocation duration at configured function memory"
       },
       {
         "choiceId": "C",
-        "text": "Another regional Reserved Instance alone"
+        "text": "Only Lambda requests, with no capacity charges"
       },
       {
         "choiceId": "D",
-        "text": "A Spot request with an increased target count"
+        "text": "Only ECS task vCPU and memory charges"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "An On-Demand Capacity Reservation reserves matching capacity in a chosen Availability Zone.",
+    "explanation": "Lambda Managed Instances charges for requests, the EC2 capacity, and a management fee based on it.",
     "choiceExplanations": {
-      "A": "Correct. An On-Demand Capacity Reservation reserves matching capacity in a chosen Availability Zone.",
-      "B": "A larger discount commitment does not secure zonal capacity.",
-      "C": "A regional RI applies billing benefits without a zonal capacity reservation.",
-      "D": "A Spot target does not guarantee available capacity."
+      "A": "Correct. Lambda Managed Instances charges for requests, the EC2 capacity, and a management fee based on it.",
+      "B": "Per-invocation duration at configured memory is the usual on-demand Event Functions model, not this model.",
+      "C": "Backing EC2 capacity and the management fee remain relevant to this estimate.",
+      "D": "ECS task resources do not price Lambda Managed Instances."
     },
-    "practicalNote": "Check the zone, instance attributes, and timing before committing to a reservation. Include the cost of unused reservation coverage in the estimate.\n\nSeparate the meter, scope, and rate. Record the account, Region, time period, and usage assumptions for both sides of a comparison, and distinguish modeled costs from billing records, allowances, or a spend cap.",
+    "practicalNote": "Include expected request count and EC2 capacity separately before comparing with the on-demand Event Functions model. Do not assume that keeping the same handler or packaging preserves its compute meter.\n\nAccount for runtime patterns and verify any prices and discounts against the account and Region for the design.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-reservations.html"
-      },
-      {
-        "label": "AWS technical reference 2",
-        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/reserved-instances-scope.html"
+        "label": "AWS pricing",
+        "url": "https://aws.amazon.com/lambda/pricing/"
       }
     ],
     "relatedServices": [
-      "ec2"
+      "lambda"
     ],
     "relatedTerms": [
       "ec2"
@@ -11216,7 +11242,7 @@
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
-      "pricing"
+      "lambda"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -11228,51 +11254,51 @@
     "category": "Billing, Pricing, and Support",
     "domain": "Billing, Pricing, and Support",
     "difficulty": "easy",
-    "question": "Existing S3 Standard objects remain stored without being read again. Excluding free allowances, which charge continues?",
+    "question": "A stored Secrets Manager secret is kept for a staging service but is never retrieved this month. Ignoring free allowances, which charge can still occur?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Storage charges for retained bytes"
+        "text": "The stored secret charge"
       },
       {
         "choiceId": "B",
-        "text": "Data transfer out for a download"
+        "text": "A retrieval API charge for zero calls"
       },
       {
         "choiceId": "C",
-        "text": "A monitoring fee for Intelligent-Tiering"
+        "text": "An automatic EC2 instance charge"
       },
       {
         "choiceId": "D",
-        "text": "Retrieval charges for an archive restore"
+        "text": "A Parameter Store advanced-parameter charge"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "S3 Standard charges for stored data even when it is not read.",
+    "explanation": "A retained secret is billable even when no application retrieves its value during the period.",
     "choiceExplanations": {
-      "A": "Correct. S3 Standard charges for stored data even when it is not read.",
-      "B": "There is no transfer out without a download.",
-      "C": "This is not the Intelligent-Tiering class.",
-      "D": "No archive restore occurs in the described storage class or scenario."
+      "A": "Correct. A retained secret is billable even when no application retrieves its value during the period.",
+      "B": "No retrieval API call occurred in this example.",
+      "C": "Keeping a secret does not provision an EC2 instance.",
+      "D": "Secrets Manager and Parameter Store maintain separate resources and pricing."
     },
-    "practicalNote": "Include stored versions in the capacity estimate, and distinguish static storage from request, retrieval, and transfer charges before recommending another class.\n\nSeparate the meter, scope, and rate. Record the account, Region, time period, and usage assumptions for both sides of a comparison, and distinguish modeled costs from billing records, allowances, or a spend cap.",
+    "practicalNote": "Separate the count of retained secrets from the API calls made to read or manage them. Before removing an apparently unused secret, check its owner, recovery needs, and dependencies.\n\nNonsecret settings have separate alternatives; do not move a credential solely because one billing meter is lower.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://aws.amazon.com/s3/pricing/"
+        "label": "AWS pricing",
+        "url": "https://aws.amazon.com/secrets-manager/pricing/"
       }
     ],
     "relatedServices": [
-      "s3"
+      "secrets-manager"
     ],
     "relatedTerms": [
-      "s3"
+      "systems-manager"
     ],
     "relatedComparisons": [
-      "s3-vs-ebs-vs-efs"
+      "secrets-manager-vs-parameter-store"
     ],
     "tags": [
-      "cost"
+      "systems-manager"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -11284,51 +11310,51 @@
     "category": "Billing, Pricing, and Support",
     "domain": "Billing, Pricing, and Support",
     "difficulty": "normal",
-    "question": "Two EC2 instances exchange data over private IPs without Internet access. They are in different Availability Zones of one Region. What charge should the estimate account for?",
+    "question": "A Kinesis Data Streams provisioned stream keeps the same number of shards running all weekend. Producers send no records. Which capacity charge still applies?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "CloudFront viewer request charges"
+        "text": "Per-record PUT payload charges for unsent data"
       },
       {
         "choiceId": "B",
-        "text": "Regional data transfer between Availability Zones"
+        "text": "Provisioned shard-hours"
       },
       {
         "choiceId": "C",
-        "text": "Cross-Region snapshot copying charges"
+        "text": "Firehose ingestion charges"
       },
       {
         "choiceId": "D",
-        "text": "Internet egress through a public gateway"
+        "text": "A per-cluster MSK management charge"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Cross-AZ EC2 transfer can incur regional transfer charges despite private IP addresses.",
+    "explanation": "Provisioned shards are billed over time even when producers send nothing.",
     "choiceExplanations": {
-      "A": "There is no CloudFront request on this path.",
-      "B": "Correct. Cross-AZ EC2 transfer can incur regional transfer charges despite private IP addresses.",
-      "C": "Both instances are in one Region and no snapshot is copied.",
-      "D": "No public Internet egress is described."
+      "A": "With no producer writes, there are no corresponding PUT payload units for this period.",
+      "B": "Correct. Provisioned shards are billed over time even when producers send nothing.",
+      "C": "The stream is Kinesis Data Streams, not an Amazon Data Firehose delivery stream.",
+      "D": "This setup does not contain an MSK cluster."
     },
-    "practicalNote": "Estimate the bytes on each actual network path using the relevant pricing table. Do not assume similar rules for traffic through other managed services.\n\nSeparate the meter, scope, and rate. Record the account, Region, time period, and usage assumptions for both sides of a comparison, and distinguish modeled costs from billing records, allowances, or a spend cap.",
+    "practicalNote": "In the provisioned-mode estimate, keep shard-hours separate from write volume. Before reducing the number of shards, check peak traffic, reader needs and whether the team can scale in time for the next peak.\n\nCompare with the current on-demand pricing dimensions if sustained idle capacity is a major cost concern.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://aws.amazon.com/ec2/pricing/on-demand/"
+        "label": "AWS pricing",
+        "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
       }
     ],
     "relatedServices": [
-      "ec2"
+      "kinesis"
     ],
     "relatedTerms": [
-      "vpc"
+      "kinesis"
     ],
     "relatedComparisons": [
-      "aws-compute-ec2-lambda-ecs"
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
     ],
     "tags": [
-      "pricing"
+      "billing"
     ],
     "published": true,
     "createdAt": "2026-12-20",
@@ -11340,27 +11366,27 @@
     "category": "Billing, Pricing, and Support",
     "domain": "Billing, Pricing, and Support",
     "difficulty": "hard",
-    "question": "An SQS batch contains messages of varying sizes, and consumers make receive and delete calls. Excluding free allowances, which two inputs affect request charges?",
+    "question": "An Express workflow processes larger inputs in a Map state. Its billed memory and monthly execution count rise, but billed duration per execution does not. Which two meters change, excluding logs and downstream services?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "The number of API request actions"
+        "text": "Total execution request count"
       },
       {
         "choiceId": "B",
-        "text": "The number of CloudWatch dashboards"
+        "text": "Price per Standard state transition"
       },
       {
         "choiceId": "C",
-        "text": "The number of IAM role attachments"
+        "text": "Number of EC2 instance hours"
       },
       {
         "choiceId": "D",
-        "text": "The CPU seconds of the consumer"
+        "text": "Maximum payload quota"
       },
       {
         "choiceId": "E",
-        "text": "Billable payload size in 64 KiB chunks"
+        "text": "Total billed memory-duration usage"
       }
     ],
     "questionType": "multiple",
@@ -11368,32 +11394,32 @@
       "A",
       "E"
     ],
-    "explanation": "SQS actions such as sending, receiving, and deleting count toward request usage. A request's payload is metered in 64 KiB chunks where payload-based billing applies.",
+    "explanation": "Every Express execution contributes to its request count, so more executions increase that component. Both more executions and greater billed memory increase aggregate memory-duration usage at unchanged billed time per execution.",
     "choiceExplanations": {
-      "A": "Correct. SQS actions such as sending, receiving, and deleting count toward request usage.",
-      "B": "Dashboards do not count as SQS request units.",
-      "C": "IAM role attachments are not SQS requests.",
-      "D": "Consumer CPU is not an SQS request meter.",
-      "E": "Correct. A request's payload is metered in 64 KiB chunks where payload-based billing applies."
+      "A": "Correct. Every Express execution contributes to its request count, so more executions increase that component.",
+      "B": "The workflow is Express, so Standard state-transition pricing is not applied.",
+      "C": "This workload does not bill Step Functions by EC2 instance hours.",
+      "D": "A service quota is a limit, not a billable usage meter.",
+      "E": "Correct. Both more executions and greater billed memory increase aggregate memory-duration usage at unchanged billed time per execution."
     },
-    "practicalNote": "Capture send, receive, deletion, and applicable data sizes separately. A batch count alone is not a billable request total; include retries and empty receives as appropriate.\n\nSeparate the meter, scope, and rate. Record the account, Region, time period, and usage assumptions for both sides of a comparison, and distinguish modeled costs from billing records, allowances, or a spend cap.",
+    "practicalNote": "For Express, build an estimate that counts requests and aggregates memory times billed duration across executions. Compare representative executions before and after a change rather than assuming one cost per state.\n\nTrack integrations and CloudWatch Logs on separate lines so changed execution patterns are not confused with downstream costs.",
     "officialDocs": [
       {
-        "label": "AWS technical reference",
-        "url": "https://aws.amazon.com/sqs/pricing/"
+        "label": "AWS pricing",
+        "url": "https://aws.amazon.com/step-functions/pricing/"
       }
     ],
     "relatedServices": [
-      "sqs"
+      "step-functions"
     ],
     "relatedTerms": [
-      "sqs"
+      "step-functions"
     ],
     "relatedComparisons": [
-      "sqs-standard-vs-fifo"
+      "step-functions-standard-vs-express"
     ],
     "tags": [
-      "pricing"
+      "step-functions"
     ],
     "published": true,
     "createdAt": "2026-12-20",
