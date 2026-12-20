@@ -1,0 +1,61 @@
+---
+postId: "blog-030"
+slug: "elastic-beanstalk-cluster-mode-java"
+title: "Deploy Java source on Elastic Beanstalk Cluster Mode"
+description: "Follow a Maven ZIP through CodeBuild and ECR, then verify a Java deployment separately at the image, readiness, and request levels."
+category: "Containers"
+tags: ["Elastic Beanstalk", "Java", "CodeBuild", "Amazon ECR", "Amazon EKS"]
+targetKeywords: ["Elastic Beanstalk Cluster Mode Java", "Elastic Beanstalk Java buildpack"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-20"
+updatedAt: "2026-12-20"
+---
+
+# Deploy Java source on Elastic Beanstalk Cluster Mode
+
+A team maintains a small Java API for looking up event sessions. Its next release must return the same data contract plus a version marker, and the API must remain reachable only from the test network. A build that made an image is not sufficient proof of either condition. In this worked example you follow one Maven source ZIP through the image build, deploy that version, and gather separate evidence for readiness and live traffic. The inputs and results are illustrative, not measurements from an AWS account.
+
+![Maven source moves through CodeBuild and ECR into the EKS environment, while HTTPS requests take a separate path through an internal ALB.](/images/blog/elastic-beanstalk-cluster-mode-java/paths.en-240.jpg)
+
+## Choose the deployment unit before the builder
+
+AWS [announced general availability on September 17, 2026](https://aws.amazon.com/about-aws/whats-new/2026/09/elastic-beanstalk-cluster-mode/) in commercial Regions where Elastic Beanstalk is available. The source-to-image path additionally requires CodeBuild. Tokyo (`ap-northeast-1`) appears in both the [Elastic Beanstalk endpoint list](https://docs.aws.amazon.com/general/latest/gr/elasticbeanstalk.html) and the [CodeBuild endpoint list](https://docs.aws.amazon.com/general/latest/gr/codebuild.html). Check both before choosing a Region; where Cluster Mode is available but CodeBuild is not, supply a prebuilt image. This is a deployment exercise, not a claim about exam coverage.
+
+In Beanstalk Standard, a Java deployment can run on the managed [Java SE platform](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/java-se-platform.html). Cluster Mode instead deploys a container image on EKS. Choose Standard if you need the existing Java runtime workflow, not a container operating model. Choose a prebuilt image if an established pipeline already produces an image you can approve by digest. For this exercise the team has a Maven project but no image pipeline: use a buildpack so the source remains the input and record the resulting image digest. Choose a Docker build instead if the application needs operating-system packages or startup instructions that your selected builder cannot provide.
+
+## Worked example: one archive, two versions
+
+Keep the existing `v1` application version and image available. Prepare a ZIP for `v2` with a root-level Maven `pom.xml` and `src/`, not a ZIP with a wrapping project directory. List the archive locally before uploading. This example assumes a Maven application with an executable package that serves on port 8080; make the runtime and environment service port agree. Include no tokens, private Maven settings, or real attendee data. The sanitized input and expected response contract look like this:
+
+```text
+events-v2.zip
+  pom.xml
+  src/main/java/...
+  src/main/resources/...
+Sandbox service: port 8080, health GET /readyz -> 200 when ready
+GET /events/DEMO-001 -> 200 {"id":"DEMO-001","version":"v2"}
+GET /sandbox/force-error -> 500 (one controlled sandbox request)
+```
+
+The [Cluster application version guide](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-app-versions.html) documents the exact fields. Point `SourceBundle` at the source ZIP in S3 and use `ImageConfiguration.Build` with `Type=buildpack`, an explicit `Buildpack` builder, and the designated `CodeBuildServiceRole`. AWS uses `paketobuildpacks/builder-jammy-base` as an example, not a universal Java or Maven default; check support for the project's Java version and record the builder reference. Request processing up front with `Process=true` so a build failure cannot masquerade as a rollout failure. CodeBuild builds the image and the result is stored in ECR. Do not set both `ImageConfiguration.Build` and `ImageConfiguration.Source` or confuse this with Standard's `BuildConfiguration`. A prebuilt digest uses `Source`, needs no build, and can be deployable as `UNPROCESSED`.
+
+## Keep the request path separate
+
+In this example the environment uses private subnets and an internal Application Load Balancer. Test from a client that can reach the VPC, using HTTPS on the environment hostname. Check the ALB scheme, listener, and security-group access instead of assuming an HTTPS hostname is private. In the [networking guide](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/configuring-cluster-networking.html), AWS distinguishes private ingress from outbound internet access: even with interface endpoints the private-subnet Cluster Mode setup still needs outbound reachability, such as a NAT route. Do not open a public listener just to make a test client connect.
+
+## Require three independent checks
+
+![Three checks distinguish a processed image digest, environment health and readiness, and the expected application response with a trace.](/images/blog/elastic-beanstalk-cluster-mode-java/checks.en-240.jpg)
+
+First, confirm `v2` reached `PROCESSED` and capture its digest. If processing shows `FAILED`, examine version events and build logs before deploying; check the ZIP root, builder, and build-role access. Second, after deploying that version check environment status, readiness and the deployment logs. An idle environment may lack enough requests to classify application health. A readiness signal controls whether an app replica serves traffic; it does not verify the business response. Treat a wrong service port and a failed readiness check as different observations.
+
+Third, send the contract request and check both HTTP 200 and `version=v2`. A successful response with `v1` does not prove v2 is live. Verify Java OpenTelemetry instrumentation and choose a trace destination such as X-Ray before the sandbox-only 500 test. An error response alone does not prove a trace arrived: correlate the test time and trace ID in the configured backend. By default Cluster Mode sends logs and metrics to CloudWatch but does not select a trace destination; see the [monitoring guide](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/monitoring-cluster-environments.html). Record only the version, digest, timestamp, response class, and sanitized trace reference.
+
+If `v2` fails the contract or readiness, stop promotion and redeploy the retained `v1` application version, then recheck readiness and the expected v1 response. Keeping a tag is not enough if its image was removed. Review spend before creating the sandbox: [Elastic Beanstalk pricing](https://aws.amazon.com/elasticbeanstalk/pricing/) separates the service from underlying resource charges. Budget cluster and worker capacity, load balancing, network egress, builds, image storage, and telemetry, even if the exercise serves little traffic. Check resource ownership before cleanup, especially for shared cluster or network resources.
+
+## Further learning
+
+- [CodeBuild glossary](/en/terms/codebuild) for the build boundary, then [ECR glossary](/en/terms/ecr) for the difference between an image tag and the stored artifact.
+- [Build container images for Cluster environments](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-app-versions.html) to compare the source and prebuilt API shapes.
+- [Monitor Cluster environments](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/monitoring-cluster-environments.html) to decide what evidence comes from probes, deployment logs, or application telemetry.

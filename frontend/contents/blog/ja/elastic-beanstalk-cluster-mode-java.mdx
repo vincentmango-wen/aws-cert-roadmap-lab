@@ -1,0 +1,67 @@
+---
+postId: "blog-030"
+slug: "elastic-beanstalk-cluster-mode-java"
+title: "Elastic Beanstalk Cluster ModeでJavaソースをデプロイする"
+description: "Maven ZIPからCodeBuildとECRを経てJavaをデプロイし、イメージ、準備状態、実際のリクエストを別々に確認します。"
+category: "コンテナ"
+tags: ["Elastic Beanstalk", "Java", "CodeBuild", "Amazon ECR", "Amazon EKS"]
+targetKeywords: ["Elastic Beanstalk Cluster Mode Java", "Elastic Beanstalk Java Buildpack"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-20"
+updatedAt: "2026-12-20"
+---
+
+# Elastic Beanstalk Cluster ModeでJavaソースをデプロイする
+
+イベントの開催枠を照会する、小さな Java API を運用しているとします。次のリリースでも既存の応答契約を守りながら、応答にバージョンを付けます。アクセス元は今までどおり検証ネットワークに限ります。イメージを作れたという表示だけでは、利用者に新しい版が届いたことも、入口が非公開のままであることも分かりません。この記事では Maven のソース ZIP を一つ選び、ビルドからデプロイ、リクエストの検証まで、各段階の証拠を分けて追います。設定と結果は架空のサンドボックスの想定であり、実際の AWS アカウントで計測したものではありません。
+
+![Maven のソースは CodeBuild と ECR を経て EKS に届き、HTTPS リクエストは内部 ALB の別経路を通ります。](/images/blog/elastic-beanstalk-cluster-mode-java/paths.ja-240.jpg)
+
+## デプロイの単位を決めてからビルダーを選ぶ
+
+AWS は [2026 年 9 月 17 日に Cluster Mode の一般提供を発表](https://aws.amazon.com/about-aws/whats-new/2026/09/elastic-beanstalk-cluster-mode/)しました。対象は Elastic Beanstalk を利用できる商用リージョンです。ただし、Cluster Mode の提供範囲と、ソースからイメージを作成できる範囲は同じとは限りません。ソースビルドには CodeBuild が必要です。東京（`ap-northeast-1`）は [Elastic Beanstalk](https://docs.aws.amazon.com/general/latest/gr/elasticbeanstalk.html) と [CodeBuild](https://docs.aws.amazon.com/general/latest/gr/codebuild.html) の両方の公式エンドポイント一覧にあります。採用前に両方を照合し、Cluster Mode が利用できても CodeBuild が利用できないリージョンではビルド済みイメージを渡します。ここで扱うのは設計と検証の練習で、認定試験での出題を示すものではありません。
+
+すでに動いている Java のリリース手順を保ちたいなら、まず Standard の [Java SE プラットフォーム](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/java-se-platform.html)を検討します。Cluster Mode のデプロイ単位は EKS で実行するコンテナイメージです。既存のパイプラインがイメージをビルド、検査し、ダイジェストをもとに承認するなら、その成果物を使う方が証拠をつなげやすくなります。既存の工程とは別に毎回ソースをビルドし直すと、同じ版名でも検査したイメージと実行するイメージが異なるおそれがあります。
+
+今回のチームは Maven プロジェクトを持っていますが、独立したイメージビルドの仕組みはありません。そこで Buildpack 方式を選び、ソースを入力にして、出力されたイメージのダイジェストを控えます。ビルダーが提供しない OS パッケージや起動手順を指定する必要が出た場合は、同じソース入力でも Docker ビルドを検討します。Java だからといって、どのビルダーでも同じパッケージや実行手順が得られるわけではありません。
+
+## 練習用の入力を固定する：一つの ZIP と二つの版
+
+もともと動いている `v1` のアプリケーションバージョンと対応するイメージを残します。次に `v2` の Maven プロジェクトを ZIP にし、`pom.xml` と `src/` をアーカイブの直下に置きます。展開前に ZIP の内容を一覧にし、先頭にラッパーのディレクトリが余分に入っていないか確認します。ローカルでは POM が見つかっても、アーカイブ内の階層が一つ深ければ、ビルダーに渡した入力条件は別物です。ディレクトリだけが見える場合はその中へ移動し、そこから ZIP を作り直します。実行可能な Java アプリが 8080 で待ち受ける想定で、環境のサービスポートも合わせます。認証情報、非公開の Maven 設定、実在する参加者の情報は入れません。
+
+```text
+events-v2.zip
+  pom.xml
+  src/main/java/...
+  src/main/resources/...
+Sandbox service: port 8080, health GET /readyz -> 200 when ready
+GET /events/DEMO-001 -> 200 {"id":"DEMO-001","version":"v2"}
+GET /sandbox/force-error -> 500 (one controlled sandbox request)
+```
+
+[Cluster のアプリケーションバージョンのガイド](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-app-versions.html)に沿って、S3 の ZIP を `SourceBundle` で指定します。`ImageConfiguration.Build` の `Type` は `buildpack`、`Buildpack` は明示したビルダー、`CodeBuildServiceRole` は専用のビルドロールです。AWS が例に挙げる `paketobuildpacks/builder-jammy-base` は、すべての Maven プロジェクトに適用できる既定値ではありません。プロジェクトの Java バージョンに適合するかを調べ、採用したビルダーの参照を残します。`Process=true` を指定して先に処理を開始します。CodeBuild で作成したイメージは ECR に保存されるので、配備先を変更する前に成果物を確定できます。
+
+ビルドが失敗した時点ではデプロイに進みません。イベントとビルドログを確認し、ZIP の構造、ビルダーの検出やビルドの段階、ビルドロールのアクセスを切り分けます。`ImageConfiguration.Build` と `ImageConfiguration.Source` は排他的です。Standard 向けの `BuildConfiguration` とも混ぜません。ビルド済みのダイジェストを `Source` に渡す場合はビルド不要なので、表示が `UNPROCESSED` でもデプロイできます。この違いを無視して一律に「処理済みでなければ不合格」とすると、正しく指定したビルド済みイメージまで失敗扱いになります。
+
+## ビルドとリクエストは別の経路
+
+この例ではプライベートサブネットと内部 Application Load Balancer を使います。環境のホスト名に HTTPS で接続するテスト端末は、VPC に到達できなければなりません。ホスト名や HTTPS 表示だけで公開範囲は判断せず、ALB のスキーム、リスナー、セキュリティグループを確認します。テスト端末が接続できないときに ALB をインターネット向けに変更してしまうと、調べたかった「内部からのみ到達できる」という条件を壊します。先にテスト端末側の経路と接続許可を見直します。
+
+[AWS の Cluster ネットワーク設定](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/configuring-cluster-networking.html)では、アプリへの入口を制限することと、ノードが外部へ通信できることは別です。この構成のプライベートサブネットには、インターフェイスエンドポイントがあっても、例えば NAT 経由で外向きのインターネット経路が必要です。環境を作れない場合は、アプリの Java 設定を変える前に環境イベントと外向きの経路を見ます。外向き経路が存在することは、アプリに外部から接続できるという意味ではありません。
+
+## 三段階をそれぞれの証拠で判定する
+
+![処理済みイメージのダイジェスト、環境の準備状態、応答とトレースを別々に確認します。](/images/blog/elastic-beanstalk-cluster-mode-java/checks.ja-240.jpg)
+
+一つ目はイメージです。`v2` が `PROCESSED` になったことと、対応するダイジェストを確認します。タグだけを控えても、後から同じタグが違うイメージを指すと、何を検査したのか特定できません。二つ目は配備先です。そのアプリケーションバージョンをデプロイした後、環境ヘルス、レプリカの readiness、デプロイログを確認します。無通信に近い環境では ALB の評価に必要なリクエスト数が足りないことがあります。readiness はレプリカを配信対象とする条件であり、業務 API の応答内容を保証しません。起動できない、ポートが違う、起動したが readiness を満たさない、という状況を区別すると、次に見る記録も絞れます。
+
+三つ目はクライアントから見た結果です。契約のパスを呼び、HTTP 200 と `version=v2` の両方を確認します。200 でも `v1` なら新しい版の確認になりません。次に Java の OpenTelemetry 計装とトレース送信先を確認し、承認済みの検証環境でだけ、意図的に 500 を返すパスへ一回アクセスします。500 を受け取っただけでは送信を確認できません。時刻とトレース ID を構成済みのバックエンドで照合します。[監視ガイド](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/monitoring-cluster-environments.html)によると、ログとメトリクスの既定の送信先は CloudWatch ですが、トレースの送信先は既定で設定されていません。X-Ray などを別途選び、必要な計装を有効にします。証跡には版、ダイジェスト、時刻、応答区分、識別情報を除いたトレース参照だけを残します。
+
+`v2` が契約を満たさない、あるいは準備が整わない場合、その先のリリースを中止します。保管しておいた `v1` のアプリケーションバージョンを再デプロイし、readiness と想定した v1 の応答を再度確認します。タグだけを残してイメージを削除すると、復旧のために参照する実体がありません。また、検証前に [Elastic Beanstalk の料金](https://aws.amazon.com/elasticbeanstalk/pricing/)を読み、基盤のクラスターとワーカー、ロードバランサー、ネットワーク出口、ビルド、イメージ保管、テレメトリーを含めて費用を見ます。利用者が少ないことと、リソース費用が発生しないことは別です。検証後の片付けでは所有者を確かめ、他の環境が使うクラスターやネットワークを削除しません。
+
+## 次に読む資料
+
+- [CodeBuild の用語集](/terms/codebuild)でビルドの責任範囲を押さえ、[ECR の用語集](/terms/ecr)でタグと保存済みイメージを区別します。
+- [Cluster 環境のコンテナイメージの構築](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-app-versions.html)で、ソースとビルド済みイメージのリクエスト形式を比較します。
+- [Cluster 環境の監視](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/monitoring-cluster-environments.html)で、プローブ、デプロイログ、アプリケーションのテレメトリーを使い分けます。

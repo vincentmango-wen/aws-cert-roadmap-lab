@@ -537,4 +537,18 @@ export const blogPosts: BlogPostMeta[] = [
     publishedAt: "2026-12-17",
     updatedAt: "2026-12-17",
   },
+  {
+    postId: "blog-030",
+    slug: "elastic-beanstalk-cluster-mode-java",
+    title: "Elastic Beanstalk Cluster ModeでJavaソースをデプロイする",
+    description:
+      "Maven ZIPからCodeBuildとECRを経てJavaをデプロイし、イメージ、準備状態、実際のリクエストを別々に確認します。",
+    category: "コンテナ",
+    tags: ["Elastic Beanstalk", "Java", "CodeBuild", "Amazon ECR", "Amazon EKS"],
+    targetKeywords: ["Elastic Beanstalk Cluster Mode Java", "Elastic Beanstalk Java Buildpack"],
+    author: "AWS Cert Roadmap Lab",
+    published: true,
+    publishedAt: "2026-12-20",
+    updatedAt: "2026-12-20",
+  },
 ];
