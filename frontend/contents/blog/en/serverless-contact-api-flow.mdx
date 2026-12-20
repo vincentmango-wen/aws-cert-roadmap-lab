@@ -17,66 +17,70 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-20"
 ---
 
 # Building a Contact API with API Gateway + Lambda + DynamoDB
 
-Even a static site needs a place to store user input such as contact form submissions. On this site, the contact API is built with API Gateway + Lambda + DynamoDB.
+A contact form says “Try again,” but was the message delivered? From that screen alone, you cannot tell whether the request missed the API route, Lambda rejected the input, or DynamoDB saved the message and the reply never reached the browser. The next action should depend on which step has evidence, not just on the color of the error banner.
 
-## Summary
+This article uses a fictional HTTP API on API Gateway with Lambda and DynamoDB. The sample values and expected results are a design exercise, not tests of this website. In particular, do not assume that the live contact form implements the replay protection shown here.
 
-The frontend calls `POST /contact`. API Gateway invokes Lambda. Lambda validates the input and saves it to DynamoDB.
+## 1. Define what counts as success
 
-## End-to-end flow
+A browser can flag a missing field before submission; the Lambda handler must still validate its own input. In the example, Lambda verifies that the JSON has the fields expected by the API, rejects an empty message, and enforces a length limit before attempting a write. A malformed or invalid request returns a client error and does not create a row. The frontend may show “received” only after a confirmed save, or after the API proves that this was the same already-saved submission. CORS controls whether a browser exposes cross-origin responses to frontend code; it does not replace input validation or authentication.
 
-![Lambda checks the input and honeypot submitted through API Gateway, then returns success after saving to DynamoDB.](/images/blog/serverless-contact-api-flow/contact-validation-save.en-240.jpg)
+![The submission reaches a validation step. Invalid input is stopped; valid input goes through the database before success is returned.](/images/blog/serverless-contact-api-flow/validated-save.en-240.jpg)
 
-1. The user fills in the contact form.
-2. The frontend checks required fields and email format.
-3. The frontend sends a JSON request to `POST /contact` on API Gateway.
-4. Lambda parses the request body.
-5. Lambda checks the honeypot field.
-6. Lambda runs its own validation.
-7. Lambda calls `PutItem` on DynamoDB.
-8. Lambda returns a success response.
-9. The frontend shows a completion message.
+## 2. Did the request reach Lambda?
 
-## Why not validate only on the frontend?
+Start from a known synthetic request, such as a message that only says “example delivery check”. Record the API Gateway request ID, stage, route, response status, and integration error fields where available. In Lambda, log that API request ID along with the Lambda invocation ID so that a single attempt can be followed across the two services. The API request ID and Lambda invocation ID are different identifiers; do not try to join them as if their values matched.
 
-Frontend checks exist to improve user experience. They cannot be trusted from a security point of view.
+If API Gateway records an unmatched route and no integration invocation, verify the method, path, and stage rather than inspecting DynamoDB first. For example, with no default route, a call to the wrong path is not the same failure as a Lambda denial or a timeout. Missing Lambda logs by themselves do not prove it was not invoked. First confirm access logging and function logging are enabled, the queried time window and log group are correct, and that the integration evidence agrees with the diagnosis.
 
-Anyone can call the API directly, so Lambda also checks required fields, length limits, email format, and the honeypot.
+For each attempt, look for three distinct checkpoints: route selected, Lambda validation completed, and storage outcome confirmed. Correlate by the actual API request ID, not by nearest timestamps; a second user could have saved a different message at the same time.
 
-## Data saved to DynamoDB
+## 3. What if Lambda rejects the input?
 
-![DynamoDB stores the contact record and message; operational logs keep IDs and error types, not full email addresses or messages.](/images/blog/serverless-contact-api-flow/storage-vs-logs.en-240.jpg)
+Pair a valid synthetic request with one where only the required message field is missing. For the failed case, expect a Lambda validation outcome and a client error, but no DynamoDB write attempt. Use a short reason code such as `missing_message`, not a dump of the request. Verify the absence of a matching record using a test submission key. If the validation log says the request was rejected but a record appears anyway, investigate whether another invocation wrote it or the validation branch did not actually stop processing.
 
-The stored items include `contactId`, `createdAt`, `name`, `email`, `subject`, `message`, `sourcePage`, `status`, and `userAgent`.
+## 4. Saved, but no reply reached the browser
 
-CloudWatch Logs do not contain the full email address or full message body. Logs only keep the minimum information needed for troubleshooting, such as `requestId`, `contactId`, and the error type.
+DynamoDB can commit a write even if a response is later lost. Treat a timeout or dropped connection as an unknown outcome, not evidence that nothing happened. In this example the client generates a submission key for the initial submission and reuses it when retrying the same logical submission. On the server the key is namespaced to the appropriate submission context so that another caller cannot use a key to retrieve private message content.
 
-## CORS handling
+For the sample table the submission key is the primary key. Use a conditional `PutItem` with `attribute_not_exists(submissionKey)`; that check happens as part of the write and prevents a concurrent replay from replacing the item. A read-before-write on its own would leave a race. If the condition fails, read the existing item by its primary key using a strongly consistent base-table read in this single-Region example. After confirming it is the same authorized submission with the same normalized content, return only the previous receipt. If the key is the same but the content differs, return a conflict and write nothing. A general service failure is not a duplicate; if the stored outcome cannot be established, report it as unknown and do not invent a new key.
 
-In production, the allowed origin is limited to the production domain. `localhost` is allowed only during development.
+![The first attempt leaves one saved record even though its reply is lost. A retry with the same key finds the existing record without creating a second one.](/images/blog/serverless-contact-api-flow/same-key-retry.en-240.jpg)
 
-Avoid running production with CORS set to `*`.
+Keep the stable submission key for retries; each HTTP retry may have a new request ID. The example neither returns a stored message to a caller nor logs its contents. After deliberate editing, a genuinely new submission uses a different key instead of silently turning an old receipt into an edit.
 
-## Benefits of this setup
+Define what “same content” means before comparing. Apply one normalization rule to both attempts, based on the business requirements, and compare stored content only inside the authorized server path. Never echo the old message to explain the conflict.
 
-- No EC2 to manage.
-- No server administration.
-- Low cost for low-traffic workloads.
-- Uses the core AWS services covered in AWS certification exams.
-- Easy to explain the design intent in a portfolio.
+## 5. Verify four outcomes, not just the HTTP code
 
-## Related terms
+| Synthetic case | Evidence to check | Expected stored outcome |
+| --- | --- | --- |
+| No matching route | API access log; no recorded invocation | Nothing written |
+| Invalid payload | Lambda records the validation reason; no storage attempt | Nothing written |
+| Reply lost after commit | Same attempt has a confirmed write before the client loses its response | One record |
+| Retry with the same key | Same content gets the receipt; different content gets a conflict | Still one record, unchanged |
 
-- [Amazon API Gateway](/terms/api-gateway)
-- [AWS Lambda](/terms/lambda)
-- [Amazon DynamoDB](/terms/dynamodb)
+Try the cases with made-up data in a disposable test stage. For the lost-reply case, use a test client or fixture that drops the acknowledgement after the write is confirmed; an arbitrary server error does not prove the fixture exercised this path. Send two same-key attempts together as well as one after the other, then check the stored count and compare with the original item. This is the expected verification procedure, not measured AWS results.
 
-## Read next
+Use two valid submissions with different keys as a control. Both should save; otherwise the apparent success of the one-record replay test could be caused by rejecting every second submission. Record only the test keys, milestones, and row count.
 
-- [What is Amazon API Gateway? An HTTP API guide for beginners](/blog/apigateway-beginner-http-api)
-- [What is Amazon DynamoDB? A NoSQL guide for beginners](/blog/dynamodb-beginner-nosql)
+## 6. Store the message, not a copy in the logs
+
+The table can hold the contact record when there is a business need for it. In API access logs and Lambda logs, keep only the information needed to diagnose a request: an opaque request ID, route or stage, outcome, short error code, and duration when useful. Do not log full email addresses, message bodies, event dumps, or externally replayable credentials. Also avoid generating a full event dump when an exception is thrown. Set retention for the troubleshooting window and restrict access to both the logs and the table. Keeping a database record for support and replicating it in every debug log are different decisions.
+
+Record what was confirmed separately from what is only suspected. A confirmed save may be enough to avoid a duplicate even when the reason the reply vanished remains uncertain.
+
+## AWS references and further reading
+
+- [AWS: HTTP API access logs](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-logging.html)
+- [AWS: Troubleshoot a Lambda integration](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-troubleshooting-lambda.html)
+- [AWS: DynamoDB conditional writes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)
+- [AWS: DynamoDB read consistency](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html)
+- [AWS: HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)
+- [API Gateway glossary](/en/terms/api-gateway)
+- [DynamoDB glossary](/en/terms/dynamodb)

@@ -58,8 +58,8 @@ const illustratedPosts = [
   [
     "serverless-contact-api-flow",
     [
-      "contact-validation-save",
-      "storage-vs-logs"
+      "validated-save",
+      "same-key-retry"
     ]
   ],
   [

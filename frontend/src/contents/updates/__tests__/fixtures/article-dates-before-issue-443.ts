@@ -6,7 +6,7 @@ export function beforeIssue443Corrections(articles: ArticleCandidate[]): Article
   for (const article of historical) {
     const updatedAt = article.kind === "architecture" && article.id === "arc-010"
       ? "2026-11-17"
-      : article.kind === "blog" && article.id === "blog-025" ? "2026-08-20"
+      : article.kind === "blog" && (article.id === "blog-024" || article.id === "blog-025") ? "2026-08-20"
         : article.kind === "blog" && (article.id === "blog-014" || article.id === "blog-023") ? "2026-08-02"
           : article.kind === "blog" && (article.id === "blog-016" || article.id === "blog-017" || article.id === "blog-018") ? "2026-08-20" : undefined;
     if (!updatedAt) continue;
