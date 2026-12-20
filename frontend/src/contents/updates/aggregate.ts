@@ -27,16 +27,24 @@ export function aggregateUpdates(input: AggregateInput): UpdateInventory {
     if (translations.some((t) => !t.published || t.noIndex)) { reject("not-recommended"); continue; }
     if (translations.some((t) => !isCalendarDate(t.publishedAt) || (t.updatedAt !== undefined && (!isCalendarDate(t.updatedAt) || t.updatedAt < t.publishedAt)))) { reject("invalid-date"); continue; }
     const reference = translations[0];
-    const date = reference.updatedAt ?? reference.publishedAt;
-    if (translations.some((t) => t.publishedAt !== reference.publishedAt || (t.updatedAt ?? t.publishedAt) !== date)) { reject("date-mismatch"); continue; }
-    if (reference.publishedAt > input.today || date > input.today) { reject("future-date"); continue; }
+    const revisionDate = reference.updatedAt ?? reference.publishedAt;
+    if (translations.some((t) => t.publishedAt !== reference.publishedAt || (t.updatedAt ?? t.publishedAt) !== revisionDate)) { reject("date-mismatch"); continue; }
+    if (reference.publishedAt > input.today || revisionDate > input.today) { reject("future-date"); continue; }
+    const publicDate = article.publicUpdatesDate;
+    if (publicDate !== undefined && (article.kind !== "blog" || !isCalendarDate(publicDate)
+      || publicDate < reference.publishedAt || publicDate > revisionDate)) {
+      reject("invalid-public-updates-date");
+      continue;
+    }
+    const date = publicDate ?? revisionDate;
     const route = `/${folders[article.kind]}/${article.slug}` as Pathname;
     if (locales.some((locale) => !input.isPublicPath(route, locale))) { reject("sealed-or-missing-path"); continue; }
     const entries = translations.map((t) => t.correctionNotes?.errors.length ? undefined
       : t.correctionNotes?.entries.find((entry) => entry.date === date && isSafeNoteBlocks(entry.blocks)));
     const eventKind = date > reference.publishedAt || entries.some(Boolean) ? "update" : "new";
     const completeNotes = entries.every(Boolean);
-    const needsNotes = eventKind === "update" || translations.some((t) => !!t.correctionNotes?.errors.length || !!t.correctionNotes?.entries.length);
+    const needsNotes = eventKind === "update" || (publicDate === undefined &&
+      translations.some((t) => !!t.correctionNotes?.errors.length || !!t.correctionNotes?.entries.length));
     if (needsNotes && !completeNotes) for (const locale of locales) {
       const t = article.translations[locale]!;
       result.diagnostics.push({ code: "correction-notes-unavailable", id, locale, sourcePath: t.sourcePath });
@@ -46,7 +54,7 @@ export function aggregateUpdates(input: AggregateInput): UpdateInventory {
       const t = article.translations[locale]!;
       result.itemsByLocale[locale].push({
         id, category: article.kind, date, dateLabel: eventKind === "update" ? "updated" : "published",
-        eventKind, publishedAt: t.publishedAt, updatedAt: t.updatedAt, blogCategory: t.blogCategory,
+        eventKind, publishedAt: t.publishedAt, updatedAt: publicDate ?? t.updatedAt, blogCategory: t.blogCategory,
         changeNotes: completeNotes ? { status: "available", entry: entries[locales.indexOf(locale)]! }
           : needsNotes ? { status: "missing" } : { status: "not-applicable" },
         title: t.title, summary: t.summary, links: [{ href: createLocalizedPath(locale, route), label: t.title }],

@@ -18,4 +18,6 @@ export type BlogPostMeta = {
   published: boolean;
   publishedAt: string;
   updatedAt: string;
+  /** Last previously public feed date when an editorial revision is intentionally quiet. */
+  publicUpdatesDate?: string;
 };

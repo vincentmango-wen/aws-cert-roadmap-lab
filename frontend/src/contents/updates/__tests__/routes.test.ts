@@ -15,6 +15,7 @@ import sitemap from "@/app/sitemap";
 import { getDictionary } from "@/i18n/dictionaries";
 import { createLocalizedPath } from "@/i18n/locales";
 import { getUpdatesInventory } from "../index";
+import { selectSectionUpdates } from "../section-updates";
 import * as perAnnouncement from "../per-announcement";
 import { announcements } from "../announcements";
 
@@ -142,3 +143,23 @@ it.each([
   }
   expect(ids(html)).toContain("announcement:aif-c01-001-030");
 });
+
+it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates, ZhHome]] as const)(
+  "does not re-announce the current HTTP API editorial revision in %s",
+  (locale, Page, Home) => {
+    vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+    const inventory = getUpdatesInventory().itemsByLocale[locale];
+    const html = renderToStaticMarkup(createElement(Page));
+    const entry = html.match(/<article id="blog:blog-018"[\s\S]*?<\/article>/g) ?? [];
+    expect(entry).toHaveLength(1);
+    expect(entry[0]).toContain('dateTime="2026-08-20"');
+    expect(entry[0]).not.toContain("2026-12-20");
+    expect(entry[0]).not.toContain("http-api-cors.html");
+    expect(ids(renderToStaticMarkup(createElement(Home)))).not.toContain("blog:blog-018");
+    expect(selectSectionUpdates(inventory, "blog", locale).map((item) => item.id)).not.toContain("blog:blog-018");
+    const edited = articleSources.readArticleCandidates().find((article) => article.id === "blog-018");
+    expect(edited?.translations[locale]).toMatchObject({
+      updatedAt: "2026-12-20", correctionNotes: { errors: [], entries: [{ date: "2026-12-20" }] },
+    });
+  },
+);
