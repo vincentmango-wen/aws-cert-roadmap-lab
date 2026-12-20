@@ -1,0 +1,173 @@
+name: First publication apply
+
+on:
+  workflow_run:
+    workflows: [Deploy Frontend]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Existing successful Deploy Frontend run ID, attempt one (never dispatches a deployment)
+        type: string
+        required: true
+  pull_request:
+    branches: [master]
+    paths:
+      - .github/workflows/first-publication-apply.yml
+      - frontend/scripts/first-publication-apply.mjs
+      - frontend/scripts/__tests__/first-publication-apply.node.mjs
+      - frontend/scripts/first-publication-audit.mjs
+      - frontend/scripts/record-first-publication.mjs
+      - frontend/scripts/inspect-first-publication-artifact.py
+      - docs/operations/first-publication-apply.md
+
+permissions: {}
+
+jobs:
+  test:
+    name: First publication writer offline checks
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.13.0'
+      - run: node --test frontend/scripts/__tests__/first-publication-apply.node.mjs frontend/scripts/__tests__/first-publication-audit.node.mjs frontend/scripts/__tests__/record-first-publication.node.mjs
+
+  qualify:
+    name: Qualify exact production evidence source
+    if: >-
+      (github.event_name == 'workflow_run' || github.event_name == 'workflow_dispatch') &&
+      github.repository == 'vincentmango-wen/aws-cert-roadmap-lab' &&
+      github.ref == 'refs/heads/master' &&
+      github.run_attempt == '1' &&
+      vars.AWS437_AUTO_APPLY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      eligible: ${{ steps.source.outputs.eligible }}
+    steps:
+      # A workflow_run's github.sha is the trusted default-branch commit, not the source run head.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.13.0'
+      - name: Confirm terminal exact deploy and record jobs without AWS
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AWS437_AUTO_APPLY: ${{ vars.AWS437_AUTO_APPLY }}
+        run: |
+          set -euo pipefail
+          result="$(node frontend/scripts/first-publication-apply.mjs --classify)"
+          if [[ "$result" == eligible ]]; then
+            printf 'eligible=true\n' >> "$GITHUB_OUTPUT"
+          elif [[ "$result" == 'Verified no deployment; no S3 access' ]]; then
+            printf 'eligible=false\n' >> "$GITHUB_OUTPUT"
+            printf '%s\n' "$result"
+          else
+            exit 1
+          fi
+
+  apply:
+    name: Apply verified immutable receipt dates
+    needs: qualify
+    if: >-
+      needs.qualify.outputs.eligible == 'true' &&
+      (github.event_name == 'workflow_run' || github.event_name == 'workflow_dispatch') &&
+      github.repository == 'vincentmango-wen/aws-cert-roadmap-lab' &&
+      github.ref == 'refs/heads/master' &&
+      github.run_attempt == '1' &&
+      vars.AWS437_AUTO_APPLY == 'true'
+    # Not provisioned or enabled by this change. Restrict environment to protected master.
+    environment: aws437-first-publication-writer
+    concurrency:
+      group: aws437-first-publication-writer
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.13.0'
+      - name: Refuse missing or shared configuration before STS
+        env:
+          STATE_ROLE: ${{ secrets.AWS437_STATE_ROLE }}
+          RECEIPT_ROLE: ${{ secrets.AWS437_RECEIPT_ROLE }}
+          STATE_BUCKET: ${{ secrets.AWS437_STATE_BUCKET }}
+          RECEIPT_BUCKET: ${{ secrets.AWS437_RECEIPT_BUCKET }}
+          STATE_OWNER: ${{ secrets.AWS437_STATE_OWNER }}
+          RECEIPT_OWNER: ${{ secrets.AWS437_RECEIPT_OWNER }}
+          STATE_REGION: ${{ vars.AWS437_STATE_REGION }}
+          RECEIPT_REGION: ${{ vars.AWS437_RECEIPT_REGION }}
+        run: |
+          set -euo pipefail
+          [[ "$STATE_ROLE" =~ ^arn:aws:iam::[0-9]{12}:role/aws437-first-publication-state$ ]]
+          [[ "$RECEIPT_ROLE" =~ ^arn:aws:iam::[0-9]{12}:role/aws437-first-publication-receipt$ ]]
+          [[ "$STATE_BUCKET" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]]
+          [[ "$RECEIPT_BUCKET" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]]
+          [[ "$STATE_BUCKET" != "$RECEIPT_BUCKET" ]]
+          [[ "$STATE_OWNER" =~ ^[0-9]{12}$ && "$RECEIPT_OWNER" =~ ^[0-9]{12}$ ]]
+          [[ "$STATE_REGION" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]+$ && "$RECEIPT_REGION" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]+$ ]]
+      - name: Receive isolated private state session
+        id: state
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ secrets.AWS437_STATE_ROLE }}
+          aws-region: ${{ vars.AWS437_STATE_REGION }}
+          role-duration-seconds: 3600
+          role-session-name: aws437-state-${{ github.run_id }}
+          mask-aws-account-id: true
+          output-env-credentials: false
+          output-credentials: true
+      - name: Receive isolated conditional-write session
+        id: receipt
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ secrets.AWS437_RECEIPT_ROLE }}
+          aws-region: ${{ vars.AWS437_RECEIPT_REGION }}
+          role-duration-seconds: 3600
+          role-session-name: aws437-receipt-${{ github.run_id }}
+          mask-aws-account-id: true
+          output-env-credentials: false
+          output-credentials: true
+      - name: Use the sealed release evidence, not the triggering event's claims
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AWS437_AUTO_APPLY: ${{ vars.AWS437_AUTO_APPLY }}
+          AWS437_STATE_BUCKET: ${{ secrets.AWS437_STATE_BUCKET }}
+          AWS437_STATE_OWNER: ${{ secrets.AWS437_STATE_OWNER }}
+          AWS437_STATE_REGION: ${{ vars.AWS437_STATE_REGION }}
+          AWS437_STATE_ACCESS_KEY: ${{ steps.state.outputs.aws-access-key-id }}
+          AWS437_STATE_SECRET_KEY: ${{ steps.state.outputs.aws-secret-access-key }}
+          AWS437_STATE_SESSION_TOKEN: ${{ steps.state.outputs.aws-session-token }}
+          AWS437_RECEIPT_BUCKET: ${{ secrets.AWS437_RECEIPT_BUCKET }}
+          AWS437_RECEIPT_OWNER: ${{ secrets.AWS437_RECEIPT_OWNER }}
+          AWS437_RECEIPT_REGION: ${{ vars.AWS437_RECEIPT_REGION }}
+          AWS437_RECEIPT_ACCESS_KEY: ${{ steps.receipt.outputs.aws-access-key-id }}
+          AWS437_RECEIPT_SECRET_KEY: ${{ steps.receipt.outputs.aws-secret-access-key }}
+          AWS437_RECEIPT_SESSION_TOKEN: ${{ steps.receipt.outputs.aws-session-token }}
+        run: |
+          set -euo pipefail
+          node frontend/scripts/first-publication-apply.mjs --apply | tee -a "$GITHUB_STEP_SUMMARY"
