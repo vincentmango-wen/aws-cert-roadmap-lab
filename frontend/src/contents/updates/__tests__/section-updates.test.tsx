@@ -34,6 +34,7 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
       // Keep the fixture focused without changing how the live archive renders it.
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-17") rows.delete("issue-496-amplify");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("clf-c02-143-192");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("issue-547-rds");
       return rows;
     },
   };
@@ -136,6 +137,19 @@ it("renders the new CLF-C02 batch once per locale with a first-deployment date s
     const updates = renderToStaticMarkup(createElement(Updates));
     expect(updates.split(`<article id="${anchor}"`)).toHaveLength(2);
     expect(updates).toContain('data-first-publication-id="clf-c02-143-192"');
+  }
+});
+
+it.each(["2026-12-20", "2026-12-21"])("renders the RDS glossary correction once per locale on %s with a first-deployment date slot", (date) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", date);
+  const anchor = "announcement:issue-547-rds";
+  for (const [prefix, , pages, Updates] of localizedPages) {
+    const section = sectionMarkup(renderToStaticMarkup(createElement(pages[2])));
+    expect(regionIds(section).filter((id) => id === anchor)).toHaveLength(1);
+    expect(section).toContain(`href="${prefix}/updates#${anchor}"`);
+    const updates = renderToStaticMarkup(createElement(Updates));
+    expect(updates.split(`<article id="${anchor}"`)).toHaveLength(2);
+    expect(updates).toContain('data-first-publication-id="issue-547-rds"');
   }
 });
 
