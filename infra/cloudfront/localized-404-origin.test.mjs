@@ -115,3 +115,20 @@ test('incomplete or mutable releases never become active', async () => {
   e.routes.push(['/api/private','index.html']);
   assert.throws(()=>store.stage(e),/INVALID_ROUTE/);
 });
+
+test('all three languages accept actual blog pagination routes but limit deeper paths to that family', async () => {
+  const a = input('a');
+  for (const [prefix, locale] of [['','ja'],['/en','en'],['/zh','zh']]) {
+    a.routes.push([prefix + '/blog/page/2', prefix.slice(1) + (prefix ? '/' : '') + 'blog/page/2.html']);
+    a.objects.push([prefix.slice(1) + (prefix ? '/' : '') + 'blog/page/2.html', locale + ' page 2']);
+  }
+  const store = createReleaseStore(a);
+  const ask = path => resolveLocalizedPage({method:'GET',path}, {authorize:()=> 'public', ...store});
+  for (const [prefix, locale] of [['','ja'],['/en','en'],['/zh','zh']]) {
+    assert.equal((await ask(prefix + '/blog/page/2')).body, locale + ' page 2');
+    assert.equal((await ask(prefix + '/blog/page/9')).status, 404);
+    assert.equal((await ask(prefix + '/blog/page/9')).body, 'a:' + locale + ':missing');
+    assert.deepEqual(await ask(prefix + '/blog/page/2/extra'), {kind:'bypass'});
+    assert.deepEqual(await ask(prefix + '/blog/page/02'), {kind:'bypass'});
+  }
+});

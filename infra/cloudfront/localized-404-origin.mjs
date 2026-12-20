@@ -14,7 +14,8 @@ function pageLocale(path) {
   if (typeof path !== 'string' || !path.startsWith('/') || path.length > 512) return null;
   const parts = path.slice(1).split('/');
   const locale = ['en', 'zh'].includes(parts[0]) ? parts.shift() : 'ja';
-  if (parts.length > 2 || parts.some((part) => !segment.test(part)) || reserved.has(parts[0])) return null;
+  const blogPagination = parts.length === 3 && parts[0] === 'blog' && parts[1] === 'page' && /^[1-9][0-9]*$/u.test(parts[2]);
+  if ((parts.length > 2 && !blogPagination) || parts.some((part) => !segment.test(part)) || reserved.has(parts[0])) return null;
   return locale;
 }
 
