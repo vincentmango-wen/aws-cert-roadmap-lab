@@ -1,0 +1,87 @@
+---
+comparisonId: "cmp-021"
+slug: "waf-vs-shield-standard-vs-shield-advanced"
+title: "AWS WAF・Shield Standard・Shield Advanced：販売サイトの入口ごとに選ぶ"
+description: "CloudFront とリージョン ALB の購入画面を例に、HTTP ポリシーと DDoS 対策、料金変更前後の試算、検証方法を比較します。"
+category: "Security"
+level: "intermediate"
+examScopes: ["SAA-C03"]
+services: ["waf", "shield", "cloudfront"]
+tags: ["security", "waf", "shield", "comparison", "saa"]
+priority: "medium"
+published: true
+publishedAt: "2026-12-19"
+locale: "ja"
+---
+
+# AWS WAF・Shield Standard・Shield Advanced：販売サイトの入口ごとに選ぶ
+
+## 選択のポイント
+
+小売会社には CloudFront 経由の公開購入画面と、明示的に承認されたリージョン直通の入口があります。どちらも**東京リージョンの同じ Application Load Balancer（ALB）一台**を使います。HTTP の条件と DDoS 対策は別々に判断します。以下は架空の設計例で、実環境の計測結果や AWS の保証ではありません。
+
+## 比較表
+
+| 必要な保護 | 最初に確かめるもの | 判断を分ける点 |
+| --- | --- | --- |
+| HTTP リクエストに条件を当てて数えたり拒否したりする | AWS WAF | 入口ごとの Web ACL、ルールの条件と動作 |
+| 一般的なネットワーク層・トランスポート層の DDoS 保護 | AWS Shield Standard | AWS の標準保護として追加料金なしで自動適用 |
+| 特定の対応リソースに追加保護や条件付きの対応支援が必要 | AWS Shield Advanced | 登録対象、追加設定、対応支援の条件、契約と費用 |
+
+## 実務での使い分け
+
+### HTTP の判定は入口ごとに設計する
+
+CloudFront 用の Web ACL は米国東部（バージニア北部）で管理し、リージョナル Web ACL は共用の東京 ALB に関連付けます。CloudFront から ALB に転送されるリクエストは、CloudFront とリージョナルの各 Web ACL で一回ずつ検査されます。承認済みの直通はリージョナル側のみ、ALB に届かない公開静的ファイルのキャッシュヒットは CloudFront 側のみです。リージョナル側では ALB に届く両経路を判定します。オリジンへの到達制限とアプリケーションの認可は別に管理します。[WAF の適用範囲](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html) · [CloudFront のキャッシュ動作](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
+
+```text
+公開入口 → [CloudFront ACL]
+  静的キャッシュヒット → ALB に到達せず応答
+  オリジンへの転送 ─┐
+承認済みの直通 ─────┴→ [リージョナル ACL] → 一台の東京 ALB
+```
+
+ステージングで、公開静的ファイルのキャッシュヒット、CloudFront からオリジンに届く未キャッシュの正常な購入リクエスト、承認済み直通の三件を試します。順に CloudFront 側のみ、両方、リージョナル側のみで記録されることを期待します。承認済みのマスキング済みログまたは CountedRequests 指標を使い、各サンプルの観測時間とスコープを照合して正常なアプリケーション応答も確認します。新しいルールは Count から試し、記録を拒否と取り違えません。[AWS WAF のテスト](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html) · [AWS WAF の指標](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+
+観測と設定変更は別の権限で行います。別途承認された場合だけ、ステージングで無害なポリシー一致サンプルが拒否され、正常な購入は続けられることを確認します。DDoS の模擬や本番変更は行いません。
+
+検証記録には、実際にディストリビューションへ関連付けられた ACL と、ALB へ関連付けられた ACL を別々に残します。キャッシュのサンプルはリージョナル側に記録がないだけで合格とせず、応答が実際にキャッシュヒットだったことを確かめます。転送サンプルは ALB への到達を確認してから両スコープの記録を探します。直通サンプルは承認された入口を使ったことを確認します。
+
+期待した指標が見えない場合は、入口の設定をすぐに変更せず、対象ルールの一致条件、観測時間、ログの配信状況を順に確かめます。計測上の空白と経路の誤りを切り分け、想定した経路と実際に観測した経路を分けて記録します。指標が一つ出たことだけで、経路全体の設計が正しいとは判断しません。
+
+### Standard と Advanced は登録対象と支援条件を材料に比較する
+
+Shield Standard は、一般的なネットワーク層とトランスポート層の DDoS に対する AWS の自動保護で、追加料金はありません。購入画面の HTTP リクエストを事業側の条件で選別する必要があるなら、Standard があるからといって WAF の条件設定が不要になるわけではありません。より重大な停止リスクを見込む場合は、Shield Advanced の追加保護と対応支援を検討します。契約を結ぶことと、対応リソースを保護対象に登録することは別です。比較時にはディストリビューションと ALB の識別子を一覧にして、実際の保護対象一覧と突き合わせます。アカウントに契約があることだけを、両方が保護されている根拠にはしません。アプリケーション層の追加設定や Shield Response Team への支援要請には前提があるため、対象への登録、Web ACL の関連付け、必要な Support プランなどを公式の要件で確認します。Advanced の契約だけで、オリジンへのアクセス制限や、アプリケーションの本人確認が有効になるわけではありません。[Shield のよくある質問](https://aws.amazon.com/shield/faqs/) · [Advanced の追加保護を判断する](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary-deciding.html) · [アプリケーション層の保護](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-app-layer-protections.html)
+
+### 価格改定の前後を、同じ検査量で比較する
+
+2026年12月19日に確認した従量課金では、各 Web ACL にカスタムルールを三つ置き、二つのリソースを各730時間関連付けます。公開静的ファイルのキャッシュヒット1,000万件（CloudFront のみ）、オリジンへの転送200万件（両方）、承認済み直通100万件（リージョナルのみ）を仮定します。検査は CloudFront で1,200万件、リージョナルで300万件、計1,500万件ですが、入口に届くリクエストは1,300万件です。キャッシュヒットは公開静的ファイルの取得で、購入送信ではありません。Shield Advanced、プレミアム検査、追加料金、基盤サービス、税は含めません。2027年1月31日までは 2×5 USD＋6×1 USD＋15×0.60 USD＝25.00 USD、2月1日からは 2×730×0.01 USD＋15×0.60 USD＝23.60 USD です。[AWS WAF 料金](https://aws.amazon.com/waf/pricing/)
+
+改定後にプレミアム機能を使えば、該当する検査100万件につき基本の検査料に 5.00 USD が加わります。同じ一回の検査で複数のプレミアム機能が評価しても、この追加単価を機能の数だけ重ねる扱いにはしません。一方、Shield Advanced の料金は一年契約で月額 3,000 USD であり、該当するリソース料金やデータ転送アウト（DTO）料金も条件に従って見ます。標準の WAF 費用を含められるのは保護対象として登録したリソースで、Web ACL ごとに 1,500 WCU までと既定の本文検査サイズなどの範囲に限られます。アプリケーション層の DDoS 対策マネージドルールグループも含まれます。保護対象リソースの対象となる標準 WAF リクエスト料金は、契約した支払者 ID ごとに暦月500億リクエストまで含まれます。AWS の料金ページによると、この内包範囲は二月の料金改定でも変わりません。これは、すべてのプレミアム機能や外部サービスも含めて WAF の請求がなくなるという意味ではありません。契約を選ぶ際は上の従量課金の差額だけを見ず、保護対象一覧とサポートの前提、追加料金を別欄にします。[WAF のプレミアム料金](https://aws.amazon.com/waf/pricing/) · [プレミアム検査の計量](https://aws.amazon.com/blogs/security/introducing-aws-waf-simplified-pricing/) · [Shield Advanced の料金](https://aws.amazon.com/shield/pricing/) · [標準 WAF 費用を含む範囲](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary.html)
+
+## よくある誤解
+
+- **Count に記録されても、Block したことにはなりません。** 別途承認された場合は、ステージングでのみ同じ二つのサンプルを使って、対象を拒否し通常の購入が続けられることを確かめます。これは本番の設定変更でも DDoS 試験でもありません。
+- **CloudFront の保護だけでは、リージョン向けの独立入口まで同じルールで判定されません。** 反対に、独立入口がなければオリジンの到達経路の制限が先です。
+- **Shield Advanced に加入すれば WAF のすべてが無料になるわけではありません。** 対象リソースと適用範囲を確認し、プレミアム機能や基盤側の費用を区別します。
+
+## まとめ
+
+小売サイトの設計では、まず CloudFront と承認されたリージョンのうち実際に残す入口を決めます。そのうえで HTTP の条件は WAF、一般的なネットワーク層の保護は Shield Standard、特定リソース向けの追加保護と対応支援は Shield Advanced の条件で検討します。試験の合否は、入口と ACL の対応が確認できたこと、無害なサンプルに期待したルールのカウンターが現れたこと、通常のアプリケーション応答が変わらないことを材料にします。追加保護を選ぶ場合は、保護対象として登録されたリソースを設定一覧で確認します。これらを契約・費用や強制措置の承認とは切り離すと、金額だけを比べて必要な保護を見落としたり、カウンターを見ただけで本番の制御を変更したりせずに済みます。
+
+## AWS公式リファレンス
+
+- [AWS WAF と Shield の選択指針](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/waf-or-shield.html)
+- [WAF の対象リソースとスコープ](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html)
+- [AWS WAF の動作検証と調整](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html)
+- [AWS WAF の CloudWatch 指標](https://docs.aws.amazon.com/waf/latest/developerguide/waf-metrics.html)
+- [AWS WAF の料金と改定日](https://aws.amazon.com/waf/pricing/)
+- [AWS Shield の料金と内包範囲](https://aws.amazon.com/shield/pricing/)
+- [Shield Response Team の利用条件](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-srt-support.html)
+
+## 関連用語
+
+- [AWS WAF の用語解説](/terms/waf)：Web ACL で HTTP リクエストを判定する仕組みを確認します。
+- [AWS Shield の用語解説](/terms/shield)：自動の標準保護と選択して登録する追加保護を確認します。
+
+編集・保守：[AWS 資格ロードマップラボ](/about)
