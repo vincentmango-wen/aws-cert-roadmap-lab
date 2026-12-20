@@ -140,8 +140,8 @@ it("renders the new CLF-C02 batch once per locale with a first-deployment date s
   }
 });
 
-it("renders the RDS glossary correction once per locale with a first-deployment date slot", () => {
-  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+it.each(["2026-12-20", "2026-12-21"])("renders the RDS glossary correction once per locale on %s with a first-deployment date slot", (date) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", date);
   const anchor = "announcement:issue-547-rds";
   for (const [prefix, , pages, Updates] of localizedPages) {
     const section = sectionMarkup(renderToStaticMarkup(createElement(pages[2])));
