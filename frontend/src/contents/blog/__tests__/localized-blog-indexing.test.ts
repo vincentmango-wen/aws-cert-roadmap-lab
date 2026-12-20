@@ -31,7 +31,7 @@ const cases = [
   ["aws-portfolio-serverless-architecture", "2026-08-20"],
   ["aws-budgets-cost-guardrail", "2026-08-02"],
   ["github-actions-oidc-deploy", "2026-12-17"],
-  ["serverless-contact-api-flow", "2026-08-20"],
+  ["serverless-contact-api-flow", "2026-12-20"],
   ["lambda-cloudwatch-logs-check", "2026-12-12"],
 ] as const;
 
