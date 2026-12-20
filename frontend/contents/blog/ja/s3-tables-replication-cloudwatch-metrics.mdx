@@ -1,0 +1,61 @@
+---
+postId: "blog-031"
+slug: "s3-tables-replication-cloudwatch-metrics"
+title: "CloudWatch で S3 Tables のレプリケーションを監視する"
+description: "アカウントとリージョン、七つのディメンションを確認し、Iceberg の例で五分の RPO に対するアラームを検証します。"
+category: "データエンジニアリング"
+tags: ["Amazon S3 Tables", "CloudWatch", "Apache Iceberg", "災害復旧"]
+targetKeywords: ["S3 Tables レプリケーション CloudWatch", "S3 Tables レプリケーション遅延 RPO"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-20"
+updatedAt: "2026-12-20"
+---
+
+# CloudWatch で S3 Tables のレプリケーションを監視する
+
+注文イベントを格納する Iceberg テーブルを復旧用アカウントへ複製しているチームを考えます。チームの目標は、複製先が送信元より五分を超えて遅れているときに気づけることです。演習中に復旧用アカウントで CloudWatch を開いてもグラフが表示されません。しかし、グラフがないことは、複製先が最新だという意味ではありません。メトリクスを受け取るアカウント、参照するリージョン、確認する送信先を一つずつ特定します。この記事は想定例です。実際の AWS 環境の測定結果ではなく、五分の目標復旧時点（RPO）をサービスが保証するという意味でもありません。
+
+![三つのメトリクスは送信元アカウントにあり、失敗は送信元リージョン、遅延と保留は送信先リージョンに表示されます。送信先アカウントにはテーブルの複製が届きます。](/images/blog/s3-tables-replication-cloudwatch-metrics/location.ja-240.jpg)
+
+## アラームを作る前に、見る場所を決める
+
+AWS は [2026 年 12 月 8 日にこのメトリクスを発表](https://aws.amazon.com/about-aws/whats-new/2026/12/s3-tables-cloudwatch-metrics/)しました。提供範囲は **S3 Tables のレプリケーションを利用できるリージョン**です。すべての S3 機能に共通の提供範囲とは考えず、リージョンの組み合わせを選ぶ前に [S3 Tables のレプリケーションガイド](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-tables.html)を確認します。ここで扱うのはテーブルの複製であり、通常の S3 バケットのオブジェクト複製を見ているわけではありません。更新の単位は送信元の Apache Iceberg テーブルへのコミットです。行の追加、スキーマの変更、コンパクションなどがコミットを作り得ます。保留メトリクスの件数を、行数、オブジェクト数、バイト数として読まないようにします。
+
+[AWS のメトリクスガイド](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-metrics.html)によると、三つのメトリクスの発行先は、アカウントをまたぐ場合も**送信元アカウント**の `AWS/S3/Tables` です。そのアカウント内で**送信先テーブルバケットのリージョン**を選ぶと、`TableReplicationLatency` と `TableUpdatesPendingReplication` を参照できます。遅延はまだ複製されていない最古の更新が待っている秒数、保留は複製待ちコミットの件数です。**送信元テーブルバケットのリージョン**で参照するのは `TableReplicationFailed` です。一つのテーブルと送信先について、値 1 は失敗、0 は成功を示します。`DestinationAccount` に別アカウントを指定しても、それはディメンションの値であり、メトリクスの発行先を変える設定ではありません。まず資格情報のアカウントを合わせ、次に指標の種類によってリージョンを切り替えます。
+
+メトリクスは送信先ごとに有効化し、毎分更新されますが、配信はベストエフォートです。料金は [CloudWatch のカスタムメトリクス料金](https://aws.amazon.com/cloudwatch/pricing/)の扱いで、複製処理やアラームにかかる費用とは別です。今回の復旧演習では一つの宛先だけが必要なので、そこで有効にし、ほかの宛先は変更しません。API または CLI で設定するなら、更新は一つのフラグの部分変更ではなく、レプリケーション構成全体の置き換えです。既存構成を先に読み、すべての送信先を保持します。想定した時系列を参照できることを確認してから、アラームを当番の運用に組み込みます。
+
+## バケットから一つのテーブルまで絞り込む
+
+まず送信元バケットと復旧先を一つに固定します。取得する系列やアラームには七つのディメンションをすべて指定します。送信元の識別に使うのは `SourceRegion`、`TableBucketName`、`Namespace`、`TableName`、送信先の識別に使うのは `DestinationTableBucketName`、`DestinationRegion`、`DestinationAccount` です。バケット、名前空間、テーブルの順に粒度を絞り、次の二つの値だけを変えます。残りの五つを固定すれば、途中で別の送信先のグラフに切り替わることを防げます。
+
+```text
+Table bucket: Namespace=ALL     TableName=ALL
+Namespace:    Namespace=orders  TableName=ALL
+Table:        Namespace=orders  TableName=events
+```
+
+名前空間やバケットの粒度では、遅延の **Maximum** は最も遅れているレプリカの値を表します。更新保留の **Sum** は待っているコミットの総数、失敗の **Sum** は影響を受けたテーブルの数で、失敗コミットの数ではありません。対象はその送信先についてメトリクスを有効にしたテーブルだけです。この例では一分を一つの期間として見ます。複数の時点の失敗値を足しても、影響を受けた重複なしのテーブル数にはなりません。バケットでアラームが発生したら `orders`、次に `events` に絞ります。遅延を待ちのないテーブルと平均する方法では、業務に必要な一つのテーブルの大きな遅れが見えにくくなります。詳しくは [AWS のディメンションと集計の説明](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-metrics.html)を参照します。
+
+## 五分の RPO を検証する：しきい値と保証は別
+
+![そろえた三つの時間軸で、遅延は 300 秒を超え、保留は 2 から 8、失敗は 0 から 1 に変わります。最後はゼロではなくデータが欠けています。](/images/blog/s3-tables-replication-cloudwatch-metrics/signals.ja-240.jpg)
+
+例として遅延の **Maximum > 300 秒**で警告し、失敗は独立した **Sum > 0** のアラームにします。失敗が報告されたら、遅延が五分以内に収まっていても確認する価値があります。保留の件数は原因を切り分けるための推移として使います。二件待っていることだけでは、先頭の更新が十秒待っているのか、五分待っているのかは分かりません。
+
+遅延の経路では、合成データとして 180 秒と 360 秒を順に入力し、同じ例で保留が 2 から 8 に増えるようにします。二番目の観測値はしきい値を超えます。ただし、アラームが状態遷移するかは評価ウィンドウと、その中で必要な超過データ点の数によります。失敗の経路は別に一回だけ値 1 を入力し、遅延の通知を待たずに所定の通知経路を通ることを確認します。この手順は実際に複製を止めたり、本番に大量の更新を書いたりしなくても検証できます。
+
+保留メトリクスが 0 と報告されたなら、その時点では待ち更新がないことを示します。データ点自体が届いていなければ、状態は不明です。欠落を正常とみなさず、データ不足を扱う経路をテストするか、まずテレメトリーを調べます。評価期間と欠落データの取り扱いは [CloudWatch アラームのガイド](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html)で確認できます。アラームの動作を確認できても、すべての書き込みについて五分の復旧目標を満たしたとは判断しません。
+
+## 通知が来たら観測を証拠に変える
+
+![通知後にアカウントとリージョンを確認して一つのテーブルに絞り、複製失敗なら状態 API、それ以外なら滞留を確認します。](/images/blog/s3-tables-replication-cloudwatch-metrics/triage.ja-240.jpg)
+
+当番はアカウント、リージョン、送信先、七つのディメンションを先に確かめます。対象が合っていて失敗の値が出ていれば、送信元側から [`GetTableReplicationStatus`](https://docs.aws.amazon.com/AmazonS3/latest/API/API_s3Buckets_GetTableReplicationStatus.html) で送信先の状態を調べます。有効なデータ点で失敗は 0 なのに遅延と保留がともに増えている場合は、次の評価ウィンドウを比較し、どのテーブルの遅れかを絞ります。データ点がなければ、送信先について有効化されているか、正しい時系列を見ているかを先に確認します。復旧の演習ではさらに、既知のコミットに含めたテスト用マーカーが送信先から読めることを確かめます。緑色の表示は、必要なデータを復旧できることの代わりにはなりません。記録には識別情報を除いたマーカー、想定と観測の時刻、判断だけを残します。
+
+## 次に読む資料
+
+- [Amazon S3 の用語集](/terms/s3)でバケットの用語を整理し、[CloudWatch の用語集](/terms/cloudwatch)でメトリクス、統計、アラームを確認します。
+- [S3 Tables を複製する](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-tables.html)で、設定手順と複製の適用範囲を確認します。
+- [S3 Tables の複製メトリクス](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-metrics.html)で、ディメンション、有効化、アラームの設定を調べます。

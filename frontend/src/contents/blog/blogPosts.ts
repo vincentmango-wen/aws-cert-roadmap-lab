@@ -552,4 +552,18 @@ export const blogPosts: BlogPostMeta[] = [
     publishedAt: "2026-12-20",
     updatedAt: "2026-12-20",
   },
+  {
+    postId: "blog-031",
+    slug: "s3-tables-replication-cloudwatch-metrics",
+    title: "CloudWatch で S3 Tables のレプリケーションを監視する",
+    description:
+      "アカウントとリージョン、七つのディメンションを確認し、Iceberg の例で五分の RPO に対するアラームを検証します。",
+    category: "データエンジニアリング",
+    tags: ["Amazon S3 Tables", "CloudWatch", "Apache Iceberg", "災害復旧"],
+    targetKeywords: ["S3 Tables レプリケーション CloudWatch", "S3 Tables レプリケーション遅延 RPO"],
+    author: "AWS Cert Roadmap Lab",
+    published: true,
+    publishedAt: "2026-12-20",
+    updatedAt: "2026-12-20",
+  },
 ];

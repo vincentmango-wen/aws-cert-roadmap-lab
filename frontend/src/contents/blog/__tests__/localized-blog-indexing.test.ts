@@ -58,7 +58,7 @@ describe.each(["en", "zh", "ja"] as const)("%s approved blog indexing", (locale)
   });
 });
 
-it("retains 81 prior blog URLs and nine localized URLs for the Lambda, sign-in and Cluster articles", () => {
+it("retains 81 prior blog URLs and 12 localized URLs for Lambda, sign-in, Cluster, and S3 Tables", () => {
   const entries = sitemap().filter((entry) => new URL(entry.url).pathname.includes("/blog/"));
   const priorSlug = "agentcore-guardrails-vs-tool-authorization";
   const priorPaths = [`/blog/${priorSlug}`, `/en/blog/${priorSlug}`, `/zh/blog/${priorSlug}`];
@@ -72,9 +72,11 @@ it("retains 81 prior blog URLs and nine localized URLs for the Lambda, sign-in a
   const signInPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${signInSlug}`);
   const clusterSlug = "elastic-beanstalk-cluster-mode-java";
   const clusterPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${clusterSlug}`);
+  const s3TablesSlug = "s3-tables-replication-cloudwatch-metrics";
+  const s3TablesPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${s3TablesSlug}`);
   const paths = entries.map((entry) => new URL(entry.url).pathname);
   const existingPaths = paths.filter((pathname) =>
-    !newPaths.includes(pathname) && !signInPaths.includes(pathname) && !clusterPaths.includes(pathname),
+    !newPaths.includes(pathname) && !signInPaths.includes(pathname) && !clusterPaths.includes(pathname) && !s3TablesPaths.includes(pathname),
   );
   expect(existingPaths.filter((pathname) => pathname.endsWith(`/${priorSlug}`)).sort()).toEqual(priorPaths.sort());
   expect(existingPaths.filter((pathname) => !priorPaths.includes(pathname))).toHaveLength(78);
@@ -82,8 +84,9 @@ it("retains 81 prior blog URLs and nine localized URLs for the Lambda, sign-in a
   expect(paths.filter((pathname) => pathname.endsWith(`/${slug}`)).sort()).toEqual(newPaths.sort());
   expect(paths.filter((pathname) => pathname.endsWith(`/${signInSlug}`)).sort()).toEqual(signInPaths.sort());
   expect(paths.filter((pathname) => pathname.endsWith(`/${clusterSlug}`)).sort()).toEqual(clusterPaths.sort());
-  expect(entries).toHaveLength(90);
-  expect(new Set(entries.map((entry) => entry.url)).size).toBe(90);
+  expect(paths.filter((pathname) => pathname.endsWith(`/${s3TablesSlug}`)).sort()).toEqual(s3TablesPaths.sort());
+  expect(entries).toHaveLength(93);
+  expect(new Set(entries.map((entry) => entry.url)).size).toBe(93);
   expect(createPageMetadata({ title: "Private", description: "Private", path: "/en/private", noIndex: true }).robots)
     .toMatchObject({ index: false, follow: true });
   expect(createPageMetadata(createBlogDetailMetadataInput("zh", "not-a-real-article")).robots)

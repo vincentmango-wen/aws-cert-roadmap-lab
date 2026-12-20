@@ -1,0 +1,59 @@
+---
+postId: "blog-031"
+slug: "s3-tables-replication-cloudwatch-metrics"
+title: "Monitor S3 Tables replication with CloudWatch"
+description: "Find replication metrics in the right account and Region, choose the correct CloudWatch dimensions, and test a five-minute RPO with an illustrative Iceberg example."
+category: "Data engineering"
+tags: ["Amazon S3 Tables", "CloudWatch", "Apache Iceberg", "Disaster recovery"]
+targetKeywords: ["S3 Tables replication CloudWatch metrics", "S3 Tables replication latency RPO"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-20"
+updatedAt: "2026-12-20"
+---
+
+# Monitor S3 Tables replication with CloudWatch
+
+A team replicates an Iceberg table of order events into a recovery account and wants to know when the replica is falling more than five minutes behind. During an exercise the recovery account shows no replication chart. That does not mean the replica is current. Start with the account that receives metrics, then pick a Region and a destination-specific time series. The example below is synthetic; it is not a test report or a promise that replication meets a five-minute recovery point objective (RPO).
+
+![The source account contains both metric Regions: failure is in the source bucket Region, while latency and pending updates are in the destination bucket Region. The destination account receives the table replica, not these metrics.](/images/blog/s3-tables-replication-cloudwatch-metrics/location.en-240.jpg)
+
+## Decide where to look before creating an alarm
+
+AWS [announced the metrics on December 8, 2026](https://aws.amazon.com/about-aws/whats-new/2026/12/s3-tables-cloudwatch-metrics/), for Regions where **S3 Tables replication** is available. Check the [S3 Tables replication guide](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-tables.html) before picking a Region pair. This is table replication, not an ordinary S3 bucket object-replication dashboard. The unit of work is an Apache Iceberg commit to the source table. Inserting records, altering the schema, or compacting the table can produce a commit; the pending metric does not count rows, objects, or bytes.
+
+According to the [CloudWatch metric reference for S3 Tables](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-metrics.html), all three metrics are published to the **source account** under `AWS/S3/Tables`, including for cross-account replication. In that account, choose the **destination table bucket Region** to see `TableReplicationLatency` and `TableUpdatesPendingReplication`. Latency is the age in seconds of the oldest pending update; pending is the number of waiting commits. Choose the **source table bucket Region** to see `TableReplicationFailed`. For one table and destination, a reported 1 indicates failure and 0 indicates success. Even when `DestinationAccount` is different, it is a dimension value, not the account that owns the metrics.
+
+Metrics are opt-in per destination and delivered every minute on a best-effort basis. AWS bills them at [CloudWatch custom metric rates](https://aws.amazon.com/cloudwatch/pricing/). Our exercise needs only one recovery destination. Enable that destination, leave others unchanged, and distinguish the metric bill from any replication or alarm charges. If editing through the API or CLI, read and preserve the complete replication configuration first: the update replaces it, not just the one metric flag. Verify the expected series appears before relying on the alarm.
+
+## Drill down from the bucket to one table
+
+Start with one source bucket and one recovery destination. All seven dimensions are required when querying or alarming on a series. The source identity is `SourceRegion`, `TableBucketName`, `Namespace`, and `TableName`. The destination identity is `DestinationTableBucketName`, `DestinationRegion`, and `DestinationAccount`. Keep the other five fixed when drilling down:
+
+```text
+Table bucket: Namespace=ALL     TableName=ALL
+Namespace:    Namespace=orders  TableName=ALL
+Table:        Namespace=orders  TableName=events
+```
+
+For the namespace or bucket, use **Maximum** latency to show the furthest-behind replica, **Sum** pending to count waiting commits, and **Sum** failure to count affected tables among those with metrics enabled for that destination. Keep the exercise on a one-minute period; a sum over several observations does not tell you how many distinct tables failed. If a bucket alarm fires, narrow first to `orders` and then to `events`, rather than averaging the lag across quiet tables or combining different destinations. Use the documented [aggregation behavior](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-metrics.html) to decide what each alarm answers.
+
+## Test a five-minute RPO without treating it as a guarantee
+
+![Three aligned timelines show latency rising above 300 seconds, pending commits increasing from two to eight, and failure changing from zero to one. The final sample has no data, not zero.](/images/blog/s3-tables-replication-cloudwatch-metrics/signals.en-240.jpg)
+
+Set an example latency threshold of **Maximum > 300 seconds**. Set a separate **Sum failure > 0** alarm on the failure metric, because a failed commit merits attention independently of its age. Keep pending as a trend to aid diagnosis. A count of two does not by itself tell you whether the oldest update is 10 seconds or five minutes old. Test the latency path with synthetic observations of 180 then 360 seconds, with pending moving from two to eight. The second observation breaches the threshold; whether the alarm transitions depends on your evaluation window and the required number of breaching points. Separately feed a failure value of one and verify that the failure alarm takes its own notification path.
+
+If a reported pending value is zero, there is no backlog in that sample. If the sample is absent, the state is unknown. Set a distinct insufficient-data handling path or investigate telemetry rather than classifying silence as healthy. Verify notifications and missing-data behavior with a test that does not create real production lag. See [how CloudWatch evaluates alarms](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html) for evaluation periods and missing data.
+
+## Decide what to verify after the page
+
+![A bell leads to account and Region verification, a magnifier narrows the metric to one table, and a branch separates status API checks from backlog tracking.](/images/blog/s3-tables-replication-cloudwatch-metrics/triage.en-240.jpg)
+
+Confirm account, Region, destination and the seven dimensions before escalating. If a correctly scoped failure value appears, use [`GetTableReplicationStatus`](https://docs.aws.amazon.com/AmazonS3/latest/API/API_s3Buckets_GetTableReplicationStatus.html) on the source side to investigate the destination failure. If failed is zero but latency and pending are increasing, compare another evaluation window and check which table is falling behind. If points are missing, first verify that metrics are enabled for that destination and that you are looking at the right series. For a recovery exercise, also check that a known committed marker can be read from the destination. A green alarm is not evidence that this record is usable. Keep only the sanitized marker, expected and observed sample times, and the decision in your test notes.
+
+## Further learning
+
+- [Amazon S3 glossary](/en/terms/s3) distinguishes bucket terminology; the [CloudWatch glossary](/en/terms/cloudwatch) explains metrics, statistics and alarms.
+- [Replicating S3 Tables](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-tables.html) covers setup and supported replication.
+- [Using S3 Tables replication metrics](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-metrics.html) explains dimension choices, opt-in and alarms.
