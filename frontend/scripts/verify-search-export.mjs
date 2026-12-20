@@ -37,8 +37,8 @@ for (const locale of ["ja", "en", "zh"]) {
     const htmlPath = [`${target}.html`, path.join(target, "index.html")].find(existsSync);
     if (!htmlPath) throw new Error(`Search result missing from static export: ${record.href}`);
     const html = readFileSync(htmlPath, "utf8");
-    // The standard post-export pass uses zh for Traditional Chinese learning pages.
-    const lang = locale;
+    // Match the document language written by the post-export pass.
+    const lang = locale === "zh" ? "zh-Hant" : locale;
     if (!new RegExp(`<html\\b[^>]*\\blang=["']${lang}["']`, "i").test(html) ||
         /<meta\b(?=[^>]*\bname=["'](?:robots|googlebot)["'])(?=[^>]*\bcontent=["'][^"']*\bnoindex\b)[^>]*>/i.test(html)) {
       throw new Error(`Search result is non-indexable or has the wrong locale: ${record.href}`);
