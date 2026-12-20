@@ -163,3 +163,20 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
     });
   },
 );
+
+it.each([
+  ["ja", JaUpdates, JaHome],
+  ["en", EnUpdates, EnHome],
+  ["zh", ZhUpdates, ZhHome],
+] as const)("keeps the 014 quality rewrite out of public updates in %s", (locale, Page, Home) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+  const html = renderToStaticMarkup(createElement(Page));
+  const cards = html.match(/<article id="blog:blog-014"[^>]*>[\s\S]*?<\/article>/g) ?? [];
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toContain('<time dateTime="2026-08-02">');
+  expect(cards[0]).not.toContain("2026-12-20");
+  expect(cards[0]).toContain('data-change-notes="missing"');
+  const inventory = getUpdatesInventory().itemsByLocale[locale];
+  expect(selectSectionUpdates(inventory, "blog", locale).map((item) => item.id)).not.toContain("blog:blog-014");
+  expect(ids(renderToStaticMarkup(createElement(Home)))).not.toContain("blog:blog-014");
+});

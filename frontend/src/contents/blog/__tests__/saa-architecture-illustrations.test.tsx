@@ -35,7 +35,7 @@ const illustratedPosts = [
     "saa-database-selection-rds-dynamodb",
     [
       "database-fork",
-      "form-write"
+      "seat-transaction"
     ]
   ],
   [

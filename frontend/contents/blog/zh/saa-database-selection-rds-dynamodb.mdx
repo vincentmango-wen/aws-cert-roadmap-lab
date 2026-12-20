@@ -17,60 +17,59 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-02"
+updatedAt: "2026-12-20"
 ---
 
 # SAA 考試準備：RDS 與 DynamoDB 的選擇方式
 
-在 SAA 考試中，經常會出現需要依據需求選擇合適資料庫的題目。其中，RDS 與 DynamoDB 的差異更是高頻考點。
+碰到 SAA 題目問 RDS 還是 DynamoDB，不妨先把需求寫成要執行的查詢，而不是列服務特色。這裡假設有一個小型售票系統：前台要在兩人同時購票時避免超賣，後台要能依場次、購票人和退款狀態追查。前者是寫入正確性的要求，後者是資料存取方式。若只說「需要交易，所以選關聯式資料庫」，就漏掉真正用來取捨的條件。
 
-![需要 SQL 聯結時可考慮 RDS，以鍵為主的存取則可考慮 DynamoDB。](/images/blog/saa-database-selection-rds-dynamodb/database-fork.zh-240.jpg)
+![左邊用線連起兩張資料表，右邊用一把鍵找出一筆紀錄，分別表示 RDS 和 DynamoDB 的典型存取方式。](/images/blog/saa-database-selection-rds-dynamodb/database-fork.zh-240.jpg)
 
-## 結論
+## 1. 先列出要讀什麼
 
-如果重視關聯式資料、SQL、複雜的 JOIN 查詢，或既有資料庫的遷移，選擇 RDS。如果重視可擴展的 Key-Value 存取、Serverless 架構，以及降低維運負擔，則可以考慮 DynamoDB。
+假設最常見的三種查詢是「依場次查剩餘席位」、「找出某買家最近的訂單」和「依活動與退款原因彙整月報」。前兩種的查詢條件可以事先定義。第三種也許一開始只按活動彙整，但活動結束後，營運同事可能需要跨訂單、退款與買家紀錄調查。如果報表的條件每週都變，為每個新需求在購票資料上加一個索引，不見得是好選擇。
 
-## 適合使用 RDS 的情境
+用 RDS for PostgreSQL 時，我會先把場次、訂單和退款拆成各自的資料表，讓 SQL 能透過識別碼聯結。先用真正預期的查詢和資料量檢查執行計畫，再決定索引，不是每個欄位都建。若改用 DynamoDB，我會從穩定的存取方式反推鍵：例如依場次 ID 或訂單 ID 讀取，另外再決定是否用次要索引支援按日期找某位買家的訂單。這要連同寫入成本和讀取一致性一起評估。如果只有報表需求經常變，可以考慮把報表資料移到單獨的查詢路徑，不讓購票服務長期靠 `Scan` 應付。
 
-RDS 是關聯式資料庫的代管服務。當你想使用 MySQL、PostgreSQL 等資料庫時，就會選擇它。
+## 2. 用最後一席定義什麼叫正確
 
-像是訂單、客戶、商品、請款等表格之間關係很重要的業務系統，適合使用 RDS。當你希望透過 SQL 進行彙總或 JOIN 查詢時，RDS 也是自然的選擇。
+下面是合成的設計練習，不是 AWS 實測或效能比較。資料一開始只有一個空位、零筆訂單。請求 A 和 B 的訂單識別碼不同，同時各買一席。若沒有其他故障，預期只有一筆訂單成立。可長期維持的保證則是「最多一筆」：可能遇到兩邊都因故障未買到，但不能先扣走最後一席又沒留下訂單，也不能插入一筆沒扣到席位的訂單。哪一個請求贏不影響判定。
 
-## 適合使用 DynamoDB 的情境
+![A、B 同時嘗試購買最後一席；餘額大於零才能扣一席並一起寫入訂單。未取得席位的請求不寫入。](/images/blog/saa-database-selection-rds-dynamodb/seat-transaction.zh-240.jpg)
 
-![本站由 Lambda 透過 PutItem 將表單資料寫入 ContactsTable，無須做複雜的關聯查詢。](/images/blog/saa-database-selection-rds-dynamodb/form-write.zh-240.jpg)
+## 3. PostgreSQL：讓更新自己檢查庫存
 
-DynamoDB 是 NoSQL 類型的代管資料庫。它擅長以 Key 進行高速讀寫、處理大量存取，並與 Serverless 架構相容性良好。
+在寫入端開啟一個交易，對該場次執行 `UPDATE events SET remaining = remaining - 1 WHERE event_id = $1 AND remaining > 0 RETURNING remaining`。有傳回一列才接著插入訂單，兩項都成功再提交。若已知場次存在卻沒有傳回列，就結束交易並回覆售罄。訂單插入失敗時，回滾整個交易，而不是把已扣除的席位留給後續程式補救。
 
-在本網站中，聯絡表單的資料會儲存到 ContactsTable。由於不需要複雜的 JOIN，只要能從 Lambda 執行 PutItem 即可，因此 DynamoDB 是合適的選擇。
+使用 PostgreSQL 的 Read Committed 隔離層級時，兩個更新若碰到同一列，後到的更新會等待，並針對另一個交易提交後的版本重新檢查 WHERE 條件。這也是不能把條件拆成「先 SELECT 看有沒有位子，再無條件更新」的理由。先看到有位子不等於稍後寫入時仍有位子。
 
-## 成本觀點
+## 4. DynamoDB：庫存條件直接掛在更新上
 
-對個人開發的 MVP 來說，RDS 容易成為固定費用，需要謹慎評估。DynamoDB 若使用 On-Demand Capacity 模式，在小規模、低頻率存取的場景下，比較容易起步。
+用一次 `TransactWriteItems` 放進兩個動作：更新場次的庫存項目，以及在另一個不同的項目寫入訂單。扣席的 Update 直接帶 `remaining > :zero`，寫訂單的 Put 則可加上訂單鍵不存在的條件，防止意外覆蓋。不要對同一個庫存項目先寫一個獨立 ConditionCheck，再寫一個 Update；DynamoDB 不允許同一交易中的兩個動作指向同一項目。
 
-不過，即使是 DynamoDB，大量使用 Scan 或寫入量過大也會推升成本。建議先確定存取模式，再進行 Key 設計。
+兩個動作都成功才算提交。處理失敗時，要把「條件沒通過」和「並行交易衝突」區分開。衝突可能適合有限次重試，庫存條件沒過則代表這次沒取得席位，不應改成無條件更新。若用逾時或同一個錯誤訊息代替這個區分，客服可能會把尚未確認的訂單當成沒買到，使用者也可能因此重複送出。
 
-## SAA 考試的重點
+## 5. 驗證資料狀態，不只看成功回應
 
-- 需要 SQL 或複雜關聯時選擇 RDS
-- 需要 Serverless 且可擴展的 NoSQL 時選擇 DynamoDB
-- RDS Multi-AZ 提供高可用性
-- Read Replica 用於讀取流量分散
-- DynamoDB 的 Partition Key 設計非常重要
+可以在拋棄式測試環境用同步起點釋放 A、B，等兩個請求結束後，查寫入端的場次餘額與訂單筆數。重複測試時不指定誰先贏；在沒有故障的場景，預期是餘額零、訂單一筆。再讓單筆請求的訂單寫入有意失敗，確認沒有另外一個請求競爭時，餘額仍是一且訂單為零。第三個案例是假設提交後反應遺失：使用同一個訂單識別碼核對狀態，不能把逾時當成寫入一定沒有發生。
 
-## 實務上的注意事項
+驗收時不要把可能有延遲的報表副本或索引當成真相。若測試只看到了兩次 HTTP 回應，一次成功一次失敗，但沒有讀回最後狀態，就驗不出「扣了位子卻漏寫訂單」這類問題。這些是驗證做法與預期結果，並非已取得的雲端測量資料。
 
-DynamoDB 並不是「先放著再說」的資料庫。如果在搜尋條件或取得模式還不明確時就建立，後續很容易變成滿是 Scan 的狀況。
+不同買家的競爭和同一請求的重送要分開測。對照案例可先放兩個席位、使用兩個不同的訂單 ID，確認兩筆都成功，避免測試意外被重複訂單限制擋住，看起來像是防止了超賣。再重送同一個訂單 ID，確認既不會新增第二筆訂單，也不會再扣一席。若另做負載測試，等待時間和衝突比例應與這些正確性結果分開記錄。
 
-RDS 雖然靈活，但需要考慮備份、修補、擴展與成本。在個人作品集中，要確認架構對於需求來說是否過度設計。
+## 6. 高可用、擴讀和選型是不同問題
 
-## 相關名詞
+RDS 的 Multi-AZ DB **instance** 部署用備援執行個體提供容錯，不用它分攤應用程式的讀取。需要擴讀時可另評估非同步的讀取複本，但不應拿可能還沒追上主庫的複本檢查最後一席。DynamoDB 的按需容量可以減少自行估配容量的工作，但同一場熱門活動的扣席都打到同一筆庫存。提高容量不會讓這些寫入彼此獨立，仍需測試熱門場次的競爭，以及交易為準備和提交而增加的讀寫用量。成本要拿預期用量估算，不把「低流量」直接等同於某一服務永遠便宜。
 
-- [Amazon RDS](/terms/rds)
-- [Amazon DynamoDB](/terms/dynamodb)
-- [AWS Lambda](/terms/lambda)
+考題的判斷順序是先排除不符合條件的方案，再在合格方案中挑最能服務實際查詢的一個。報表常改、必須跨表聯結，通常會先看 RDS。主要請求可預先定義鍵，且需要託管式按需容量，可以先看 DynamoDB。「要避免超賣」本身不會淘汰任一個服務。
 
-## 延伸閱讀
+## AWS 官方來源與延伸閱讀
 
-- [RDS 與 DynamoDB 的差異](/comparisons/rds-vs-dynamodb)
-- [API Gateway + Lambda + DynamoDB Serverless API 架構](/architectures/serverless-api-basic)
+- [AWS：在 DynamoDB 中規劃關聯資料的存取方式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-modeling-nosql.html)
+- [AWS：DynamoDB 交易與錯誤處理](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html)
+- [AWS：RDS Multi-AZ DB instance 的備援](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)
+- [AWS：RDS 讀取複本](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html)
+- [PostgreSQL：Read Committed 與並行更新](https://www.postgresql.org/docs/18/transaction-iso.html)
+- [RDS 與 DynamoDB 比較](/zh/comparisons/rds-vs-dynamodb)
+- [DynamoDB 詞彙](/zh/terms/dynamodb)

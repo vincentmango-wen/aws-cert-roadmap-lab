@@ -17,60 +17,53 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-02"
+updatedAt: "2026-12-20"
 ---
 
 # Choosing Between RDS and DynamoDB for the SAA Exam
 
-The SAA exam often asks you to pick the right database for a given requirement. The difference between RDS and DynamoDB is one of the most common topics.
+The fastest way to rule out the wrong database is to write down the queries before listing AWS features. Suppose a small ticketing service has two jobs: reserve the last seat without overselling, and let staff investigate sales by event, buyer, and refund status. The first job is a correctness requirement. The second is an access pattern. Treating both as “we need a database with transactions” does not tell you which database is a better fit.
 
-![Consider RDS for SQL joins and DynamoDB when access is primarily by key.](/images/blog/saa-database-selection-rds-dynamodb/database-fork.en-240.jpg)
+![Linked tables point to RDS; a key pointing to a record illustrates DynamoDB.](/images/blog/saa-database-selection-rds-dynamodb/database-fork.en-240.jpg)
 
-## Quick answer
+## 1. Start with the reads
 
-Choose RDS when you need relational data, SQL, complex joins, or migration from an existing relational database. Consider DynamoDB when you need scalable key-value access, a serverless architecture, and low operational overhead.
+Start with a single-event lookup, a customer order lookup, and a monthly refund report. Ask who runs each read, how often it happens, and how much the query can change. A stable request to retrieve an event by ID has a known key. An analyst who starts with refund reason this month and needs to join order and buyer records next month has a different requirement. The two cases can have the same peak requests per second and still call for different designs.
 
-## When RDS is a good fit
+On RDS for PostgreSQL I would start with separate event, order, and refund tables, join on the relevant IDs, and measure the plans for the actual queries before adding indexes. With DynamoDB, I would lay out keys for known lookups first. If support needs “orders for this buyer by date” as well as “order by ID,” that can justify a secondary index, with a cost and a consistency trade-off. I would not promise arbitrary staff queries out of the same live table just because each item is easy to read. A later report could be served separately rather than turning a Scan into the checkout service’s reporting plan.
 
-RDS is a managed service for relational databases. Pick it when you want to use engines like MySQL or PostgreSQL.
+## 2. One seat, two requests
 
-RDS fits business systems where relationships between tables matter, such as orders, customers, products, and invoices. It is also the natural choice when you want to use SQL for aggregations and joins.
+Here is a synthetic design exercise, not a benchmark or a deployed system. Start with one seat and no orders. Requests A and B have distinct order IDs and each attempts to buy one seat. With no other errors, exactly one order should commit. More generally, neither request may create an order without taking a seat, and the seat count cannot go below zero. Cloud interruptions can cause both attempts to fail, so the safety promise is at most one, not that one always succeeds.
 
-## When DynamoDB is a good fit
+![Two requests enter a stock check; decrement and order insert commit together, and the other request writes nothing.](/images/blog/saa-database-selection-rds-dynamodb/seat-transaction.en-240.jpg)
 
-![For this site, Lambda writes the form submission to ContactsTable with PutItem without requiring relational joins.](/images/blog/saa-database-selection-rds-dynamodb/form-write.en-240.jpg)
+## 3. PostgreSQL: let the write check the seat count
 
-DynamoDB is a managed NoSQL database. It works well for fast key-based reads and writes, high traffic, and serverless architectures.
+In a single transaction on the writer, run `UPDATE events SET remaining = remaining - 1 WHERE event_id = $1 AND remaining > 0 RETURNING remaining`. Only if the update returns one row should the application insert the order in that same transaction and commit. If it returns no rows for this known event, report sold out after ending the transaction. If the insert fails, roll back; the decrement must not survive on its own. Under PostgreSQL Read Committed, once one transaction changes the row, the other updater waits and rechecks its WHERE condition against the updated row. A SELECT before an unguarded UPDATE would not provide that guarantee.
 
-On this site, contact form data is stored in a `ContactsTable`. There is no need for complex joins, and Lambda only needs to call `PutItem`, so DynamoDB is a good match.
+## 4. DynamoDB: put the condition on the Update
 
-## Cost considerations
+Use one `TransactWriteItems` request with an Update on the event stock item and a Put on a different item whose key identifies the order. The Update has the condition `remaining > :zero`; the Put can require that the order key does not already exist. Use the Update action itself to check the stock. DynamoDB does not let a separate ConditionCheck and Update target the same item in one transaction. If either action fails, neither write is committed. Handle a transaction conflict separately from a failed stock condition: the former can merit a bounded retry, but the latter means this attempt did not obtain a seat.
 
-For a personal MVP, RDS tends to become a fixed cost, so treat it carefully. With on-demand capacity, DynamoDB is easy to start with for small-scale, low-frequency access.
+## 5. Verify outcomes, not just response codes
 
-That said, heavy use of `Scan` or large write volumes on DynamoDB can also drive up cost. Decide your access patterns first, then design the keys.
+In a disposable test database, release the two requests together and check the stored seat count and the number of orders for the event after both finish. Repeat without favoring A or B. Then cause the order insert to fail and check that the stock remains one when this is the only attempted purchase. Finally, simulate a response lost after commit. Check the stable order ID before reissuing the write; do not treat a timeout as proof that nothing happened. In all cases, read state from a source with the consistency this check needs, not from a potentially lagging reporting replica or index. These are expected verification steps, not reported results.
 
-## Key points for the SAA exam
+Test two distinct attempts separately from a retry of one attempt. As a control, give two distinct orders two seats and verify both succeed; this helps rule out an accidental duplicate-order restriction masking overselling in the one-seat case. Then replay one order ID and verify it neither creates a second order nor consumes another seat. Keep contention rates and response time separate from these correctness checks.
 
-- If you need SQL or complex relationships, choose RDS.
-- If you need a serverless, scalable NoSQL store, choose DynamoDB.
-- RDS Multi-AZ provides high availability.
-- Read Replicas distribute read traffic.
-- For DynamoDB, partition key design is critical.
+## 6. Don't confuse high availability with the data model
 
-## Practical notes
+The two databases can satisfy the same checkout invariant, so let the read requirements, write contention, recovery needs, and operating cost break the tie. With an RDS Multi-AZ DB **instance** deployment, the standby is for availability, not read scaling. A separate asynchronously replicated read replica can serve queries that tolerate lag; it is not where I would check whether the last seat is gone. With DynamoDB, a popular event concentrates traffic on one stock item. Adding capacity will not make competing updates to that item independent. Test peak contention, and include the extra transactional reads or writes in your cost estimate.
 
-DynamoDB is not a "just put it in" database. If you build it before clarifying your query and access patterns, you will end up relying on `Scan` everywhere.
+The SAA takeaway is to separate eligibility from fit. Familiar SQL, evolving joins and reporting favor RDS. Known, key-led requests and a managed on-demand capacity option favor DynamoDB. A need for transactions alone eliminates neither.
 
-RDS is flexible, but you still need to think about backups, patching, scaling, and cost. For a personal portfolio, check that the configuration is not over-provisioned for the actual requirements.
+## AWS sources and further reading
 
-## Related terms
-
-- [Amazon RDS](/terms/rds)
-- [Amazon DynamoDB](/terms/dynamodb)
-- [AWS Lambda](/terms/lambda)
-
-## Recommended next reads
-
-- [Differences between RDS and DynamoDB](/comparisons/rds-vs-dynamodb)
-- [API Gateway + Lambda + DynamoDB serverless API architecture](/architectures/serverless-api-basic)
+- [AWS: Model relational data in DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-modeling-nosql.html)
+- [AWS: DynamoDB transactions and error handling](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html)
+- [AWS: RDS Multi-AZ DB instance standby](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)
+- [AWS: RDS read replicas](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html)
+- [PostgreSQL: Read Committed and concurrent UPDATE](https://www.postgresql.org/docs/18/transaction-iso.html)
+- [RDS vs DynamoDB comparison](/en/comparisons/rds-vs-dynamodb)
+- [DynamoDB glossary](/en/terms/dynamodb)
