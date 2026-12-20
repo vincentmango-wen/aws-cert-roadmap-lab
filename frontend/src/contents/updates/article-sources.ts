@@ -6,7 +6,7 @@ import { blogPosts } from "@/contents/blog/blogPosts";
 import { parseFrontmatterBlock, removeLeadingH1 } from "@/app/(site)/blog/blog-content-loader";
 import type { ArticleCandidate, ArticleTranslation } from "./types";
 import { parseCorrectionNotes } from "./corrections";
-export type BlogRegistryEntry = { postId: string; slug: string; publishedAt: string; updatedAt?: string; published: boolean; noIndex?: boolean; category?: string };
+export type BlogRegistryEntry = { postId: string; slug: string; publishedAt: string; updatedAt?: string; published: boolean; noIndex?: boolean; category?: string; publicUpdatesDate?: string };
 type Metadata = Record<string, unknown>;
 const text = (value: unknown): string => typeof value === "string" ? value : "";
 
@@ -50,7 +50,13 @@ export function readArticleCandidates(options: { contentsRoot?: string; blogRegi
       const mdx = readBody(root, "blog", locale, meta.slug);
       if (mdx) translations[locale] = translation(meta, mdx, "postId", true, locale);
     }
-    return { kind: "blog", id: meta.postId, slug: meta.slug, translations };
+    return {
+      kind: "blog",
+      id: meta.postId,
+      slug: meta.slug,
+      publicUpdatesDate: meta.publicUpdatesDate,
+      translations,
+    };
   });
   for (const kind of ["architecture", "comparison"] as const) {
     const folder = `${kind}s`, idKey = `${kind}Id`;
