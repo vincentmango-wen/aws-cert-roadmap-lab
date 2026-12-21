@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   clampPage,
   getTotalPages,
+  getPageGroup,
   getVisibleRange,
   paginate,
   QUESTIONS_PER_PAGE,
@@ -79,5 +80,29 @@ describe("getVisibleRange", () => {
 
   it("computes an exact-multiple last page's range", () => {
     expect(getVisibleRange(50, 5, 10)).toEqual({ start: 41, end: 50 });
+  });
+});
+
+describe("getPageGroup", () => {
+  it.each([0, 1, 10])("does not offer group jumps for %s pages", (total) => {
+    const group = getPageGroup(1, total);
+    expect(group.pages).toHaveLength(total);
+    expect(group.previous).toBeNull();
+    expect(group.next).toBeNull();
+  });
+
+  it("targets the first page of each adjacent group and caps the last group", () => {
+    expect(getPageGroup(10, 11).next).toEqual({ start: 11, end: 11 });
+    expect(getPageGroup(20, 20).next).toBeNull();
+    expect(getPageGroup(14, 21)).toEqual({
+      pages: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+      previous: { start: 1, end: 10 },
+      next: { start: 21, end: 21 },
+    });
+    expect(getPageGroup(21, 21)).toEqual({
+      pages: [21],
+      previous: { start: 11, end: 20 },
+      next: null,
+    });
   });
 });
