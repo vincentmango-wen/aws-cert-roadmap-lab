@@ -26,8 +26,9 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
   const readAnnouncements = perAnnouncement.readPerAnnouncement;
   vi.spyOn(perAnnouncement, "readPerAnnouncement").mockImplementation((files) => {
     const rows = readAnnouncements(files);
-    // This historical homepage predates the new undated first-deployment entry.
+    // This historical homepage predates these undated first-deployment entries.
     rows.delete("aif-c01-141-190");
+    rows.delete("issue-584-ecs");
     return rows;
   });
   for (const Component of [Page, Home]) {

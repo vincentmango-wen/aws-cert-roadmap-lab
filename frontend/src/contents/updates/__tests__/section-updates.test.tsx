@@ -36,6 +36,7 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("clf-c02-143-192");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("issue-547-rds");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-21") rows.delete("aif-c01-141-190");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-21") rows.delete("issue-584-ecs");
       return rows;
     },
   };
@@ -151,6 +152,19 @@ it.each(["2026-12-20", "2026-12-21"])("renders the RDS glossary correction once 
     const updates = renderToStaticMarkup(createElement(Updates));
     expect(updates.split(`<article id="${anchor}"`)).toHaveLength(2);
     expect(updates).toContain('data-first-publication-id="issue-547-rds"');
+  }
+});
+
+it("renders the ECS glossary correction once per locale with a first-deployment date slot", () => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-21");
+  const announcementId = "issue-584-ecs";
+  const anchor = `announcement:${announcementId}`;
+  for (const [prefix, , , Updates] of localizedPages) {
+    const updates = renderToStaticMarkup(createElement(Updates));
+    const cards = updates.match(new RegExp(`<article id="${anchor}"[\\s\\S]*?</article>`, "g")) ?? [];
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toContain(`href="${prefix}/terms"`);
+    expect(cards[0]).toContain(`data-first-publication-id="${announcementId}"`);
   }
 });
 
