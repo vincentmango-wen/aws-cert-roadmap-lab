@@ -8604,41 +8604,41 @@
     "category": "Fundamentals of GenAI",
     "domain": "Domain 2: Fundamentals of GenAI",
     "difficulty": "normal",
-    "question": "工作室已在 Bedrock 以外完成開放權重模型訓練，檔案與架構都符合匯入條件。若要用現有權重在 Bedrock 做代管推論、不重新訓練，該選哪個？",
+    "question": "Bedrock ConverseStream 用戶端已收到事件。它要在文字片段抵達時逐步顯示回答，但不顯示推理、工具輸入或計數值。應將哪一種資料加入可見回答？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "用提示詞管理上傳模型權重"
+        "text": "messageStop 的 stopReason 欄位"
       },
       {
         "choiceId": "B",
-        "text": "以 Bedrock 基礎模型啟動新的微調工作"
+        "text": "metadata 的 usage 欄位"
       },
       {
         "choiceId": "C",
-        "text": "把檔案上傳為知識庫參考文件"
+        "text": "任一 contentBlockDelta 的 toolUse 輸入"
       },
       {
         "choiceId": "D",
-        "text": "執行 Bedrock 自訂模型匯入工作"
+        "text": "contentBlockDelta 內的 text 欄位"
       }
     ],
-    "explanation": "自訂模型匯入可將相容的現有權重提供給 Bedrock 推論，不必在 Bedrock 重跑訓練。",
-    "practicalNote": "規劃工作之前，將模型架構、檔案配置、權重與斷詞器素材、授權條件、預計使用的區域和自訂模型匯入要求逐項比對。記下已核准的成品版本及來源。這個案例的目標是使用已經訓練好的權重，不是選另一個基礎模型重做微調或替換推論結果。\n\n在測試環境成功匯入後，使用匯入的新模型識別碼執行已知範例，與同一份模型產物預期的行為比對。若匯入因格式或配置不相容而失敗，先查明具體原因再考慮重試。把權重檔當成參考文件放入知識庫不會解決這個問題，也沒有驗證模型可推論。",
+    "explanation": "文字增量包含一個生成的文字片段。依收到順序加入文字增量，並將結束狀態、工具輸入和用量分開處理。",
+    "practicalNote": "先在測試用戶端餵入一段已錄製或合成的事件串流，放入兩段文字和一個中繼資料事件。只顯示各內容增量中的文字欄位，確認在 messageStop 前畫面已逐步增加內容。保留各片段原有的空白，不要逐段裁切空白，避免把模型原本分開的字詞黏在一起。\n\n再加入含推理或工具增量的測試資料，確認它們都不會出現在可見回答。核對 messageStop 只更新完成狀態，中繼資料送到監控，不寫進對話。若串流中途斷線，將目前可見的文字標為未完成，不要把部分輸出當成一筆成功完成的完整回應。",
     "choiceExplanations": {
-      "A": "提示詞管理保存提示範本與設定，不保存模型權重。",
-      "B": "微調以訓練資料調整基礎模型，不是匯入現有權重。",
-      "C": "知識庫利用參考資料檢索，不會載入推論權重。",
-      "D": "正解。自訂模型匯入讓既有且相容的模型可在 Bedrock 使用。"
+      "A": "停止原因說明生成為何結束，不是產生的文字。",
+      "B": "usage 回報 token 用量，不是生成的文字。",
+      "C": "工具輸入是供工具使用的結構化資料，不是可見回答。",
+      "D": "正解。文字欄位帶有生成回答的文字片段。"
     },
     "officialDocs": [
       {
         "label": "AWS 官方文件",
-        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-import-model.html"
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html"
       },
       {
         "label": "AWS 官方文件",
-        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/custom-model-fine-tuning.html"
+        "url": "https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ContentBlockDelta.html"
       }
     ],
     "published": true,
@@ -10070,37 +10070,37 @@
     "category": "Security, Compliance, and Governance for AI Solutions",
     "domain": "Domain 5: Security, Compliance, and Governance for AI Solutions",
     "difficulty": "easy",
-    "question": "訓練團隊正在檢查 SageMaker AI 的執行角色。角色的哪項設定用來指定誰能擔任它？",
+    "question": "操作人員可建立 SageMaker AI 訓練工作。核准的同帳號執行角色已信任該服務。若要讓操作人員建立工作時只能指定這個角色，應授予哪項權限？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "角色的權限政策"
+        "text": "允許操作人員透過 STS 擔任核准角色。"
       },
       {
         "choiceId": "B",
-        "text": "角色的標籤"
+        "text": "讓操作人員編輯該角色的信任政策。"
       },
       {
         "choiceId": "C",
-        "text": "角色的信任政策"
+        "text": "透過 iam:PassRole 僅允許傳遞核准的角色。"
       },
       {
         "choiceId": "D",
-        "text": "角色的權限界限"
+        "text": "讓操作人員列出帳號內的 IAM 角色。"
       }
     ],
-    "explanation": "信任政策指定可以擔任角色的主體；權限政策則決定擔任角色後可以做什麼。",
+    "explanation": "授予操作人員對指定角色的 iam:PassRole 權限。擔任執行角色的是服務，操作人員只需指定該角色。",
     "choiceExplanations": {
-      "A": "權限政策決定擔任角色後可執行的操作。",
-      "B": "標籤描述角色，本身不會授予擔任角色的權限。",
-      "C": "正解。信任政策用來指定哪些主體可擔任角色。",
-      "D": "權限界限限制權限範圍，不建立角色的信任關係。"
+      "A": "擔任角色不是在工作設定中指定角色所需的權限。",
+      "B": "修改角色信任政策不會授予操作人員傳遞角色的權限。",
+      "C": "正解。操作人員只能將核准的執行角色傳遞給服務。",
+      "D": "允許列出角色不等於允許傳遞角色。"
     },
-    "practicalNote": "讓 SageMaker AI 訓練工作使用專用執行角色，並在交付文件中分別記錄兩件事：誰能擔任該角色，以及角色擔任後能讀取哪些訓練資料。先核對信任政策中的服務主體及適用條件，再核對資料桶讀取、模型輸出與寫入日誌所需的權限，避免把所有操作混成一項責任。\n\n在隔離環境用合成資料啟動一次測試，確認預期的訓練工作能取得角色並讀到指定輸入。再依政策審查確認未列名主體不能擔任同一角色。若訓練已開始但讀檔失敗，應查資料桶政策和訓練角色的讀取權限，不要把信任政策加寬當成通用修正。",
+    "practicalNote": "在操作人員的身分政策中列出核准的執行角色 ARN，不用萬用字元代表所有角色。另外確認 SageMaker AI 能擔任該角色，且角色只能使用訓練所需的資源。把兩項檢查結果分開記錄，避免日後修改角色時誤以為它們是同一項權限。\n\n在測試帳號用核准角色建立一個使用合成資料的工作，再確認選擇另一未核准角色時遭拒。若核准的工作未能建立，先分開檢查操作人員的建立工作權限及 PassRole 權限，再查 SageMaker AI 擔任執行角色所需的信任設定和資源權限。",
     "officialDocs": [
       {
-        "label": "角色信任政策",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_update-role-trust-policy.html"
+        "label": "授予傳遞角色的權限",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html"
       }
     ],
     "published": true,
@@ -10128,47 +10128,49 @@
     "category": "Security, Compliance, and Governance for AI Solutions",
     "domain": "Domain 5: Security, Compliance, and Governance for AI Solutions",
     "difficulty": "easy",
-    "question": "AI 稽核團隊必須在固定期間內保留 S3 的指定物件版本，連帳號根使用者在保留期內也不能刪除。應選哪項控制？",
+    "question": "中央 S3 儲存貯體收集其他 AWS 帳號核准寫入者的 AI 評估成果。貯體擁有者必須擁有所有物件，並用政策而非 ACL 管理存取。應選哪項物件擁有權設定？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Object Lock 合規模式"
+        "text": "儲存貯體擁有者強制執行"
       },
       {
         "choiceId": "B",
-        "text": "只啟用版本控制"
+        "text": "偏好儲存貯體擁有者"
       },
       {
         "choiceId": "C",
-        "text": "Object Lock 治理模式"
+        "text": "物件寫入者"
       },
       {
         "choiceId": "D",
-        "text": "預設伺服器端加密"
+        "text": "不變更設定，只開啟 S3 版本控制"
       }
     ],
-    "explanation": "在保留期間，合規模式會阻止刪除受保護的物件版本，即使是帳號根使用者也一樣。",
+    "explanation": "強制執行會停用 ACL，讓儲存貯體擁有者擁有所有物件，並改用政策管理物件存取。",
     "choiceExplanations": {
-      "A": "正解。合規模式連根使用者也不能刪除正在保留的版本。",
-      "B": "版本控制本身不會禁止永久刪除指定版本。",
-      "C": "具有相應權限的主體可略過治理模式的保留限制。",
-      "D": "加密用來保護機密性，不強制保留物件版本。"
+      "A": "正解。此設定會停用 ACL，貯體擁有者擁有所有物件。",
+      "B": "此設定保留 ACL，新上傳物件的擁有權取決於所用的 ACL。",
+      "C": "此設定保留 ACL，物件歸上傳者的帳號所有。",
+      "D": "版本控制保留不同物件版本，不控制擁有權，也不停用 ACL。"
     },
-    "practicalNote": "先把稽核檔的保留期限與指定物件版本寫入證據清單，再用專用測試儲存貯體和可丟棄的檔案驗證。建立多個版本後，讀回每個待保護版本的保留模式與到期日，確認保護的是正確的版本，而不是只確認物件名稱存在；同名新版本不會自動繼承舊版本的個別保留設定。\n\n在測試環境以具有一般版本刪除權限的身分，針對受保護版本測試並確認刪除遭拒。若只是看見目前版本在清單消失，先確認是否多了刪除標記，不能因此認定受保護版本已刪除。記錄觀察結果後再決定正式期限，因為合規模式的保留期不能縮短。",
+    "practicalNote": "先在測試儲存貯體審查儲存貯體政策與寫入者的身分政策，列出核准的上傳者與需要讀取的身分。若有必要的存取原本仰賴 ACL，先把適用的授權遷移到政策，再停用 ACL。避免為了方便測試跨帳號上傳而把整個貯體開放給所有人。\n\n請另一個帳號的核准測試寫入者上傳不帶 ACL 的合成結果。讀回物件後確認由儲存貯體擁有者持有，且有讀取授權時可正常讀取。若上傳因用戶端仍送出不支援的 ACL 而失敗，調整用戶端不要送出 ACL，不要恢復依賴 ACL 的存取方式。",
     "officialDocs": [
       {
-        "label": "S3 Object Lock 保留模式",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+        "label": "S3 物件擁有權與停用 ACL",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html"
       }
     ],
     "published": true,
     "createdAt": "2026-12-21",
     "updatedAt": "2026-12-21",
     "relatedServices": [
-      "s3"
+      "s3",
+      "iam"
     ],
     "relatedTerms": [
-      "s3"
+      "s3",
+      "iam"
     ],
     "relatedComparisons": [
       "s3-vs-ebs-vs-efs"
@@ -10416,42 +10418,46 @@
     "category": "Security, Compliance, and Governance for AI Solutions",
     "domain": "Domain 5: Security, Compliance, and Governance for AI Solutions",
     "difficulty": "hard",
-    "question": "稽核帳號的 IAM 角色須使用另一帳號的客戶管理 KMS 金鑰直接解密 AI 報告。密文已取得，目前沒有 grant 或金鑰存取權。只用政策且不授予管理權限，必須做哪兩項變更？",
+    "question": "兩個 AI 團隊在同一帳戶共用對稱 KMS 金鑰，並用不同的 App 加密內容直接加密報告。稽核角色已有兩份密文，只能直接解密 Atlas 報告。不建新金鑰、不用授予，也沒有其他權限。哪些做法合用？選兩項。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "允許該角色列出稽核帳號中的別名"
+        "text": "無條件允許角色使用共用金鑰解密。"
       },
       {
         "choiceId": "B",
-        "text": "在金鑰所屬帳號的金鑰政策中允許外部角色解密"
+        "text": "金鑰政策只允許角色在 App=Atlas 的加密內容下解密。"
       },
       {
         "choiceId": "C",
-        "text": "在角色信任政策中允許角色擔任自己"
+        "text": "所有報告都送出轉成小寫的原始加密內容。"
       },
       {
         "choiceId": "D",
-        "text": "用標籤把金鑰與稽核團隊關聯"
+        "text": "只允許 Atlas 的 S3 前綴，不限制解密。"
       },
       {
         "choiceId": "E",
-        "text": "在稽核角色的身分政策中允許使用該金鑰解密"
+        "text": "解密 Atlas 報告時帶入原本完整的加密內容。"
       }
     ],
-    "explanation": "跨帳號以政策授權使用 KMS 時，兩端都必須允許：金鑰政策和呼叫方角色的身分政策。",
+    "explanation": "以 Atlas 的加密內容配對限制解密權限。即使請求獲授權，仍必須提供與加密時逐項完全相同的內容，才能解開該密文。",
     "choiceExplanations": {
-      "A": "能列出別名並不代表有權用金鑰解密。",
-      "B": "正解。金鑰政策表達擁有者帳號同意外部角色解密。",
-      "C": "角色信任政策管理誰能擔任角色，不授予 KMS 解密權限。",
-      "D": "新增資源標籤本身不能授予存取權。",
-      "E": "正解。身分政策授權稽核角色用指定的外部金鑰發出解密請求。"
+      "A": "無條件允許解密，無法將角色的權限限於 Atlas。",
+      "B": "正解。這個條件會把金鑰權限限於核准的加密內容配對。",
+      "C": "改變大小寫可能使請求無法符合原加密內容。",
+      "D": "角色已持有密文，儲存前綴無法限制直接呼叫 KMS。",
+      "E": "正解。KMS 要求送出的加密內容和加密當時完全一致。"
     },
-    "practicalNote": "在測試帳號使用不含敏感資訊的合成報告，先核對呼叫角色與 KMS 金鑰屬於不同帳號，從受控文件確認金鑰識別與用途。金鑰所屬帳號可以核准外部角色使用金鑰，但外部帳號仍需讓該角色對指定金鑰呼叫解密。審查時把金鑰管理權與資料解密權分開。\n\n分別讀回金鑰政策和角色身分政策，以核准的角色驗證可解密指定密文，並用不在授權範圍的測試角色確認遭拒。若核准的呼叫仍失敗，逐一核對真正的呼叫者、金鑰、操作與明確拒絕，不要把兩端的政策改為允許所有 KMS 操作來排除錯誤。",
+    "practicalNote": "用同一把對稱金鑰及不同的非機密應用標籤，建立兩份合成報告。先用稽核角色帶入 Atlas 報告的完整原始加密內容，確認只取得預期的假資料。再用另一份合成報告及其原始加密內容，驗證這筆操作確實被拒絕。\n\n把原始配對與報告中繼資料一起保存，明列各欄位與其大小寫。另以漏掉原始欄位和改變大小寫的案例測試，確認兩者均無法取回合成測試報告的明文。驗收紀錄只記案例、操作和結果，不貼報告內容；加密內容可能出現在 CloudTrail 日誌，因此不要放入客戶識別資訊或機密。",
     "officialDocs": [
       {
-        "label": "跨帳號 KMS 金鑰政策與 IAM 權限",
-        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+        "label": "AWS KMS 使用加密內容限制權限",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/encrypt_context.html"
+      },
+      {
+        "label": "Decrypt API 的加密內容比對條件",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_Decrypt.html"
       }
     ],
     "published": true,

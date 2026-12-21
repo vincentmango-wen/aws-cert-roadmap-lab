@@ -8604,41 +8604,41 @@
     "category": "Fundamentals of GenAI",
     "domain": "Domain 2: Fundamentals of GenAI",
     "difficulty": "normal",
-    "question": "A studio already trained compatible open-weight model weights outside Bedrock. It confirmed that the files and architecture meet import requirements. It wants managed inference in Bedrock without retraining those weights. Which option fits?",
+    "question": "A Bedrock ConverseStream client already receives events. It must display generated prose as fragments arrive, without showing reasoning, tool input, or counters. Which event payload should the client append to the visible answer?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Use prompt management to upload the model weights"
+        "text": "The stopReason field from messageStop"
       },
       {
         "choiceId": "B",
-        "text": "Create a new fine-tuning job from a Bedrock base model"
+        "text": "The usage field from metadata"
       },
       {
         "choiceId": "C",
-        "text": "Upload the files as Knowledge Bases reference documents"
+        "text": "The toolUse input from any contentBlockDelta"
       },
       {
         "choiceId": "D",
-        "text": "Run a Bedrock Custom Model Import job"
+        "text": "The text field from the contentBlockDelta payload"
       }
     ],
-    "explanation": "Custom Model Import makes compatible existing weights available for Bedrock inference, without running a new Bedrock training job.",
-    "practicalNote": "Before planning a job, compare the model architecture, file layout, tokenizer assets, license, and intended Region with the Custom Model Import requirements. Record the exact approved artifact and its origin. The goal is to make the already trained weights available, not to start a fine-tuning run from another base model.\n\nAfter a successful import in a test environment, invoke the imported model identifier using known examples and compare the results with expectations for the same artifact. If the import rejects a format or unsupported arrangement, investigate the compatibility issue before reattempting; uploading assets as reference text does not solve it.",
+    "explanation": "The text delta contains a fragment of generated prose. Append text deltas as they arrive, and handle termination, tool input, and usage separately.",
+    "practicalNote": "In a test client, feed a recorded or synthetic stream containing two prose fragments and a metadata event. Display only the text field within each content delta and verify the preview grows before messageStop. Keep normal whitespace from the fragments; trimming each separately can join words that were separated in the model output.\n\nAdd a stream fixture with a reasoning or tool delta and confirm none of it reaches the visible answer. Check that messageStop updates completion state and that metadata goes to monitoring, not the transcript. If the stream breaks halfway, mark the visible answer as incomplete rather than treating the partial display as a completed response.",
     "choiceExplanations": {
-      "A": "Prompt management stores prompt templates and configurations, not model weights.",
-      "B": "Fine-tuning adapts a base model with training data rather than importing the existing weights.",
-      "C": "Knowledge Bases uses reference content for retrieval, not to load inference weights.",
-      "D": "Correct. A Custom Model Import job brings an existing supported model into Bedrock."
+      "A": "The stop reason explains why generation ended, not what text it produced.",
+      "B": "The usage field reports token counts, not generated prose.",
+      "C": "Tool input is structured for a tool, not prose intended for the answer.",
+      "D": "Correct. The text field carries a fragment of generated answer text."
     },
     "officialDocs": [
       {
         "label": "AWS documentation",
-        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-import-model.html"
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html"
       },
       {
         "label": "AWS documentation",
-        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/custom-model-fine-tuning.html"
+        "url": "https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ContentBlockDelta.html"
       }
     ],
     "published": true,
@@ -10070,37 +10070,37 @@
     "category": "Security, Compliance, and Governance for AI Solutions",
     "domain": "Domain 5: Security, Compliance, and Governance for AI Solutions",
     "difficulty": "easy",
-    "question": "A training team is reviewing a SageMaker AI execution role. Which part of the role specifies who can assume it?",
+    "question": "An operator can create SageMaker AI training jobs. The service already trusts an approved execution role in the same AWS account. Which permission should the operator receive to specify only that role when creating a job?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "The role's permissions policy"
+        "text": "Allow the operator to assume the approved role using STS."
       },
       {
         "choiceId": "B",
-        "text": "The role's tags"
+        "text": "Let the operator edit the role's trust policy."
       },
       {
         "choiceId": "C",
-        "text": "The role's trust policy"
+        "text": "Allow the operator to pass only the approved role using iam:PassRole."
       },
       {
         "choiceId": "D",
-        "text": "The role's permissions boundary"
+        "text": "Let the operator list IAM roles in the account."
       }
     ],
-    "explanation": "The trust policy names the principals allowed to assume the role. The permissions policy governs what the assumed role can do.",
+    "explanation": "Grant iam:PassRole on the approved role to the operator. The service assumes the execution role; the operator only specifies it.",
     "choiceExplanations": {
-      "A": "The permissions policy specifies the actions available after assumption.",
-      "B": "Tags describe the role and do not grant assumption on their own.",
-      "C": "Correct. The trust policy identifies who is allowed to assume the role.",
-      "D": "The boundary limits permissions and does not establish role trust."
+      "A": "Assuming the role is not the permission required to set it on the job.",
+      "B": "Trust-policy edits do not grant the operator permission to pass a role.",
+      "C": "Correct. This authorizes the operator to pass only the approved execution role.",
+      "D": "Listing IAM roles does not authorize the operator to pass one."
     },
-    "practicalNote": "Use a dedicated execution role for the training job. Record who may assume the role separately from what it may read or write. Review the service principal and conditions in the trust policy, then inspect permissions for inputs, model outputs, and logs.\n\nTest on synthetic data in an isolated environment. Confirm the intended job can obtain the role and read the named inputs, and that an unlisted principal is not trusted. If the job starts but cannot read an input, inspect the bucket policy and role permissions rather than broadening role trust.",
+    "practicalNote": "List the approved execution role ARN in the operator's identity policy, not a wildcard for every role. Separately verify that SageMaker AI can assume the execution role and that the role can access only the intended training resources.\n\nIn a test account, create a synthetic job with the approved role and check that selecting a different role is rejected. If the approved job fails, check the operator's job-creation and PassRole permissions separately from the trust and permissions needed by SageMaker AI.",
     "officialDocs": [
       {
-        "label": "Role trust policy",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_update-role-trust-policy.html"
+        "label": "Granting permission to pass a role",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html"
       }
     ],
     "published": true,
@@ -10128,47 +10128,49 @@
     "category": "Security, Compliance, and Governance for AI Solutions",
     "domain": "Domain 5: Security, Compliance, and Governance for AI Solutions",
     "difficulty": "easy",
-    "question": "An AI audit team must keep specific S3 object versions for a fixed period. Not even the account root user should be able to delete those versions during retention. Which control fits?",
+    "question": "A central S3 bucket collects AI evaluation artifacts from approved writers in other AWS accounts. The bucket owner must own all objects and manage access with policies rather than ACLs. Which Object Ownership setting fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Object Lock compliance mode"
+        "text": "Bucket owner enforced"
       },
       {
         "choiceId": "B",
-        "text": "Versioning alone"
+        "text": "Bucket owner preferred"
       },
       {
         "choiceId": "C",
-        "text": "Object Lock governance mode"
+        "text": "Object writer"
       },
       {
         "choiceId": "D",
-        "text": "Default server-side encryption"
+        "text": "No change; turn on S3 Versioning"
       }
     ],
-    "explanation": "Compliance mode prevents deletion of protected versions during their retention period, even by the root user.",
+    "explanation": "Bucket owner enforced disables ACLs, makes the bucket owner own all objects, and uses policies to control object access.",
     "choiceExplanations": {
-      "A": "Correct. Compliance mode protects a retained version even from root-user deletion.",
-      "B": "Versioning alone does not prevent permanent deletion of a specific version.",
-      "C": "Governance mode can be bypassed by an authorized principal.",
-      "D": "Encryption protects confidentiality but does not mandate retention."
+      "A": "Correct. This disables ACLs and makes the bucket owner own all objects.",
+      "B": "This leaves ACLs enabled, and ownership of new uploads depends on the ACL used.",
+      "C": "Object writer keeps ACLs enabled and lets the uploading account own its objects.",
+      "D": "Versioning retains separate object versions but does not control ownership or disable ACLs."
     },
-    "practicalNote": "Record the intended retention period and object version before applying the control. Use disposable files in a test bucket, create several versions, and read back the retention mode and expiration for each protected version. An object name alone does not identify the locked version.\n\nUsing a test identity that normally may delete object versions, confirm deletion of the protected version is denied. If a key disappears from the current listing, check for a delete marker rather than assuming the protected version was erased. Choose the production retention period only after this check because compliance retention cannot be shortened.",
+    "practicalNote": "Review bucket and identity policies before switching a test bucket. Identify approved uploaders and check that no required access depends on an ACL. Disable ACLs only after migrating those permissions to policies.\n\nHave an approved test writer from another account upload a synthetic result without an ACL. Verify the bucket owner owns the result and can read it if authorized. If an upload fails because the client still sends an unsupported ACL, remove the ACL from the client rather than restoring ACL-based access.",
     "officialDocs": [
       {
-        "label": "S3 Object Lock retention modes",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+        "label": "S3 Object Ownership and disabling ACLs",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html"
       }
     ],
     "published": true,
     "createdAt": "2026-12-21",
     "updatedAt": "2026-12-21",
     "relatedServices": [
-      "s3"
+      "s3",
+      "iam"
     ],
     "relatedTerms": [
-      "s3"
+      "s3",
+      "iam"
     ],
     "relatedComparisons": [
       "s3-vs-ebs-vs-efs"
@@ -10416,42 +10418,46 @@
     "category": "Security, Compliance, and Governance for AI Solutions",
     "domain": "Domain 5: Security, Compliance, and Governance for AI Solutions",
     "difficulty": "hard",
-    "question": "An audit account's IAM role must directly decrypt an AI report with a customer managed KMS key in another account. The ciphertext is already available. No grant or key access exists, and the team must use policies without giving administrators' permissions. Which two changes are required?",
+    "question": "Two AI teams use one symmetric KMS key in the same account and encrypt reports directly with different App contexts. An auditor already holds both ciphertexts but must decrypt only Atlas reports directly, without grants or new keys. No other permissions apply. Which changes work? Choose two.",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Permit the role to list aliases in the audit account"
+        "text": "Allow the role to decrypt with the shared key without conditions."
       },
       {
         "choiceId": "B",
-        "text": "Allow the external role to decrypt in the owning account's key policy"
+        "text": "Allow the role to decrypt only with context App=Atlas in the key policy."
       },
       {
         "choiceId": "C",
-        "text": "Permit the role to assume itself in its trust policy"
+        "text": "Send the original context in lowercase for every report."
       },
       {
         "choiceId": "D",
-        "text": "Add a tag to associate the key with the audit team"
+        "text": "Allow only the Atlas S3 prefix and leave decryption unscoped."
       },
       {
         "choiceId": "E",
-        "text": "Allow the audit role to decrypt with that key in its identity policy"
+        "text": "Send the full original encryption context when decrypting an Atlas report."
       }
     ],
-    "explanation": "Cross-account KMS access through policies requires matching authorization on both sides: the key policy and the caller role's identity policy.",
+    "explanation": "Restrict decryption authorization to requests that carry the Atlas context pair. An authorized request still must present the complete original context exactly to decrypt its ciphertext.",
     "choiceExplanations": {
-      "A": "Listing aliases does not authorize decrypting with the key.",
-      "B": "Correct. The key policy provides the owning account's consent for decryption.",
-      "C": "Trust controls role assumption, not the role's KMS decryption rights.",
-      "D": "A tag alone is not an access grant.",
-      "E": "Correct. The role's identity policy authorizes it to request decryption with the specific external key."
+      "A": "Unconditional permission does not limit the role to Atlas.",
+      "B": "Correct. The condition scopes the shared key permission to the approved context pair.",
+      "C": "Case changes may prevent matching the original context.",
+      "D": "A storage prefix does not restrict direct KMS use on ciphertext already in hand.",
+      "E": "Correct. KMS requires an exact match to the context used at encryption."
     },
-    "practicalNote": "Use a synthetic ciphertext and verify that the caller role and customer managed key belong to different accounts. Review the documented key and usage before allowing decryption. Keep the permission to use the key separate from permissions to administer it.\n\nRead back both the key policy and the role's identity policy. Verify the approved role can decrypt the synthetic report, and that an unapproved test role is denied. If the approved request still fails, check the actual caller, key, action, and explicit denies instead of granting all KMS operations.",
+    "practicalNote": "Use two synthetic reports with the same symmetric key and different nonsecret application labels. With the audit role, test an Atlas ciphertext with the exact original context and verify that it returns the expected dummy text. Use the original context of the other synthetic report and confirm that the operation is denied.\n\nKeep the context mapping with the report metadata and document all fields and their capitalization. Separately verify that an omitted field or different capitalization does not recover the test report. Record cases, actions, and outcomes without pasting report contents. Do not put customer identifiers or secrets in the context, because it can appear in CloudTrail logs.",
     "officialDocs": [
       {
-        "label": "Cross-account AWS KMS key policy and IAM permissions",
-        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+        "label": "AWS KMS encryption context authorization",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/encrypt_context.html"
+      },
+      {
+        "label": "Decrypt API exact context match",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_Decrypt.html"
       }
     ],
     "published": true,
