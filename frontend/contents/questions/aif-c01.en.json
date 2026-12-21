@@ -8415,41 +8415,41 @@
     "category": "Fundamentals of GenAI",
     "domain": "Domain 2: Fundamentals of GenAI",
     "difficulty": "normal",
-    "question": "Two teams submit on-demand requests to the same Bedrock model in one account. Finance needs team attribution in AWS billing reports without parsing prompts or payloads. Which approach should the teams use?",
+    "question": "An agency uses Nova Canvas to create new illustrations from a written brief and six brand hex colors. It has an older photo with the wrong colors. Which setup gives the specified palette the strongest influence?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Route each team through its own tagged application inference profile and activate the allocation tag"
+        "text": "Use color-guided generation with the brief and hex values, and omit the reference photo"
       },
       {
         "choiceId": "B",
-        "text": "Keep one model ID and add the team name to each generated message"
+        "text": "Use color-guided generation with the mismatched photo as a reference"
       },
       {
         "choiceId": "C",
-        "text": "Have each team use a different temperature and compare monthly usage"
+        "text": "Use image variation with the old photo as the visual reference"
       },
       {
         "choiceId": "D",
-        "text": "Apply team tags only to the source documents used in prompts"
+        "text": "List the desired hex values only in the negative prompt"
       }
     ],
-    "explanation": "Make one application inference profile per team and invoke through it. Use an activated cost allocation tag to track the corresponding on-demand costs.",
-    "practicalNote": "Create a separate application inference profile for each team, assign values under the same cost allocation tag key, and have each application route its on-demand requests through the corresponding profile. Activate the tag key in Billing and retain a small log of which profile each test application used.\n\nAfter the billing data has had time to update, group the report by that tag and reconcile it with those test runs. If costs appear without the tag, look for direct model calls or unactivated tags before treating them as unassigned usage. The report does not need prompt contents or generated text.",
+    "explanation": "Color-guided generation accepts a prompt and explicit hex colors. Leaving out the optional reference photo gives the palette its strongest influence and avoids blending in colors from that photo.",
+    "practicalNote": "Use a short written brief and put the six brand colors in the dedicated palette field. Generate a few candidates without the photo first. Save the prompt, palette, and outputs so the design team can compare candidates against the same reference swatches rather than judging each in isolation.\n\nIf a separate trial includes the old photo, compare the visible shift in palette before adopting that setup. Treat the colors as guidance, not a promise of exact pixels. If the deliverable requires exact brand colors on flat areas, check those areas after generation and finish them with a controlled editing step.",
     "choiceExplanations": {
-      "A": "Correct. Application profiles let activated tags attribute their invocation costs.",
-      "B": "Text in generated output does not become a billing tag.",
-      "C": "Temperature controls sampling, not which team receives a charge.",
-      "D": "A tag on a source document does not attribute the model invocation."
+      "A": "Correct. Explicit hex values have their strongest influence without a reference photo.",
+      "B": "Reference colors also affect the result, so this weakens the specified palette’s influence.",
+      "C": "Variation follows a reference image rather than an explicit list of hex colors.",
+      "D": "A negative prompt indicates what to avoid, not the desired palette."
     },
     "officialDocs": [
       {
         "label": "AWS documentation",
-        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles.html"
+        "url": "https://docs.aws.amazon.com/nova/latest/userguide/image-gen-req-resp-structure.html"
       },
       {
         "label": "AWS documentation",
-        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html"
+        "url": "https://docs.aws.amazon.com/nova/latest/userguide/image-gen-access.html"
       }
     ],
     "published": true,
@@ -8853,53 +8853,54 @@
     "category": "Applications of Foundation Models",
     "domain": "Domain 3: Applications of Foundation Models",
     "difficulty": "easy",
-    "question": "A gallery guide sends only the newest message to the Bedrock Converse API. The model cannot interpret “that piece” in a visitor's follow-up question. How should the app preserve this conversation's context?",
+    "question": "A team adds a department tag to one PDF in an S3 source for Bedrock Knowledge Bases without editing the PDF. Where should it put the document's metadata file?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Increase maxTokens for every answer"
+        "text": "In the bucket root as department.json"
       },
       {
         "choiceId": "B",
-        "text": "Include the relevant earlier user and assistant messages"
+        "text": "Beside manual.pdf as manual.pdf.metadata.json"
       },
       {
         "choiceId": "C",
-        "text": "Switch to ConverseStream without changing messages"
+        "text": "Beside manual.pdf as manual.metadata.json"
       },
       {
         "choiceId": "D",
-        "text": "Send the latest message as the system instruction"
+        "text": "Only in a new version of the prompt"
       }
     ],
-    "explanation": "Provide earlier messages with their original roles so the model can resolve references in the current turn.",
+    "explanation": "An S3 document's sidecar goes beside the document and appends .metadata.json to the full filename, including its original extension.",
     "choiceExplanations": {
-      "A": "A larger output allowance does not restore omitted input context.",
-      "B": "Correct. Earlier turns in messages supply the missing context.",
-      "C": "Streaming changes response delivery, not the supplied input history.",
-      "D": "Relabeling one turn still omits the earlier messages."
+      "A": "A bucket-level file does not identify this document's metadata.",
+      "B": "Correct. The filename and location bind the metadata to this PDF.",
+      "C": "This removes the original extension and breaks the naming rule.",
+      "D": "A prompt version does not add metadata to the ingested document."
     },
-    "practicalNote": "Test paired questions that refer indirectly to different exhibits. Keep each visitor's history separate and retain only what the application needs.\n\nRecord the new message, the prior messages actually sent, and the answer separately. Start one test with a painting and another with a sculpture, then submit identical follow-ups. The replies should identify different pieces. As a control, omit the history and accept a clarification rather than rewarding an accidental guess. Finally check that starting a new visitor session does not carry over the previous conversation.",
+    "practicalNote": "Use a dedicated test prefix and put the PDF beside its own metadata file. Keep the full document name, including the extension, and run the data source sync before checking retrieval.\n\nTest two otherwise similar documents with different department values. Inspect the returned metadata to check which document received which tag. A syntactically valid metadata file stored under the wrong name is not evidence of a successful attachment.",
     "officialDocs": [
       {
-        "label": "Converse conversation history",
-        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html"
+        "label": "AWS documentation",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html"
       }
     ],
     "published": true,
     "createdAt": "2026-12-21",
     "updatedAt": "2026-12-21",
     "relatedServices": [
-      "bedrock"
+      "bedrock",
+      "s3"
     ],
     "relatedTerms": [
-      "bedrock"
+      "bedrock",
+      "s3"
     ],
     "relatedComparisons": [
       "bedrock-vs-sagemaker"
     ],
     "tags": [
-      "ai",
       "bedrock"
     ],
     "correctChoiceId": "B"
@@ -9377,37 +9378,37 @@
     "category": "Applications of Foundation Models",
     "domain": "Domain 3: Applications of Foundation Models",
     "difficulty": "normal",
-    "question": "A poetry archive tests the same multilingual input on two Bedrock models that support CountTokens. It wants to enforce an input-token budget for whichever model is selected, before generating an answer. What should it measure?",
+    "question": "A catalog assistant uses two supported Bedrock models from one family in its Region. It should keep the fallback for English prompts unless the other model's predicted response quality exceeds a configured gap. Which mechanism fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "The byte count of the uploaded text"
+        "text": "Set a static maximum output length on every request"
       },
       {
         "choiceId": "B",
-        "text": "The output tokens from an earlier invocation"
+        "text": "Use an inference profile to balance requests across Regions"
       },
       {
         "choiceId": "C",
-        "text": "The larger model's input count and reuse it for both"
+        "text": "Configure an intelligent prompt router with the fallback and quality difference"
       },
       {
         "choiceId": "D",
-        "text": "The target model's CountTokens result for the actual input"
+        "text": "Choose a vision model and leave the fallback unset"
       }
     ],
-    "explanation": "Tokenization differs by model, so count the request's actual input with the chosen Bedrock model before inference.",
+    "explanation": "An intelligent prompt router selects within a supported model family. The configured quality difference sets when it selects the alternative instead of the fallback.",
     "choiceExplanations": {
-      "A": "Text bytes are not a model-specific token count.",
-      "B": "Earlier output usage does not measure the pending input.",
-      "C": "One model's count need not match another model's tokenization.",
-      "D": "Correct. This gives the input count for the selected model and request format."
+      "A": "An output cap limits length but does not choose the model.",
+      "B": "Cross-Region routing distributes traffic rather than comparing predicted answer quality.",
+      "C": "Correct. The router evaluates the predicted quality difference against the configured threshold.",
+      "D": "A different modality does not establish a fallback or a quality rule."
     },
-    "practicalNote": "Test exactly the messages and attachments your application intends to send, on supported models. Track the requested output allowance separately from counted input.\n\nUse a long Japanese sample and mixed Chinese-English text. Record each target model's count without assuming the counts must differ. Add a deliberately over-budget request and confirm the program stops before inference. Recount the complete request if previous turns or system instructions are added. Log which model and count drove the decision; the full source poem need not appear in the log.",
+    "practicalNote": "Validate the two model IDs and router support in the intended Region. Choose a fallback that answers representative English prompts acceptably before setting the expected quality gap and giving the alternative a chance to run.\n\nCompare actual response quality and billed usage on an evaluation set; routing predicts quality and does not guarantee that each response improves. Compare simple and unusual requests, and keep the fallback result for review rather than assuming longer prompts must use the alternative.",
     "officialDocs": [
       {
-        "label": "Model-specific CountTokens before invocation",
-        "url": "https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_CountTokens.html"
+        "label": "AWS documentation",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html"
       }
     ],
     "published": true,
@@ -9423,10 +9424,9 @@
       "bedrock-vs-sagemaker"
     ],
     "tags": [
-      "ai",
       "bedrock"
     ],
-    "correctChoiceId": "D"
+    "correctChoiceId": "C"
   },
   {
     "questionId": "aif-c01-172",
