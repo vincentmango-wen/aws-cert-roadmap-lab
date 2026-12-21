@@ -1552,7 +1552,7 @@
       "CLF-C02",
       "SAA-C03"
     ],
-    "summary": "Amazon ECS is a container orchestration service for running and managing Docker containers on AWS. You can use either EC2 or Fargate as the execution platform.",
+    "summary": "Amazon ECS is a container orchestration service for running and managing Docker containers on AWS. For Linux containers, compare three compute options: ECS Managed Instances, AWS Fargate, and self-managed EC2.",
     "oneLine": "Service for running and managing containerized apps on AWS.",
     "useCases": [
       "Running containerized web applications",
@@ -1562,8 +1562,8 @@
     ],
     "examPoints": [
       "Container orchestration service",
-      "Supports ECS on EC2 and ECS on Fargate execution modes",
-      "Using Fargate reduces EC2 instance management",
+      "Compare ECS Managed Instances, AWS Fargate, and self-managed EC2 for Linux containers",
+      "AWS manages EC2 hosts in your account with Managed Instances; Fargate does not require host management; you manage the hosts with self-managed EC2",
       "Use ECR to store container images",
       "Can be combined with ALB to expose web applications"
     ],
@@ -1606,9 +1606,9 @@
       "Do not include API keys or .env files in container images",
       "In production, verify ECR image scanning and least-privilege IAM"
     ],
-    "updatedAt": "2026-06-08",
+    "updatedAt": "2026-12-21",
     "locale": "en",
-    "practicalNote": "Amazon ECS (Elastic Container Service) is a fully managed container orchestration service that runs and manages Docker containers on AWS. It is operated with the following components: task definitions (blueprints bundling container images, CPU / memory, network, IAM roles, log destinations, and so on), tasks (one or more container execution units launched from a task definition), services (logical units that maintain a specified number of tasks and integrate with ALB / NLB as needed), and clusters (logical boundaries that group tasks and services).\n\nYou can choose between two launch types: \"ECS on EC2\" and \"ECS on Fargate\". With the EC2 launch type, users manage the EC2 instances that serve as container hosts, allowing flexible instance type selection, the use of GPU / specialized instances, and cost optimization with Spot instances. With the Fargate launch type, container host management is abstracted away to AWS, and users only need to specify CPU / memory requirements. This reduces server management at the cost of a higher per-unit-time execution cost compared to EC2 with self-management.\n\nThe standard configuration in practice is a three-tier setup where ECS tasks are placed in private subnets and only an ALB placed in a public subnet is reachable from the internet. The standard design includes dynamic port mapping from ALB to ECS service, container log output to CloudWatch Logs, and automatic scaling of task count via Auto Scaling (based on CPU / memory / ALB request count). Tasks have two types of IAM roles: the \"task execution role\" is used by ECS itself for AWS API operations such as pulling images from ECR and outputting CloudWatch Logs, while the \"task role\" is used when the containerized application accesses AWS APIs (S3 / DynamoDB, etc.). Confusing the two is a common cause of permission incidents, so they should be clearly separated in the design.\n\nCLF-C02 asks questions such as \"a container orchestration service that runs containers\" and \"a container execution platform to combine with ECR\". SAA-C03 and beyond ask in depth about choosing between Fargate and EC2 launch types, the design of service desired count, capacity providers, ECS Service Connect / Service Discovery, and how to differentiate between ECS and EKS (Kubernetes compatible).",
+    "practicalNote": "Amazon ECS (Elastic Container Service) is a fully managed container orchestration service that runs and manages Docker containers on AWS. It is operated with the following components: task definitions (blueprints bundling container images, CPU / memory, network, IAM roles, log destinations, and so on), tasks (one or more container execution units launched from a task definition), services (logical units that maintain a specified number of tasks and integrate with ALB / NLB as needed), and clusters (logical boundaries that group tasks and services).\n\nFor Linux containers, compare three compute options by who manages the hosts. With ECS Managed Instances, EC2 instances run in your AWS account. AWS provisions, patches, scales, and maintains the hosts; you still manage the application and workload configuration. AWS Fargate is serverless: specify resources such as CPU and memory in the task definition without choosing or managing container hosts. With self-managed EC2, you select, configure, patch, scale, and maintain the hosts. For example, you can choose GPU, specialized, or Spot instances to fit your needs. A GPU requirement does not force you to manage the hosts: Managed Instances also supports compatible GPU instances.\n\nThe standard configuration in practice is a three-tier setup where ECS tasks are placed in private subnets and only an ALB placed in a public subnet is reachable from the internet. The standard design includes dynamic port mapping from ALB to ECS service, container log output to CloudWatch Logs, and automatic scaling of task count via Auto Scaling (based on CPU / memory / ALB request count). Tasks have two types of IAM roles: the \"task execution role\" is used by ECS itself for AWS API operations such as pulling images from ECR and outputting CloudWatch Logs, while the \"task role\" is used when the containerized application accesses AWS APIs (S3 / DynamoDB, etc.). Confusing the two is a common cause of permission incidents, so they should be clearly separated in the design.\n\nCLF-C02 asks questions such as \"a container orchestration service that runs containers\" and \"a container execution platform to combine with ECR\". SAA-C03 and beyond ask in depth about choosing a compute option based on host management responsibilities, the design of service desired count, capacity providers, ECS Service Connect / Service Discovery, and how to differentiate between ECS and EKS (Kubernetes compatible).",
     "officialDocs": [
       {
         "label": "Amazon ECS (AWS Official)",
@@ -1619,8 +1619,16 @@
         "url": "https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/Welcome.html"
       },
       {
-        "label": "Amazon ECS Launch Types (AWS Official Documentation)",
-        "url": "https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/ecs-configuration.html"
+        "label": "Amazon ECS compute options (AWS documentation)",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-configuration.html#ecs-capacity"
+      },
+      {
+        "label": "Shared responsibility for ECS Managed Instances",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/security-shared-model-managed-instances.html"
+      },
+      {
+        "label": "December 16, 2026: EBS data-volume settings for Managed Instances",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/ecs-managed-instance-ebs-configuration/"
       }
     ]
   },

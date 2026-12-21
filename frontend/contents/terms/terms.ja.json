@@ -1552,7 +1552,7 @@
       "CLF-C02",
       "SAA-C03"
     ],
-    "summary": "Amazon ECSは、DockerコンテナをAWS上で実行・管理するためのコンテナオーケストレーションサービスです。EC2またはFargateを実行基盤として利用できます。",
+    "summary": "Amazon ECSは、DockerコンテナをAWS上で実行・管理するためのコンテナオーケストレーションサービスです。Linux コンテナでは、ECS マネージドインスタンス、AWS Fargate、自己管理型 EC2 の 3 つのコンピューティングオプションを比較できます。",
     "oneLine": "コンテナ化したアプリをAWS上で実行・管理するサービス。",
     "useCases": [
       "コンテナ化したWebアプリケーションの実行",
@@ -1562,8 +1562,8 @@
     ],
     "examPoints": [
       "コンテナオーケストレーションサービスである",
-      "ECS on EC2とECS on Fargateの実行方式がある",
-      "Fargateを使うとEC2インスタンス管理を減らせる",
+      "Linux コンテナでは、ECS マネージドインスタンス、AWS Fargate、自己管理型 EC2 を比較する",
+      "マネージドインスタンスでは AWS がアカウント内の EC2 ホストを管理し、Fargate ではホスト管理が不要、自己管理型 EC2 では利用者がホストを管理する",
       "コンテナイメージの保存にはECRを使う",
       "ALBと組み合わせてWebアプリを公開できる"
     ],
@@ -1606,9 +1606,9 @@
       "コンテナイメージにAPIキーや.envファイルを含めない",
       "本番環境ではECRイメージスキャンや最小権限IAMを確認する"
     ],
-    "updatedAt": "2026-06-08",
+    "updatedAt": "2026-12-21",
     "locale": "ja",
-    "practicalNote": "Amazon ECS（Elastic Container Service）は、Docker コンテナを AWS 上で実行・管理する\nフルマネージドのコンテナオーケストレーションサービスである。タスク定義（コンテナ\nイメージ・CPU / メモリ・ネットワーク・IAM ロール・ログ出力先などをまとめた設計図）、\nタスク（タスク定義から起動された 1 つ以上のコンテナ実行単位）、サービス（タスクを\n指定数維持し、必要に応じて ALB / NLB と連携する論理単位）、クラスター（タスク・\nサービスを束ねる論理境界）という構成要素で運用される。\n\n実行基盤として「ECS on EC2」と「ECS on Fargate」の 2 種類が選べる。EC2 起動タイプ\nではコンテナホストとなる EC2 インスタンスを利用者が管理し、インスタンスタイプの\n柔軟な選定や GPU / 特殊用途インスタンスの利用、Spot インスタンスによるコスト最適化\nが可能となる。Fargate 起動タイプではコンテナホスト管理が AWS 側に隠蔽され、利用者\nは CPU / メモリ要件を指定するだけでよく、サーバー管理を削減できる代わりに単位時間\nあたりの実行コストは EC2 + 自前管理より高めになる。\n\n実務での標準構成は、ECS タスクをプライベートサブネットに配置し、パブリックサブネット\nに置いた ALB だけがインターネットから到達可能にする 3 層構成である。ALB → ECS\nサービスへの動的ポートマッピング、CloudWatch Logs へのコンテナログ出力、Auto Scaling\n（CPU / メモリ / ALB リクエスト数ベース）でタスク数を自動増減させる設計が標準と\nなる。タスクには 2 種類の IAM ロールがあり、「タスク実行ロール」は ECR からのイメージ\npull や CloudWatch Logs 出力など ECS 自体が必要とする AWS API 操作に使い、「タスク\nロール」はコンテナ内アプリケーションが AWS API（S3 / DynamoDB 等）にアクセスする\nときに使う。両者の混同は権限事故の原因となるため、明確に分けて設計する。\n\nCLF-C02 では「コンテナを実行するオーケストレーションサービス」「ECR と組み合わせる\nコンテナ実行基盤」という形で問われる。SAA-C03 以降では Fargate と EC2 起動タイプ\nの選定、サービスの Desired Count 設計、Capacity Provider、ECS Service Connect / Service\nDiscovery、EKS（Kubernetes 互換）との使い分けが踏み込んで問われる。",
+    "practicalNote": "Amazon ECS（Elastic Container Service）は、Docker コンテナを AWS 上で実行・管理する\nフルマネージドのコンテナオーケストレーションサービスである。タスク定義（コンテナ\nイメージ・CPU / メモリ・ネットワーク・IAM ロール・ログ出力先などをまとめた設計図）、\nタスク（タスク定義から起動された 1 つ以上のコンテナ実行単位）、サービス（タスクを\n指定数維持し、必要に応じて ALB / NLB と連携する論理単位）、クラスター（タスク・\nサービスを束ねる論理境界）という構成要素で運用される。\n\nLinux コンテナでは、ホスト管理の責任に基づいて 3 つのコンピューティングオプションを比較できる。ECS マネージドインスタンスでは、お客様の AWS アカウント内で EC2 が稼働し、ホストのプロビジョニング、パッチ適用、スケーリング、保守を AWS が担当する。アプリケーションとワークロードの設定は引き続きお客様が管理する。AWS Fargate はサーバーレスで、タスク定義で CPU やメモリなどのリソースを指定し、コンテナホストを選択・管理する必要はない。自己管理型 EC2 では、ホストの選択、設定、パッチ適用、スケーリング、保守をお客様が担当する。要件に応じて GPU、特殊用途インスタンス、Spot インスタンスなどを選べる。GPU が必要でも自己管理型 EC2 に限らず、マネージドインスタンスでも対応する GPU インスタンスを利用できる。\n\n実務での標準構成は、ECS タスクをプライベートサブネットに配置し、パブリックサブネット\nに置いた ALB だけがインターネットから到達可能にする 3 層構成である。ALB → ECS\nサービスへの動的ポートマッピング、CloudWatch Logs へのコンテナログ出力、Auto Scaling\n（CPU / メモリ / ALB リクエスト数ベース）でタスク数を自動増減させる設計が標準と\nなる。タスクには 2 種類の IAM ロールがあり、「タスク実行ロール」は ECR からのイメージ\npull や CloudWatch Logs 出力など ECS 自体が必要とする AWS API 操作に使い、「タスク\nロール」はコンテナ内アプリケーションが AWS API（S3 / DynamoDB 等）にアクセスする\nときに使う。両者の混同は権限事故の原因となるため、明確に分けて設計する。\n\nCLF-C02 では「コンテナを実行するオーケストレーションサービス」「ECR と組み合わせる\nコンテナ実行基盤」という形で問われる。SAA-C03 以降では 各コンピューティングオプションのホスト管理責任と使い分け、サービスの Desired Count 設計、Capacity Provider、ECS Service Connect / Service\nDiscovery、EKS（Kubernetes 互換）との使い分けが踏み込んで問われる。",
     "officialDocs": [
       {
         "label": "Amazon ECS（AWS公式）",
@@ -1619,8 +1619,16 @@
         "url": "https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/Welcome.html"
       },
       {
-        "label": "Amazon ECS 起動タイプ（AWS公式ドキュメント）",
-        "url": "https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/ecs-configuration.html"
+        "label": "Amazon ECS のコンピューティングオプション（AWS 公式ドキュメント）",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/ecs-configuration.html#ecs-capacity"
+      },
+      {
+        "label": "ECS マネージドインスタンスの責任共有",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/security-shared-model-managed-instances.html"
+      },
+      {
+        "label": "2026/12/16：マネージドインスタンスの EBS データボリューム設定",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/ecs-managed-instance-ebs-configuration/"
       }
     ]
   },
