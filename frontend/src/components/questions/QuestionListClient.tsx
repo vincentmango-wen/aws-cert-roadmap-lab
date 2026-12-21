@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { GroupedPagination } from "../shared/GroupedPagination";
 import { getDictionary } from "../../i18n/dictionaries";
 import { createLocalizedPath, type Locale } from "../../i18n/locales";
 import {
@@ -43,6 +44,8 @@ export function QuestionListClient({
     useState<DifficultyFilter>("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const resultsTopRef = useRef<HTMLElement>(null);
+  const currentPageButtonRef = useRef<HTMLButtonElement>(null);
+  const focusAfterPaging = useRef(false);
 
   const filteredQuestions = useMemo(() => {
     return questions.filter((question) => {
@@ -69,9 +72,31 @@ export function QuestionListClient({
     QUESTIONS_PER_PAGE,
   );
 
-  const handlePageChange = (page: number): void => {
+  useLayoutEffect(() => {
+    if (!focusAfterPaging.current) return;
+    focusAfterPaging.current = false;
+    const button = currentPageButtonRef.current;
+    if (!button) return;
+    button.focus({ preventScroll: true });
+    // Reconcile after the updated result list has taken its new height.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== button) return;
+      const rect = button.getBoundingClientRect();
+      if (rect.top < 8 || rect.bottom > window.innerHeight - 8) {
+        button.scrollIntoView({ behavior: "instant", block: "center" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [currentPage]);
+
+  const handlePageChange = (page: number, keyboard: boolean): void => {
+    if (keyboard && page === currentPage) return;
+    focusAfterPaging.current = keyboard;
     setCurrentPage(page);
-    resultsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!keyboard) {
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      resultsTopRef.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
+    }
   };
 
   return (
@@ -129,7 +154,7 @@ export function QuestionListClient({
           </div>
         </div>
 
-        <p className="mt-4 text-sm text-slate-600">
+        <p role="status" className="mt-4 text-sm text-slate-600">
           {filteredQuestions.length > QUESTIONS_PER_PAGE ? (
             <>
               {labels.paginationRangeBefore}
@@ -200,49 +225,22 @@ export function QuestionListClient({
             ))}
           </div>
 
-          {filteredQuestions.length > QUESTIONS_PER_PAGE ? (
-            <nav
-              aria-label={labels.paginationNavAriaLabel}
-              className="mt-6 flex flex-wrap items-center justify-center gap-2"
-            >
-              <button
-                type="button"
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className="rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {labels.paginationPreviousLabel}
-              </button>
-              {Array.from(
-                { length: totalPages },
-                (_, index) => index + 1,
-              ).map((pageNumber) => (
-                <button
-                  key={pageNumber}
-                  type="button"
-                  onClick={() => handlePageChange(pageNumber)}
-                  aria-current={pageNumber === currentPage ? "page" : undefined}
-                  aria-label={`${labels.paginationGoToPageAriaLabelPrefix}${pageNumber}${labels.paginationGoToPageAriaLabelSuffix}`}
-                  className={[
-                    "min-w-[2.5rem] rounded-full px-3 py-2 text-sm font-semibold transition",
-                    pageNumber === currentPage
-                      ? "bg-blue-700 text-white"
-                      : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100",
-                  ].join(" ")}
-                >
-                  {pageNumber}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className="rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {labels.paginationNextLabel}
-              </button>
-            </nav>
-          ) : null}
+          <GroupedPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            navigation={{ onPageChange: handlePageChange }}
+            currentPageButtonRef={currentPageButtonRef}
+            labels={{
+              nav: labels.paginationNavAriaLabel,
+              page: (page) => `${labels.paginationGoToPageAriaLabelPrefix}${page}${labels.paginationGoToPageAriaLabelSuffix}`,
+              group: (direction, start, end) => {
+                const range = start === end ? String(start) : `${start}${labels.paginationGroupRangeSeparator}${end}`;
+                const text = labels.paginationGroupLabel.replace("{range}", range);
+                const template = direction === "previous" ? labels.paginationPreviousGroupAriaLabel : labels.paginationNextGroupAriaLabel;
+                return { text, aria: template.replace("{range}", text).replace("{start}", String(start)) };
+              },
+            }}
+          />
         </>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">

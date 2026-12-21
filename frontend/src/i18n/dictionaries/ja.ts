@@ -94,8 +94,10 @@ export type QuestionsDictionary = {
   emptyStateTitle: string;
   emptyStateDescription: string;
   paginationNavAriaLabel: string;
-  paginationPreviousLabel: string;
-  paginationNextLabel: string;
+  paginationGroupRangeSeparator: string;
+  paginationGroupLabel: string;
+  paginationPreviousGroupAriaLabel: string;
+  paginationNextGroupAriaLabel: string;
   paginationGoToPageAriaLabelPrefix: string;
   paginationGoToPageAriaLabelSuffix: string;
   paginationRangeBefore: string;
@@ -443,8 +445,10 @@ export const jaDictionary: UiDictionary = {
     emptyStateTitle: "条件に一致する問題がありません。",
     emptyStateDescription: "カテゴリまたは難易度の条件を変更してください。",
     paginationNavAriaLabel: "ページ送り",
-    paginationPreviousLabel: "前へ",
-    paginationNextLabel: "次へ",
+    paginationGroupRangeSeparator: "〜",
+    paginationGroupLabel: "{range}ページ",
+    paginationPreviousGroupAriaLabel: "前のグループ（{range}）の先頭、{start}ページへ移動",
+    paginationNextGroupAriaLabel: "次のグループ（{range}）の先頭、{start}ページへ移動",
     paginationGoToPageAriaLabelPrefix: "ページ ",
     paginationGoToPageAriaLabelSuffix: "",
     paginationRangeBefore: "",
