@@ -51,6 +51,8 @@ function findLeaves(node, visit) {
 }
 
 function scanJsonField(raw, file, pointer, entry, stableField) {
+  // Keep this superset in sync with the raw glyphs handled by scanProseMarks.
+  if (!/[,.;:?!()]/u.test(raw)) return [];
   const findings = [];
   const ast = markdown.parse(raw);
   findLeaves(ast, (node) => {
