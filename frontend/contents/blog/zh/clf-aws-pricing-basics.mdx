@@ -16,73 +16,105 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-11-09"
+updatedAt: "2026-12-24"
 ---
 
 # 為 Cloud Practitioner 整理 AWS 費用的基礎知識
 
-學習 AWS 時無法避開的主題就是費用。Cloud Practitioner 認證考試不只考技術服務，也會考帳單、費用、技術支援與成本管理等內容。
+Cloud Practitioner 考試不只要求認識服務，也要求能判斷為什麼帳單增加。假設要把學習作品集放到 AWS，先別問每月是不是零元，而是先列出資源、使用方式與計費依據。以下以一個假設的靜態網站練習，並非實際帳戶或生產帳單。
 
 ## 結論
 
-AWS 費用的基本原則是「用多少付多少」。不過，每項服務的計費依據都不同，必須了解每項服務是依據儲存容量、請求數、傳輸量、執行時間等哪一個項目來計費。
+按用量計費是 AWS 的基本概念，但免費額度、長期承諾及固定月費方案有不同的適用條件。建立資源前要回答三個問題：哪些行為會累積用量、停止使用後哪些資源仍可能收費，以及帳戶目前有哪些抵用額或優惠資格。能指出帳單中的計費項目，比背下某個區域的價格更有用。
 
 ## 按用量計費
 
 ![S3：儲存量和請求數。 Lambda：呼叫次數和執行時間。 CloudFront：傳輸量和請求數。](/images/blog/clf-aws-pricing-basics/billing-units.zh-240.jpg)
 
-AWS 多數服務都是按用量計費。例如 S3 依儲存容量與請求數計費，Lambda 依執行次數與執行時間計費，CloudFront 則依資料傳輸量與請求數計費。
+上圖以按用量計費（PAYG）的常見項目為例，不代表只有這些項目，也不是所有服務的唯一方案。Amazon S3 常見計費項目是儲存量與請求數；AWS Lambda 的運算費隨配置記憶體及執行時間改變，另外還有請求費；Amazon CloudFront 的 PAYG 方案則常見傳輸量及請求費。
 
-重點是要區分：有些服務只要建立就容易產生固定費用，而有些服務則是真正按使用量計費。
+儲存量要看保存期間，請求量要看請求類別，而傳輸量要辨認來源與目的地。不能把所有網路傳輸都當成相同的價格。例如 Lambda 配置 128 MB，平均計費時間是 200 毫秒；假設執行一百萬次，運算使用量是 25,000 GB 秒。若調高記憶體使執行時間縮短，總運算使用量未必增加，因此要以量測結果比較，不只看記憶體的配置值。其他配置或功能仍可能另行計費。
 
-## 免費方案
+## 估算案例：靜態網站的費用
 
-估算能否免費部署前，先確認帳戶建立日期與方案。2025-07-15 以前建立的帳戶仍適用舊制，其中 12 個月免費優惠有期限。符合資格的新客戶可獲得 100 美元抵用額，完成活動後可再取得最多 100 美元。Free 方案最長六個月或抵用額用完為止，以先到者為準；升級 Paid 前不收費。Paid 方案超出適用抵用額或不符合優惠資格的用量會計費。Always Free 也有用量上限。
+假設使用美國東部（維吉尼亞北部，us-east-1）的 S3 Standard 保存十 GB 檔案一個月，寫入一千次；CloudFront 每月有十萬次瀏覽端請求、傳出 20 GB，回到 S3 的 GET 共兩萬次。選 S3 與 CloudFront 的原因，是內容為靜態檔案，不需要維持應用程式伺服器。兩萬次來源端 GET 是為了練習而設定的假設，不是 CloudFront 保證的快取命中率。
 
-2026-11-09 查核時，FAQ 的抵用額期限說明互相矛盾：General Q6 寫六個月，Free Plan Q8 則寫升級後自帳戶建立日起十二個月。不要將任一期間套用到所有帳戶；請在 Settings Portal 或 Billing 的 Credits 頁面確認自己的到期日，並在建立本架構前確認服務資格。AWS Budgets 通知可協助監控費用，但不保證達到預算時所有資源都會停止。
+以 AWS 官方價格頁的 US East 參考費率為例，先不計抵用額、優惠或稅金，S3 的三個項目如下。實際使用前須重新確認所選區域、儲存類別、價格級距及當前費率。
 
-AWS 提供免費方案，但「免費方案」並不代表所有項目都永久免費。它有期間、用量上限與適用服務的限制。
+| 計費項目 | 假設用量 | 參考費率（USD） | 金額（USD） |
+|---|---|---|---|
+| S3 Standard 儲存 | 10 GB 月 | 0.023／GB 月 | 0.230 |
+| S3 PUT | 1,000 次 | 0.005／1,000 次 | 0.005 |
+| S3 GET | 20,000 次 | 0.0004／1,000 次 | 0.008 |
+| S3 小計 | | | 0.243 |
 
-在個人開發中，與其完全依賴免費方案，不如設定 AWS Budgets，讓自己能夠察覺意料之外的費用。
+CloudFront 瀏覽端的十萬次請求，與回來源端的兩萬次 GET 是不同的計費數量。AWS 來源端 S3 傳輸至 CloudFront 的資料傳輸費免收，但不能因此省略 S3 的請求或儲存費。如果帳戶當月剩餘的 CloudFront PAYG 免費額度足以涵蓋以上瀏覽端請求及傳出量，這兩項 CloudFront 費用就是零。上表的 S3 小計仍須另行判定是否符合其他優惠，不能直接說整個網站免費。範例也未納入 DNS、其他功能、失效請求、日誌與稅金等可能的費用。
+
+驗證這個設計時，先把上表用量與所選計費方案輸入 Pricing Calculator 或逐項對照官方價格頁。實際運行後再依期間在 Cost Explorer 篩選 S3、CloudFront 與使用類型，核對請求量和容量。當使用量高於預估時，先確認變動的是瀏覽端請求、來源端請求還是檔案大小，再決定是否調整快取或發布方式；不必先購買長期折扣。
+
+## 免費方案：帳戶優惠與 CloudFront 方案不同
+
+2025-07-15 以前建立的帳戶屬舊制，其中十二個月的優惠有期限。符合資格的新客戶可取得 100 美元抵用額，完成指定活動後最多再取得 100 美元。Free 方案最長六個月，或抵用額用完，以先到者為準；升級 Paid 前不收費。Paid 方案的用量若超出適用抵用額或不合優惠資格，則會計費。Always Free 也有使用量上限。
+
+2026-11-09 查核時，官方 FAQ 的 General Q6 寫六個月，Free Plan Q8 卻寫升級後自帳戶建立日起十二個月。2026-12-24 再核對仍有這個差異，因此不將單一期限套用在每個帳戶上。建立資源前應在 Settings Portal 或 Billing 的 Credits 頁面確認自己的到期日、方案與服務資格。
+
+CloudFront 還有獨立的計費方案，不能因名稱都有 Free 而混用。PAYG 的免費用量是每月 1 TB 資料傳出及一千萬次 HTTP／HTTPS 請求，依帳戶彙總，使用合併帳單的組織共用一份額度，超過免費用量的部分按照適用費率計費。CloudFront 的 Free 固定月費方案則以個別 distribution 為單位，每月零美元，額度為 100 GB 和一百萬次請求。這個方案涵蓋的功能不收超額費，但持續或異常超出額度可能影響配送，並非無限制。使用 AWS Free Tier 的帳戶不符合固定月費方案資格，須確認帳戶資格及所需功能，不可假設兩種方案的免費額度可以相加。
 
 ## 容易產生固定費用的服務
 
 ![部分資源閒置仍可能計費。 啟用前先查各項設定的費用。 刪除不再需要的測試資源。](/images/blog/clf-aws-pricing-basics/idle-cost-check.zh-240.jpg)
 
-初學者要特別注意的代表性服務包含 NAT Gateway、RDS、ALB、EC2、OpenSearch 等。這些服務會因為架構或運行狀態而持續產生費用，在個人 MVP 階段應該謹慎使用。
+NAT Gateway、RDS、ALB、EC2、OpenSearch 等服務，依配置及狀態，可能在無瀏覽量時也持續累積費用。例如 NAT Gateway 有資源存在時間和處理資料量等計費項目。即使資料量為零，時間費也不一定消失；若一個月存在約 730 小時，便以相應的時薪費率乘以 730 估算。停止 EC2 後，持續保留的 EBS 磁碟仍可能計費，因此不能只檢查伺服器是否在運轉。
 
-本專案的 MVP 階段不使用 EC2、RDS、NAT Gateway、ALB，而是以 S3、CloudFront、API Gateway、Lambda、DynamoDB 為主。
+這個網站的 MVP 選擇 S3、CloudFront、API Gateway、Lambda、DynamoDB，避開 EC2、RDS、NAT Gateway 與 ALB 等需要長時間運行的資源。不代表 Serverless 無條件免費，而是先依實際需求降低常駐資源的費用風險。驗證實驗結束後，逐項檢查測試資源是否已清除，尤其是留下的磁碟、備份或日誌。
+
+## 常見誤解：折扣不一定需要長期承諾
+
+Savings Plans 以一年或三年的每小時使用金額作為承諾；適用範圍視方案而定。Reserved Instances 則是依服務、實例配置及條件取得一年或三年的折扣，並不等同於所有服務的通用抵用額。Spot Instances 使用 EC2 閒置容量，不需要一年或三年的長期用量承諾，但 AWS 可在容量需要時中斷執行，適合可重試或中斷的工作。
+
+假設網站流量仍不穩定，沒有必要為了折扣先做長期承諾。先以隨需方式量測實際使用型態，再評估長期承諾；如果是可重試的批次工作，Spot 才可能適合。不能因為 Spot 較便宜就放上不能容忍中斷的唯一服務。
 
 ## 成本管理使用的服務
 
-AWS Budgets 用於預算警示，Cost Explorer 則用於各服務的費用分析。Budgets 的角色是「超過時提醒」,Cost Explorer 的角色是「查詢費用花在哪裡」。
+AWS Budgets 可以依預算和通知條件發出警示；Cost Explorer 用來依服務、期間或使用類型分析費用。兩者用途不同，預算通知也可能延遲。Budget Actions 能在特定支援條件下執行設定的操作，但不保證所有資源在達到預算時停止。設置預算時，先選定可接受的金額及收件方式，再確認有權限查看費用，並針對高風險資源安排檢查。
 
 ## 考試重點
 
-- AWS 的基本原則是按用量計費
-- 免費方案有使用條件
-- Budgets 用於預算管理
-- Cost Explorer 用於成本分析
-- Savings Plans 與 Reserved Instances 與長期使用的折扣相關
+- 問「預算超標時通知」選 AWS Budgets；問「費用增加在哪裡」選 Cost Explorer。
+- S3 儲存與請求、Lambda 呼叫與運算量、CloudFront 傳輸與請求是不同計費依據。
+- AWS Free Tier 帳戶優惠、CloudFront PAYG 免費用量、CloudFront 固定月費方案不可混為一談。
+- Savings Plans 及 Reserved Instances 有長期承諾；Spot 沒有同類承諾，但可能中斷。
 
 ## 實務上的注意事項
 
-費用不能放到設計階段之後再考慮。當你決定要使用哪些服務時，就應該同時確認該服務的計費依據。
-
-在個人開發中，建議先設定 Budgets，避開容易產生固定費用的服務，並以靜態檔案傳遞與 Serverless 架構為優先選擇。
+不用為考試背所有單價。先能解釋每個計費項目與設計選擇的因果關係，再用可重現的假設與官方費率核算。發布前留下估算與預算通知設定，發布後用實際的用量及帳單檢查。若實際資料與估算不一致，保留差異並查明原因，而不是用免費額度掩蓋它。
 
 ## 相關詞彙
 
-- [AWS Budgets](/terms/aws-budgets)
-- [Cost Explorer](/terms/cost-explorer)
-- [AWS Lambda](/terms/lambda)
+- [AWS Budgets](/zh/terms/aws-budgets)
+- [Cost Explorer](/zh/terms/cost-explorer)
+- [AWS Lambda](/zh/terms/lambda)
 
 ## 推薦延伸閱讀
 
-- [如何用 AWS 免費方案打造作品集](/blog/aws-free-tier-portfolio)
-- [用 AWS Budgets 預防個人開發的費用意外](/blog/aws-budgets-cost-guardrail)
+- [如何用 AWS 免費方案打造作品集](/zh/blog/aws-free-tier-portfolio)
+- [用 AWS Budgets 預防個人開發的費用意外](/zh/blog/aws-budgets-cost-guardrail)
+- [Amazon S3 定價](https://aws.amazon.com/s3/pricing/)
+- [Amazon CloudFront 定價與方案](https://aws.amazon.com/cloudfront/pricing/)
+- [CloudFront 固定月費方案與資格](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)
+- [CloudFront 常見問題](https://aws.amazon.com/cloudfront/faqs/)
+- [AWS Free Tier 常見問題](https://aws.amazon.com/free/free-tier-faqs/)
+- [AWS Budgets 成本管理](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
+- [EC2 購買選項](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html)
+- [AWS Pricing Calculator](https://calculator.aws/)
 
 ## 更正說明
+
+### 2026-12-24
+
+- 更正 Spot Instances 不需要長期用量承諾，仍有中斷風險；將 CloudFront 按用量計費的免費用量與固定月費方案分開說明，不將兩者與 AWS 帳戶免費方案混用。
+
+依據：[EC2 購買選項](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html)／[CloudFront 定價方案](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)／[CloudFront FAQ](https://aws.amazon.com/cloudfront/faqs/).
 
 ### 2026-11-09
 
