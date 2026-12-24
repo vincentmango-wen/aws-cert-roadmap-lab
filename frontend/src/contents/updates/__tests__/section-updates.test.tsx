@@ -36,6 +36,7 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("clf-c02-143-192");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("issue-547-rds");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-21") rows.delete("aif-c01-141-190");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-22") rows.delete("saa-c03-109-158");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-21") rows.delete("issue-584-ecs");
       return rows;
     },
@@ -315,4 +316,20 @@ it("uses the shared effective date, tie order and update labels for blog entries
     { id: "blog:blog-c", date: "2026-12-10", dateLabel: "published", href: "/en/blog/blog-c" },
   ]);
   expect(selectSectionUpdates(inventoryAt("2026-12-09"), "blog", "en")).toEqual([]);
+});
+
+it("renders the SAA 109–158 notice only in the current fixture without inventing a publication date", () => {
+  const anchor = "announcement:saa-c03-109-158";
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-21");
+  for (const [, , , Updates] of localizedPages) {
+    expect(renderToStaticMarkup(createElement(Updates))).not.toContain(`id="${anchor}"`);
+  }
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-22");
+  for (const [prefix, , , Updates] of localizedPages) {
+    const html = renderToStaticMarkup(createElement(Updates));
+    const card = html.match(/<article id="announcement:saa-c03-109-158"[\s\S]*?<\/article>/)?.[0] ?? "";
+    expect(card).toContain('data-first-publication-id="saa-c03-109-158"');
+    expect(card).toContain(`href="${prefix}/questions/saa"`);
+    expect(card).not.toContain("<time");
+  }
 });
