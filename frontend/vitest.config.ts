@@ -7,6 +7,9 @@ import path from "node:path";
  * @/i18n/locales. Vitest does not inherit tsconfig paths by default, so declare alias resolution here.
  */
 export default defineConfig({
+  test: {
+    maxWorkers: 2,
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
