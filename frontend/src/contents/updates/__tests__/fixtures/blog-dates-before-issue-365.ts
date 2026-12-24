@@ -2,6 +2,7 @@ import type { ArticleCandidate } from "../../types";
 
 const recordedDates = new Map([
   ["blog-004", "2026-06-01"],
+  ["blog-007", "2026-08-20"],
   ["blog-009", "2026-08-20"],
   ["blog-010", "2026-08-02"],
 ]);
