@@ -30,6 +30,7 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
     rows.delete("aif-c01-141-190");
     rows.delete("issue-584-ecs");
     rows.delete("saa-c03-109-158");
+    rows.delete("issue-587-cloudtrail");
     return rows;
   });
   for (const Component of [Page, Home]) {
