@@ -17,117 +17,95 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-24"
 ---
 
 # S3とCloudFront OACで安全に静的サイトを配信する設計
 
-静的サイトをAWSで公開するなら、S3 + CloudFrontは基本構成です。ただし、S3バケットを直接公開する設計は避けます。
+静的サイトを公開するときに閲覧者が必要とするのはHTML、CSS、画像などです。そのためにストレージのバケットへの直接アクセスやオブジェクトを変更する権限まで許可する必要はありません。本記事は架空のポートフォリオサイトを例に、オリジンのエンドポイント、リクエストの署名と権限、キャッシュの更新を順に設計します。公開入口と非公開オリジンを分けて検証し、新しいファイルがいつ利用者に届くかも考えます。
 
 ![閲覧者は CloudFront に接続し、S3 は指定ディストリビューションからの署名付きオリジン要求を許可します。](/images/blog/saa-s3-cloudfront-oac-design/private-origin.ja-240.jpg)
 
 ## 結論
 
-S3は非公開にし、CloudFront OACを使ってCloudFrontからのみS3オブジェクトを取得できるようにします。ユーザーはCloudFront経由でHTTPSアクセスします。
+静的ファイルをS3に保存し、公開入口をCloudFrontに任せます。両方をインターネットに直接公開する必要はありません。通常のS3 RESTオリジン、Block Public Access、CloudFrontのOrigin Access Control（OAC）、特定ディストリビューションに限定したバケットポリシーを組み合わせます。CloudFrontがオリジンへの要求に署名することでファイルを取得でき、閲覧者は公開サイトをHTTPSで利用する一方、匿名でS3オブジェクトへ直接アクセスする要求は拒否します。図が示すのは公開配信のオリジン要求を限定する境界で、正当に許可された管理者やデプロイロールがS3を使えないという意味ではありません。
 
-## なぜS3を直接公開しないのか
+## 二種類のS3エンドポイントを区別する
 
-S3バケットをパブリック公開すると、意図しないファイル公開やアクセス制御ミスにつながります。静的サイトの配信であっても、S3を直接公開するのではなくCloudFrontを入口にする方が安全です。S3側ではBlock Public Accessを有効にし、公開アクセスを許容する設定を作らないことが出発点です。[Amazon S3 Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)の動作も確認しておきましょう。
+HTMLをオブジェクトとして保存することと、S3の静的ウェブサイトホスティングを有効にすることは別です。通常のS3 RESTエンドポイントなら、S3オリジンとしてOACを設定できます。S3のウェブサイトエンドポイントを選んだ場合はCloudFrontのカスタムオリジンとして設定する必要があり、そのエンドポイントはOACにもHTTPSにも対応しません。閲覧者側のHTTPSとオリジン側のHTTPSは別の接続です。利用者からCloudFrontまでHTTPSで接続しても、HTTP専用のウェブサイトエンドポイントがTLSに対応するわけではありません。[AWS：S3のエンドポイントの違い](https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html)・[AWS：S3オリジンへのアクセスの制限](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+したがって本演習では通常のS3バケットオリジンを選び、非公開のままにし、ウェブサイトエンドポイントは有効にしません。CloudFrontのDefault Root Objectに例えば `index.html` を設定するとルートURLでトップページを返せます。ただしRESTエンドポイントはS3のウェブサイトエンドポイントのようにサブディレクトリごとにインデックスファイルを探すわけではありません。他のページは実在するオブジェクトキー、または明示的に設計したルーティングへ対応させます。誤ったファイル名を権限の拡大で解決することはできません。[AWS：Default Root Objectの指定](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html)
 
 ## OACとは
 
-OACはOrigin Access Controlの略です。CloudFrontがS3オリジンにアクセスするための仕組みです。CloudFrontはS3へのリクエストに署名し、S3バケットポリシーではCloudFrontサービスプリンシパルと対象Distributionに限定したアクセスを許可します。利用者がS3のURLへ直接アクセスしても、バケットを公開していなければオブジェクトを取得できません。[CloudFrontでOACを使用してS3オリジンへのアクセスを制限する方法](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)は、ポリシーの条件を確認する際の正本です。
+OACはCloudFrontによるオリジンへのリクエストの認証を設定する仕組みです。Sign requests（recommended）、すなわち `always` を選ぶと、CloudFrontはS3オリジンへ送る要求に署名し、HTTPSで通信します。次にS3のバケットポリシーがサービスプリンシパルとディストリビューションを許可条件に照らして判断します。OACを作成するだけで、すべてのオブジェクトへのアクセスが自動で許可されるわけではありません。公開CloudFront URLに誰が読み取り要求を送れるかを決める仕組みでもないので、個別の閲覧者への認可が必要な場合はCloudFrontやアプリケーションのアクセス制御を別途設計します。
+
+この例ではBlock Public Accessの四つの設定をすべて有効にし、Object OwnershipはBucket owner enforced（ACL無効）、ファイルはSSE-S3を使います。OAIは以前からある非公開オリジンの仕組みで、新しく設計するときはOACを優先的に検討します。移行するときは新しいアクセス経路を設定して検証した後、承認された変更手順で古い許可を取り除きます。SSE-S3ではなくSSE-KMSを使う場合は、KMSキーポリシーも指定ディストリビューションによる利用を許可しているか確認します。403の対処として公開アクセスの保護を先に外してはいけません。[AWS：Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)・[AWS：OACの設定とKMSの権限](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+## 演習: 一つのディストリビューションとプレフィックスに読み取りを限定する
+
+次の構成は本番の設定ではなく架空の演習です。バケットには `site/index.html`、`site/assets/app-v1.js` と、公開してはいけない `private/notes.txt` があるとします。CloudFrontのS3のOrigin Pathを `/site` にすれば、閲覧者の `/index.html` は `site/index.html` に対応します。ビヘイビアで許可するメソッドはGETとHEADのみ、Default Root Objectは `index.html` とします。次の三つのプレースホルダーは説明用で、AWSリソースを実際に作成する必要はありません。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudfront.amazonaws.com" },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::<BUCKET>/site/*",
+      "Condition": {
+        "StringEquals": {
+          "AWS:SourceArn": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+        }
+      }
+    }
+  ]
+}
+```
+
+これはCloudFrontの読み取りだけを許可するバケットポリシーの例です。Principalはすべての人ではなくサービスを指定します。`AWS:SourceArn` によってすべてのCloudFrontディストリビューションではなく、一つの指定されたディストリビューションに許可を限定します。Resourceは `site/` 配下のオブジェクトの読み取りに絞り、バケットの一覧取得、削除、アップロード、`private/` の読み取りは与えていません。このワイルドカードはプレフィックス配下のオブジェクトの範囲を表し、すべてのバケットやプリンシパルを意味しません。他に公開を許可するポリシーやACLがなく、この許可を打ち消す明示的な拒否がないことを前提とします。[AWS：S3とIAMのポリシーによるアクセス](https://docs.aws.amazon.com/AmazonS3/latest/userguide/security_iam_service-with-iam.html)
+
+デプロイロールのアイデンティティポリシーは別に考えます。例えば `site/` を更新する必要があれば、そのオブジェクトプレフィックスだけに書き込みを許可します。同期ツールで一覧取得が必要ならバケットと対象プレフィックスの範囲を絞り、削除が本当に必要な場合だけ削除の許可を加えます。デプロイツールの書き込み権限をCloudFrontへ渡さず、非公開情報を配信対象の `site/` に置かないようにします。OACは公開配信を許可したオブジェクトそのものに機密情報が混入することを防ぐ機能ではありません。
 
 ## 構成の流れ
 
 ![CloudFront に有効なキャッシュがあればそのまま返し、なければこの例では S3 から取得します。](/images/blog/saa-s3-cloudfront-oac-design/cache-branches.ja-240.jpg)
 
-1. ユーザーが独自ドメインまたはCloudFrontドメインへアクセスする
-2. CloudFrontがリクエストを受ける
-3. キャッシュがあればCloudFrontから返す
-4. キャッシュがなければCloudFrontがS3から取得する
-5. S3はCloudFrontからのアクセスだけ許可する
+閲覧者はまずCloudFrontに接続します。一致する有効なキャッシュがあればS3へ再度アクセスせずに返せます。エッジ拠点でミスしたときにリージョン別エッジキャッシュから返される場合もあります。図は関連するすべてのキャッシュ層でミスしたときにS3から取得する経路を簡素化しています。その場合はCloudFrontがオリジン要求に署名し、S3が対応するオブジェクトについてポリシーを評価します。[AWS：CloudFrontの配信経路](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
 
-この境界により、配信、TLS終端、キャッシュはCloudFrontで扱い、オブジェクト保存とCloudFrontからの限定アクセスはS3で扱えます。CloudFrontの設定だけでなく、S3バケットポリシーとBlock Public Accessの両方が意図どおりかを確認します。
+先ほどのポリシーを判断表として捉え、各要求のサービスプリンシパル、ディストリビューション、オブジェクトARNと操作を照らし合わせましょう。別途承認された検証環境で実施する場合は、存在することが分かっている架空のファイルを使い、キャッシュヒットでオリジンの権限問題が隠れないようにします。次の表は期待結果であり、本番環境での実測結果ではありません。
 
-## HTTPSと独自ドメインを含む配信設計
+| 確認する条件 | 期待される結果 |
+|---|---|
+| 指定ディストリビューションから `site/index.html` を署名付き読み取り、全キャッシュ層でミス | オリジンで許可、閲覧者は200 |
+| 存在する `site/index.html` へ匿名でS3 RESTエンドポイントから直接アクセス | 403、公開入口を迂回できない |
+| 別ディストリビューションから同じオブジェクトを署名付き読み取り | このポリシーでは許可されず拒否 |
+| 指定ディストリビューションから `private/notes.txt` または書き込みを要求 | このポリシーでは許可されず拒否 |
+| 別途許可されたIAMデプロイロールから `site/` にアップロード | そのロール独自の限定権限で判断、匿名閲覧者とは区別 |
 
-本番の公開サイトでは、独自ドメインをCloudFront Distributionへ向け、CloudFrontでHTTPSを必須にする構成が一般的です。証明書、DNS、CloudFrontの代替ドメイン名は同じ配信経路の設定として確認します。ここで重要なのは、HTTPからHTTPSへの誘導や正規のドメインを一貫させることであり、S3を公開する理由にはなりません。
+ブラウザーで200が出ることだけでは公開範囲を検証できず、否定側のテストが必要です。オリジン設定、OAC関連付け、ポリシーのディストリビューションARN、オブジェクトキー、必要に応じてKMS権限を確認し、匿名、正当に許可されたIAM、CloudFrontの署名付きオリジン要求を区別します。S3の403は一覧取得の権限がない場合のオブジェクト不存在でも起こり得ます。一つのステータスコードだけで原因を確定したり、エラーを消すためにバケットを公開したりしません。[AWS：S3 HeadObjectの応答ステータス](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html)
 
-## キャッシュ更新はデプロイ手順に組み込む
+## キャッシュの更新: 三つの選択肢
 
-CloudFrontはキャッシュを返すため、S3へ新しいファイルを配置した直後に、すべての利用者がすぐ新しい内容を見るとは限りません。ファイル名を変更して配信する方法と、必要なパスにInvalidationを実行する方法を、デプロイ手順として選択します。
+演習では10時00分に `/index.html` のバージョンAを有効TTL 300秒で返し、オリジンは正常、期限切れコンテンツは返さないと仮定します。10時01分にS3の同じオブジェクトをバージョンBに置き換えます。S3の更新だけでは即座に読み直すことが保証されず、無効化（Invalidation）などを行わなければ有効なキャッシュは期限まで利用される可能性があります。ファイル名の変更、通常の期限切れ、同じURLを期限前に更新する無効化を分けて考えます。
 
-Invalidationの対象範囲や頻度は、配信するファイル構成と更新頻度に合わせて決めます。無条件に広いパスを無効化するのではなく、キャッシュ戦略と運用コストを両方確認します。現在の制限や料金は変更される可能性があるため、導入・運用時点で公式情報を確認してください。
+| 更新の条件 | 選択と期待結果 |
+|---|---|
+| HTMLは同じURL、残りの有効TTLを許容 | 期限切れを待ち、次の取得や再検証でBを取得 |
+| JSを `app-v1.js` から `app-v2.js` に切り替え、新しいHTMLから参照 | 新しいキーを使うので旧キャッシュの削除不要、新アセットを先にアップロード |
+| HTMLは同じURL、元のTTLが切れる前に更新必須 | 対象パスだけInvalidationを実施、Completedを待ちBを確認 |
 
-## OAC、OAI、パブリックバケットの違い
+Invalidationは即座に完了する保証がなく、ブラウザーや社内プロキシに保存されたコピーを消す機能でもありません。バージョン付きファイル名は頻繁な更新に役立ち、旧アセットを残すことで古いHTMLを持つ利用者も読み込め、切り戻しにも使えます。短いTTLを使う場合でも、オリジンのヘッダーがどんなキャッシュポリシーにも優先すると考えず、最小、最大、デフォルトのTTLを確認します。期限切れ後の更新で十分なら毎回無効化する必要はありません。[AWS：無効化とバージョン付きファイル名の選択](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)・[AWS：キャッシュの有効期限](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html)
 
-新しいCloudFront + S3の設計では、OACを用いてCloudFrontからの署名付きアクセスに絞る構成を検討します。過去の構成で使われるOAIと混同せず、既存環境の方式を確認して移行可否を判断します。
+仮想演習の確認ではURL、キャッシュキー、検証地点を固定し、HTMLの内容とJSアセットのパスを分けて確認します。ファイルの内容やバージョン文字列を見て、`X-Cache`、`Age` やログ、必要な場合の無効化の完了状態を確認します。新しいHTMLが存在しないJSを指しているなら、すべての問題をキャッシュ削除として扱うのではなく、まずデプロイ順序を確かめます。広い無効化はオリジンの負荷を増やすことがあり、費用は料金方式、リクエスト数、配信量、無効化パスを考慮します。どの規模でも無料と考えてはいけません。[AWS：CloudFront料金](https://aws.amazon.com/cloudfront/pricing/)
 
-一方、S3バケットをパブリックにしてCloudFrontから読む構成では、CloudFront以外の経路も許してしまいます。キャッシュ配信のためにCloudFrontを入れるだけでは、オリジンの公開範囲は狭まりません。OACとバケットポリシーまで設定して初めて、配信経路をCloudFrontへ限定できます。
+## HTTPSと試験でよくある誤解
 
-## バケットポリシーで守る境界
+公開する閲覧者向け経路ではRedirect HTTP to HTTPSまたはHTTPS onlyを設定できます。独自ドメインでACMの利用者向け証明書を選ぶなら、バージニア北部（`us-east-1`）で申請またはインポートします。always署名のS3 OACでCloudFrontからS3までのHTTPSも保護されるので、S3をバージニア北部に移す必要はありません。S3のウェブサイトエンドポイントをカスタムオリジンとして使う方式は本演習の非公開オリジンという要件には合いません。[AWS：CloudFrontの証明書の要件](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)
 
-OACを作成するだけでは、S3バケットへのアクセス許可は変わりません。バケットポリシーでCloudFrontサービスプリンシパルを許可し、その許可を対象のDistributionに絞る必要があります。逆に、広いPrincipalに読み取りを許可する文が残っていれば、OACを設定していてもオリジンを直接読める可能性があります。
-
-確認時は「CloudFrontからは取得できるか」と「CloudFrontを経由しないリクエストは拒否されるか」の両方を見ます。前者だけでは公開境界の検証になりません。S3にはアプリケーションのビルド成果物以外を置かない、デプロイ用の権限と閲覧用の権限を分ける、といった運用もバケットポリシーの設計を単純にします。
-
-Block Public Accessは、誤って公開ポリシーやACLを設定する経路を抑えるための保護です。OACの許可はCloudFrontからの限定アクセスとして設計し、パブリック許可を例外として追加しない形にします。アクセス拒否が起きたときにBlock Public Accessを先に無効化するのではなく、Distribution、OAC、バケットポリシーの条件が対応しているかを調査します。
-
-## オリジンとビューアーの責務を分ける
-
-CloudFrontには利用者からのリクエストを受けるビューアー側と、S3オリジンからコンテンツを取得する側があります。HTTPSへのリダイレクト、独自ドメイン、キャッシュキー、レスポンスヘッダーのような公開配信の設定はCloudFront側で扱います。S3はオブジェクトの保存先であり、CloudFrontからの取得だけを許可する役割に絞ります。
-
-この分離を理解すると、S3の静的ウェブサイトエンドポイントを公開オリジンとして使う場合と、非公開のS3バケットをRESTエンドポイントとしてCloudFrontへ接続する場合の違いも整理できます。OACによるアクセス制限を要件に含む設問では、CloudFrontからS3へ署名付きで取得できる経路を選びます。単にS3でHTMLを返せるというだけでは、オリジンを非公開にする要件を満たしません。
-
-## デプロイ後に確認すること
-
-デプロイはファイルをS3へ配置して終わりではありません。CloudFront経由で新しいページ、CSS、JavaScriptが期待どおりに取得できるかを確認します。新しいビルドでは内容が変わる一方でファイル名が同じ場合、キャッシュが残って古い画面と新しい画面が混在することがあります。変更内容に応じてキャッシュ無効化の対象を決め、実施履歴を残します。
-
-HTMLのように更新を早く反映したいファイルと、ハッシュ付きの静的アセットのように長くキャッシュしたいファイルでは、適したキャッシュ方針が異なります。全ファイルを毎回無効化する運用は理解しやすいものの、更新頻度や配信規模によっては不要な操作になります。フレームワークの出力形式とデプロイ方式を確認し、必要な経路だけを更新する設計にします。
-
-また、403や404のようなエラーが出たときは、まずCloudFrontのオリジン設定、OACの関連付け、バケットポリシー、オブジェクトキーを順に確認します。S3をパブリックにして一時的に表示だけ通す対応は、問題の原因を隠し、公開範囲を広げるため避けます。
-
-## SAAの設問で選ぶ構成
-
-問題文に「静的コンテンツを低レイテンシーで配信」「S3オリジンを直接公開しない」「HTTPSで独自ドメインを使う」とあれば、CloudFrontを入口にし、S3の公開アクセスを遮断したうえでOACを使う構成が有力です。アクセスをCloudFrontに限定する条件では、OACと対象Distributionを条件にしたバケットポリシーまで含めて選びます。
-
-一方、「オブジェクトを一時的に特定の利用者へ渡す」ことが主目的なら、署名付きURLや署名付きCookieなど別のアクセス制御を比較する必要があります。CloudFrontとS3を組み合わせる設問でも、キャッシュ、オリジン保護、個別利用者の認可は別の要件です。問題文のどの経路を守るべきかを読み分けます。
-
-CloudFront入門ではCDNのキャッシュやエッジ配信の基本を学びます。このページでは、その前提の上で、S3を非公開に保ちながらCloudFrontへだけ取得を許可する設計判断を扱います。役割を分けて読むと、試験でも実装でも構成の選択理由を説明しやすくなります。
-
-## 変更管理で避けたいこと
-
-バケットポリシーやCloudFrontの設定は、画面表示だけを確認すると見落としがちです。設定変更前後で、公開アクセスが許可されていないこと、意図したDistributionだけがオリジンを取得できること、HTTPSの配信経路が維持されていることを確認します。設定を手作業で変更する場合も、変更内容とロールバック手順を残しておくと、障害時に安全な状態へ戻しやすくなります。
-
-開発環境で表示を急ぐためにS3を一時公開し、その設定を本番へ持ち込むことは避けます。検証用の環境を分け、同じく非公開オリジンとCloudFront経由で確認する方が、本番との差分を減らせます。最小権限と配信経路の限定は、公開後に後付けするのではなく、デプロイ設計の条件として扱います。
-
-## 設計レビューの確認項目
-
-レビューでは、CloudFrontのオリジンが意図したS3バケットを向いているか、OACがそのオリジンに関連付いているか、バケットポリシーの許可条件が対象Distributionに限定されているかを確認します。加えて、Block Public Accessが公開要件のないバケットで有効か、不要なオブジェクトやデプロイ用の情報を配信対象に置いていないかも確認します。
-
-これらを項目化すると、担当者が変わっても「表示できるので問題ない」という確認で終わりません。利用者の入口、CloudFrontからオリジンへの経路、S3の公開境界という順に確認し、各層で許可範囲が広がっていないことを検証します。
-
-## SAAで問われるポイント
-
-- S3静的サイト配信では、S3の公開範囲とCloudFrontの配信経路を分けて考える
-- S3は直接公開せず、OACとバケットポリシーでCloudFrontからのアクセスに限定する
-- CloudFrontでHTTPS配信とキャッシュを扱う
-- 独自ドメインではACM証明書をCloudFrontに紐づける
-- キャッシュ更新では、ファイル名設計またはInvalidationを運用手順に組み込む
-
-## よくある設計ミスと注意点
-
-- S3バケットを公開したまま、CloudFrontを経由すれば安全だと考える。
-- OACだけを作成し、S3バケットポリシーで対象Distributionを許可していない。
-- Block Public Accessを解除して、意図しない公開を許容する。
-- デプロイ後のキャッシュ更新を考慮せず、古いファイルが配信された原因を調査できない。
-
-## このプロジェクトでの役割
-
-このサイトではNext.jsの静的出力をS3へ配置し、CloudFrontで配信します。GitHub ActionsでS3 syncを実行し、デプロイ後にCloudFront Invalidationを実行します。
-
-これにより、低コスト、HTTPS配信、S3非公開、CI/CDをまとめてポートフォリオとして説明できます。
+SAAの問題で非公開オリジン、低遅延、HTTPSを求められたら、まずオリジンのエンドポイント、OAC、ディストリビューションを限定したポリシーを確認し、その次に閲覧者の入口を考えます。ファイルを特定の閲覧者だけに渡すことが目的なら閲覧者の認可であり、OACだけでは解決しません。デプロイ後のファイル更新に関する設問なら、URLが変わるか、キャッシュTTLはどれくらいか、期限前に更新が必要かを確認します。本サイトの既存の構成はS3 syncの後にCloudFrontで静的出力を配信し、デプロイ手順で無効化を行うものですが、すべてのS3静的コンテンツに必須の更新手順という意味ではありません。
 
 ## 関連用語
 
@@ -137,6 +115,13 @@ CloudFront入門ではCDNのキャッシュやエッジ配信の基本を学び�
 
 ## 次に読む記事
 
-- [Amazon CloudFrontとは？CDNを初心者向けに解説](/blog/cloudfront-beginner-cdn)
-- [静的サイト S3 + CloudFront 構成](/architectures/static-site-s3-cloudfront)
-- [S3・EBS・EFSの違い](/comparisons/s3-vs-ebs-vs-efs)
+- [S3とCloudFrontによる静的Webサイト構成](/architectures/static-site-s3-cloudfront)：サービス全体の接続を確認します。
+- [ALB、NLB、CloudFrontの比較](/comparisons/alb-vs-nlb-vs-cloudfront)：公開コンテンツの配信と他のトラフィック入口を区別します。
+
+## 訂正内容
+
+### 2026-12-24
+
+- 以前のキャッシュ更新にInvalidationが必須と受け取れる記述を訂正します。バージョン付きファイル名や通常のTTL期限切れを利用でき、同一URLを期限より前に更新する必要がある場合は対象を限定した無効化を検討します。また、OACは通常のS3 RESTオリジンに対応し、HTTP専用のS3ウェブサイトエンドポイントはカスタムオリジンでありOACを使用できないことを明記しました。
+
+参照：[AWS：無効化とバージョン付きファイル名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)・[AWS：キャッシュの期限切れ](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html)・[AWS：OACのS3オリジン制約](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)・[AWS：S3ウェブサイトエンドポイント](https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html)。
