@@ -9729,5 +9729,3127 @@
     "published": true,
     "createdAt": "2026-12-22",
     "updatedAt": "2026-12-22"
+  },
+  {
+    "questionId": "saa-159",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "氣象團隊按物件鍵將觀測資料存入一般用途 S3 儲存貯體，多個收集程式可能同時提交相同鍵。只允許單次 PutObject 上傳且禁止刪除，即使呼叫端漏寫前置條件，也必須拒絕覆寫現行物件。應採用哪種設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "啟用版本控制並允許不附條件的上傳。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用 `If-None-Match: *` 並以儲存貯體政策強制條件式寫入。"
+      },
+      {
+        "choiceId": "C",
+        "text": "每個收集程式上傳前先呼叫 HeadObject 檢查。"
+      },
+      {
+        "choiceId": "D",
+        "text": "啟用 S3 伺服器存取日誌並通知重複物件鍵。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "`If-None-Match: *` 的條件式 PutObject 防止競爭請求覆寫現行物件。拒絕缺少條件的儲存貯體政策可強制所有呼叫端遵守。",
+    "choiceExplanations": {
+      "A": "版本控制保留舊版本，但仍會接受後續的寫入。",
+      "B": "正確。寫入時檢查物件鍵是否存在，政策可防止省略條件。",
+      "C": "檢查與上傳之間可能有其他程式建立物件。",
+      "D": "日誌只記錄請求，無法拒絕原本會成功的寫入。"
+    },
+    "practicalNote": "條件不成立時視為物件鍵衝突，不應改以無條件寫入重試；另行評估刪除權限及版本控制中的刪除標記。\n\n另建套用相同政策的驗證用一般用途儲存貯體，使用可丟棄的物件鍵。先成功寫入一筆附條件的請求，再對同一鍵送出第二筆請求，確認原本儲存的內容完全不變。省略標頭的請求應由政策拒絕；對新的相同物件鍵同時發出兩筆條件式寫入，也應確認最多一筆成功。\n\n驗證紀錄保留狀態及請求識別碼，不寫入物件內容。條件不成立屬於業務衝突，授權拒絕則代表請求不符政策要求，兩者應分開處理。若將本題僅限 PutObject 的設計擴展至其他操作，再評估刪除及多部分上傳的權限。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：條件式寫入",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html"
+      },
+      {
+        "label": "AWS 官方文件：防止覆寫",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "iam"
+    ],
+    "relatedTerms": [
+      "s3",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "s3",
+      "bucket-policy",
+      "access-control"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-160",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "保險入口網站透過僅限 HTTPS 且允許 POST 與 PUT 的 CloudFront 行為接收 application/x-www-form-urlencoded 表單 POST。ALB 後方的路由服務必須讀取商品代碼，但只有理賠服務可讀取保單號碼，來源端已支援該格式。應採用哪項額外控制？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用來源請求政策，只轉送加密的 HTTPS 連線。"
+      },
+      {
+        "choiceId": "B",
+        "text": "每個接收表單的路徑都使用 CloudFront 簽署網址。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只啟用用戶端及來源的 HTTPS 連線。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以理賠服務的公鑰設定 CloudFront 保單號碼欄位層級加密。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "欄位層級加密除了 HTTPS 傳輸保護之外，也加密指定表單內容。商品代碼可供路由使用，而保單號碼需要理賠服務的私鑰才能解密。",
+    "choiceExplanations": {
+      "A": "來源請求政策控制轉送內容，無法保護 TLS 終止後的欄位。",
+      "B": "簽署網址控制內容存取權，並非表單欄位解密權。",
+      "C": "TLS 終止後，路由應用程式仍可讀取明文。",
+      "D": "正確。CloudFront 加密指定欄位，只有持有私鑰的處理程式才能解密。"
+    },
+    "practicalNote": "設定支援的內容格式，依需求拒絕不支援的請求。私鑰只提供給經授權的理賠服務，也不要在共用日誌寫入解密資料。\n\n透過預定的快取行為送出合成表單資料，檢查送達路由服務的承載內容。確認商品代碼仍可直接讀取，只有指定保單號碼欄位需要解密。驗證經授權的理賠服務可以解碼並解密，但路由服務手上沒有私鑰，不具備解密能力。\n\n逐一盤點處理邊界上的應用程式日誌及錯誤追蹤紀錄。若政策要求加密，不支援的表單不得在無可辨識錯誤下繼續以明文處理。這是額外的欄位層級保護，仍須獨立維持 HTTPS 傳輸及一般請求的身分驗證與授權機制。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：欄位層級加密",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/field-level-encryption.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront",
+      "elb"
+    ],
+    "relatedTerms": [
+      "cloudfront",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "cloudfront",
+      "encryption",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-161",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "新啟動的 EC2 執行個體透過執行個體中繼資料取得角色憑證。應用程式 SDK 已支援 IMDSv2，資安要求不含工作階段權杖的中繼資料請求一律失敗，且繼續使用角色。哪項啟動設定符合條件？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "啟用中繼資料端點，並要求 HTTP 權杖。"
+      },
+      {
+        "choiceId": "B",
+        "text": "保留角色但停用中繼資料端點。"
+      },
+      {
+        "choiceId": "C",
+        "text": "啟用中繼資料端點，將 HTTP 權杖設為選用。"
+      },
+      {
+        "choiceId": "D",
+        "text": "改用 IAM 使用者憑證並將權杖設為選用。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "將 HttpEndpoint 設為啟用，並將 HttpTokens 設為 required。支援 IMDSv2 的 SDK 可透過權杖協定取得角色憑證，同時拒絕無權杖請求。",
+    "choiceExplanations": {
+      "A": "正確。IMDSv2 仍可使用，但會拒絕不含權杖的請求。",
+      "B": "端點停用後，應用程式無法透過該端點取得憑證。",
+      "C": "選用權杖會允許舊協定不含權杖的請求。",
+      "D": "改用長效使用者憑證並未保留原本角色機制。"
+    },
+    "practicalNote": "強制套用前驗證啟動時的代理程式與 SDK 相容性；現有執行個體的設定需另行核對及更新。\n\n以新啟動範本與實際執行個體設定檔建立具代表性的驗證機器。確認應用程式能取得暫時角色憑證，再執行一項已授權的 AWS 操作，接著確認不含工作階段權杖的中繼資料請求被拒絕。測試日誌不得保存憑證或權杖的實際內容。\n\n盤點初始化工作、管理代理程式與容器網路設定等可能依賴舊式中繼資料行為的元件。正式環境全面變更前先套用到少量測試機器，並把憑證取得失敗、應用程式錯誤與一般 IAM 權限不足分開監控，以便判斷後續修正範圍。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：執行個體中繼資料",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-IMDS-new-instances.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "iam"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "ec2",
+      "security",
+      "authentication"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-162",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "紀錄服務使用一把符合自動輪替條件的對稱客戶管理 KMS 金鑰加密 S3 物件，年度金鑰輪替剛完成。工程師希望不重新寫入舊物件、不變更既有金鑰參照，仍可讀取舊資料。哪一項說法正確？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "所有舊物件必須重新加密才能讀取。"
+      },
+      {
+        "choiceId": "B",
+        "text": "輪替會更換金鑰 ARN 並使原參照失效。"
+      },
+      {
+        "choiceId": "C",
+        "text": "KMS 保留舊金鑰材料，並在解密時選用正確的材料。"
+      },
+      {
+        "choiceId": "D",
+        "text": "輪替後同一金鑰只能解密最新的密文。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "自動輪替更新新加密作業使用的金鑰材料，KMS 保留舊材料供解密使用。金鑰識別碼不變，因此無需重寫舊物件。",
+    "choiceExplanations": {
+      "A": "輪替不要求對先前由該金鑰加密的資料重新加密。",
+      "B": "自動輪替更新金鑰材料，而非變更金鑰識別碼。",
+      "C": "正確。舊材料仍可用同一邏輯金鑰解密先前的密文。",
+      "D": "經授權的呼叫端仍可用同一邏輯金鑰解密舊密文。"
+    },
+    "practicalNote": "輪替與將別名指向新金鑰或刪除金鑰不同，請獨立管理權限與金鑰生命週期。\n\n在測試環境保留輪替前加密的測試物件，輪替後再建立另一個物件。以同一經授權身分讀取兩個物件，將內容校驗值與加密前資料比對，並確認邏輯 KMS 金鑰識別碼不變。兩次成功讀取可驗證這兩個測試物件與輪替後金鑰的相容性。\n\n單一解密測試成功並不能證明全部相依服務都有正確權限。建立金鑰與所保護資料及服務的對應紀錄，分別檢查管理及解密的許可範圍，並區別自動材料輪替跟改用其他金鑰的手動遷移。刪除原本金鑰可能造成其密文永久無法復原。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：金鑰輪替",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+      }
+    ],
+    "relatedServices": [
+      "kms",
+      "s3"
+    ],
+    "relatedTerms": [
+      "kms",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "kms",
+      "encryption",
+      "storage"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-163",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "帳號 B 的帳務服務必須讀取帳號 A 的一個 Secrets Manager 秘密，不得切換到 A 的角色。秘密使用客戶管理 KMS 金鑰，B 的執行角色已具備有效解密授權，且沒有其他拒絕條件。哪兩項額外權限合併後可完成讀取？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "允許帳號 B 全部身分編輯 A 的所有秘密。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在 B 的角色身分政策允許讀取指定秘密的 GetSecretValue。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在 B 建立與 A 金鑰別名相同的新 KMS 金鑰別名。"
+      },
+      {
+        "choiceId": "D",
+        "text": "允許 Secrets Manager 服務擔任 B 的執行角色。"
+      },
+      {
+        "choiceId": "E",
+        "text": "在指定秘密的資源政策中允許 B 的特定角色執行 GetSecretValue。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ],
+    "explanation": "跨帳號 GetSecretValue 同時需要呼叫端身分政策及秘密資源政策的允許。本題已滿足客戶管理 KMS 金鑰的解密授權，因此只需補足這兩層。",
+    "choiceExplanations": {
+      "A": "廣泛編輯權限超出只讀取一個秘密的原始需求。",
+      "B": "正確。呼叫端必須具有讀取跨帳號指定秘密的身分授權。",
+      "C": "金鑰別名相同並不會授予跨帳號秘密讀取權限。",
+      "D": "執行角色是呼叫端，允許服務擔任角色不是欠缺的秘密授權。",
+      "E": "正確。資源所屬帳號必須允許外部角色讀取指定秘密。"
+    },
+    "practicalNote": "確認兩邊政策均指向正確秘密 ARN。如果金鑰變更，再另外核對金鑰政策及呼叫端的解密權限。\n\n準備採用相同授權設計的無害測試秘密，以 B 的指定角色發出讀取請求。確認該角色只能存取指定 ARN，再使用缺少資源政策許可的另一個秘密，以及缺少身分政策許可的呼叫端分別驗證負例。紀錄請求成敗即可，不得保存秘密值本身。\n\nSecrets Manager 的拒絕與 KMS 的拒絕應分開調查。資源政策及呼叫端身分權限用於秘密 API 的授權，而解密則使用本題已獲得核准的客戶管理金鑰。任一帳號修改設定時，都應保留實際的角色與資源授權範圍，供日後檢查變更與追蹤。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：跨帳號存取秘密",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples_cross.html"
+      }
+    ],
+    "relatedServices": [
+      "secrets-manager",
+      "iam",
+      "kms"
+    ],
+    "relatedTerms": [
+      "secrets-manager",
+      "iam",
+      "kms"
+    ],
+    "relatedComparisons": [
+      "secrets-manager-vs-parameter-store"
+    ],
+    "tags": [
+      "secrets-manager",
+      "cross-account",
+      "kms"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-164",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "管理者誤將保護 EBS 快照的對稱客戶管理 KMS 金鑰排入刪除排程。金鑰仍處於 PendingDeletion 狀態，必須恢復可用後才能還原快照，其餘權限正確。應採取哪個操作順序？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "先啟用等待刪除的金鑰，直到刪除日期。"
+      },
+      {
+        "choiceId": "B",
+        "text": "取消排程刪除，再啟用已停用的金鑰。"
+      },
+      {
+        "choiceId": "C",
+        "text": "建立相同別名的新金鑰，再用新金鑰還原。"
+      },
+      {
+        "choiceId": "D",
+        "text": "等金鑰完成刪除後再復原已刪除金鑰。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "CancelKeyDeletion 將原本等待刪除的金鑰變更為 Disabled。接著呼叫 EnableKey，才能用原本金鑰恢復加解密作業。",
+    "choiceExplanations": {
+      "A": "等待刪除狀態無法只靠嘗試啟用金鑰來解除。",
+      "B": "正確。取消刪除後金鑰處於停用狀態，需再啟用。",
+      "C": "重複利用別名不能恢復原本金鑰的加密材料。",
+      "D": "金鑰刪除不可逆，等待會失去原密文的存取能力。"
+    },
+    "practicalNote": "在等候期間屆滿前保全金鑰，啟用後以經授權的解密或還原流程驗證。\n\n先確認正確金鑰識別碼、等待刪除的狀態及排定日期，並盤點仍依賴這把金鑰的加密快照。取消刪除排程後先讀回實際狀態，再執行啟用操作，不能把排程取消成功誤認為金鑰已恢復加解密能力。\n\n啟用後使用臨時還原目標進行範圍受限的復原測試，核對還原應用程式內的預期資料。保留金鑰狀態與測試成敗證據，不保存解密資料或憑證內容。重新檢視能排定金鑰刪除的權限及通知方式，預先建立誤操作調查流程，使維運人員能在刪除期限前處理。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：取消金鑰刪除",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys-cancelling-key-deletion.html"
+      },
+      {
+        "label": "AWS 官方文件：CancelKeyDeletion API",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_CancelKeyDeletion.html"
+      }
+    ],
+    "relatedServices": [
+      "kms",
+      "ebs"
+    ],
+    "relatedTerms": [
+      "kms",
+      "ebs"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "kms",
+      "encryption",
+      "backup"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-165",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "合作夥伴的代理伺服器將許多客戶的請求轉送至受 AWS WAF 保護的 ALB。ALB 已封鎖直接存取，信任的代理伺服器會覆寫專用標頭，記載已驗證的用戶端 IP。應如何讓速率限制以原用戶端而非代理 IP 為單位？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "以請求直接來源的 IP 做速率型規則彙總。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將代理伺服器 IP 加入 IP 集合並封鎖全部命中請求。"
+      },
+      {
+        "choiceId": "C",
+        "text": "以 HTTP 方法為所有客戶的請求做彙總。"
+      },
+      {
+        "choiceId": "D",
+        "text": "設定速率型規則，以受信任標頭轉送的用戶端 IP 進行彙總。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "選用轉送 IP 彙總與受信任代理伺服器控制的標頭。AWS WAF 即可使用代理提供的客戶 IP 評估速率，不會把所有客戶合併計數。",
+    "choiceExplanations": {
+      "A": "WAF 收到的直接來源 IP 是客戶共用的代理伺服器位址。",
+      "B": "封鎖代理伺服器也會阻擋正常客戶的請求。",
+      "C": "使用相同 HTTP 方法的客戶會共享同一彙總單位。",
+      "D": "正確。轉送 IP 彙總會依已驗證的客戶 IP 分別計數。"
+    },
+    "practicalNote": "僅採用受信任代理伺服器轉送標頭中的第一個 IP 位址，設定格式錯誤的後備行為。缺少標頭時，此轉送 IP 規則不會評估該請求，需另行處理。\n\n安排兩個透過同一受信任代理伺服器的合成用戶端進行測試。讓其中一方超過設定速率，另一方保持在門檻以下，確認規則以已驗證的用戶端 IP 分開彙總，正常用戶端不會只因共用代理位址，就被當成超過門檻的請求來源。\n\n缺漏標頭與格式錯誤的標頭應分開測試，並確認來源端仍拒絕直接存取。代理伺服器應覆寫而非僅附加使用者任意宣告的標頭。檢查 WAF 指標及取樣請求時避免收集不必要的用戶端資訊，再依實際流量特徵調整規則門檻。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：轉送 IP 位址",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-forwarded-ip-address.html"
+      },
+      {
+        "label": "AWS 官方文件：速率彙總",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-aggregation-options.html"
+      }
+    ],
+    "relatedServices": [
+      "waf",
+      "elb"
+    ],
+    "relatedTerms": [
+      "waf",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "waf-vs-shield-standard-vs-shield-advanced"
+    ],
+    "tags": [
+      "waf",
+      "layer7",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-166",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "工程團隊以 ZIP 格式部署 Lambda Event Function，已將每份核准套件透過指定的 AWS Signer 簽署設定檔版本簽署。具備部署權限的維運人員不得換成未簽署套件，且不能等函數執行才驗證。哪項控制符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將允許該簽署設定檔版本的程式碼簽署設定關聯至 Lambda，並設定 Enforce。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在每次冷啟動後由函數處理程式執行簽章驗證。"
+      },
+      {
+        "choiceId": "C",
+        "text": "關聯程式碼簽署設定，但驗證失敗時採用 Warn。"
+      },
+      {
+        "choiceId": "D",
+        "text": "每個 ZIP 檔先以 SSE-KMS 加密再送至 Lambda。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "Lambda 的程式碼簽署設定會在支援的 ZIP 套件部署時驗證簽章。Enforce 可在執行前拒絕未通過核准簽署設定檔版本驗證的部署。",
+    "choiceExplanations": {
+      "A": "正確。Enforce 要求 Lambda 在簽署驗證失敗時拒絕部署。",
+      "B": "執行時才驗證，無法防止未簽署程式碼進入部署。",
+      "C": "Warn 會記錄驗證問題，但仍允許進行部署。",
+      "D": "靜態加密保護資料，並未驗證部署套件的真實性。"
+    },
+    "practicalNote": "分離簽署及部署權限。Enforce 驗證新部署，原本已部署的未簽署程式碼仍會執行；程式碼簽署不能取代漏洞掃描。\n\n準備關聯核准簽署設定的臨時 ZIP 部署目標，先嘗試部署由允許的簽署設定檔版本簽署的無害套件，再部署未簽署或來自未核准簽署者的套件。確認前者成功，而後者在函數執行之前即於部署階段遭到拒絕。\n\n紀錄受理的簽署設定檔版本，並確認部署角色無法自行解除簽署設定或自行發行受信任的簽署。監控遭拒絕的部署請求並保留一份先前已核准的套件供復原使用。簽署管理應與程式執行行為及軟體相依項目的安全檢視分開進行。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：程式碼簽署",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-codesigning.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "iam"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "deployment",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-167",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "團隊將同一份客戶管理 IAM 政策附加至多個角色。昨天的編輯移除了一項必要權限，先前版本仍有保留，且所有已附加的角色必須在不改變附加關係下恢復原權限。應採取哪一項操作？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "對每個已附加角色分別指定先前的政策版本。"
+      },
+      {
+        "choiceId": "B",
+        "text": "以先前文件建立新政策，再逐一附加至所有角色。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將保留的先前政策版本設為預設版本。"
+      },
+      {
+        "choiceId": "D",
+        "text": "讓現行版本維持預設，並直接刪除該版本。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "客戶管理政策可以保留多個版本，已附加的身分使用預設版本。將保留的先前版本切換為預設，即可在不改附加關係的情況下回復政策。",
+    "choiceExplanations": {
+      "A": "角色使用受管政策的預設版本，不能各自指定版本。",
+      "B": "更換成新政策需要改變現有角色的附加關係。",
+      "C": "正確。切換預設版本會影響所有已附加該政策的角色。",
+      "D": "IAM 不允許直接刪除目前仍為預設的受管政策版本。"
+    },
+    "practicalNote": "修改共用政策前先確認受影響身分並保留正常版本，切換後重新核對實際生效的權限。\n\n盤點受影響角色並記錄目前生效的預設版本和先前核准的版本。切換前檢視兩份政策差異，特別核對操作與資源範圍是否符合預期。使用具代表性的角色發出實際測試請求，確認所需讀取或寫入的操作權限已經恢復。\n\n同時驗證原本須保持拒絕的操作仍不被允許。共用政策變更可能一次影響多個工作負載，而且其他授權政策層仍可能限制實際存取。將已核准的政策版本編號、核對結果及測試成敗保存於變更紀錄，不必為切換版本而無謂修改各個角色的附加關係。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：受管政策版本",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_managed-versioning.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "role",
+      "policy"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-168",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "應用程式直接使用東京區域的對稱多區域 KMS 金鑰加密紀錄。大阪的災難復原程式必須不呼叫東京就能解密相同密文，其角色與正式環境角色不同，不能繼承正式環境權限。應合併採取哪兩項措施？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將現有多區域金鑰複寫成大阪的關聯複本金鑰。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在大阪建立相同別名的獨立對稱金鑰。"
+      },
+      {
+        "choiceId": "C",
+        "text": "複製密文並假設原金鑰 ID 可以對應任何本地金鑰。"
+      },
+      {
+        "choiceId": "D",
+        "text": "針對大阪的複本金鑰設定災難復原角色專用授權。"
+      },
+      {
+        "choiceId": "E",
+        "text": "依賴主金鑰的金鑰政策與授權自動複製到複本。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "D"
+    ],
+    "explanation": "建立關聯的多區域複本金鑰，便能在當地解密相容密文。複本的金鑰政策與授權需獨立管理，可使復原環境的權限有別於東京正式環境。",
+    "choiceExplanations": {
+      "A": "正確。關聯複本共享可互通加解密的金鑰材料與識別碼。",
+      "B": "金鑰別名相同並不代表兩把獨立金鑰具有相同材料。",
+      "C": "光是切換區域不能利用任意獨立金鑰解密原密文。",
+      "D": "正確。複本權限屬於區域屬性，可只授權指定的災難復原角色。",
+      "E": "金鑰政策及授權是獨立屬性，不會自動同步至複本。"
+    },
+    "practicalNote": "在災難復原區域用指定角色測試具代表性的密文。複本金鑰的 ARN 包含自己的區域。\n\n在復原區域準備具代表性的關聯金鑰，於主要區域使用相同加密方式加密無害測試資料，再以復原區域自己的 KMS 端點及指定角色嘗試解密。對照原本測試內容，並驗證不應持有解密權限的復原呼叫端確實遭拒絕。\n\n記錄各區域金鑰 ARN、授權差異、金鑰狀態及對複寫材料的相依性。加密作業可跨區域互通，不等於應用程式資料、金鑰政策或授權會自動複製。因此完整的復原計畫還需要另一條經驗證的資料複製途徑，以及針對復原區域的獨立授權檢查。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：多區域金鑰",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/mrk-how-it-works.html"
+      },
+      {
+        "label": "AWS 官方文件：存取控制",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-auth.html"
+      }
+    ],
+    "relatedServices": [
+      "kms",
+      "iam"
+    ],
+    "relatedTerms": [
+      "kms",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "kms",
+      "multi-region",
+      "encryption"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-169",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "私有 VPC 中的應用程式使用 SDK 內建的 AWS 區域標準服務主機名稱。團隊已為相容服務建立介面 VPC 端點，並啟用 VPC DNS 支援與 DNS 主機名稱。若不修改 SDK 的主機名稱就要利用該端點，應如何設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "停用私有 DNS 並建立指向端點網路介面的預設路由。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用介面端點的私有 DNS，保留原本的標準服務主機名稱。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用閘道端點並保留原本的端點 IP 位址。"
+      },
+      {
+        "choiceId": "D",
+        "text": "停用 VPC DNS 解析器，讓 SDK 在外部解析服務主機名稱。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "支援服務的介面端點啟用私有 DNS 後，標準區域服務主機名稱可在 VPC 內解析至端點網路介面。SDK 不必變更原本的主機名稱。",
+    "choiceExplanations": {
+      "A": "介面端點的網路介面不是此名稱解析機制的預設路由目標。",
+      "B": "正確。私有 DNS 讓區域標準服務名稱解析至端點網路介面。",
+      "C": "閘道端點只支援特定服務，不提供介面端點的私有 DNS 機制。",
+      "D": "停用 VPC 解析器將失去必要的本地 DNS 解析能力。"
+    },
+    "practicalNote": "確認既有私有託管區域不衝突，並確認端點安全群組允許應用程式的 HTTPS 流量。\n\n從 VPC 內的獨立測試工作負載解析保持不變的區域標準服務主機名稱，確認取得的位址對應介面端點的網路介面。維持 SDK 原本的設定，不明確指定端點網址，發出無害的 AWS API 請求，核對所需服務操作是否成功。\n\n如果請求失敗，將名稱解析、HTTPS 連線及應用程式授權分別排查。檢查 VPC DNS 設定、託管區域衝突、端點安全群組及適用的端點政策。驗收應保留解析結果與實際成功請求的證據，不可只看 DNS 已返回位址就斷言服務已經能正常存取。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：介面端點設定",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/interface-endpoints.html"
+      }
+    ],
+    "relatedServices": [
+      "vpc",
+      "vpc-endpoint"
+    ],
+    "relatedTerms": [
+      "vpc",
+      "vpc-endpoint"
+    ],
+    "relatedComparisons": [
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
+    ],
+    "tags": [
+      "vpc-endpoint",
+      "dns",
+      "privatelink"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-170",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "某報表 IAM 角色在開發期間累積過多權限。適當的 CloudTrail 追蹤已記錄具代表性的正式環境運作期間所使用的支援服務。資安團隊希望從實際操作產生候選權限政策，人工驗證後才變更角色。應使用哪項能力？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "操作外部存取分析器，自動取代角色的身分政策。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用 CloudTrail 日誌檔案完整性驗證，再將摘要轉成政策。"
+      },
+      {
+        "choiceId": "C",
+        "text": "用 AWS Config 規則將資源組態歷程轉成角色權限。"
+      },
+      {
+        "choiceId": "D",
+        "text": "依 CloudTrail 操作紀錄，使用 IAM Access Analyzer 產生候選政策。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "IAM Access Analyzer 的政策產生功能可根據觀測到的 CloudTrail 活動建立政策範本。替換前應核對服務與資源範圍，以及罕見但必要的操作。",
+    "choiceExplanations": {
+      "A": "外部存取分析找出政策對外暴露情形，不會產生活動型政策候選。",
+      "B": "日誌完整性驗證針對竄改偵測，不會判斷角色所需權限。",
+      "C": "組態歷程並非根據實際 API 活動產生權限政策的機制。",
+      "D": "正確。政策產生功能可依 CloudTrail 活動建立供人工審核的候選。"
+    },
+    "practicalNote": "選擇涵蓋定期維護的代表性觀測期間。CloudTrail 記錄完整性與支援的操作範圍會限制候選政策能推斷的內容。\n\n選擇涵蓋一般流量與定期報表、維護等低頻率操作的觀測期間。產生候選政策後，將權限內容與已知工作流程逐一比對，包含觀測期間未實際發生或功能無法從活動紀錄推斷的必要操作，避免錯誤刪除正常工作負載仍需要的權限。\n\n先於隔離的驗證角色試用候選政策，執行預期成功及刻意拒絕的請求，再檢查資源範圍，才考慮正式替換。保留觀測期間、來源日誌範圍、人工確認補充的權限及測試結果。政策產生只是提供審查證據，並不代表會自動強制套用權限。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：政策產生",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "cloudtrail"
+    ],
+    "relatedTerms": [
+      "iam",
+      "cloudtrail"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "iam-access-analyzer",
+      "least-privilege"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-171",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "零售企業已使用 AWS Organizations，並完成 AWS Firewall Manager 的前置設定及管理者帳號。特定 OU 中的區域 ALB 即使日後新增帳號或負載平衡器，也必須具有相同的中央管理 WAF 規則。團隊已審查影響並要啟用自動修正，應如何設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立以該 OU 為範圍的區域 Firewall Manager WAF 政策並啟用自動修正。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只在管理者帳號建立單一 WAF Web ACL，不建立 Firewall Manager 政策。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在 OU 附加禁止建立 ALB 的 Organizations SCP。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只對 OU 內的負載平衡器啟用 Shield Standard。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "具備前置條件後，Firewall Manager 可用指定 OU 範圍的 WAF 政策自動修正，集中維護範圍內 ALB 的必要規則。政策應設在資源所在區域。",
+    "choiceExplanations": {
+      "A": "正確。Firewall Manager 將政策套用至範圍內的現有及新增相容資源。",
+      "B": "單獨的 Web ACL 不會在不同帳號散布中央管理的規則。",
+      "C": "禁止建立 ALB 並不會提供所需的 Web ACL 規則。",
+      "D": "Shield Standard 不會定義及散布所要求的 WAF 規則群組。"
+    },
+    "practicalNote": "先透過僅合規評估確認關聯影響，再啟用自動修正。若日後擴展至其他區域，需另行管理各區域政策。\n\n在指定 OU 及區域中選擇少量具代表性的相容負載平衡器，先執行僅合規評估。檢查既有 Web ACL 關聯、受管規則的評估順序，以及指定範圍之外的資源是否不受影響。使用無害請求與實際評估結果驗證政策設定。\n\n正式範圍啟用自動修正之前，先審查偵測到的不合規事項。監控既有及新建資源的合規狀態，若帳號移至其他 OU，也應重新核對政策套用範圍。協調各團隊自行維護的規則變更，以免不慎限制原本應能正常到達應用程式的流量。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：WAF 政策",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/getting-started-fms.html"
+      },
+      {
+        "label": "AWS 官方文件：建立政策",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/create-policy.html"
+      }
+    ],
+    "relatedServices": [
+      "waf",
+      "organizations"
+    ],
+    "relatedTerms": [
+      "waf",
+      "organizations"
+    ],
+    "relatedComparisons": [
+      "waf-vs-shield-standard-vs-shield-advanced"
+    ],
+    "tags": [
+      "waf",
+      "organizations",
+      "governance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-172",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "組織已註冊具多個用戶端 ID 的受信任 OIDC 供應商。權杖採預設宣告對應且不含 azp 宣告，原角色信任供應商的 Web 身分權杖，但必須只允許指定用戶端 ID 與指定主體的組合。應合併設定哪兩個信任政策條件？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將 aws:RequestedRegion 與應用程式部署區域比對。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在角色的聯合身分主體中只指定該供應商。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將具供應商前綴的 aud 與唯一允許的用戶端 ID 比對。"
+      },
+      {
+        "choiceId": "D",
+        "text": "對來自該供應商的所有身分要求相同工作階段期間。"
+      },
+      {
+        "choiceId": "E",
+        "text": "將具供應商前綴的 sub 與唯一允許的主體比對。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ],
+    "explanation": "信任政策內具供應商前綴的 aud 與 sub 條件將 Web 身分角色擔任限定於指定用戶端與主體。除了信任供應商本身，也要同時滿足這兩個條件。",
+    "choiceExplanations": {
+      "A": "RequestedRegion 無法識別權杖預期接收端或主體。",
+      "B": "受信任的供應商可能對多個用戶端及主體發行權杖。",
+      "C": "正確。在本題宣告對應方式下，此條件可限定權杖預期的用戶端。",
+      "D": "工作階段期限無法證明權杖是發給哪個身分或用戶端。",
+      "E": "正確。主體條件可將角色擔任限制在預期的聯合身分。"
+    },
+    "practicalNote": "確認供應商實際的宣告對應規則與已簽署的宣告值。稽核角色擔任的成功及拒絕結果，不應把權杖寫進日誌。\n\n核對供應商已註冊的用戶端 ID，以及該發行者特有的宣告對應方式。先測試指定用戶端和指定主體的合法簽署權杖，再分別取得只有用戶端不符、只有主體不符的測試權杖。這兩種單一條件不符的情況都應拒絕角色擔任。\n\n角色的信任條件及擔任角色後能執行的操作權限須分開管理。只提供工作負載所需的最小權限，保留不含敏感值的許可及拒絕結果供審查。不要在網址或稽核日誌寫入權杖與敏感宣告，改以受信任供應商組態及明確的允許值保存變更依據。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：OIDC 條件",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html"
+      },
+      {
+        "label": "AWS 官方文件：建立 OIDC 角色",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "sts",
+      "authentication"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-173",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "行動應用程式已透過 Cognito 使用者集區驗證顧客。登入後使用者必須以 AWS SDK 直接上傳至私有 S3 儲存貯體，並取得限定權限的暫時 AWS 憑證，團隊不想自行建置憑證發行服務。哪項受管元件可提供憑證？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "直接用使用者集區 ID 權杖作為 S3 請求的簽署憑證。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在行動應用程式內儲存共用 IAM 使用者存取金鑰。"
+      },
+      {
+        "choiceId": "C",
+        "text": "設定 Cognito 身分集區，指定使用者集區為身分供應商及已驗證 IAM 角色。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用者集區的群組名稱作為 S3 的存取金鑰 ID。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "Cognito 身分集區可根據支援的已驗證身分提供暫時 AWS 憑證。已驗證角色定義允許的 S3 操作，使用者集區則繼續處理登入。",
+    "choiceExplanations": {
+      "A": "使用者集區權杖可證明身分，但不能直接簽署 S3 請求。",
+      "B": "內建的長效存取金鑰並非已驗證角色的暫時工作階段憑證。",
+      "C": "正確。身分集區可將驗證結果交換為權限受限的暫時 AWS 角色憑證。",
+      "D": "群組名稱不是能夠簽署 AWS 請求的憑證。"
+    },
+    "practicalNote": "將已驗證角色限制在適當的資料路徑，除非有明確需求，否則不要啟用未驗證存取。\n\n準備一個透過設定好的使用者集區登入的測試帳號，再由身分集區取得憑證。使用暫時憑證將無害資料上傳至允許的私有物件路徑。若政策按身分限制資源範圍，也要驗證其他使用者的物件路徑確實遭到拒絕，不在測試日誌保存暫時金鑰資料。\n\n將已驗證角色的授權政策與使用者集區的登入驗證設定分開審查。測試憑證到期後應用程式如何取得更新憑證，確認訪客不會意外獲得存取權限。實際存取範圍應由 S3 的伺服器端授權執行，不可僅依賴隱藏行動應用程式按鈕來限制操作。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：身分集區",
+        "url": "https://docs.aws.amazon.com/cognito/latest/developerguide/getting-started-with-identity-pools.html"
+      },
+      {
+        "label": "AWS 官方文件：登入後存取服務",
+        "url": "https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-integrating-user-pools-with-identity-pools.html"
+      }
+    ],
+    "relatedServices": [
+      "cognito",
+      "iam",
+      "s3"
+    ],
+    "relatedTerms": [
+      "cognito",
+      "iam",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "authentication",
+      "iam",
+      "s3"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-174",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "法務團隊將證據版本儲存於已啟用 Object Lock 的 S3 儲存貯體。一個指定版本必須避免永久刪除，直到結束日期尚未確定的調查完成，由經授權的法務人員解除限制，其他版本不新增限制。哪項功能符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將儲存貯體預設合規模式的保留期限延長到十年。"
+      },
+      {
+        "choiceId": "B",
+        "text": "對指定物件版本設定法律保留，直到授權人員解除。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將所有物件版本設定為保留一天的治理模式。"
+      },
+      {
+        "choiceId": "D",
+        "text": "用生命週期規則將證據物件移至 Glacier Deep Archive。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "對指定 S3 物件版本設定法律保留可在不指定保留期限時阻止永久刪除。調查結束後，具備適當法律保留權限的人員可解除。",
+    "choiceExplanations": {
+      "A": "固定預設保留期不能表達單一指定版本的無期限保護。",
+      "B": "正確。法律保留沒有固定到期日期，可由具備權限的人員解除。",
+      "C": "固定一天無法保障結束日期未知的調查所需保護。",
+      "D": "儲存類別轉換並不能防止物件版本被永久刪除。"
+    },
+    "practicalNote": "限制法律保留的管理權限並稽核變更。解除法律保留不會取消其他仍有效的保留期限。\n\n使用隔離測試物件及明確的版本識別碼進行演練。只在指定的一個版本套用法律保留，再確認該版本的永久刪除請求遭拒絕，而無關版本並未新增法律保留。區分刪除特定物件版本與對物件鍵建立刪除標記這兩種不同的操作。\n\n將可修改法律保留的權限與一般讀取、上傳角色有系統地分離。確認只有經過約定審查且具備適當授權的操作才可解除法律保留，再判斷是否仍存在獨立有效的保留期限，不能只看法律保留狀態就認定物件可刪除。紀錄版本識別碼與保留狀態，不保存實際證據內容。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：物件鎖定",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "iam"
+    ],
+    "relatedTerms": [
+      "s3",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "s3",
+      "object-lock",
+      "compliance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-175",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "同一帳號會在東京及大阪啟動 EC2 執行個體。即使啟動請求未指定加密，團隊也要讓兩個區域中全部新建 EBS 磁碟區自動加密；既有未加密磁碟區將另行遷移。應修改哪項設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只在東京啟用預設加密，依賴整個帳號自動生效。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在兩個區域設定 S3 預設加密政策。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只在既有未加密 EBS 磁碟區設定預設加密。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在東京及大阪各自啟用 EBS 預設加密。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "在兩個區域分別啟用 EBS 預設加密。這個設定套用至所在區域的新建磁碟區及快照複本，但不會回溯變更舊有未加密磁碟區。",
+    "choiceExplanations": {
+      "A": "EBS 預設加密的生效範圍是目前區域。",
+      "B": "S3 的加密設定不會控制 EBS 磁碟區建立。",
+      "C": "帳號層級的預設設定不會轉換既有磁碟區。",
+      "D": "正確。各區域預設設定會套用加密至該區域的新建磁碟區。"
+    },
+    "practicalNote": "另外盤點未加密磁碟區，規劃並驗證遷移流程，同時核對各區域的預設 KMS 金鑰設定。\n\n在東京和大阪分別讀取預設加密與金鑰的設定。在兩個區域各建立一個未指定加密旗標的可丟棄測試磁碟區，確認加密狀態及金鑰識別碼，並保留已核對的區域清單。不能只檢視同一帳號中的單一區域設定，就認定全部區域的新磁碟區都會加密。\n\n另外盤點舊有未加密磁碟區，在修改正式資料前擬定含復原測試的遷移計畫，驗證快照與替代磁碟區的復原方式，以及應用程式在指定金鑰下的存取能力。持續監控新建磁碟區的實際加密設定，日後拓展至其他區域時也要核對各地預設值。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：預設加密",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "ebs",
+      "encryption",
+      "region"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-176",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "預約服務有三個獨立的公開就緒端點，每個端點皆已設定 Route 53 運作狀態檢查。維運團隊希望有一個整體訊號，只要三個檢查中至少兩個正常就維持正常，且不另行維護監控元件。哪種設定符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立參照三個子檢查的 Route 53 計算型運作狀態檢查，正常數門檻設為二。"
+      },
+      {
+        "choiceId": "B",
+        "text": "建立一個端點運作狀態檢查，失敗門檻設為二。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用三筆記錄且不附運作狀態檢查的延遲路由。"
+      },
+      {
+        "choiceId": "D",
+        "text": "反轉每個個別檢查的狀態，任選一個作為服務狀態。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "計算型運作狀態檢查可結合子檢查的狀態。門檻設為二，即可在至少兩個子檢查正常時讓整體維持正常，無需由另一套應用程式輪詢。",
+    "choiceExplanations": {
+      "A": "正確。計算型檢查會將正常子檢查的個數與指定門檻比對。",
+      "B": "失敗門檻計算單一端點的連續觀測結果，不是多個子檢查。",
+      "C": "延遲路由不會產生所需的複合服務狀態訊號。",
+      "D": "個別反轉狀態無法表達三個檢查至少兩個正常的條件。"
+    },
+    "practicalNote": "確認子檢查反映實際就緒狀態並驗證不同故障組合，若用於 DNS 容錯移轉，另行評估名稱解析快取。\n\n先列出三個就緒檢查的預期狀態表，包含全部正常、一個異常、兩個異常以及全部異常。使用驗證端點重現這些組合並觀察整體與各子檢查狀態，確認兩個或三個子檢查正常時整體才正常，只有一個正常不足以滿足門檻。\n\n逐一審查子檢查實際驗證的事物，確認其反映的是可正常提供服務的應用程式狀態，而非無關的表面回應。若之後將此計算結果關聯至 DNS 容錯移轉，也應另外檢查客戶端快取、健康狀態轉換的時間，以及替代端點是否具備足夠的處理能力。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：運作狀態檢查",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html"
+      }
+    ],
+    "relatedServices": [
+      "route53"
+    ],
+    "relatedTerms": [
+      "route53"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "route53",
+      "monitoring",
+      "failover"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-177",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "目錄服務會在 ALB 後方自動新增 EC2 執行個體。初始化時間不固定，且必要資料載入前就可能成功回應就緒端點。新執行個體必須等到初始化明確成功後才能向負載平衡器註冊，失敗則放棄。應採取哪種設計？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "不增加就緒訊號，只延長 Auto Scaling 運作狀態檢查寬限期。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用終止生命週期掛鉤並在下一個執行個體啟動後送出 CONTINUE。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用啟動生命週期掛鉤，成功才送 CONTINUE，失敗或逾時使用 ABANDON。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將 ALB 取消註冊延遲延長至最長初始化時間。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "啟動生命週期掛鉤可讓新執行個體在負載平衡器註冊前進入等待狀態。成功才通知 CONTINUE，並將失敗與逾時行為設為 ABANDON。",
+    "choiceExplanations": {
+      "A": "寬限期會延後運作狀態判定，並未強制等到註冊前明確初始化成功。",
+      "B": "終止掛鉤會在移除時執行，不會暫停新執行個體啟動。",
+      "C": "正確。啟動掛鉤在註冊前等待，可明確通知成功或放棄執行個體。",
+      "D": "取消註冊延遲是移除目標時保護進行中請求的機制，與啟動無關。"
+    },
+    "practicalNote": "設定合理且有上限的逾時，僅在初始化有效進行時以心跳延長，亦應監控初始化失敗事件。\n\n準備受控的水平擴展測試，讓初始化程式在資料集完整載入之前都不送出成功通知。確認新執行個體保持在啟動等待狀態，直到成功完成生命週期動作後才註冊。再刻意讓初始化失敗一次，驗證原執行個體會依設計放棄而非提前接流量。\n\n根據實測初始化時間設定逾時，並使初始化程序能安全重試。監控生命週期動作、目標註冊以及初始化失敗事件。如果持續放棄新執行個體，應調查失敗原因，不要單純放寬逾時來隱藏初始化問題；復原時應改回已驗證的正常啟動組態。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：生命週期掛鉤",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html"
+      },
+      {
+        "label": "AWS 官方文件：完成生命週期動作",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/completing-lifecycle-hooks.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "auto-scaling",
+      "elb"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "auto-scaling",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "auto-scaling",
+      "deployment",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-178",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "ECS 服務採 ECS 部署控制器的滾動更新。新工作定義的啟動指令有錯，替換工作都在達到正常狀態前失敗，前一版服務部署已處於 COMPLETED。維運必須停止失敗的部署並自動恢復前一版，應採用哪項設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "每當替換工作失敗就提高服務的所需工作數。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用 ECS 部署斷路器並啟用回滾。"
+      },
+      {
+        "choiceId": "C",
+        "text": "延長舊工作的 ALB 取消註冊延遲。"
+      },
+      {
+        "choiceId": "D",
+        "text": "僅開啟容器映像檔掃描，不修改部署失敗處理。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "部署斷路器可偵測失敗的滾動部署。啟用回滾選項後，服務會恢復至最近一次成功處於 COMPLETED 的部署，不再繼續失敗的替換流程。",
+    "choiceExplanations": {
+      "A": "排程器可能繼續啟動採用同一錯誤定義的工作。",
+      "B": "正確。斷路器可偵測部署失敗，回滾至最近完成的部署。",
+      "C": "取消註冊延遲控制排空連線，不會偵測部署失敗及回滾。",
+      "D": "映像掃描不會管理執行時啟動失敗及服務回滾。"
+    },
+    "practicalNote": "依賴自動回滾前，確認已有完成的部署版本。監控部署狀態事件並另外調查失敗的工作定義。\n\n在隔離的 ECS 滾動部署服務中記錄最近一次完成的部署版本。放入具備無害測試用啟動失敗指令的工作定義，確認服務回報部署失敗並開始回滾至預期版本。等候復原後的部署狀態確認，再測試一般應用程式請求是否能夠成功。\n\n收集工作啟動失敗原因與部署狀態事件時，不應保存敏感的環境變數值。分別檢查映像檔、組態與啟動指令的改動；回滾成功可復原服務，但沒有修正錯誤的工作定義。先確認具有已完成的版本，部署結束後發生的執行問題則須另行監控及調查。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：部署斷路器",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs",
+      "elb"
+    ],
+    "relatedTerms": [
+      "ecs",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "compute",
+      "deployment",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-179",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "相容的 RDS for MySQL 藍綠部署已完成綠色環境驗證，移轉後必須沿用正式資料庫原端點。維護窗口允許切換嘗試最多 180 秒，超時尚未完成則必須回滾，不可留下部分切換環境。應採取哪項方式？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "手動提升綠色資料庫執行個體，等 180 秒再修改所有客戶端端點。"
+      },
+      {
+        "choiceId": "B",
+        "text": "先手動重新命名綠色執行個體，再停止藍綠之間的複寫。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將受管切換設為 600 秒，依賴客戶端的 180 秒逾時。"
+      },
+      {
+        "choiceId": "D",
+        "text": "執行受管藍綠切換，並設定切換逾時為 180 秒。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "RDS 藍綠切換會檢查就緒狀態，等複寫追上後將現有端點指派給綠色環境。若超過指定的 180 秒，未完成切換的變更會回滾。",
+    "choiceExplanations": {
+      "A": "手動提升會破壞藍綠複寫，不會維持受管端點切換。",
+      "B": "手動重新命名與停止複寫沒有受管切換的回滾機制。",
+      "C": "客戶端逾時不是 RDS 作業上限，600 秒超出要求的嘗試時間。",
+      "D": "正確。受管切換會重新指派端點名稱，未完成的嘗試於指定逾時回滾。"
+    },
+    "practicalNote": "事先確認複本延遲與長時間寫入，切換時連線會中斷，應保留重連機制。未完成嘗試的回滾不代表成功切換後能自動反向切換。\n\n在經核准的測試演練前，記錄藍色與綠色資料庫執行個體識別碼、應用程式端點、複寫狀態、延遲與長時間交易。於驗證環境演練正常切換，重新建立連線後確認原本正式環境的端點確實連向已更新的綠色資料庫。\n\n進行逾時演練時，觀察未完成的切換變更是否回滾，並重新核對原端點是否仍提供原環境服務。保護機制拒絕切換或切換嘗試超時時應調查原因，而非任意延長逾時後直接重試。對於成功切換後才發生的問題，須事先另行審查對應的復原計畫。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：藍綠切換",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-switching.html"
+      }
+    ],
+    "relatedServices": [
+      "rds"
+    ],
+    "relatedTerms": [
+      "rds"
+    ],
+    "relatedComparisons": [
+      "multi-az-vs-read-replica"
+    ],
+    "tags": [
+      "rds",
+      "planned-maintenance",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-180",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "快遞系統的 SQS Standard 死信佇列保留了一次已排除事故的訊息。原本的 Standard 佇列正接受正式流量，負載測試確認只能額外接收每秒十筆復原訊息。團隊要用原生 SQS 重新驅動功能，不另外維護消費者。應採取哪項設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "以自訂最大速度每秒十筆訊息，啟動死信佇列至來源佇列的重新驅動。"
+      },
+      {
+        "choiceId": "B",
+        "text": "採用系統最佳化最大速度，並延長可見性逾時。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將來源重新驅動政策的 maxReceiveCount 設為十後不限制移動速率。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將死信佇列訊息保留期改為十秒再開始移動。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "SQS 死信佇列重新驅動支援自訂移動至相容來源佇列的最大速率。設定每秒十筆，使復原流量不超過實測可接受的額外輸入。",
+    "choiceExplanations": {
+      "A": "正確。自訂最大速度可將原生訊息移動限制在指定速率內。",
+      "B": "系統最佳化不會強制符合每秒十筆的額外速率。",
+      "C": "maxReceiveCount 控制進入死信佇列的接收次數，而非復原速率。",
+      "D": "訊息保留期控制存續時間，不會限制移動的速度。"
+    },
+    "practicalNote": "重新驅動期間觀察來源佇列積壓及下游負載，若服務惡化則停止；已移動的訊息仍會留在目的佇列。\n\n啟動原生重新驅動之前，確認造成死信的原始事故確實已排除，且目的佇列為相容類型。先在測試佇列使用少量具代表性的訊息量測既有消費者受到的影響。經核准的移動期間，同時觀察來源佇列的積壓量、最舊訊息的經過時間及下游錯誤率。\n\n設定最大重新驅動速度只限制轉移速率，不保證消費者始終能以固定速度處理。如果正式流量的備用容量不足就停止移動，記錄工作狀態並核對已經抵達目的佇列的訊息。在處理事故積壓前，也要驗證消費者遇到重複訊息仍能安全處理。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：死信佇列重新驅動",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "sqs-standard-vs-fifo"
+    ],
+    "tags": [
+      "sqs",
+      "dlq",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-181",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "多個標準 Lambda Event Function 在同一區域共用帳號並行配額。關鍵狀態查詢函數必須隨時保有專用的二十五個並行配額，本身也不得同時執行超過二十五次。已有足夠配額且不需要預先初始化執行環境。哪項設定直接符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將預置並行數設為二十五，不設定函數保留並行數。"
+      },
+      {
+        "choiceId": "B",
+        "text": "增加區域並行配額，但不為函數單獨分配容量。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將狀態查詢函數的保留並行數設為二十五。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只限制單一觸發來源的呼叫數，且不保留函數並行配額。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "Event Function 的保留並行會從區域並行配額分出二十五個單位，且作為該函數的並行上限。其他函數不能消耗這些保留配額，也不會因此預先初始化執行環境。",
+    "choiceExplanations": {
+      "A": "預置並行可初始化環境，但本身不是全函數的並行上限。",
+      "B": "增加共享配額不會為指定函數排他保留配額。",
+      "C": "正確。保留並行能提供專用配額，也可限制函數的並行上限。",
+      "D": "觸發來源的限制不會保留帳號配額，也不能控制其他呼叫來源。"
+    },
+    "practicalNote": "監控節流與執行時間。保留並行分配配額，但不會消除其他擴縮或請求速率的限制。\n\n使用關鍵狀態查詢函數與另一個競爭中的 Event Function，安排受控的負載演練。驗證共享配額的競爭不會消耗已保留的二十五個單位，並確認故意提供超過狀態函數保留配額的同時請求時發生節流。執行中的並行數和每秒請求數必須分開理解。\n\n同時觀察並行執行、節流、執行時間及應用程式回應延遲，為其他函數預留足夠的未保留容量。評估工作負載與區域配額後才調整保留並行設定。如果也需要改善冷啟動延遲，應針對預置並行另外衡量效果與費用。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：保留並行",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html"
+      },
+      {
+        "label": "AWS 官方文件：並行執行",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "availability",
+      "capacity-planning"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-182",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "Standard Step Functions 工作流程把耗時任務交給 EC2 上的 Activity 工作者。正常處理可達六小時，即使結果未完成也不能提前中斷；無回應的工作者必須在六十秒後被偵測，定期進度訊號也不得將整項任務的期限延長超過六小時。應合併採用哪兩項設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只將整個 Activity 任務的 TimeoutSeconds 設為六十。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將 HeartbeatSeconds 設為六十，工作者每三十秒呼叫 SendTaskHeartbeat。"
+      },
+      {
+        "choiceId": "C",
+        "text": "不等工作者回傳結果，只以 Wait 狀態等待六小時。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將 Activity 任務的 TimeoutSeconds 設為 21600，限制整體任務期限。"
+      },
+      {
+        "choiceId": "E",
+        "text": "切換至 Express 工作流程，讓每次心跳重設整體任務期限。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ],
+    "explanation": "利用 HeartbeatSeconds 與定期 SendTaskHeartbeat 偵測停止回報的工作者。另設 TimeoutSeconds 為 21600，讓持續回報的任務也不得超過六小時整體期限。",
+    "choiceExplanations": {
+      "A": "整體六十秒逾時會中斷需要更長時間的正常處理。",
+      "B": "正確。可利用心跳間隔偵測無回應，且允許正常工作者繼續定期回報。",
+      "C": "固定等待不會接收完成通知，也無法偵測進度訊號缺漏。",
+      "D": "正確。可在不受心跳影響的情況下將整體任務限制為六小時。",
+      "E": "Express 不支援 Activity，心跳也不會重設整體任務逾時。"
+    },
+    "practicalNote": "將工作者操作設計為等冪，明確處理工作流程的逾時路徑；心跳代表仍在執行，並非完成通知。\n\n在測試工作流程中採用等效但較短的計時間隔，分別驗證三種情境：正常工作者持續回報心跳並於整體期限內成功完成；停止回報的工作者因超過心跳間隔而逾時；持續回報心跳但工作超過整體期限，也依設定發生逾時。\n\n驗收紀錄保留任務執行歷程與逾時處理路徑，不將實際任務權杖寫入日誌。對於中途被中斷的處理，設計重試及清理程序時需避免對外可見的變更重複執行。工作者完成後應送出適當的成功或失敗結果，和僅用來確認工作者仍存活的心跳訊號分別處理。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：Task 狀態",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/state-task.html"
+      },
+      {
+        "label": "AWS 官方文件：活動",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-activities.html"
+      }
+    ],
+    "relatedServices": [
+      "step-functions",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "step-functions",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "step-functions",
+      "workflow",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-183",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "研究團隊昨天啟用 S3 跨區域複寫，新建符合條件的資料已正常複寫，但規則建立前的三千個相容 SSE-S3 物件仍只在來源儲存貯體。團隊要用既有複寫組態補齊這些物件，並取得受管工作完成報告。哪一項操作符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "針對既有物件以現行複寫組態執行 S3 批次複寫工作。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用 Replication Time Control 並等待舊物件自動出現。"
+      },
+      {
+        "choiceId": "C",
+        "text": "刪除並重新建立複寫規則，觸發所有既有物件的自動複寫。"
+      },
+      {
+        "choiceId": "D",
+        "text": "再次啟用目的儲存貯體的版本控制，重播先前全部上傳的物件。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "即時複寫會自動處理符合規則的新變更，S3 批次複寫則依複寫組態按需處理相容的既有物件。批次作業的完成報告可用於驗證補齊結果。",
+    "choiceExplanations": {
+      "A": "正確。批次複寫可按需複寫相容既有物件並取得工作結果。",
+      "B": "RTC 不會自動補齊即時複寫前建立的既有物件。",
+      "C": "重新建立即時複寫不會觸發既有物件的自動補齊。",
+      "D": "版本控制是複寫的前提之一，但不會自行發起舊資料補齊。"
+    },
+    "practicalNote": "準備有效的清單檔及文件指定的 IAM 權限。讀取完成報告並核對無法複寫的物件版本。\n\n盤點現有複寫組態下符合資格的既有物件版本，準備僅涵蓋本次補齊範圍的清單檔。審查批次作業的工作角色及指定來源與目的端存取權限。先執行小規模測試工作，核對物件內容及複寫狀態，再進行經核准的大規模補齊作業。\n\n透過完成報告區分成功與失敗的物件，核對預期版本與實際版本，重試前依記錄的個別失敗原因進行排查。新建物件的即時複寫仍須另行監控，不應因為一次批次補齊成功，就認定日後上傳的每一筆物件都必定能夠正常複寫。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：批次複寫",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html"
+      },
+      {
+        "label": "AWS 官方文件：既有組態",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-existing-config.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "s3",
+      "multi-region",
+      "replication"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-184",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "旅遊服務以執行個體重新整理功能更新 Amazon EC2 Auto Scaling 群組，並提供所需設定。新舊啟動範本都使用明確版本及 AMI ID。部署期間由 CloudWatch 警示偵測應用程式錯誤，警示進入 ALARM 時須自動恢復原設定。應採用哪一項設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "設定執行個體重新整理的檢查點，但不啟用回滾。"
+      },
+      {
+        "choiceId": "B",
+        "text": "為執行個體重新整理指定警示，並啟用自動回滾。"
+      },
+      {
+        "choiceId": "C",
+        "text": "停用運作狀態檢查並增加所需執行個體數。"
+      },
+      {
+        "choiceId": "D",
+        "text": "對所有新啟動的執行個體設定縮減保護。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "啟用自動回滾的執行個體重新整理可在指定 CloudWatch 警示進入 ALARM 時，恢復重新整理前儲存的 Auto Scaling 群組設定。題目使用明確版本與 AMI ID，符合條件。",
+    "choiceExplanations": {
+      "A": "檢查點只會暫停重新整理，不會因警示自動取消已部署的變更。",
+      "B": "正確。指定警示可使重新整理失敗，自動回滾可撤銷已部署的變更。",
+      "C": "停用運作狀態檢查或擴增執行個體，都無法恢復先前設定。",
+      "D": "縮減保護避免執行個體因縮減被終止，並不會啟動自動回滾。"
+    },
+    "practicalNote": "部署前請固定先前與目標啟動範本的明確版本，並保留其 AMI ID。以具代表性的負載試行重新整理，設定可維持服務容量的最低與最高正常執行個體百分比。除了檢查 EC2 是否能正常啟動，還應選擇可可靠辨識版本異常的應用程式錯誤警示，避免只有機器啟動成功，服務卻已無法正確回應。\n\n在測試環境刻意觸發選定的測試警示，觀察執行個體重新整理狀態及新啟動的替代節點所使用的範本版本。確認先前組態與應用程式健康狀態皆恢復，並記錄復原所需時間。使用動態範本版本或特定 Systems Manager AMI 別名時不支援自動回滾，這應在部署前確認，而不是期待回滾功能自行解決限制。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-refresh-rollback.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "auto-scaling",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "auto-scaling",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "ec2",
+      "auto-scaling",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-185",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "easy",
+    "question": "庫存帳本從 Amazon SQS FIFO 佇列消費單一訊息群組。某筆庫存調整若失敗，須先復原才能處理該群組後續調整。操作人員提議將反覆失敗的訊息自動移至死信佇列。應注意哪個設計風險？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "FIFO 佇列在任何情況下都不能配置死信佇列。"
+      },
+      {
+        "choiceId": "B",
+        "text": "SQS 會自動停止所有群組處理，直到所有死信訊息修復。"
+      },
+      {
+        "choiceId": "C",
+        "text": "死信佇列可在自動重新驅動時保證原始處理順序。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將失敗訊息移至死信佇列，可能讓後續訊息先被處理。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "FIFO 死信佇列可隔離反覆失敗的訊息，但移除該訊息可能使群組中的後續訊息可被取用，違反必須先復原先前調整的順序需求。",
+    "choiceExplanations": {
+      "A": "FIFO 來源佇列可設置相同 FIFO 類型的死信佇列。",
+      "B": "此設定不會要求所有失敗訊息修復才能繼續所有群組。",
+      "C": "之後重新驅動訊息，無法撤銷先前已執行的後續訊息所造成的效果。",
+      "D": "正確。將失敗訊息移至死信佇列可能破壞要求的精確作業順序。"
+    },
+    "practicalNote": "依實際需要維持順序的商業索引鍵劃分庫存事件。在測試環境讓第一筆調整刻意失敗，後面再加入一筆依賴它的調整。除了觀察佇列中的訊息，也要核對帳本是否發生變更，確認第一筆尚未修復時，第二筆不會提前提交。若處理失敗只是被記錄而沒有阻擋後續寫入，便不足以滿足精確順序的條件。\n\n若選擇移至死信佇列，應用程式必須另外維護上述商業規則；稍後重新驅動死信訊息不會撤銷已完成的更新。對反覆失敗及訊息保留期限風險設定警示，並記錄操作人員如何修復最先失敗的調整、確認其實際影響，以及何時明確允許受影響的群組繼續處理，而非只確認佇列內訊息已消失。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "sqs-standard-vs-fifo"
+    ],
+    "tags": [
+      "sqs",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-186",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "零售平台在 Amazon Route 53 有三筆名稱相同且非別名的加權 A 紀錄，權重分別為 80、20 和 0，各自設有運作狀態檢查。兩個正權重端點均失效，但零權重端點仍正常。新的權威 DNS 查詢會收到什麼結果？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "權重為零且運作正常的端點。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只回傳權重為 80 的失效端點。"
+      },
+      {
+        "choiceId": "C",
+        "text": "按照原先權重比例回傳兩個失效的正權重端點。"
+      },
+      {
+        "choiceId": "D",
+        "text": "管理員未將正常端點改為正權重之前，不回傳任何答案。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "加權紀錄都有運作狀態檢查時，Route 53 先考慮正常的非零權重紀錄。若皆失效便考慮零權重紀錄，因此正常的備援端點不用調整權重就可以回應。",
+    "choiceExplanations": {
+      "A": "正確。所有正權重紀錄失效時，Route 53 會考慮零權重紀錄。",
+      "B": "即使設定較高權重，也不能覆蓋此運作狀態檢查的選擇規則。",
+      "C": "零權重紀錄正常時，不會選擇運作失敗的正權重紀錄。",
+      "D": "現有加權及運作狀態檢查政策已使正常的零權重紀錄成為候選項目。"
+    },
+    "practicalNote": "列出三筆權重紀錄及其實際端點所使用的運作狀態檢查，另外建立測試紀錄來驗證，不直接更動正式 DNS 做實驗。分別確認健康的正權重端點可取得查詢，以及所有正權重端點皆失效時，健康零權重端點會成為候選。檢查目標必須對應實際提供服務的端點，不應只看負載平衡設定存在與否。\n\n零權重表示選擇偏好，不代表無條件拒絕存取。驗證時查詢權威名稱伺服器，也要另外觀察遞迴解析器的快取。先前的回應可能直到 TTL 到期才消失；復原測試應納入用戶端重新連線與應用程式就緒狀態，而非假設所有用戶端同時切換。以實測切換過程評估服務需求是否獲得滿足。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html"
+      }
+    ],
+    "relatedServices": [
+      "route53"
+    ],
+    "relatedTerms": [
+      "route53"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "route53",
+      "failover",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-187",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "easy",
+    "question": "縮圖產生服務已在 Auto Scaling 群組使用 EC2 Spot 執行個體，執行可接受中斷的工作。團隊希望執行個體收到重新平衡建議時，Auto Scaling 嘗試主動替換有風險的執行個體，而非等到中斷。應使用哪項功能？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為每個 Spot 執行個體設定縮減保護。"
+      },
+      {
+        "choiceId": "B",
+        "text": "延長既有執行個體的運作狀態檢查寬限期。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在 Auto Scaling 群組啟用 Capacity Rebalancing。"
+      },
+      {
+        "choiceId": "D",
+        "text": "為所有 Spot 執行個體類型開啟 EBS 最佳化。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "Capacity Rebalancing 讓 Auto Scaling 在 Spot 執行個體收到重新平衡建議時主動嘗試替換，因此可能在終止前就啟動替代容量，而不只是中斷後才採取行動。",
+    "choiceExplanations": {
+      "A": "縮減保護不會防止 Spot 中斷，也不會主動啟動替換執行個體。",
+      "B": "運作狀態檢查寬限期不會處理 Spot 重新平衡建議。",
+      "C": "正確。Capacity Rebalancing 嘗試主動替換收到重新平衡建議的執行個體。",
+      "D": "EBS 最佳化影響儲存效能，而非 Spot 容量替換。"
+    },
+    "practicalNote": "規劃可接受中斷的工作節點時，若有足夠容量，應讓替換節點在舊節點仍運作時完成初始化。驗證排程器是否停止將新工作分配給準備離開的節點，並確認尚未完成的工作可正常結束，或透過進度紀錄改由其他執行個體接手。這比單純看見群組啟動了新機器，更能證明工作是否可持續處理。\n\n在測試環境模擬中斷，記錄收到重新平衡建議到替代節點就緒所需時間、尚未完成的工作數量，以及最後處理成功與否。額外 Spot 容量可能無法立即取得，建議也可能接近中斷時才送達。仍要保留進度紀錄、冪等寫入及重試處理，不得依賴保證有足夠時間完成替換。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-capacity-rebalancing.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "auto-scaling"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "auto-scaling"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "ec2",
+      "spot",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-188",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "薪資服務使用已開啟自動備份的 RDS 資料庫執行個體，其引擎與來源、目的區域均支援跨區域備份複寫。公司需要在目的區域保有可還原時間點，但不想在該區域持續運作待命資料庫；事故時可接受建立新執行個體。哪兩項做法符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在來源區域啟用 Multi-AZ 待命執行個體，依賴它進行跨區域復原。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用自動備份跨區域複寫至目的區域。"
+      },
+      {
+        "choiceId": "C",
+        "text": "每年複製一份手動快照，取代自動備份與交易日誌複寫。"
+      },
+      {
+        "choiceId": "D",
+        "text": "假設來源資料庫端點會自動改為導向備份。"
+      },
+      {
+        "choiceId": "E",
+        "text": "在目的區域選擇可用的復原時間，還原為新的資料庫執行個體。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ],
+    "explanation": "跨區域自動備份複寫可轉移快照及交易日誌，而不必持續運作複本資料庫。從目的區域的備份還原至可用的時間點時，會建立新的資料庫執行個體。",
+    "choiceExplanations": {
+      "A": "來源區域的 Multi-AZ 待命資料庫無法提供題目要求的目的區域復原時間點。",
+      "B": "正確。備份複寫將已準備好的快照及交易日誌複製至目的區域。",
+      "C": "低頻率的手動快照無法持續維護要求的自動目的區域復原時間點。",
+      "D": "已複寫備份並非正在運作且可服務原端點的資料庫執行個體。",
+      "E": "正確。使用已複寫備份執行時間點還原，可建立新的資料庫執行個體用於復原。"
+    },
+    "practicalNote": "啟用備份複寫之前，先確認引擎與來源、目的區域的組合受到支援。整理目的區域子網路及安全性設定，確認需要加密時復原流程具有使用目的區域金鑰的權限。定期確認快照和交易日誌是否已複寫至目的區域，不可只根據來源資料庫的最近交易時間，就假設該時間點已可供目的區域還原。\n\n演練時選擇實際可用的還原時間，建立獨立的新資料庫執行個體，透過新端點確認資料內容與連線測試。在驗證完畢前與日常薪資作業隔離，避免測試產生的資料寫入正式流程。記錄實際可復原的時間點及恢復服務所需時間；僅有備份複寫不代表已達成特定的復原點或復原時間目標。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件 1",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReplicateBackups.html"
+      },
+      {
+        "label": "AWS 官方文件 2",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/AutomatedBackups.PiTR.html"
+      }
+    ],
+    "relatedServices": [
+      "rds"
+    ],
+    "relatedTerms": [
+      "rds"
+    ],
+    "relatedComparisons": [
+      "multi-az-vs-read-replica"
+    ],
+    "tags": [
+      "rds",
+      "disaster-recovery",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-189",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "測量公司透過不穩定的連線，將單一大小為 100 GB 的測量檔案上傳至 Amazon S3。可以修改上傳程式，但每個檔案仍須保存為一個物件，且單次傳送失敗時應避免重傳已成功的資料。哪兩項做法搭配可達成需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "發起分段上傳並同時傳送各分段。"
+      },
+      {
+        "choiceId": "B",
+        "text": "中斷後重新透過一次 PutObject 呼叫上傳整個檔案。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將每個分段存為獨立的最終物件，不加以組合。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以同一個上傳 ID 重試失敗的分段，再完成上傳。"
+      },
+      {
+        "choiceId": "E",
+        "text": "使用 S3 Lifecycle 自動將已上傳的分段組合為一個物件。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "D"
+    ],
+    "explanation": "分段上傳支援平行傳送各分段，並能分別重試失敗分段。完成分段上傳時會組合為一個物件，不須讓程式重新上傳已成功的分段。",
+    "choiceExplanations": {
+      "A": "正確。分段上傳將單次上傳拆成可平行傳輸的分段。",
+      "B": "重新傳輸完整檔案會重複傳送已成功的資料，且不符合檔案大小要求。",
+      "C": "保留多個獨立物件不符合單一物件的要求。",
+      "D": "正確。可個別重試失敗分段，再以完成上傳請求組合物件。",
+      "E": "生命週期管理物件保存時間與未完成的上傳，不會自動組合分段。"
+    },
+    "practicalNote": "依服務限制規劃上傳程式的分段大小與平行傳送數量，並考量可用記憶體及網路頻寬。保留上傳 ID 和各分段成功回應，在測試時刻意讓其中一個分段的連線中斷。確認可單獨重試失敗分段，且沒有重新傳送已成功的分段資料。注意速度與可靠性都是要實際量測的結果，不是設定平行數量後便自然獲得。\n\n完成上傳後，讀回最終物件大小，並利用已知的總和檢查碼或其他預期的完整性資訊確認資料，再刪除原始檔案。定義何時判定上傳已放棄，對不再使用的未完成分段執行清理。平行傳送能提供更充分利用頻寬的機會，但當連線原已飽和時，不能保證因此加快速度。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "s3",
+      "multipart",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-190",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "hard",
+    "question": "分析程序在一台 EBS 最佳化的 EC2 執行個體上，同時讀取兩個 Amazon EBS 磁碟區。各磁碟區可持續提供每秒 300 MiB，但執行個體的 EBS 合計持續輸送量上限為每秒 400 MiB。CPU 與 IOPS 並非瓶頸。程序需要兩者合計每秒 550 MiB。應如何調整？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "維持執行個體類型，將各磁碟區輸送量提高至每秒 450 MiB。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只增加兩個磁碟區的配置 IOPS，不變更執行個體。"
+      },
+      {
+        "choiceId": "C",
+        "text": "改用持續 EBS 輸送量超過每秒 550 MiB 的相容執行個體類型。"
+      },
+      {
+        "choiceId": "D",
+        "text": "保留原執行個體類型，增加一個相同的磁碟區。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "EBS 效能受執行個體上限與連接磁碟區合計容量兩者較低者限制。此處磁碟區合計每秒可提供 600 MiB，但執行個體每秒只能提供 400 MiB，因此需提高執行個體的輸送量。",
+    "choiceExplanations": {
+      "A": "執行個體連線仍限制合計輸送量為每秒 400 MiB。",
+      "B": "提高 IOPS 無法解除執行個體層級的輸送量限制。",
+      "C": "正確。提高執行個體層級輸送量上限後，可利用既有磁碟區的輸送容量。",
+      "D": "增加磁碟區無法解除此執行個體的合計輸送量上限。"
+    },
+    "practicalNote": "量測各連接 EBS 磁碟區的循序輸送量，同時記錄 EC2 工作節點實際觀察到的合計輸送量。診斷瓶頸時分開評估 CPU 使用率、IOPS 與輸送量，將執行個體的持續 EBS 上限與各磁碟區配置容量的合計值互相比較，而非只檢查任一項上限。工作負載採用的 I/O 大小也應接近正式環境。\n\n使用相同磁碟區，在相容的候選執行個體上測試具代表性的並行讀取工作負載。記錄突發期間結束後的持續輸送量、CPU 和磁碟行為，以及整體成本。確認新設定達到應用程式目標再變更正式環境。若連接至執行個體的頻寬仍是限制因素，便沒有必要先增加磁碟區配置的輸送量或磁碟區數目。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/ec2/latest/instancetypes/so.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "ebs",
+      "ec2",
+      "throughput",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-191",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "easy",
+    "question": "遙測資料收集器運作於 Amazon EC2，且要接收大量小型網路封包。團隊發現舊版網路驅動程式的虛擬化額外負荷過大，可以遷移至相容的執行個體與作業系統。哪項能力能直接降低此網路負荷？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Elastic Network Adapter 增強型網路功能。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Amazon EBS 最佳化頻寬。"
+      },
+      {
+        "choiceId": "C",
+        "text": "擴大 EBS 磁碟區並增加 IOPS。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將彈性 IP 位址指派給執行個體。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "相容 EC2 執行個體上的 ENA 增強型網路使用 SR-IOV 改善網路封包處理並降低 CPU 額外負荷，效果不同於變更儲存容量或公有 IP 位址。",
+    "choiceExplanations": {
+      "A": "正確。增強型網路透過 SR-IOV 虛擬化提升封包處理速率並降低延遲。",
+      "B": "EBS 最佳化影響儲存流量，而不是此處的網路驅動程式負荷。",
+      "C": "增加磁碟 IOPS 無法取代舊版網路驅動程式。",
+      "D": "彈性 IP 提供穩定的公有位址，不會降低網路虛擬化負荷。"
+    },
+    "practicalNote": "確認選定的執行個體類型、作業系統映像檔與 ENA 相容，且具備適用的網路驅動程式。保留原先正常運作的設定，以便必要時還原。在具代表性的測試中，按照預期到達速率產生小型封包，同時觀察封包處理能力、CPU 使用率與網路延遲。測試資料不需要來自正式客戶，使用可控制的合成流量即可比較。\n\n在相同的輸入負載下比對變更前後指標，並確認程式正確接收及處理事件。增強型網路無法解除所有應用程式、主機或網路瓶頸。如果仍有封包遺失或延遲問題，應分析工作負載處理及執行個體網路上限，而不是沒有證據就增加磁碟 IOPS。確認改善符合實際需求再安排遷移。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "vpc"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "ec2",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-192",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "出版商透過 Amazon CloudFront，從 S3 來源提供符合壓縮條件的未壓縮 JavaScript 與 CSS 物件。希望支援 Gzip 或 Brotli 的 HTTPS 瀏覽器能下載較小的檔案，但不想在來源儲存貯體產生壓縮副本。新快取行為應採用何種設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "僅轉送 Accept-Encoding，停用自動壓縮。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用 Origin Shield，但停用壓縮。"
+      },
+      {
+        "choiceId": "C",
+        "text": "延長快取 TTL，強制所有檢視者使用相同未壓縮內容。"
+      },
+      {
+        "choiceId": "D",
+        "text": "啟用自動壓縮，並在快取政策開啟 Gzip 與 Brotli。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "CloudFront 能壓縮符合條件的來源回應，並依可接受的編碼快取適當版本。因此應啟用自動壓縮，及相應的 Gzip、Brotli 快取政策設定。",
+    "choiceExplanations": {
+      "A": "只轉送標頭不能讓原本提供未壓縮物件的來源產生壓縮內容。",
+      "B": "Origin Shield 可集中來源請求，但不會單獨壓縮檔案。",
+      "C": "延長 TTL 會變更快取新鮮度，不會減少內容大小。",
+      "D": "正確。邊緣自動壓縮及依編碼區分快取的設定，可提供符合條件的壓縮物件。"
+    },
+    "practicalNote": "選擇提供符合條件之靜態資產的快取行為，並啟用自動壓縮以及相對應的快取政策壓縮格式。使用帶有支援值及未帶支援值的 Accept-Encoding HTTPS 請求進行測試，驗證回應的編碼、內容完整性與實際傳輸大小。不要假設每個檔案都符合邊緣壓縮資格，需確認相關物件類型與大小限制。\n\n檢查既有發佈時，先前未壓縮的快取物件可能在到期、逐出或無效化之前持續存在。比較新快取回應，或在自然替換後才評估壓縮效果。除了檢查回應標頭，也應確認瀏覽器實際能正常讀取檔案，並觀察來源請求及檢視者延遲，證明變更確實改善所需的傳遞體驗，而非單純改變設定值。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件 1",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ServingCompressedFiles.html"
+      },
+      {
+        "label": "AWS 官方文件 2",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-key-understand-cache-policy.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront",
+      "s3"
+    ],
+    "relatedTerms": [
+      "cloudfront",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "cloudfront",
+      "cdn",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-193",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "編輯人員更新單一區域的 DynamoDB 資料表項目並收到寫入成功回應。下一次請求已知完整主索引鍵，且在沒有其他寫入的情況下必須立即讀取最新值。現有的全域次要索引查詢偶爾讀到舊值，應改成哪項讀取操作？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在全域次要索引的 Query 設定強一致性讀取參數。"
+      },
+      {
+        "choiceId": "B",
+        "text": "針對基礎資料表執行 GetItem，並將 ConsistentRead 設為 true。"
+      },
+      {
+        "choiceId": "C",
+        "text": "重複對基礎資料表執行最終一致性 GetItem。"
+      },
+      {
+        "choiceId": "D",
+        "text": "改從 DynamoDB Streams 讀取該項目，而不查詢資料表。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "在此區域針對基礎資料表執行強一致性 GetItem，可取得最近一次成功寫入的項目。全域次要索引只支援最終一致性讀取。",
+    "choiceExplanations": {
+      "A": "全域次要索引的查詢不支援強一致性讀取。",
+      "B": "正確。基礎資料表的強一致性讀取會反映前一次成功完成的寫入。",
+      "C": "最終一致性讀取即使重試，仍可能暫時取得舊資料。",
+      "D": "串流是資料異動紀錄，不是強一致性項目查詢介面。"
+    },
+    "practicalNote": "針對需要在同一區域內立即讀取最近寫入結果的操作，記錄完整的基礎資料表主索引鍵。在受控測試中寫入已知資料並確認收到成功回應，在排除其他同時寫入的情況下，以所記錄的索引鍵執行強一致性 GetItem。另以次要索引查詢進行比較，觀察兩種存取機制不同的資料一致性特性，不以偶爾讀到相同值便認定兩者具同樣保證。\n\n只有在需要讀取新鮮資料的操作使用強一致性讀取，因為這比最終一致性讀取耗用更多容量。可以接受傳播延遲的檢視仍可維持適當索引存取模式。隨工作負載增加監控容量耗用及延遲，避免設計假設最終一致性讀取必定會在特定期限內取得新值的重試迴圈。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "rds-vs-dynamodb"
+    ],
+    "tags": [
+      "dynamodb",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-194",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "easy",
+    "question": "票價分析人員使用 Amazon Athena 查詢存放在 S3 的 CSV 檔案。每次查詢需涵蓋所有日期，卻只選取八十個純量欄位中的三個。團隊可以在保留資料的前提下轉換格式。哪項變更可直接減少不必要的欄位讀取？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將所有日期的資料合併為一個大型 CSV 檔案。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將 CSV 依日期分散至新資料夾，查詢時仍讀取全部資料夾。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將資料轉換為 Parquet，並僅選取所需欄位。"
+      },
+      {
+        "choiceId": "D",
+        "text": "重寫每次查詢，使其先選取所有欄位再篩選結果。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "Parquet 等欄式格式可讓 Athena 取得指定的純量欄位，不必讀取每列所有不相關的欄位。若所有日期都需要讀取，僅靠分割區無法排除日期。",
+    "choiceExplanations": {
+      "A": "合併檔案不會消除掃描 CSV 未使用欄位的額外負荷。",
+      "B": "查詢所有日期時，日期分割區並無法排除讀取範圍。",
+      "C": "正確。Parquet 依欄位組織資料，因此能讀取選定的欄位。",
+      "D": "選取所有欄位反而會讀取超出工作負載所需的資訊。"
+    },
+    "practicalNote": "建立一份獨立的轉換後資料集，再考慮將其作為正式輸入。驗證期間應保留原始 CSV 檔案，比較所有日期的紀錄筆數、具代表性的欄值與已知彙總結果。檢查轉換成 Parquet 時是否保留各純量型別，並使原本只需要少數欄位的查詢明確選取所需欄位，以免因查詢方式改變而失去欄式格式的優勢。\n\n使用具代表性資料，在兩種格式上執行相同的 Athena 查詢，比較掃描位元組數及查詢耗時。考量檔案大小與大量小檔案造成的額外負荷，對真正能排除日期的查詢再另外評估使用日期分割區。若查詢加速但結果錯誤便不是可接受的最佳化，應依測試結果選擇實際儲存格式。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+      }
+    ],
+    "relatedServices": [
+      "athena",
+      "s3"
+    ],
+    "relatedTerms": [
+      "athena",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "athena",
+      "analytics",
+      "s3",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-195",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "商品目錄應用程式使用採輪詢路由且已有正常 EC2 目標的 Application Load Balancer 目標群組。新目標會在快取暖機前通過運作狀態檢查，立刻分配完整請求比例會造成過載。團隊希望在註冊後逐漸增加流量比例。哪項設定符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在目標群組啟用慢啟動模式。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用應用程式 Cookie 啟用黏著工作階段。"
+      },
+      {
+        "choiceId": "C",
+        "text": "延長目標群組的取消註冊延遲。"
+      },
+      {
+        "choiceId": "D",
+        "text": "啟用跨可用區域負載平衡。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "ALB 慢啟動模式在設定的時間內逐步增加新目標開始正常運作後的流量，降低暖機時的瞬間壓力。既有正常目標會持續提供服務。",
+    "choiceExplanations": {
+      "A": "正確。慢啟動逐漸增加符合條件且正常的新目標所接收的請求。",
+      "B": "黏著工作階段讓後續請求對應至目標，不會逐步提高新目標流量。",
+      "C": "取消註冊延遲用於移除目標時排空連線，不是新目標暖機。",
+      "D": "跨可用區域負載平衡擴展候選區域，不會逐漸增加新目標比例。"
+    },
+    "practicalNote": "先使用有既有正常目標且採輪詢路由的測試目標群組，因為空群組第一次註冊目標時的慢啟動行為不同。依量測的快取暖機時間選擇慢啟動期間，在具代表性的用戶端負載下註冊一個新目標。確認其正常狀態並觀察收到的請求比例是否逐步增加，而不是只確認已開啟慢啟動選項。\n\n流量逐漸增加時，檢查延遲、請求錯誤、快取活動，以及其他正常目標所承受的負載。如果暖機尚未完成時仍發生過載，應共同檢視暖機期間與運作狀態檢查的就緒條件。慢啟動不會將未就緒的目標變成正常目標；因為最少未完成請求及加權隨機路由不支援慢啟動，所以保持輪詢路由。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
+      }
+    ],
+    "relatedServices": [
+      "elb",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "elb",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "alb",
+      "ec2",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-196",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "預約 API 呼叫使用支援之受管 Java 執行環境的 AWS Lambda 函式。初始化需數秒，不定期的呼叫需要縮短啟動時間，但不維持預先初始化的佈建同時執行容量。相依套件支援快照與還原。哪種部署方式適當？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "啟用 SnapStart，但持續呼叫未發布的 $LATEST 版本。"
+      },
+      {
+        "choiceId": "B",
+        "text": "僅啟用保留同時執行數，強制每個執行環境預先初始化。"
+      },
+      {
+        "choiceId": "C",
+        "text": "啟用 SnapStart，發布函式版本，並透過別名呼叫該版本。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在 $LATEST 啟用佈建同時執行數，且不改變初始化方式。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "SnapStart 在發布相容的函式版本時擷取已初始化的執行環境。呼叫時可從快照復原新執行環境以加快啟動，不須維持固定的佈建同時執行容量。",
+    "choiceExplanations": {
+      "A": "SnapStart 適用於已發布的函式版本，不適用於未發布的版本。",
+      "B": "保留同時執行數配置容量，不會預先初始化執行環境。",
+      "C": "正確。新的執行環境可利用已發布版本的快取初始化快照復原。",
+      "D": "佈建同時執行數不符合需求，而且不能在 $LATEST 設定。"
+    },
+    "practicalNote": "檢視初始化程式，找出必須在每個執行環境保持唯一，或在快照還原後必須更新的資訊。例如測試相依套件在初始化時建立的連線或產生的識別碼，確認還原後仍有效，必要時使用適當的還原掛鉤。發布獨立測試版本即可進行驗證，無須直接修改目前承受正式流量的別名。\n\n透過測試別名，不定期呼叫已發布版本以模擬真實需求，與目前版本比較啟動延遲、總延遲與應用程式結果的正確性。確認呼叫確實送往所需的發布版本，而非未發布的版本。保留先前版本及別名路由作為還原選項。如果未量測實際商業邏輯的執行效率，不應期待此功能連非初始化處理的所有操作都一併加快。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "api-gateway"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "latency",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-197",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "商品目錄 API 使用 Amazon RDS 與 ElastiCache 保存熱門商品明細。讀取時需要填補缺少的快取項目，而應用程式成功更新資料庫後須立即更新快取。團隊可接受額外快取寫入，且所有更新都經相同應用程式。哪種策略符合兩個要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "僅使用延遲載入，寫入時從不更新快取內容。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只將新值寫至快取，不提交至資料庫。"
+      },
+      {
+        "choiceId": "C",
+        "text": "依固定時間表整批更新快取，不受個別項目更新影響。"
+      },
+      {
+        "choiceId": "D",
+        "text": "快取未命中時使用延遲載入，成功更新資料庫後使用同步寫入快取策略。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "延遲載入從 RDS 取得缺少的項目並填入快取；同步寫入策略則在資料庫變更後更新快取，讓應用程式正常成功的更新流程保持快取內容新鮮。",
+    "choiceExplanations": {
+      "A": "單用延遲載入可能讓資料庫更新後的既有快取內容仍然過時。",
+      "B": "只寫入快取會讓持久化的主要資料來源與快取不一致。",
+      "C": "定期更新方式在兩次更新之間仍可存在過時快取。",
+      "D": "正確。延遲載入填補缺少的資料，同步寫入策略在變更提交後更新快取。"
+    },
+    "practicalNote": "對快取中沒有資料的項目進行測試，確認應用程式會由 RDS 取得值並儲存至 ElastiCache。再透過正常應用程式流程更新同一筆資料，驗證快取更新成功後，已提交的資料庫值與快取中的值一致。資料庫應持續作為持久且可信的主要資料來源，不能因為快取中存在值，就忽略資料庫提交的實際結果。\n\n模擬資料庫已提交，但快取尚未完成更新就發生失敗的情境，確認規劃的無效化或重試行為是否符合需求。快取操作與資料庫操作不能被誤認為單一不可分割的交易。使用適當 TTL，監控快取命中狀態與過時資料，並將讀取效能改善與增加的寫入工作、記憶體使用量一起評估，再決定採用何種策略。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+      }
+    ],
+    "relatedServices": [
+      "elasticache",
+      "rds"
+    ],
+    "relatedTerms": [
+      "elasticache",
+      "rds"
+    ],
+    "relatedComparisons": [
+      "rds-proxy-vs-read-replica-vs-elasticache"
+    ],
+    "tags": [
+      "elasticache",
+      "rds",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-198",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "hard",
+    "question": "商品儀表板透過 DynamoDB BatchGetItem 請求 80 個已知項目索引鍵。所有項目都存在，但節流導致只回傳 60 個項目，另有 20 個索引鍵列於 UnprocessedKeys。團隊需要取得剩餘項目，並避免重複讀取與密集重試。哪兩項做法須搭配使用？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將已成功回傳的項目保留在結果中。"
+      },
+      {
+        "choiceId": "B",
+        "text": "丟棄目前回應，立即重送全部 80 個索引鍵。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只對尚未處理的索引鍵使用指數退避重試。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將未處理的索引鍵一律視為不存在的項目。"
+      },
+      {
+        "choiceId": "E",
+        "text": "每次重試改成使用索引鍵篩選條件掃描整張資料表。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ],
+    "explanation": "BatchGetItem 可能回傳部分結果。保留已取得的項目，使用退避機制重試 UnprocessedKeys，而非立即重送全部請求。兩者可避免重新讀取成功項目，並從節流復原。",
+    "choiceExplanations": {
+      "A": "正確。保留已回傳項目能避免重複執行成功的讀取操作。",
+      "B": "重送整批請求會增加不必要的讀取，可能加劇節流。",
+      "C": "正確。針對未處理索引鍵採指數退避方式重試，可處理剩餘工作並降低反覆節流。",
+      "D": "未處理索引鍵表示未完成處理，並不能證明項目不存在。",
+      "E": "已知完整索引鍵時不必掃描整張資料表。"
+    },
+    "practicalNote": "保留最初請求的索引鍵，依回傳項目的實際主索引鍵對應結果，不假設回應有固定排序。在測試中限制部分讀取作業，使回應只包含部分項目，保留已完成取得的項目，再將 UnprocessedKeys 單獨交給採用指數退避的下一次重試。核對最後的結果是否包含每個預期索引鍵各一筆，且沒有因重試而產生重複項目。\n\n規劃有上限的重試政策，無法完成取得時記錄剩餘索引鍵；部分處理的回應與已證明項目不存在是不同情況。在具代表性的負載下觀察節流次數、讀取容量耗用及總延遲。若反覆的批次讀取超出可接受的延遲時間，應分析存取模式與容量，而不是用更密集的方式重送完整索引鍵集合。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchGetItem.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "rds-vs-dynamodb"
+    ],
+    "tags": [
+      "dynamodb",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-199",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "即時 TCP 服務使用標準 AWS Global Accelerator，且有多個正常的 EC2 端點。用戶端各有穩定且不同的來源 IP 位址，但會以不同來源連接埠建立連線。服務希望同一用戶端的新連線優先使用仍正常的相同端點。哪項接聽程式設定支援此行為？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將用戶端親和性設為 NONE，對來源及目的連接埠進行雜湊。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將接聽程式的用戶端親和性設為 SOURCE_IP。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將所有端點群組的流量撥盤設為零。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將端點運作狀態檢查的間隔延長。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "SOURCE_IP 親和性以 IP 位址雜湊選擇端點，而非使用包含連接埠的預設五元組，讓 IP 穩定的用戶端較能在端點仍符合資格時建立到相同端點的新連線。",
+    "choiceExplanations": {
+      "A": "沒有親和性時，來源連接埠變更會影響用來選擇端點的五元組。",
+      "B": "正確。來源 IP 親和性使用來源及目的 IP 位址，而不是連接埠。",
+      "C": "流量撥盤控制區域流量比例，無法設定此親和性行為。",
+      "D": "運作狀態檢查間隔影響偵測狀態的時間，不會將用戶端連線分組。"
+    },
+    "practicalNote": "使用測試接聽程式比較預設五元組及來源 IP 親和性對連線選擇的差異。從相同且穩定的 IP 位址開啟使用不同來源連接埠的連線，記錄實際選擇的端點。再測試不同來源 IP 位址，以及使測試端點無法服務後的情況，不預先假設會出現特定雜湊分配比例。以實際觀察確認變更能支援應用程式需求。\n\n用戶端親和性輔助連線選擇，但無法保存應用程式工作階段資料，也不會防止可用性改變時重新選擇端點。共用 NAT 的數個用戶端可能具有相同的可見來源位址。應監控負載分配及重新連線行為，並依需求評估是否將工作階段狀態儲存在獨立位置，以承受連線重新導向時可能造成的影響。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/us_en/global-accelerator/latest/dg/about-listeners-client-affinity.html"
+      }
+    ],
+    "relatedServices": [
+      "elb",
+      "route53"
+    ],
+    "relatedTerms": [
+      "elb",
+      "route53"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "global-accelerator",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-200",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "easy",
+    "question": "博物館的 Amazon ECS 服務採滾動部署，且任務已註冊至 ALB 目標群組。各請求的處理成本相近，團隊希望任務數量依各目標的平均請求負載調整，而非整體網路流量。應使用哪個預先定義的目標追蹤指標？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ALBRequestCountPerTarget。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ECSServiceAverageMemoryUtilization。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ECSServiceAverageCPUUtilization。"
+      },
+      {
+        "choiceId": "D",
+        "text": "容器映像檔儲存庫的總儲存位元組數。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "ECS 目標追蹤可以利用 ALBRequestCountPerTarget，依 ALB 目標群組每個目標的請求輸送量目標調整所需任務數量。",
+    "choiceExplanations": {
+      "A": "正確。此指標直接量測 Application Load Balancer 的每個目標請求負載。",
+      "B": "記憶體指標量測使用率，而非所需的每個目標請求數。",
+      "C": "CPU 使用率可供擴展參考，但無法直接表示每個目標請求數目標。",
+      "D": "容器映像檔儲存量與服務目前的請求負載無關。"
+    },
+    "practicalNote": "使用 Application Load Balancer 後方具代表性的 ECS 任務進行負載測試，依實測回應時間及錯誤情形，決定每個目標請求數的安全追蹤值。針對實際目標群組設定政策，並設合理的任務數量上下限，使服務有適當的擴展空間。保持題目的滾動部署前提，因為藍綠部署類型不支援此預先定義指標。\n\n提高再降低測試需求量，觀察實際所需與執行中的任務數、正常註冊目標數及請求指標。確認新啟動的任務能在額外需求導致服務品質下降前就緒。如果各請求的處理工作量差異很大，應重新評估每個目標請求數是否仍具代表性，採用量測所得工作負載特性作為選擇依據，而非只看指標名稱。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件 1",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-autoscaling-targettracking.html"
+      },
+      {
+        "label": "AWS 官方文件 2",
+        "url": "https://docs.aws.amazon.com/autoscaling/application/userguide/target-tracking-scaling-policy-overview.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs",
+      "elb"
+    ],
+    "relatedTerms": [
+      "ecs",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "compute",
+      "alb",
+      "auto-scaling",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-201",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "easy",
+    "question": "分析節點需要一個持久的 4 TiB Amazon EBS 資料磁碟區，整天執行循序日誌讀取。開機磁碟已獨立，所需標稱基準輸送量為每秒至少 120 MiB，且不能仰賴突發點數。不需要高隨機 I/O 效能。哪種低成本磁碟區適合？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "針對低延遲隨機存取的佈建 IOPS SSD io2。"
+      },
+      {
+        "choiceId": "B",
+        "text": "針對循序資料存取的輸送量最佳化 HDD st1。"
+      },
+      {
+        "choiceId": "C",
+        "text": "主要用於不常存取資料的 Cold HDD sc1。"
+      },
+      {
+        "choiceId": "D",
+        "text": "終止執行個體時會遺失資料的 EC2 執行個體存放區。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "輸送量最佳化 HDD st1 針對頻繁的循序 I/O 設計，標稱基準輸送量為每 TiB 每秒 40 MiB，4 TiB 時符合每秒 120 MiB 的需求。相同容量的 sc1 基準只有每秒 48 MiB。",
+    "choiceExplanations": {
+      "A": "佈建 IOPS SSD 適合高要求交易負載，本題循序讀取無須高階隨機存取效能。",
+      "B": "正確。4 TiB 的 st1 基準輸送量為每秒 160 MiB，適合此循序讀取。",
+      "C": "4 TiB 的 Cold HDD 基準輸送量為每秒 48 MiB，低於需求。",
+      "D": "執行個體存放區不符所要求的持久 EBS 資料磁碟區。"
+    },
+    "practicalNote": "長時間循序讀取時，應依候選磁碟區容量計算標稱基準輸送量，不要假設儲存類型公布的最大輸送量可以持續達到。容量為 4 TiB 時，st1 標稱基準為每秒 160 MiB，而 sc1 是每秒 48 MiB。先將這兩個值與每秒 120 MiB 的需求比較，再考量實際價格與磁碟區類型，不應只因容量相同而視為效能相同。\n\n使用具代表性的已掛載資料磁碟區，以預期的 I/O 大小執行夠長時間的測試，避免突發點數掩蓋持續效能。也要檢查執行個體層級的 EBS 輸送量限制。檢視現行磁碟區費用，並保留獨立的開機磁碟，因為 st1 不支援開機。若實際存取轉為主要執行小型隨機 I/O，應重新比較 SSD 類型。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "ebs",
+      "storage",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-202",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "測試團隊將大型暫存檔直接上傳至 S3 Standard-IA，在未啟用版本控制的一般用途儲存貯體中保存七天後永久刪除。財務發現費用涵蓋超過實際七天的儲存期間。應以哪項解釋作為後續成本比較依據？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "S3 Standard-IA 在最初 30 天禁止刪除物件。"
+      },
+      {
+        "choiceId": "B",
+        "text": "即使沒有版本控制，S3 也會隱藏保留非目前版本物件 30 天。"
+      },
+      {
+        "choiceId": "C",
+        "text": "超出的費用一定來自已刪除資料的擷取。"
+      },
+      {
+        "choiceId": "D",
+        "text": "S3 Standard-IA 至少收取 30 天儲存費，包含提早刪除費用。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "S3 Standard-IA 有 30 天最低儲存費用。即使物件已在第 30 天前永久刪除且不需繼續儲存，仍會計入最低期限的剩餘費用。",
+    "choiceExplanations": {
+      "A": "最低儲存天數是計費規則，不是禁止刪除的保留鎖定。",
+      "B": "未啟用版本控制的儲存貯體執行一般刪除時，不會產生非目前版本。",
+      "C": "擷取費用為獨立費用，無法解釋最低儲存天數的計費規則。",
+      "D": "正確。未滿 30 天刪除，仍須依比例支付剩餘最低儲存期間的費用。"
+    },
+    "practicalNote": "估算費用時應同時納入物件年齡與預期擷取次數。直接上傳至 Standard-IA 的暫存測試物件若只保留七天，永久刪除後仍需支付 30 天最低儲存期間的剩餘費用。使用相同測試資料集比較 Standard 的實際儲存期間與各候選方案的相關請求及擷取費用，避免只以單位儲存價格判斷哪個方案較便宜。\n\n在受控測試中，獨立於計費結果確認版本控制狀態及物件是否永久刪除，並在測試結束後檢查相關費用明細。最低儲存期間並非物件仍存在的保證。將具有不同保留期間的資料分別放入可識別的字首或儲存貯體，方便未來依據實際存取頻率及資料生命週期挑選儲存策略。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "s3",
+      "storage-class",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-203",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "hard",
+    "question": "媒體團隊購買每小時承諾用量為 10 美元的 Compute Savings Plans。某一小時符合資格的用量按方案費率計為 6 美元，下一小時為 14 美元，且沒有其他適用折扣或符合資格的工作負載。哪兩項敘述正確描述承諾與計費行為？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "第一小時未使用的 4 美元承諾額仍須支付。"
+      },
+      {
+        "choiceId": "B",
+        "text": "第一小時未使用的 4 美元會自動抵銷下一小時用量。"
+      },
+      {
+        "choiceId": "C",
+        "text": "第二小時超出承諾額的用量依適用隨需費率計費。"
+      },
+      {
+        "choiceId": "D",
+        "text": "承諾額除了符合資格的運算用量，也涵蓋 EBS 磁碟區儲存費。"
+      },
+      {
+        "choiceId": "E",
+        "text": "月底會將承諾額調低至實際用量。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ],
+    "explanation": "Savings Plans 以方案費率對應固定的每小時用量承諾。未用完的金額不能跨小時移轉，因此第一小時承諾未充分利用，第二小時未涵蓋的使用量按適用隨需費率計費。",
+    "choiceExplanations": {
+      "A": "正確。即使符合資格的用量未達承諾額，每小時承諾仍須支付。",
+      "B": "未使用的每小時承諾額不能結轉到另一個小時。",
+      "C": "正確。符合資格且超出每小時承諾額的用量，以適用隨需費率計費。",
+      "D": "Compute Savings Plans 不適用於 EBS 儲存費用。",
+      "E": "已購買的承諾額不會依每月實際用量回溯調低。"
+    },
+    "practicalNote": "評估購買 Compute Savings Plans 時，應以每小時符合資格的工作負載用量為基準，不只查看每月平均值。題目中第一小時方案費率計算的用量為 6 美元，但 10 美元承諾額仍須支付，且未使用的承諾額不能結轉至後續以方案費率計算用量為 14 美元的小時。後一小時的超額部分須按適用隨需費率計費。\n\n檢視使用率，找出已購買的承諾額實際使用了多少；再檢視涵蓋率，了解有多少符合資格的用量未獲得 Savings Plans 優惠。更新或變更購買規劃時，應依實際工作負載和適用費率評估。不可將 EBS 儲存等不符合資格的費用當作承諾涵蓋的運算用量，也要保留尖峰與閒置的差異作為決策依據。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件 1",
+        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/sp-applying.html"
+      },
+      {
+        "label": "AWS 官方文件 2",
+        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "lambda",
+      "fargate"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "lambda",
+      "fargate"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "ec2",
+      "lambda",
+      "compute",
+      "cost",
+      "savings-plans"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-204",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "檔案管理團隊保留每月 Amazon EBS 快照五年。標準層的一份增量快照與其他快照共用資料區塊。準備封存前，團隊須估算儲存量並確認能否直接由封存副本快速建立磁碟區。哪項敘述正確？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "封存會把快照轉成完整快照，建立磁碟區前需將其還原至標準層。"
+      },
+      {
+        "choiceId": "B",
+        "text": "封存後仍為增量快照，可直接由封存副本建立磁碟區。"
+      },
+      {
+        "choiceId": "C",
+        "text": "封存後變為完整快照，但仍可直接在封存層建立磁碟區。"
+      },
+      {
+        "choiceId": "D",
+        "text": "保留增量形式封存，只要刪除其他標準層快照即可縮短所需還原時間。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "增量 EBS 快照封存時會轉為完整快照，建立磁碟區之前須還原至標準層。因此儲存費比較與復原規劃都必須納入這兩項特性。",
+    "choiceExplanations": {
+      "A": "正確。封存層儲存完整快照，建立磁碟區之前須先還原。",
+      "B": "封存程序將增量快照轉為完整快照，而且不支援直接建立磁碟區。",
+      "C": "完整的封存副本仍必須先還原至標準層才能使用。",
+      "D": "快照會轉成完整快照，刪除標準層快照也不能免除封存還原要求。"
+    },
+    "practicalNote": "選擇封存前整理現有快照、保留期間及所要求復原時間。比較封存時的完整快照大小與標準層採增量方式儲存的資料量，不能假設封存後仍只儲存變更的區塊而估算費用。同時考量最低封存期間及還原費用，並確認備份保留政策允許相對應的最低期間，避免封存層的低單位價格造成錯誤判斷。\n\n選用可容許封存還原延遲的代表性快照進行隔離復原演練。先還原至標準層，之後建立磁碟區，再於獨立測試執行個體驗證預期資料。記錄從發起還原到資料驗證完成的時間，對無法等待封存還原的復原目標保留標準層快照。不要僅為嘗試縮短封存還原時間而刪除其他快照。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件 1",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html"
+      },
+      {
+        "label": "AWS 官方文件 2",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive-considerations.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ebs"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "ebs",
+      "storage",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-205",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "easy",
+    "question": "公司希望測試 AWS Lambda 函式使用 arm64 是否具有較佳性價比。目前使用為 x86_64 編譯的原生二進位相依套件與 Lambda 層。切換指令集架構後，應用程式仍須正常運作。測試前應處理哪項前置條件？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "保留 x86_64 原生二進位檔，因為 Lambda 在執行時會自動轉譯。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將原生二進位檔及相依套件重新建置或換成相容 arm64 的版本。"
+      },
+      {
+        "choiceId": "C",
+        "text": "延長函式逾時時間，不變更任何相依套件。"
+      },
+      {
+        "choiceId": "D",
+        "text": "直接切換至 arm64，保留既有層的二進位檔並使用保留同時執行數。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "arm64 Lambda 可帶來更好的性價比，但原生相依套件須針對目標架構建置。在進行代表性的測試前，要重新建置或替換不相容的二進位檔。",
+    "choiceExplanations": {
+      "A": "Lambda 不會在不同指令集架構間自動轉譯不相容的原生相依套件。",
+      "B": "正確。部署前原生套件、Lambda 層及其他相依套件必須支援 arm64。",
+      "C": "逾時設定無法讓 x86_64 二進位檔在 arm64 架構執行。",
+      "D": "保留同時執行數控制容量，不能解決層內二進位檔不相容的問題。"
+    },
+    "practicalNote": "盤點函式套件、Lambda 層及擴充功能中包含的原生二進位檔。確認 arm64 相容性，或針對目標指令集架構重新建置不相容的每項相依套件，包括負責產生部署產物的工具。保留原先可正常運作的 x86_64 版本，避免在沒有經過驗證的情況下遷移，導致無法恢復至既有的建置成果。\n\n使用具代表性的一組輸入呼叫 arm64 候選方案，與原函式比較輸出正確性、錯誤、計費期間和性價比。不同架構有機會改善性價比，但並非所有工作負載都會有相同的改善。依量測結果決定遷移是否值得，並保留明確的回復流程，以應對部署後發現相依套件仍不相容的情況。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "cost",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-206",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "hard",
+    "question": "Lambda 影像處理函式需要至少 1,200 MB 暫存磁碟。四個已測試的處理方案使用不同磁碟容量及計費期間，記憶體、架構、呼叫數與每單位暫存費率均相同。哪項方案符合容量需求，且僅比較額外暫存儲存費時最低？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "暫存儲存空間 1,536 MB，計費期間 8 秒。"
+      },
+      {
+        "choiceId": "B",
+        "text": "暫存儲存空間 2,048 MB，計費期間 4 秒。"
+      },
+      {
+        "choiceId": "C",
+        "text": "暫存儲存空間 4,096 MB，計費期間 3 秒。"
+      },
+      {
+        "choiceId": "D",
+        "text": "暫存儲存空間 1,024 MB，計費期間 2 秒。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Lambda 內含 512 MB 暫存儲存空間，不另收暫存儲存費。比較計費容量乘計費期間，配置 2,048 MB 的可行方案為 6 GB 秒，低於另外兩個可行方案的 8 與 10.5 GB 秒。",
+    "choiceExplanations": {
+      "A": "計費容量為 1 GB 乘以 8 秒，即 8 GB 秒。",
+      "B": "正確。超過內含的 512 MB 部分為 1.5 GB，乘以 4 秒等於 6 GB 秒。",
+      "C": "計費容量為 3.5 GB 乘以 3 秒，即 10.5 GB 秒。",
+      "D": "此配置無法符合至少 1,200 MB 的暫存磁碟容量需求。"
+    },
+    "practicalNote": "記錄具代表性的影像處理工作實際需要的暫存磁碟容量，包括同時存在的所有中間檔案。評估可行方案的額外暫存儲存費用時，先從各設定容量扣除內含的 512 MB，再乘以計費期間，並排除無法容納檔案的設定。不可將實際寫入位元組數直接視為配置容量，也不能因某個方案費用較低就忽略最低容量需求。\n\n測試所選設定的輸出正確性及剩餘暫存容量。另行比較運算與請求費用，因為額外暫存儲存用量最少的處理設定，不一定是整體最便宜的方案。保留實測尖峰磁碟用量及計費期間作為未來調整容量的依據，也不能依賴不同執行環境之間仍保有先前寫入的暫存內容。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件 1",
+        "url": "https://aws.amazon.com/lambda/pricing/"
+      },
+      {
+        "label": "AWS 官方文件 2",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-ephemeral-storage.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "storage",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-207",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "訓練入口網站使用支援此功能的 Aurora Serverless v2 寫入執行個體，夜間閒置時沒有作用中的連線，也無其他功能阻止自動暫停。團隊可接受恢復延遲，希望長時間閒置時自動停止運算消耗，同時保留資料庫儲存空間。哪項設定符合要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將最低容量維持在 0.5 ACU，並延長閒置連線逾時。"
+      },
+      {
+        "choiceId": "B",
+        "text": "夜間刪除資料庫叢集，每天早上建立空白叢集。"
+      },
+      {
+        "choiceId": "C",
+        "text": "設定 RDS 儲存自動擴展並降低儲存上限。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將最低容量設為 0 ACU，並設定自動暫停的閒置期間。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "相容的 Aurora Serverless v2 設定中，最低容量為零 ACU 時，達到指定閒置間隔便可自動暫停。暫停運算不等於刪除資料庫，儲存及其他適用費用仍然存在。",
+    "choiceExplanations": {
+      "A": "非零最低容量會使執行個體無法在零 ACU 自動暫停。",
+      "B": "刪除叢集無法保留要求的既有資料庫儲存空間。",
+      "C": "儲存自動擴展不是設定無伺服器運算容量或暫停行為的功能。",
+      "D": "正確。支援此功能的 Aurora Serverless v2 執行個體可在最低容量為零時因閒置而自動暫停。"
+    },
+    "practicalNote": "開啟自動暫停前，應確認引擎版本及叢集組態符合支援條件，並留意可能妨礙暫停的連線與功能。使用沒有使用者作用中連線的隔離測試環境，將最低容量設為零並指定閒置期間。待該期間經過後，檢查實際容量指標及狀態，而不是直接假設設定了自動暫停就一定可以節省相應的費用。\n\n透過應用程式平常的連線方式重新連線，量測第一筆請求需要多長時間，並確認恢復後服務是否正常運作。依觀察到的恢復延遲驗證重試及逾時行為。記錄閒置與作用期間的運算消耗，並且為資料庫儲存及其他適用費用保留預算，即使運算執行個體已暫停這些費用仍可能存在。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html"
+      }
+    ],
+    "relatedServices": [
+      "aurora",
+      "rds"
+    ],
+    "relatedTerms": [
+      "aurora",
+      "rds"
+    ],
+    "relatedComparisons": [
+      "rds-vs-dynamodb"
+    ],
+    "tags": [
+      "aurora",
+      "rds",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-208",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "教學影片網站使用 Amazon CloudFront 按用量計費的傳遞服務，在主要市場外只有少數檢視者。網站希望選擇費率較低的邊緣位置群組以改善傳遞費用，可接受部分檢視者延遲提高，但需維持全球皆能存取。哪項發佈設定符合此取捨？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "確認涵蓋區域後，選擇限制範圍較窄的 CloudFront 價格級別。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用地理限制，拒絕所有主要市場外的檢視者。"
+      },
+      {
+        "choiceId": "C",
+        "text": "停用 CloudFront，將所有檢視者直接導向來源。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將快取 TTL 降為零，讓檢視者永遠向來源取得內容。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "較窄的 CloudFront 價格級別使用較有限範圍的邊緣位置。價格級別以外的檢視者仍能存取發佈，但延遲可能增加。可接受此延遲時，適合考慮這類取捨。",
+    "choiceExplanations": {
+      "A": "正確。價格級別限制使用的邊緣位置群組，但仍可維持全球檢視者存取。",
+      "B": "地理限制會封鎖存取，違反全球皆可存取的要求。",
+      "C": "移除 CDN 無法實現所要求的邊緣位置價格取捨。",
+      "D": "停用快取會增加來源流量，但不會選擇較低費率的邊緣位置群組。"
+    },
+    "practicalNote": "先檢視檢視者的實際地理分布、傳遞流量及現行 CloudFront 按用量計費價格級別明細。比較各價格級別所涵蓋的邊緣位置群組與適用傳遞費率，不假設所有位置皆適用相同價格。在採用範圍較有限的級別前，應確認主要市場以外的檢視者可接受的延遲程度，明確區分成本目標與效能需求。\n\n變更測試發佈的價格級別，從新級別範圍內外具代表性的地點量測請求成功情形及檢視者延遲。取得實際用量資料後，再將傳遞成本與先前設定比較。地理存取政策與計費分開規劃，因為價格級別不是授權控制。如果延遲或傳遞品質未達經量測的需求，則將價格級別恢復至範圍較廣的原設定。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件 1",
+        "url": "https://docs.aws.amazon.com/cloudfront/latest/APIReference/API_UpdateDistribution.html"
+      },
+      {
+        "label": "AWS 官方文件 2",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesGeneral.html#DownloadDistValuesPriceClass"
+      },
+      {
+        "label": "AWS 官方文件 3",
+        "url": "https://aws.amazon.com/cloudfront/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront"
+    ],
+    "relatedTerms": [
+      "cloudfront"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "cloudfront",
+      "cdn",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
   }
 ]
