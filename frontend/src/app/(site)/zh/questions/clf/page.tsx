@@ -83,7 +83,7 @@ export default function ChineseClfQuestionsPage() {
               </p>
             </div>
           ) : (
-            <QuestionListClient questions={questions} locale="zh" />
+            <QuestionListClient exam="CLF-C02" questions={questions} locale="zh" />
           )}
         </div>
       </section>

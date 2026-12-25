@@ -75,7 +75,7 @@ export function AifQuestionsPage({ locale }: { locale: QuestionDetailLocale }) {
           <QuestionDomainCountTiles summaries={categorySummaries} variant="aif" unit={copy.unit} />
         )}
       </header>
-      <QuestionListClient locale={locale} questions={questions} categories={AIF_QUESTION_CATEGORIES} />
+      <QuestionListClient exam="AIF-C01" locale={locale} questions={questions} categories={AIF_QUESTION_CATEGORIES} />
     </div>
   );
 }
