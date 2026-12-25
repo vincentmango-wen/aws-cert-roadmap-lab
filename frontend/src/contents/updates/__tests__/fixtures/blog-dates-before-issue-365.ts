@@ -3,6 +3,7 @@ import type { ArticleCandidate } from "../../types";
 const recordedDates = new Map([
   ["blog-004", "2026-06-01"],
   ["blog-007", "2026-08-20"],
+  ["blog-008", "2026-11-09"],
   ["blog-009", "2026-08-20"],
   ["blog-010", "2026-08-02"],
   ["blog-013", "2026-08-20"],
@@ -18,7 +19,13 @@ export function beforeIssue365Corrections(articles: ArticleCandidate[]): Article
       const translation = article.translations[locale];
       if (!translation) continue;
       translation.updatedAt = updatedAt;
-      translation.correctionNotes = { entries: [], errors: [] };
+      translation.correctionNotes =
+        article.id === "blog-008"
+          ? {
+              entries: translation.correctionNotes?.entries.filter(({ date }) => date === "2026-11-09") ?? [],
+              errors: translation.correctionNotes?.errors ?? [],
+            }
+          : { entries: [], errors: [] };
     }
   }
   return historical;

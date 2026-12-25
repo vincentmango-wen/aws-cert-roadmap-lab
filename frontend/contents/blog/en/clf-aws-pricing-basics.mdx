@@ -16,73 +16,105 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-11-09"
+updatedAt: "2026-12-24"
 ---
 
 # AWS Pricing Basics for Cloud Practitioner
 
-Pricing is something you cannot skip when learning AWS. The Cloud Practitioner exam asks not only about technical services, but also about billing, pricing, support, and cost management.
+Cloud Practitioner asks about billing, pricing, and cost management as well as service names. Before building a learning portfolio, list what you will create, how you will use it, and what each resource measures. This article uses a hypothetical static website, not an actual account or production invoice.
 
 ## Summary
 
-The core idea of AWS pricing is "pay only for what you use." But each service charges for different things. You need to understand what is billed: storage, requests, data transfer, runtime, and so on.
+Pay-as-you-go is a fundamental AWS pricing model, but free allowances, long-term commitments, and flat-rate plans have different conditions. Before creating a resource, identify what produces usage, what may still cost money when nobody visits, and which offers or credits your account qualifies for. Explaining a billing line item matters more than memorizing a regional rate.
 
 ## Pay-as-you-go
 
 ![S3: storage and requests. Lambda: invocations and duration. CloudFront: transfer and requests.](/images/blog/clf-aws-pricing-basics/billing-units.en-240.jpg)
 
-Most AWS services use pay-as-you-go pricing. For example, S3 charges for storage and requests, Lambda charges for execution count and duration, and CloudFront charges for data transfer and requests.
+The illustration shows common pay-as-you-go (PAYG) meters, not the only possible plans or costs. S3 measures storage and different kinds of requests. Lambda charges for requests and compute, whose usage depends on allocated memory and billed duration. CloudFront's PAYG model includes viewer data transfer and requests.
 
-The important thing is to separate services that tend to incur fixed costs just by being created from services that only charge when you use them.
+Storage depends on how long data is retained, and transfers depend on the source and destination. For instance, a hypothetical Lambda with 128 MB of memory, one million invocations and a billed duration of 0.2 seconds per invocation consumes 25,000 GB-seconds. Larger memory can reduce duration; compare measured compute usage rather than assuming a larger allocation always costs more. Other configurations and features may have their own charges.
 
-## Free Tier
+## Worked example: serving a static website
 
-Check the account creation date and plan before estimating a free deployment. Accounts created before 2025-07-15 remain on the legacy program, whose 12-month offers were time-limited. Eligible new customers receive USD 100 in credits and can earn up to another USD 100. The Free plan lasts up to six months or until credits run out, whichever comes first; it does not charge until you upgrade to Paid. Paid-plan usage beyond applicable credits or outside eligible offers is billed. Always Free allowances still have usage limits.
+Assume a bucket in US East (N. Virginia, us-east-1), with 10 GB in S3 Standard for one month and 1,000 PUTs. CloudFront serves 100,000 viewer requests and 20 GB to viewers. Assume 20,000 GETs reach S3. Choose S3 and CloudFront because the content consists of static files, not an application that needs a continuously running server. The number of origin GETs is an explicit assumption, not a guaranteed cache hit ratio.
 
-The FAQ checked on 2026-11-09 gives conflicting credit-expiry descriptions: General Q6 says six months, while Free Plan Q8 says twelve months after account creation following an upgrade. Do not assume either duration applies to every account. Confirm your own expiry in Settings Portal or the Billing Credits page, and verify eligible services before launching this architecture. AWS Budgets notifications help monitor costs; they are not a guarantee that all resources stop at the budget threshold.
+Using illustrative US East reference rates from the official S3 pricing page, calculate three S3 meters before any applicable credits, allowances or tax. Check your actual Region, storage class, pricing tier, and current rates before deploying.
 
-AWS offers a Free Tier. However, "Free Tier" does not mean everything is free forever. There are conditions on time period, usage amount, and which services qualify.
+| S3 meter | Assumed usage | Reference rate (USD) | Amount (USD) |
+|---|---|---|---|
+| Standard storage | 10 GB-month | 0.023 / GB-month | 0.230 |
+| PUT | 1,000 | 0.005 / 1,000 | 0.005 |
+| GET | 20,000 | 0.0004 / 1,000 | 0.008 |
+| S3 subtotal | | | 0.243 |
 
-For personal projects, instead of relying only on the Free Tier, it is more important to set up AWS Budgets so you get notified about unexpected charges.
+Viewer requests and origin GETs are different meters. Data transfer from an AWS S3 origin to CloudFront is waived, but storage and origin requests are not automatically free. If the account has enough remaining monthly PAYG CloudFront free usage allowance, the assumed viewer requests and transfer cost zero for those two meters. The S3 subtotal still needs its own eligibility check. DNS, other features, invalidations, logs and tax are outside the example, so the table is not a promise of a zero total bill.
+
+Validate the estimate by entering these assumptions and the chosen plan into AWS Pricing Calculator or matching the official rate table. After running a real workload, filter Cost Explorer by time period, service and usage type. If cost diverges, find out whether the changed meter is viewer requests, origin requests or file size before changing the cache or release process. This is more useful than immediately buying a commitment.
+
+## Free Tier: account offers and CloudFront plans are different
+
+Check the creation date and account plan. Accounts created before 2025-07-15 are on the legacy program, whose twelve-month offers were time-limited. Eligible new customers receive USD 100 of credits and can earn up to USD 100 more. The Free plan ends after six months or when credits run out, whichever comes first, and does not charge before an upgrade to Paid. Paid-plan usage beyond applicable credits or outside eligible offers can be billed. Always Free allowances have usage limits too.
+
+The FAQ checked on 2026-11-09 gave conflicting expiry descriptions: General Q6 said six months, while Free Plan Q8 described twelve months from account creation after an upgrade. The same discrepancy was present when checked again on 2026-12-24. Confirm your own expiry in Settings Portal or Billing Credits and check service eligibility before creating resources.
+
+CloudFront has separate pricing plans. PAYG offers monthly free usage of 1 TB of data transfer out and 10 million HTTP/HTTPS requests across the account, with one shared allowance for consolidated billing in an organization. Usage beyond that allowance is billed at applicable rates. The CloudFront Free flat-rate plan instead costs USD 0 per month per distribution and includes allowances of 100 GB and 1 million requests. Plan-covered features do not incur overage charges, but sustained or unusual excess usage can affect delivery; this is not unlimited service. Accounts using AWS Free Tier are ineligible for flat-rate plans. Check account eligibility and feature requirements rather than adding the free allowances from two plans together.
 
 ## Services that tend to incur fixed costs
 
 ![Some resources can bill while idle. Check each configuration before use. Remove unused experiments.](/images/blog/clf-aws-pricing-basics/idle-cost-check.en-240.jpg)
 
-Common examples beginners should watch out for are NAT Gateway, RDS, ALB, EC2, and OpenSearch. These can keep running up charges depending on configuration and usage, so you should be careful with them in a personal MVP.
+NAT Gateway, RDS, ALB, EC2 and OpenSearch may incur costs without viewer traffic, depending on configuration and running state. NAT Gateway, for example, has time-based and data processing charges. Zero bytes processed does not remove the hourly charge for a provisioned gateway. For a resource present for about 730 hours in a month, multiply its relevant hourly rate by 730. Stopping an EC2 instance does not necessarily eliminate charges for retained EBS volumes.
 
-In this project, the MVP avoids EC2, RDS, NAT Gateway, and ALB, and instead uses S3, CloudFront, API Gateway, Lambda, and DynamoDB.
+This project's MVP uses S3, CloudFront, API Gateway, Lambda and DynamoDB instead of keeping EC2, RDS, NAT Gateway and ALB resources running. That is a design decision to reduce standing costs, not a promise that serverless is free. Check for retained volumes, backups and logs after an experiment as well as running services.
+
+## Common misconception: discounts do not always require a commitment
+
+Savings Plans involve committing to a dollar amount of usage per hour for one or three years, with coverage determined by the plan. Reserved Instances give a discount under specified terms and service configurations over a one- or three-year term. EC2 Spot Instances use spare capacity without a comparable long-term usage commitment, but AWS can interrupt them when it needs capacity. Spot fits jobs that can tolerate interruptions and retries.
+
+For an unpredictable learning workload, begin on demand and measure usage patterns before committing. Consider Spot for a retryable batch job, rather than making an interruption-sensitive workload depend on a single Spot Instance solely because it costs less.
 
 ## Services used for cost management
 
-AWS Budgets is for budget alerts, and Cost Explorer is for analyzing costs by service. Budgets tells you "you went over the limit," and Cost Explorer helps you figure out "where the money went."
+AWS Budgets can notify you based on a budget and configured conditions. Cost Explorer analyzes costs by time, service and usage type. Budget notifications may be delayed; optional Budget Actions can take configured actions under supported conditions, not guarantee every resource stops at a threshold. Decide what budget you accept, where notifications should go, and how you will check resources with standing costs.
 
 ## Key points for the exam
 
-- AWS pricing is pay-as-you-go by default
-- The Free Tier has conditions
-- Budgets is used for budget management
-- Cost Explorer is used for cost analysis
-- Savings Plans and Reserved Instances offer discounts for long-term usage
+- Budget alert: AWS Budgets. Investigate which usage caused cost: Cost Explorer.
+- Distinguish S3 storage and requests, Lambda requests and compute usage, and CloudFront data transfer and requests.
+- Distinguish AWS account Free Tier offers from CloudFront PAYG allowances and flat-rate plans.
+- Savings Plans and Reserved Instances involve long-term commitments. Spot does not require that commitment but can be interrupted.
 
 ## Practical notes
 
-Do not leave pricing as an afterthought in your design. As soon as you decide which services to use, check what each one charges for.
-
-For personal projects, the safe approach is to set up Budgets first, avoid services that tend to incur fixed costs, and prefer static delivery and serverless options.
+Learn the meter and the design rationale rather than trying to memorize every rate. Save your assumptions and budget setup before a release; check actual usage and billing afterward. Investigate discrepancies instead of hiding them behind credits.
 
 ## Related terms
 
-- [AWS Budgets](/terms/aws-budgets)
-- [Cost Explorer](/terms/cost-explorer)
-- [AWS Lambda](/terms/lambda)
+- [AWS Budgets](/en/terms/aws-budgets)
+- [Cost Explorer](/en/terms/cost-explorer)
+- [AWS Lambda](/en/terms/lambda)
 
 ## Next articles
 
-- [How to build a portfolio with the AWS Free Tier](/blog/aws-free-tier-portfolio)
-- [Prevent billing surprises in personal projects with AWS Budgets](/blog/aws-budgets-cost-guardrail)
+- [How to build a portfolio with the AWS Free Tier](/en/blog/aws-free-tier-portfolio)
+- [Prevent billing surprises in personal projects with AWS Budgets](/en/blog/aws-budgets-cost-guardrail)
+- [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/)
+- [Amazon CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/)
+- [CloudFront flat-rate pricing plans and eligibility](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)
+- [CloudFront FAQ](https://aws.amazon.com/cloudfront/faqs/)
+- [AWS Free Tier FAQ](https://aws.amazon.com/free/free-tier-faqs/)
+- [Managing costs with AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
+- [EC2 purchasing options](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html)
+- [AWS Pricing Calculator](https://calculator.aws/)
 
 ## Corrections
+
+### 2026-12-24
+
+- Corrected that Spot Instances do not require a long-term usage commitment but can be interrupted; distinguished CloudFront PAYG free usage and flat-rate plans from account-level AWS Free Tier offers.
+
+References: [EC2 purchasing options](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html) / [CloudFront flat-rate plans](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html) / [CloudFront FAQ](https://aws.amazon.com/cloudfront/faqs/).
 
 ### 2026-11-09
 

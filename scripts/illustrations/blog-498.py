@@ -18,6 +18,7 @@ DIMS = {240: (320, 50), 288: (292, 50), 560: (220, 65)}
 SHARED = runpy.run_path(str(HERE / "blog-diagram-style.py"))
 SERVICES = SHARED["SERVICE_STYLES"]
 draw_icon = SHARED["drawicon"]
+render_billing_units = runpy.run_path(str(HERE / "blog-603-billing-units.py"))["render"]
 
 
 class Canvas:
@@ -202,19 +203,6 @@ def cache(c,a):
         c.node(.85,.58,.14,.26,a[2],GOLD,14)
 
 
-def meters(c,a):
-    for i,(name,cells) in enumerate([("S3",(a[0],a[1])),("Lambda",(a[2],a[3])),("CloudFront",(a[4],a[1]))]):
-        y=.035+i*.31
-        if c.m:
-            c.service(.02,y,.96,.125,name,14,False)
-            for j,t in enumerate(cells):
-                c.label(.27+j*.46,y+.208,t,.43,14)
-        else:
-            c.service(.025,y,.27,.235,name,15,False)
-            for j,t in enumerate(cells):
-                c.node(.32+j*.33,y,.30,.235,t,TEAL if j==0 else GOLD,15)
-
-
 def idle(c,a):
     c.block(.02,.06,.43,.30,BLUE)
     c.block(.47,.06,.51,.30,GOLD)
@@ -317,7 +305,7 @@ def investigate(c,a):
 FORMATS = {
     "study-path":study, "practice-loop":practice, "free-tier-check":checklist,
     "portfolio-flow":portfolio, "region-az-edge":region, "cloudfront-delivery":cache,
-    "billing-units":meters, "idle-cost-check":idle, "identity-types":identity,
+    "idle-cost-check":idle, "identity-types":identity,
     "narrow-permissions":permissions, "metrics-logs-alarms":metrics,
     "observability-boundaries":observability, "budget-thresholds":budget,
     "alert-to-investigation":investigate,
@@ -336,11 +324,18 @@ def main():
         for fig in post["figures"]:
             for locale, t in fig["locales"].items():
                 for width,(height,kib) in DIMS.items():
-                    c=Canvas(width,height,locale,t["title"])
-                    FORMATS[fig["key"]](c,t["labels"])
+                    if fig["key"] == "billing-units":
+                        image = render_billing_units(locale,width,height,t["title"],t["labels"])
+                    else:
+                        c=Canvas(width,height,locale,t["title"])
+                        FORMATS[fig["key"]](c,t["labels"])
+                        image = c.image
                     output=folder/f'{fig["key"]}.{locale}-{width}.jpg'
+                    # The dense service lanes need 4:2:2 chroma for the same byte ceiling.
+                    # Keep the original encoding of every other figure unchanged.
+                    subsampling = 1 if fig["key"] == "billing-units" else 0
                     for q in range(79,68,-1):
-                        c.image.save(output,format="JPEG",quality=q,subsampling=0,optimize=True,progressive=True)
+                        image.save(output,format="JPEG",quality=q,subsampling=subsampling,optimize=True,progressive=True)
                         if output.stat().st_size <= kib*1024:
                             break
                     else:
