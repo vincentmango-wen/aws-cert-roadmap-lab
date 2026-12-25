@@ -5,6 +5,7 @@ export const enDictionary: UiDictionary = {
     title: "Latest Content and Announcements",
     introduction: "Explore recent learning content, practice questions, and site features by article publication or update date and announcement date. Articles show their current version, not a complete revision history.",
     empty: "No content or announcements are currently available", viewAll: "View all content and announcements",
+    periodFilter: { label: "Period", latest: "Latest month", all: "All periods", reset: "Back to latest month", count: "{n} notices shown", countOne: "{n} notice shown", empty: "No notices in this period", emptyHelp: "Choose another month or view all periods." },
     original: "Original announcement", correction: "Correction announcement",
     categories: { blog: "Blog", architecture: "Architecture", comparison: "Comparison", "question-bank": "Question-bank announcement", glossary: "Glossary announcement", feature: "Feature announcement" },
     dates: { published: "Published", updated: "Updated", announced: "Announced" },

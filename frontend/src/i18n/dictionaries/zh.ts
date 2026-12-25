@@ -5,6 +5,7 @@ export const zhDictionary: UiDictionary = {
     title: "最新內容與公告",
     introduction: "依文章發布或更新日期與公告日期，查看最近的學習內容、題庫與網站功能消息。文章清單顯示目前版本，並非完整修訂歷史。",
     empty: "目前尚無可顯示的內容或公告", viewAll: "查看所有內容與公告",
+    periodFilter: { label: "期間", latest: "最新月份", all: "全部期間", reset: "回到最新月份", count: "顯示 {n} 則公告", countOne: "顯示 {n} 則公告", empty: "這個期間沒有公告", emptyHelp: "請選擇其他月份或查看全部期間。" },
     original: "原始公告", correction: "更正公告",
     categories: { blog: "部落格", architecture: "架構圖", comparison: "服務比較", "question-bank": "題庫公告", glossary: "術語公告", feature: "功能公告" },
     dates: { published: "發布", updated: "更新", announced: "公告" },
