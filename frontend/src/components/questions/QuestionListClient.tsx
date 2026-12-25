@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { GroupedPagination } from "../shared/GroupedPagination";
 import { getDictionary } from "../../i18n/dictionaries";
 import { createLocalizedPath, type Locale } from "../../i18n/locales";
+import { isPublishedLocale } from "../../i18n/release-gate";
+import { questionPlayerLabelsByLocale } from "./question-player-labels";
 import {
   LEGACY_QUESTION_CATEGORIES,
   QUESTION_DIFFICULTIES,
@@ -17,6 +19,7 @@ import {
   QUESTIONS_PER_PAGE,
 } from "../../lib/pagination";
 import type {
+  ExamCode,
   Question,
   QuestionCategory,
   QuestionDifficulty,
@@ -27,17 +30,58 @@ type CategoryFilter = "all" | QuestionCategory;
 type DifficultyFilter = "all" | QuestionDifficulty;
 
 type QuestionListClientProps = {
+  exam: ExamCode;
   questions: Question[];
   locale: Locale;
   categories?: readonly QuestionCategory[];
 };
 
+const randomListScope = {
+  ja: (count: number) => count
+    ? `この試験の全 ${count} 問から出題（絞り込み・ページに関係なく）。`
+    : "出題できる公開済みの問題がありません。",
+  zh: (count: number) => count
+    ? `從本考試全部 ${count} 題抽選，不受篩選或分頁限制。`
+    : "目前沒有可抽選的已發布題目。",
+  en: (count: number) => count === 0
+    ? "No published questions available."
+    : count === 1
+      ? "Pick the only published question in this exam, regardless of filters or page."
+      : `Pick from all ${count} questions in this exam, regardless of filters or page.`,
+} satisfies Record<Locale, (count: number) => string>;
+
+export function pickListRandomQuestionPath(
+  locale: Locale,
+  candidateIds: readonly string[],
+  random: () => number = Math.random,
+) {
+  if (!candidateIds.length) return undefined;
+  const candidateId = candidateIds[Math.floor(random() * candidateIds.length)];
+  return candidateId
+    ? createLocalizedPath(locale, `/questions/${candidateId}`)
+    : undefined;
+}
+
 export function QuestionListClient({
+  exam,
   questions,
   locale,
   categories = LEGACY_QUESTION_CATEGORIES,
 }: QuestionListClientProps) {
   const labels = getDictionary(locale).questions;
+  const randomScopeId = useId();
+  // The exam's published locale-specific list is the source, not the filtered/paginated view.
+  const randomCandidateIds = useMemo(() => {
+    if (!isPublishedLocale(locale)) return [];
+    return Array.from(new Set(questions
+      .filter((question) => question.exam === exam && question.published)
+      .map((question) => question.questionId)));
+  }, [exam, locale, questions]);
+
+  const handleRandomQuestion = () => {
+    const path = pickListRandomQuestionPath(locale, randomCandidateIds);
+    if (path) window.location.assign(path);
+  };
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryFilter>("all");
   const [selectedDifficulty, setSelectedDifficulty] =
@@ -102,6 +146,24 @@ export function QuestionListClient({
   return (
     <section className="space-y-8" ref={resultsTopRef}>
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-5 flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <p id={randomScopeId} className="min-w-0 text-sm leading-relaxed text-slate-600">
+            {randomListScope[locale](randomCandidateIds.length)}
+          </p>
+          <button
+            type="button"
+            aria-describedby={randomScopeId}
+            disabled={randomCandidateIds.length === 0}
+            onClick={handleRandomQuestion}
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:bg-slate-500 sm:w-auto"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5 shrink-0">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c1.2 0 2.2-.7 3.1-1.8M14 7.8C15.1 6.7 16.4 6 18 6h3m-4-4 4 4-4 4" />
+            </svg>
+            <span>{questionPlayerLabelsByLocale[locale].randomQuestionLabel}</span>
+          </button>
+        </div>
+
         <div className="grid gap-5 md:grid-cols-2">
           <div>
             <label

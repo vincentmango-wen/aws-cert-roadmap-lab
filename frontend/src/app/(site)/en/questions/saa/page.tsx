@@ -85,7 +85,7 @@ export default function EnglishSaaQuestionsPage() {
               </p>
             </div>
           ) : (
-            <QuestionListClient questions={questions} locale="en" />
+            <QuestionListClient exam="SAA-C03" questions={questions} locale="en" />
           )}
         </div>
       </section>
