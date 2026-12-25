@@ -9729,5 +9729,3127 @@
     "published": true,
     "createdAt": "2026-12-22",
     "updatedAt": "2026-12-22"
+  },
+  {
+    "questionId": "saa-159",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "気象観測チームは汎用S3バケットに観測データを保存しています。複数の収集処理が同じキーに同時に書き込む可能性があります。単一のPutObjectのみを許可し削除は禁止します。条件を指定し忘れた場合でも現行オブジェクトの上書きを拒否する構成はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "バージョニングを有効化し条件なしのアップロードを許可する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "`If-None-Match: *` を書き込み条件としバケットポリシーで条件付き書き込みを強制する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "各収集処理がアップロード直前にHeadObjectで確認する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "S3サーバーアクセスログを有効化し同じキーを検知して通知する。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "`If-None-Match: *` の条件付きPutObjectにより競合する書き込みで現行オブジェクトを上書きしません。バケットポリシーで条件を強制すれば条件の省略も防げます。",
+    "choiceExplanations": {
+      "A": "バージョニングで旧版は残りますが後続の書き込み自体は成功します。",
+      "B": "正解。書き込み時にキーの存在を検査しポリシーで条件の省略を防ぎます。",
+      "C": "確認後から書き込みまでの間に別の処理がキーを作成できます。",
+      "D": "アクセスログは操作を記録しますが書き込みの成功を防げません。"
+    },
+    "practicalNote": "条件不成立はキーの競合として扱い、無条件の再書き込みは避けます。削除権限と削除マーカーの扱いも別途検討します。\n\n同じポリシーを設定した検証専用の汎用バケットを用意し、使い捨てのキーで確認します。最初の条件付き書き込みを成功させた後、同じキーに再度書き込み、保存内容が変わらないことを確認します。ヘッダー省略時はポリシーで拒否されること、並行する新規キーの書き込みは最大一件しか成功しないことも試験します。\n\n結果にはステータスとリクエスト識別子を残し、データ本体は記録しません。条件不成立と認可拒否は異なる原因として扱います。本問のPutObject限定設計を他の操作に広げる前には削除やマルチパートの権限も確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：条件付き書き込み",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：上書き防止",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "iam"
+    ],
+    "relatedTerms": [
+      "s3",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "s3",
+      "bucket-policy",
+      "access-control"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-160",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "保険会社はHTTPS専用でPOST/PUTを許可するCloudFront経由でapplication/x-www-form-urlencodedのPOSTを受信します。ALB配下の振り分け処理では商品コードを読み、証券番号は保険金処理だけが読めるようにします。オリジンは同形式に対応済みです。追加対策はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "オリジンリクエストポリシーで暗号化されたHTTPS接続だけを転送する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "フォームを受け付けるすべての経路を署名付きURLにする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ビューワーとオリジンのHTTPSだけを有効化する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "保険金処理の公開鍵を使い証券番号にCloudFrontのフィールドレベル暗号化を設定する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "フィールドレベル暗号化はHTTPS通信に追加して項目単位の保護を実現します。商品コードは振り分けに利用でき、証券番号の復号には保険金処理の秘密鍵が必要です。",
+    "choiceExplanations": {
+      "A": "転送ポリシーは転送対象を制御しますがTLS終端後の項目を暗号化しません。",
+      "B": "署名付きURLはコンテンツへのアクセスを制御する機能です。",
+      "C": "TLS終端後は振り分けアプリケーションが平文を読めてしまいます。",
+      "D": "正解。選択した項目を暗号化し秘密鍵を持つ処理だけが復号できます。"
+    },
+    "practicalNote": "対応するコンテンツ形式を設定し、必要なら未対応の送信を拒否します。復号鍵は許可された処理だけに置き、共有ログへの平文出力も避けます。\n\n対象のビヘイビアを通して架空のフォームデータを送信し、振り分け処理に渡るペイロードを調べます。商品コードは読める一方、指定した証券番号だけは復号が必要になっていることを確認します。権限のある保険金処理が復号でき、振り分け側には秘密鍵がないことも試験します。\n\n処理の境界ごとにアプリケーションログとエラートレースを棚卸しします。暗号化が必須なら未対応のフォームが黙って平文のまま処理されない設計にします。項目単位の追加保護であり、HTTPS設定と通常のリクエスト認可は独立して維持します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：フィールドレベル暗号化",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/field-level-encryption.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront",
+      "elb"
+    ],
+    "relatedTerms": [
+      "cloudfront",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "cloudfront",
+      "encryption",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-161",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "新規EC2フリートはインスタンスメタデータからロールの認証情報を取得します。SDKはIMDSv2に対応済みです。ロールを使い続けながらセッショントークンのないメタデータ要求を失敗させたい場合、起動時の設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "メタデータエンドポイントを有効にしてHTTPトークンを必須にする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ロールを付けたままメタデータエンドポイントを無効化する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "メタデータエンドポイントを有効にしてHTTPトークンを任意にする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ユーザーの認証情報に切り替えてトークンを任意にする。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "HttpEndpointを有効にしHttpTokensを必須にします。IMDSv2対応SDKはトークン方式でロール認証情報を取得でき、トークンなしの要求は拒否されます。",
+    "choiceExplanations": {
+      "A": "正解。IMDSv2を利用できる一方でトークンなしの要求を拒否します。",
+      "B": "エンドポイントを無効にするとアプリはそこから認証情報を取得できません。",
+      "C": "任意設定は旧方式のトークンなし要求も受け付けます。",
+      "D": "ユーザーの長期認証情報は既存のロールを使い続ける要件に反します。"
+    },
+    "practicalNote": "起動時エージェントやSDKの互換性を確認してから適用します。既存インスタンスの設定は別途確認して更新します。\n\n新しい起動テンプレートとインスタンスプロファイルを使った代表的な検証機で、アプリケーションが一時認証情報を取得し許可されたAWS操作を一つ実行できることを確認します。セッショントークンなしのメタデータ要求は拒否されることも確認し、認証情報やトークン値をログに残しません。\n\n初期化処理、管理エージェント、コンテナのネットワーク設定など旧方式に依存する箇所を調べます。全台への反映前に小規模な検証グループに適用し、認証情報の取得失敗と通常のIAM権限エラーを分けて監視します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：インスタンスメタデータ",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-IMDS-new-instances.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "iam"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "ec2",
+      "security",
+      "authentication"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-162",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "記録サービスはS3の暗号化に自動ローテーション対応の対称カスタマーマネージドKMSキーを使用しています。年次ローテーションが完了しました。既存のキー参照を変更せず、以前の暗号化オブジェクトも書き直さずに読み取れる理由はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "過去のオブジェクトは読み取る前に再暗号化が必須となる。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ローテーションによりキーARNが変わり元のキー参照は失効する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "KMSは過去のキーマテリアルを保持し復号時に適切なものを使用する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ローテーション後は最新の暗号文だけを復号できる。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "自動ローテーションは新規暗号化用のキーマテリアルを更新します。過去のマテリアルは復号用に保持されるため識別子は変わらず、既存オブジェクトの再暗号化は不要です。",
+    "choiceExplanations": {
+      "A": "ローテーションに伴う既存暗号文の再暗号化は必要ありません。",
+      "B": "自動ローテーションではキーマテリアルが変わり識別子は変わりません。",
+      "C": "正解。同じ論理キーで旧暗号文の復号に必要なマテリアルを保持します。",
+      "D": "許可された呼び出し元は以前の暗号文も同じ論理キーで復号できます。"
+    },
+    "practicalNote": "キーのローテーションとエイリアスの付け替えやキー削除は別です。アクセス権限とキーのライフサイクルは独立して管理します。\n\n検証環境でローテーション前の暗号化済みテストオブジェクトを保持し、ローテーション後にも別のオブジェクトを作ります。同じ許可済みのIDで両方を読み取り、元データのチェックサムと一致すること、論理KMSキーの識別子が変わっていないことを確認します。\n\n復号試験一件の成功は依存する全アプリの権限が適切だという証拠ではありません。キーに関連するデータとサービスを記録し、管理権限と復号権限を別々に確認します。キーマテリアルの自動更新と別キーへの手動移行を区別し、削除による暗号文の復元不能にも注意します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：キーローテーション",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+      }
+    ],
+    "relatedServices": [
+      "kms",
+      "s3"
+    ],
+    "relatedTerms": [
+      "kms",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "kms",
+      "encryption",
+      "storage"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-163",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "アカウントBの請求処理は、Aのロールを引き受けずにAのSecrets Managerの特定シークレットを読み取ります。カスタマーマネージドKMSキーを利用しており、Bの実行ロールには復号権限が既にあります。他の拒否はありません。必要な読み取りを実現する追加権限の組み合わせはどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Bのアカウント全体にAの全シークレットを編集する権限を与える。"
+      },
+      {
+        "choiceId": "B",
+        "text": "BのロールのIDポリシーで対象シークレットのGetSecretValueを許可する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "Aと同名のKMSキーエイリアスをBに作成する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "Secrets ManagerサービスがBの実行ロールを引き受けることを許可する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "対象シークレットのリソースポリシーでBの特定ロールにGetSecretValueを許可する。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ],
+    "explanation": "クロスアカウントのGetSecretValueには呼び出し側IDポリシーとシークレット側リソースポリシーの許可が必要です。復号権限は問題文の条件で既に満たされています。",
+    "choiceExplanations": {
+      "A": "全シークレットの編集権限は限定された読み取り要件を逸脱します。",
+      "B": "正解。呼び出し元には別アカウントの対象シークレットへのIDベースの許可が必要です。",
+      "C": "同名のエイリアスではSecrets Managerの権限は付与されません。",
+      "D": "実行ロールが呼び出し元でありサービスの引き受け許可は不足している権限ではありません。",
+      "E": "正解。リソース所有側から対象シークレットを外部ロールへ許可する必要があります。"
+    },
+    "practicalNote": "双方のポリシーと正確なシークレットARNを確認します。キーが変わる場合はキーポリシーと呼び出し元の復号権限を別に確認します。\n\n同じ認可構成の無害なテストシークレットを用意し、Bの指定ロールで読み取ります。対象ARNだけにアクセスできることを確認した後、リソース側の許可がない別のシークレットと、ID側の許可がない呼び出し元も検証します。シークレットの値自体はログに残しません。\n\nSecrets Managerの拒否とKMSの拒否は分けて調査します。シークレットAPIはリソース側ポリシーと呼び出し元権限で認可され、復号には既に許可されているカスタマーマネージドキーが使われます。いずれかのアカウントで設定を変更する際にはロールとリソースの範囲を記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：クロスアカウントアクセス",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples_cross.html"
+      }
+    ],
+    "relatedServices": [
+      "secrets-manager",
+      "iam",
+      "kms"
+    ],
+    "relatedTerms": [
+      "secrets-manager",
+      "iam",
+      "kms"
+    ],
+    "relatedComparisons": [
+      "secrets-manager-vs-parameter-store"
+    ],
+    "tags": [
+      "secrets-manager",
+      "cross-account",
+      "kms"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-164",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "EBSスナップショットを保護する対称カスタマーマネージドKMSキーに誤って削除を予約しました。キーはまだPendingDeletionで、復元に再び使用する必要があります。他の権限は正常です。利用可能な状態へ戻す手順はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "削除待ちのキーを有効化して削除日まで待つ。"
+      },
+      {
+        "choiceId": "B",
+        "text": "削除予約を取り消してから無効状態のキーを有効化する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "同じエイリアスで新規キーを作成して復元する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "削除完了後に削除済みキーを復元する。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "CancelKeyDeletionは削除待ちの既存キーをDisabledに変更します。続けてEnableKeyを実行することで元のキーの暗号化操作を再開できます。",
+    "choiceExplanations": {
+      "A": "削除待ちの状態は単に有効化を試みても解除できません。",
+      "B": "正解。削除取り消し後は無効状態のため有効化まで行います。",
+      "C": "エイリアスの再利用では元の暗号鍵マテリアルを復旧できません。",
+      "D": "キーの削除は不可逆なので待つと暗号文へのアクセスを失います。"
+    },
+    "practicalNote": "待機期間が終わる前にキーを保全します。有効化後は許可された復号や復元経路で確認します。\n\n対象キーの識別子、削除待ち状態、予約日、暗号化されたスナップショットが依存しているかを確認します。削除予約を取り消したら状態を読み戻してから有効化し、取り消しだけでは暗号化操作が再開できないことを確認します。\n\n有効化後は一時的な復元先を使った限定的な復元試験を行い、想定したアプリケーションデータが復元されたことを確認します。平文や認証情報を残さずキー状態と試験結果を記録します。削除予約権限と通知も見直し、期限に間に合うよう誤操作を発見できる運用にします。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：キー削除のキャンセル",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys-cancelling-key-deletion.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：CancelKeyDeletion API",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_CancelKeyDeletion.html"
+      }
+    ],
+    "relatedServices": [
+      "kms",
+      "ebs"
+    ],
+    "relatedTerms": [
+      "kms",
+      "ebs"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "kms",
+      "encryption",
+      "backup"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-165",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "取引先のプロキシは多数の利用者からWAF付きALBに要求を転送します。ALBへの直接アクセスは遮断し、信頼するプロキシが専用ヘッダーを検証済みクライアントIPで上書きします。プロキシ全体ではなく元の利用者IPごとにレート制限する設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "レートベースルールをリクエスト送信元IPで集計する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "プロキシIPをIPセットに登録し一致した要求をすべてブロックする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "全利用者の要求をHTTPメソッドごとに集計する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "信頼するヘッダーの転送元クライアントIPを使ってレートベースルールを集計する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "信頼するプロキシが設定するヘッダーと転送元IPの集計を選びます。WAFはプロキシ自身のアドレスではなくヘッダーの利用者IPを用いてレートを評価します。",
+    "choiceExplanations": {
+      "A": "WAFに届く送信元IPは利用者が共有するプロキシのIPです。",
+      "B": "プロキシ自体の遮断は正常な利用者まで排除します。",
+      "C": "同じメソッドを使う利用者が同じ集計単位になります。",
+      "D": "正解。転送元IPで集計すれば検証済み利用者IPごとに数えられます。"
+    },
+    "practicalNote": "信頼するプロキシの転送ヘッダーの先頭のIPを使います。不正な表記のフォールバックを設定します。ヘッダー欠落時はこのルールの評価対象外なので別途処理します。\n\n同じ信頼済みプロキシを経由する架空の二つのクライアントで試験します。一方だけを設定レート以上、他方をレート以下にし、検証済み利用者IPごとに集計されること、正常側はプロキシを共有しているだけで制限対象にならないことを観察します。\n\n不正な表記とヘッダー欠落は分けて試し、オリジンへの直接アクセスが遮断されていることも検証します。プロキシが利用者の任意ヘッダーに追記するだけでなく上書きすることを確認します。不要な個人情報を記録せずにWAFメトリクスとサンプル要求を調べ、実トラフィックに合うしきい値を設定します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：転送IPアドレス",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-forwarded-ip-address.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：レート集計",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-aggregation-options.html"
+      }
+    ],
+    "relatedServices": [
+      "waf",
+      "elb"
+    ],
+    "relatedTerms": [
+      "waf",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "waf-vs-shield-standard-vs-shield-advanced"
+    ],
+    "tags": [
+      "waf",
+      "layer7",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-166",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "開発チームはZIP形式のLambda Event Functionをデプロイします。承認されたパッケージを指定のAWS Signer署名プロファイルバージョンで署名済みです。運用者はコード更新権限のみを持ち署名設定は変更できません。未署名コードへの差し替えを実行時ではなくデプロイ時に防ぐ機能はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "指定の署名プロファイルバージョンを許可したコード署名設定をLambdaに関連付けEnforceを指定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "コールドスタート後にハンドラー内で毎回署名を検証する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "コード署名設定を関連付けるが検証失敗時はWarnにする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "全ZIPファイルをSSE-KMSで暗号化してからLambdaへ送信する。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "対応するZIPパッケージのデプロイ時にLambdaのコード署名設定が署名を検証します。Enforceを指定すると許可された署名プロファイルの検証に失敗した更新を拒否できます。",
+    "choiceExplanations": {
+      "A": "正解。EnforceではLambdaが指定の署名者を確認し検証失敗時にデプロイを拒否します。",
+      "B": "実行時検証はデプロイの後なので未署名コードの登録を防げません。",
+      "C": "Warnは検証の問題を記録してもデプロイを許可します。",
+      "D": "保存時暗号化はデプロイされたパッケージの真正性を検証しません。"
+    },
+    "practicalNote": "署名権限とデプロイ権限を分離します。Enforceは新規デプロイを検証し、既存の未署名コードはそのまま動作します。コード署名は脆弱性スキャンの代わりにはなりません。\n\n指定の署名設定を関連付けた検証専用ZIPデプロイ先を用意します。許可された署名プロファイルバージョンで署名した無害なパッケージと、未署名または許可外の署名者によるパッケージを順に登録し、後者が実行前のデプロイ時点で拒否されることを確認します。\n\n受理した署名者のバージョンを記録し、デプロイロールが署名設定を外したり承認済み署名を独自に発行したりできないか確認します。拒否されたデプロイ要求を監視し、復旧用の承認済みパッケージも保持します。署名管理と実行時動作、依存ソフトウェアの調査を分離します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：コード署名",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-codesigning.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "iam"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "deployment",
+      "security"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-167",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "チームは複数ロールに同じカスタマーマネージドIAMポリシーを付与しています。昨日の変更で必要な権限が消えました。以前のバージョンは残っており、ロールへの関連付けを変更せず全ロールの権限を元に戻す方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "関連付けられた各ロールごとに以前のバージョンを指定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "以前の文書で新しいポリシーを作り全ロールに付け直す。"
+      },
+      {
+        "choiceId": "C",
+        "text": "保持されている以前のポリシーバージョンをデフォルトにする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "現行のデフォルトバージョンをデフォルトのまま削除する。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "カスタマーマネージドポリシーはバージョンを保持でき、関連付けられたIDにはデフォルト版が適用されます。以前の保持版をデフォルトに戻せば関連付けを変更せずロールバックできます。",
+    "choiceExplanations": {
+      "A": "ロール別の管理ポリシーバージョン指定ではなくデフォルト版が適用されます。",
+      "B": "新しいポリシーに置き換えるにはロールへの関連付け変更が必要です。",
+      "C": "正解。デフォルトを切り替えると関連付け済みロールに適用されます。",
+      "D": "現行のデフォルト版はその状態のままでは削除できません。"
+    },
+    "practicalNote": "共有ポリシーを変更する前に影響を受けるIDを確認し、正常な版を保持します。切り替え後は有効権限を再確認します。\n\n影響するロールを棚卸しして現在のデフォルト版と以前に承認した版を記録します。切り替える前にポリシー差分を調べ、特にアクションとリソースの範囲が想定通りか確認します。代表的なロールで必要な読み取りや書き込み操作を実行し権限の復旧を検証します。\n\n引き続き拒否されるべき操作も試験します。共有ポリシー変更は多数のワークロードに一度に影響し、他のポリシー層の制限は残る場合があります。ロールへの関連付けを不必要に変更せず、承認済み版の番号と試験結果を変更記録に残します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：管理ポリシーバージョン",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_managed-versioning.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "role",
+      "policy"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-168",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "東京の対称マルチリージョンKMSキーでアプリが直接レコードを暗号化しています。災害復旧用の大阪の処理は東京に通信せず同じ暗号文を復号する必要があります。復旧ロールは本番ロールとは異なり、本番権限を引き継がないようにします。適切な対策の組み合わせはどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "既存マルチリージョンキーを大阪に関連するレプリカキーとして複製する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "同じエイリアスを持つ独立した対称キーを大阪に作成する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "暗号文をコピーすれば元のキーIDが任意のローカルキーに解決するとみなす。"
+      },
+      {
+        "choiceId": "D",
+        "text": "大阪のレプリカキーに災害復旧ロール専用の認可を設定する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "プライマリのキーポリシーとグラントが自動で複製されることに依存する。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "D"
+    ],
+    "explanation": "関連するマルチリージョンのレプリカキーを作成すれば互換性のある暗号文を現地で復号できます。レプリカのポリシーとグラントは独立して設定し、本番とは別の復旧権限に制限します。",
+    "choiceExplanations": {
+      "A": "正解。関連レプリカは暗号化操作に互換性のあるマテリアルとキーIDを共有します。",
+      "B": "同じエイリアスでも独立したキーは暗号学的に同一になりません。",
+      "C": "リージョンを変更するだけでは任意の独立キーで暗号文を復号できません。",
+      "D": "正解。レプリカの権限はリージョン別の属性なので復旧ロールだけを許可します。",
+      "E": "キーポリシーとグラントは独立した属性で自動同期されません。"
+    },
+    "practicalNote": "復旧リージョンで代表的な暗号文を指定ロールで復号して確認します。レプリカのARNには独自のリージョンが含まれます。\n\n復旧リージョンの関連キーを準備し、本番側と同じ方式で無害なデータを暗号化します。復旧側のKMSエンドポイントと指定ロールを使って復号した内容を元の試験データと比較し、復号権限を持つべきではない別IDの拒否も確認します。\n\nリージョンごとのARN、認可設定の差異、キー状態と複製されたキーマテリアルへの依存関係を記録します。暗号学的な相互運用性があってもアプリケーションデータやポリシー、グラントが自動複製されるわけではありません。復旧計画には検証済みのデータ転送と独立した権限レビューも必要です。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：マルチリージョンキー",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/mrk-how-it-works.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：アクセス制御",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-auth.html"
+      }
+    ],
+    "relatedServices": [
+      "kms",
+      "iam"
+    ],
+    "relatedTerms": [
+      "kms",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "kms",
+      "multi-region",
+      "encryption"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-169",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "プライベートVPCのアプリはSDKに設定された標準のリージョン別AWSサービスホスト名を利用します。対象サービス用インターフェイスVPCエンドポイントを作成済みで、VPCのDNSサポートとDNSホスト名も有効です。SDKのホスト名を変更せずエンドポイントを利用する方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "プライベートDNSを無効化しエンドポイントのインターフェイスへのデフォルトルートを作る。"
+      },
+      {
+        "choiceId": "B",
+        "text": "インターフェイスエンドポイントでプライベートDNSを有効にし標準ホスト名を維持する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "対象サービスのゲートウェイエンドポイントを利用し元のエンドポイントIPを維持する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "VPCのDNSリゾルバーを無効化しSDKに外部で名前解決させる。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "対応インターフェイスエンドポイントのプライベートDNSにより標準のサービスホスト名をVPC内で解決できます。SDK側はホスト名を変更せずエンドポイントのネットワークインターフェイスに接続します。",
+    "choiceExplanations": {
+      "A": "インターフェイスはこの名前解決のためのデフォルトルートターゲットではありません。",
+      "B": "正解。標準サービスホスト名がプライベートDNSでエンドポイントのインターフェイスへ解決されます。",
+      "C": "ゲートウェイ型は対象が限られインターフェイス型のプライベートDNSではありません。",
+      "D": "VPCのリゾルバーを無効にすると必要なローカル名前解決ができません。"
+    },
+    "practicalNote": "競合するプライベートホストゾーンがないか、エンドポイントのセキュリティグループでHTTPSを許可しているかを確認します。\n\nVPC内の検証用ワークロードから変更していない標準リージョン別ホスト名を解決し、得られるアドレスがインターフェイスエンドポイントのネットワークインターフェイスに対応することを確認します。SDKに明示的なエンドポイントURLを指定せず無害なAPI操作を実行します。\n\n失敗時は名前解決とHTTPS接続、アプリケーションの認可を切り分けます。VPCのDNS設定、ホストゾーンの競合、エンドポイントのセキュリティグループと該当するエンドポイントポリシーを確認します。名前解決とAPI操作の両方を記録し、単にDNSが成功しただけで到達可能とは判断しません。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：インターフェイスエンドポイント",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/interface-endpoints.html"
+      }
+    ],
+    "relatedServices": [
+      "vpc",
+      "vpc-endpoint"
+    ],
+    "relatedTerms": [
+      "vpc",
+      "vpc-endpoint"
+    ],
+    "relatedComparisons": [
+      "nat-gateway-vs-nat-instance-vs-vpc-endpoint"
+    ],
+    "tags": [
+      "vpc-endpoint",
+      "dns",
+      "privatelink"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-170",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "開発中に権限が広がったレポート用IAMロールがあります。本番の代表的な稼働期間について対応サービスの操作がCloudTrailで記録されています。実績に基づく権限ポリシー案を作成し、自動変更せず人が検証したい場合に使う機能はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "外部アクセスアナライザーを実行しIDポリシーを自動で置き換える。"
+      },
+      {
+        "choiceId": "B",
+        "text": "CloudTrailログファイル整合性検証を有効化しダイジェストをポリシーに転記する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "AWS Configでリソース構成履歴をロールの権限に変換する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "CloudTrailの操作実績を基にIAM Access Analyzerでポリシー案を生成する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "IAM Access Analyzerのポリシー生成はCloudTrailで観測した操作を基に候補を作成できます。差し替え前にサービスとリソース範囲、まれに必要となる操作を確認します。",
+    "choiceExplanations": {
+      "A": "外部アクセス分析はポリシーの公開範囲を調べるもので実績から案を作る機能ではありません。",
+      "B": "整合性検証は改ざん検知を目的とし権限範囲は算出しません。",
+      "C": "構成履歴はAPI利用実績を使った権限ポリシー生成の資料ではありません。",
+      "D": "正解。CloudTrailの操作実績から確認用の権限ポリシー案を生成します。"
+    },
+    "practicalNote": "定期保守も含めた代表的な観測期間を選びます。CloudTrailが記録する操作と生成機能の対応範囲によって候補の精度が変わります。\n\n通常トラフィックのほか、定期レポートや保守など低頻度の操作を含む期間を選びます。生成した候補ポリシーは既知のワークフローと比較し、観測されなかった操作や利用実績から推定できない操作が含まれていないかを確認します。\n\n独立した検証ロールで候補を試し、許可されるべき操作と拒否されるべき操作を実行してからリソース範囲をレビューします。観測期間、ログの記録範囲、人が確認して補った権限と試験結果を保管します。生成されたポリシーはレビューのための資料であり、自動的に権限を強制する機能ではありません。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：ポリシー生成",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "cloudtrail"
+    ],
+    "relatedTerms": [
+      "iam",
+      "cloudtrail"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "iam-access-analyzer",
+      "least-privilege"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-171",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "小売企業はAWS Organizationsを利用し、AWS Firewall Managerの前提条件と管理者アカウントを設定済みです。特定OU内のリージョンALBには、アカウントやロードバランサーの追加時も共通のWAFルールが必要です。影響を確認済みで自動修復を行う設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "対象OUに絞ったリージョンのFirewall Manager WAFポリシーを作成し自動修復を有効にする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "管理者アカウント内に単独のWAFウェブACLのみを作成する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "OU全体のALB作成を禁止するOrganizations SCPを設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "OU内のロードバランサーにShield Standardだけを有効にする。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "前提条件を満たすFirewall Managerでは対象OUを指定したWAFポリシーの自動修復で対象ALBの共通ルールを中央管理できます。対象のリージョンでポリシーを作成します。",
+    "choiceExplanations": {
+      "A": "正解。Firewall Managerは対象範囲の既存および新規の対応リソースにポリシーを適用します。",
+      "B": "単独のウェブACLでは複数アカウントへの中央管理ルール配布は行われません。",
+      "C": "ALBの作成を禁止しても求められたウェブACLルールは適用されません。",
+      "D": "Shield Standardは必要なWAFルールグループの定義・配布を行いません。"
+    },
+    "practicalNote": "自動修復前にコンプライアンス評価のみで関連付けなどへの影響を確認します。別リージョンに展開する場合はリージョンごとのポリシーを管理します。\n\n対象OUとリージョンの代表的な少数のロードバランサーで、最初にコンプライアンス評価のみを実施します。既存ウェブACLの関連付けと管理ルールの評価順序を調べ、範囲外のリソースに影響がないことを確認します。無害なリクエストや評価結果で確認します。\n\n本番範囲で自動修復を有効にする前に検出した不適合をレビューします。既存リソースと新規リソースそれぞれの適合状態を監視し、アカウントがOU間を移動した場合はポリシー範囲を見直します。各チームが管理するルールの変更とも調整し、アプリの意図しない通信制限を防ぎます。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：WAFポリシー",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/getting-started-fms.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：ポリシー作成",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/create-policy.html"
+      }
+    ],
+    "relatedServices": [
+      "waf",
+      "organizations"
+    ],
+    "relatedTerms": [
+      "waf",
+      "organizations"
+    ],
+    "relatedComparisons": [
+      "waf-vs-shield-standard-vs-shield-advanced"
+    ],
+    "tags": [
+      "waf",
+      "organizations",
+      "governance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-172",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "hard",
+    "question": "組織は複数のクライアントIDを持つ信頼済みOIDCプロバイダーを登録しています。トークンは標準的なクレームマッピングを使い、azpクレームは含みません。既存ロールはプロバイダーのWeb IDを信頼しますが、特定のクライアントIDとサブジェクトの組み合わせだけを許可したいです。追加する信頼条件はどの組み合わせですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "aws:RequestedRegionをアプリの展開リージョンと比較する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ロールのフェデレーションプリンシパルとしてプロバイダーだけを指定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "プロバイダー名付きのaudを許可するクライアントIDと比較する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "プロバイダーから認証される全利用者に同じセッション有効期間を要求する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "プロバイダー名付きのsubを許可するサブジェクトの値と比較する。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ],
+    "explanation": "信頼ポリシーのプロバイダー名付きaudとsub条件で許可するクライアントとサブジェクトを限定します。プロバイダー自体の信頼に加えて両方の条件が必要です。",
+    "choiceExplanations": {
+      "A": "RequestedRegionはトークンの受信対象やサブジェクトを識別しません。",
+      "B": "信頼済みプロバイダーは複数のクライアントとサブジェクトに発行できます。",
+      "C": "正解。問題のマッピングではトークンの受信対象クライアントを限定できます。",
+      "D": "セッション期間はどのIDまたはクライアントかを証明しません。",
+      "E": "正解。サブジェクト条件により意図したフェデレーションIDだけに引き受けを限定します。"
+    },
+    "practicalNote": "プロバイダー固有のクレームの対応関係と署名済み値を確認します。トークンをログに残さずロール引き受けの成否を監査します。\n\nプロバイダーに登録済みのクライアントIDと発行者固有のクレームマッピングを確認します。意図したクライアントとサブジェクトの署名済みトークンを試し、次にクライアントだけが異なる場合とサブジェクトだけが異なる場合を別々に試験します。どちらも拒否されるべきです。\n\nロールの信頼条件と引き受け後の操作権限は分けて管理します。ワークロードに必要な最小限の権限を設定し、レビュー用には機密値を除いた許可と拒否の結果を残します。トークンや機密クレームをURLや監査ログに書かず、信頼設定と明示的な許可値を管理します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：OIDC条件キー",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：OIDCロール作成",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html"
+      }
+    ],
+    "relatedServices": [
+      "iam"
+    ],
+    "relatedTerms": [
+      "iam"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "sts",
+      "authentication"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-173",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "モバイルアプリにはCognitoユーザープールによる顧客認証があります。ログインした利用者に限定権限の一時AWS認証情報を提供し、AWS SDKで非公開S3バケットに直接アップロードさせます。認証情報を発行する独自サーバーを作らず実現する機能はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ユーザープールのIDトークンをS3署名用認証情報として直接使う。"
+      },
+      {
+        "choiceId": "B",
+        "text": "共有IAMユーザーのアクセスキーをモバイルアプリに格納する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ユーザープールと認証済みIAMロールを設定したCognito IDプールを使用する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ユーザープールのグループ名をS3のアクセスキーIDとして使う。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "Cognito IDプールは対応する認証済みIDに応じて一時AWS認証情報を提供します。S3操作の権限は認証済みロールで設定し、サインインはユーザープールが担当します。",
+    "choiceExplanations": {
+      "A": "ユーザープールのトークンはIDを証明しますがS3要求の署名には直接使えません。",
+      "B": "組み込んだ長期アクセスキーは認証済みロールの一時認証情報ではありません。",
+      "C": "正解。IDプールは認証結果を限定された一時ロール認証情報へ交換します。",
+      "D": "グループ名はAWSリクエストに署名する認証情報ではありません。"
+    },
+    "practicalNote": "認証済みロールを適切なデータパスのみに制限します。非認証アクセスは明確な要件がない限り有効にしません。\n\nユーザープールでサインインするテストアカウントを用意し、IDプールから認証情報を取得します。その認証情報で許可された非公開オブジェクトパスに無害なデータをアップロードし、IDごとに権限を制限した設計では別利用者のパスが拒否されることも確認します。キー情報を試験ログに残しません。\n\n認証済みロールのポリシーとユーザープールの認証設定を別々にレビューします。認証情報が期限切れになり更新が必要になった場合のアプリ動作を試します。ゲストに意図しないアクセスが付与されず、アプリのボタン制御ではなくS3側で認可されることを確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：IDプール",
+        "url": "https://docs.aws.amazon.com/cognito/latest/developerguide/getting-started-with-identity-pools.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：サインイン後のAWSアクセス",
+        "url": "https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-integrating-user-pools-with-identity-pools.html"
+      }
+    ],
+    "relatedServices": [
+      "cognito",
+      "iam",
+      "s3"
+    ],
+    "relatedTerms": [
+      "cognito",
+      "iam",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "authentication",
+      "iam",
+      "s3"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-174",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "normal",
+    "question": "法務チームはObject Lock有効のS3バケットに証拠のバージョンを保管しています。終了日が不明な調査のため指定バージョンを完全削除から保護し、調査終了時には権限を持つ法務担当者が解除できる必要があります。他の版には追加の制限を付けない機能はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "バケットのコンプライアンスモードのデフォルト保持期間を10年に延長する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "対象のオブジェクトバージョンに権限者が解除するまでリーガルホールドを設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "全オブジェクトバージョンを保持期限1日のガバナンスモードにする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ライフサイクルルールで証拠をGlacier Deep Archiveへ移す。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "対象S3オブジェクトバージョンのリーガルホールドは期限を設定せず完全削除を防止します。調査終了時に適切な権限を持つ担当者がホールドを解除できます。",
+    "choiceExplanations": {
+      "A": "固定のデフォルト保持期間では指定した一つの版を期限なしで保護する要件を満たしません。",
+      "B": "正解。リーガルホールドは期限なしで保護し権限を持つ担当者が解除できます。",
+      "C": "1日の固定期限では終了日不明の調査中の保護を保証できません。",
+      "D": "ストレージクラスの変更はバージョンの完全削除を防ぐ機能ではありません。"
+    },
+    "practicalNote": "ホールドを管理する権限を制限し変更を監査します。解除しても別途設定した有効な保持期間は解除されません。\n\n隔離した検証用オブジェクトで明示的なバージョンIDを使います。一つの版だけにホールドを付け、その版の完全削除が拒否され、関係のない版に追加ホールドがないことを確認します。版を指定した削除と、キーに削除マーカーを作る操作を区別します。\n\nホールド変更権限を通常の書き込み・読み取りロールから分離します。合意したレビューの後に限り適切な権限による解除を確認し、削除可能と判断する前に別の保持期間が残っていないかをチェックします。実際の証拠内容は残さず、バージョンIDとホールド状態を記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：オブジェクトロック",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "iam"
+    ],
+    "relatedTerms": [
+      "s3",
+      "iam"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "s3",
+      "object-lock",
+      "compliance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-175",
+    "exam": "SAA-C03",
+    "category": "Secure Architectures",
+    "domain": "Design Secure Architectures",
+    "difficulty": "easy",
+    "question": "同じアカウントで東京と大阪のEC2を起動します。起動要求で暗号化の指定を省略しても両リージョンで新規EBSボリュームを自動で暗号化したいです。既存の非暗号化ボリュームは別途移行します。必要な設定変更はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "東京だけでデフォルト暗号化を有効にしアカウント全体の効果を利用する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "両リージョンでS3のデフォルト暗号化を設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "既存の非暗号化EBSボリュームだけにデフォルト暗号化を設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "東京と大阪でそれぞれEBSのデフォルト暗号化を有効にする。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "両リージョンでEBSのデフォルト暗号化を有効にします。設定したリージョンの新規ボリュームとスナップショットコピーに適用されますが、既存の非暗号化ボリュームには遡及しません。",
+    "choiceExplanations": {
+      "A": "EBSのデフォルト暗号化は現在のリージョンが対象です。",
+      "B": "S3の暗号化設定はEBSボリューム作成を制御しません。",
+      "C": "アカウントのデフォルト設定で既存ボリュームが変換されるわけではありません。",
+      "D": "正解。リージョンごとのデフォルト設定がそのリージョンの新規ボリュームに適用されます。"
+    },
+    "practicalNote": "既存の非暗号化ボリュームは個別に棚卸しして検証済みの移行を計画します。リージョンごとのデフォルトKMSキーも確認します。\n\n東京と大阪でデフォルト暗号化とキー設定を別々に読み取ります。各リージョンで暗号化フラグなしの使い捨て検証ボリュームを作成し、暗号化状態とキー識別子を確認します。一つのアカウント設定が全リージョンを対象と考えず、確認済みのリージョンを記録します。\n\n既存の非暗号化ボリュームは別に棚卸しし、本番データを変更する前に復元試験を含む移行計画を準備します。スナップショットや代替ボリュームからの復旧と想定するキーでのアクセスを検証します。今後の作成設定を監視し、新しいリージョンに展開するときもデフォルト設定を確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：デフォルト暗号化",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "ebs",
+      "encryption",
+      "region"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-176",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "予約サービスは独立した3つの公開レディネスエンドポイントを持ち、それぞれRoute 53ヘルスチェックを設定済みです。3つのうち2つ以上が正常ならサービス全体を正常とする単一の状態を得たいです。監視用の追加コンポーネントを運用しない構成はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "3つの子チェックを参照するRoute 53計算されたヘルスチェックを作り正常数のしきい値を2にする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "単一のエンドポイントヘルスチェックに異常判定しきい値2を設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "3つのレコードでヘルスチェックなしのレイテンシールーティングを設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "各ヘルスチェックの状態を反転し、そのうち任意の一つをサービスの状態にする。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "計算されたヘルスチェックで子チェックの状態を組み合わせます。しきい値2なら正常な子が2個以上あると親も正常になり、別アプリで監視する必要がありません。",
+    "choiceExplanations": {
+      "A": "正解。計算されたチェックは正常な子チェックの個数を指定しきい値と比較します。",
+      "B": "異常判定しきい値は一つのエンドポイントの連続観測に関する設定です。",
+      "C": "レイテンシールーティングでは複合的なサービス状態を生成しません。",
+      "D": "個別の反転だけでは3つのうち2つが正常という条件を表現できません。"
+    },
+    "practicalNote": "子チェックが本当の準備状態を反映するか確認し、個別障害も試験します。DNSフェイルオーバーに使う場合はキャッシュを別途考慮します。\n\n三つの準備チェックについて全件正常、一件異常、二件異常、全件異常の組み合わせ表を作ります。検証用エンドポイントで同等の状態を作り、親と各子の状態を確認します。二件以上が正常なら親が正常であり、一件だけでは足りないという判定を試験します。\n\nそれぞれの子が何を確認しているかをレビューし、表面的な応答ではなく実際に利用できるアプリケーション状態を反映させます。この結果をDNSフェイルオーバーに関連付ける場合はクライアントのキャッシュ、状態が変わるまでの時間と代替エンドポイントの処理能力も別々に確認します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：ヘルスチェック",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html"
+      }
+    ],
+    "relatedServices": [
+      "route53"
+    ],
+    "relatedTerms": [
+      "route53"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "route53",
+      "monitoring",
+      "failover"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-177",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "カタログサービスはALB配下のEC2を自動追加します。初期化時間は変動し、必須データの読み込み前にレディネス応答が成功する場合があります。初期化の明示的な成功までロードバランサーに登録せず、失敗時は中止する構成はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "別の準備完了通知を設けずAuto Scalingのヘルスチェック猶予期間だけを延ばす。"
+      },
+      {
+        "choiceId": "B",
+        "text": "終了ライフサイクルフックを用い次のインスタンス起動後にCONTINUEを通知する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "起動ライフサイクルフックを用い成功時のみCONTINUE、失敗・タイムアウト時はABANDONにする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "初期化の最長時間に合わせてALB登録解除の遅延を延ばす。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "起動ライフサイクルフックで新規インスタンスをロードバランサー登録前に待機させます。初期化成功時にCONTINUEを通知し、失敗時やタイムアウト時にはABANDONとします。",
+    "choiceExplanations": {
+      "A": "猶予期間はヘルス判定を遅らせますが登録前の明示的な初期化成功は強制しません。",
+      "B": "終了フックは終了時に動作し新規起動時の待機にはなりません。",
+      "C": "正解。起動フックは登録前に待機させ成功通知または中止を制御できます。",
+      "D": "登録解除遅延は削除時の通信を保護する機能で起動時には適用されません。"
+    },
+    "practicalNote": "現実的で上限のあるタイムアウトを設定し、進行中の初期化だけハートビートで延長します。初期化失敗のイベントも監視します。\n\n制御されたスケールアウト試験を準備し、データセット読み込みが完了するまで起動処理から成功通知を出さないようにします。新規インスタンスが起動待ち状態を維持し、正常なライフサイクルアクション完了後に登録されることを確認します。意図的な初期化失敗も作り、中止されることを検証します。\n\n計測した初期化時間を基にタイムアウトを設定し、初期化処理は再試行可能にします。ライフサイクル動作、ターゲット登録、初期化失敗イベントを監視します。中止が続いたらタイムアウトを単純に延長して隠さず原因を調べ、復旧時は正常な起動設定を使います。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：ライフサイクルフック",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：アクション完了",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/completing-lifecycle-hooks.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "auto-scaling",
+      "elb"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "auto-scaling",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "auto-scaling",
+      "deployment",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-178",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "ECSサービスはECSデプロイコントローラーのローリング更新を使用します。新タスク定義の起動コマンドが壊れ、置換タスクが正常になる前に失敗します。前回のサービスデプロイはCOMPLETEDです。失敗した展開を停止し前回版へ自動で戻す設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "置換タスクの失敗ごとにサービスの希望タスク数を増加する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ECSデプロイサーキットブレーカーを有効にしロールバックを設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "旧タスクのALB登録解除遅延を長くする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "デプロイ失敗時の処理を変えずイメージスキャンだけを有効にする。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "デプロイサーキットブレーカーは失敗したローリングデプロイを検出できます。ロールバックを設定することで失敗した置換処理を続けず最後のCOMPLETEDの版へ復旧します。",
+    "choiceExplanations": {
+      "A": "同じ不正な定義のタスクを繰り返し起動する可能性があります。",
+      "B": "正解。サーキットブレーカーは失敗を検出し最後の完了済み版へ戻せます。",
+      "C": "登録解除遅延は通信のドレインを制御し展開失敗の復旧は行いません。",
+      "D": "スキャンは実行時の起動失敗やサービスの復旧を管理しません。"
+    },
+    "practicalNote": "ロールバックに依存する前に完了済みの版を確認します。デプロイの状態イベントを監視し、破損したタスク定義を別途調査します。\n\n隔離したECSのローリング更新サービスで最後に完了したデプロイ版を記録します。起動時に失敗する無害な検証用タスク定義を登録し、デプロイ失敗状態と期待した版へのロールバックを確認します。復旧後のデプロイ状態を確認し、通常のアプリケーションリクエストも試します。\n\n環境変数の機密値を出さずタスク失敗理由とデプロイイベントを収集します。イメージ、設定、起動コマンドの変更を別々に確認し、ロールバック成功を不正なタスク定義そのものの修正とは考えません。完了済みの版が存在することを確認し、デプロイ後の実行時障害は別の監視対象とします。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：デプロイサーキットブレーカー",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs",
+      "elb"
+    ],
+    "relatedTerms": [
+      "ecs",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "compute",
+      "deployment",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-179",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "対応するRDS for MySQLブルーグリーンデプロイのグリーン環境を検証済みです。移行後も本番のDBエンドポイントを維持し、切り替え試行は最大180秒とします。時間内に終わらない場合は不完全な切り替えを残さず元に戻したいです。どの方法が要件を満たしますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "グリーンDBを手動昇格し180秒待ってから全クライアントのエンドポイントを変更する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "グリーンの名前を先に変更してからブルーへのレプリケーションを停止する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "管理された切り替えを600秒に設定しクライアント側の180秒タイムアウトに依存する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "管理されたブルーグリーン切り替えを180秒の切り替えタイムアウトで実行する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "RDSのブルーグリーン切り替えは準備状態を確認し、レプリケーションが追いついてから既存のエンドポイントをグリーンに引き継ぎます。180秒の指定時間を超えると未完了の切り替え変更はロールバックされます。",
+    "choiceExplanations": {
+      "A": "手動昇格はブルーグリーンのレプリケーションを壊し管理された名前切り替えを提供しません。",
+      "B": "手動の名前変更やレプリケーション停止には管理された切り替えのロールバックがありません。",
+      "C": "クライアントのタイムアウトはRDS操作の上限ではなく600秒は要件を超えます。",
+      "D": "正解。管理された切り替えはエンドポイント名を引き継ぎ未完了なら指定時間で変更を取り消します。"
+    },
+    "practicalNote": "事前にレプリカ遅延と長時間書き込みを確認します。切り替え時に接続は切れるので再接続を用意します。未完了時のロールバックは成功後の自動切り戻しとは別です。\n\n承認された検証の前にブルーとグリーンのインスタンス識別子、アプリのエンドポイント、レプリケーションの状態や遅延、長時間トランザクションを確認します。検証環境で正常な切り替えを試し、再接続後は旧本番名のエンドポイントから更新済みグリーンへつながることを確かめます。\n\nタイムアウト演習では未完了の変更が取り消され、元のエンドポイントが元の環境を提供していることを確認します。ガードレールでの拒否や時間切れの原因を調べ、安易に制限時間を延ばして再試行しません。正常に切り替わった後の問題については別の復旧計画を事前にレビューします。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：ブルーグリーン切替",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-switching.html"
+      }
+    ],
+    "relatedServices": [
+      "rds"
+    ],
+    "relatedTerms": [
+      "rds"
+    ],
+    "relatedComparisons": [
+      "multi-az-vs-read-replica"
+    ],
+    "tags": [
+      "rds",
+      "planned-maintenance",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-180",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "配送システムのSQS Standardデッドレターキューに解決済み障害のメッセージが残っています。元のStandardキューは本番処理中で、負荷試験上は復旧による追加10件毎秒まで受け入れ可能です。別のコンシューマーを運用せずSQSの再駆動機能で復旧する構成はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "DLQから元キューへの再駆動をカスタム最大速度10件毎秒で開始する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "システム最適化された最大速度で再駆動し可視性タイムアウトを延ばす。"
+      },
+      {
+        "choiceId": "C",
+        "text": "元キューのmaxReceiveCountを10にして無制限の再駆動を行う。"
+      },
+      {
+        "choiceId": "D",
+        "text": "DLQのメッセージ保持期間を10秒に変更してから移動する。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "SQSのデッドレターキュー再駆動では互換性のある元キューへのカスタム最大速度を指定できます。毎秒10件に設定し復旧による入力を負荷試験の上限内に抑えます。",
+    "choiceExplanations": {
+      "A": "正解。カスタム最大速度により標準のメッセージ移動を指定速度に制限できます。",
+      "B": "システム最適化は追加10件毎秒という上限を保証しません。",
+      "C": "maxReceiveCountはDLQへの移動に関わる受信回数で復旧速度ではありません。",
+      "D": "保持期間はメッセージ寿命であり移動速度を制御しません。"
+    },
+    "practicalNote": "再駆動中に元キューの滞留と下流負荷を観察します。悪化時は移動を停止し、既に移動したメッセージは移動先に残ることを考慮します。\n\n再駆動を開始する前に、元の障害が本当に解消し、移動先が互換性のあるキューであることを確認します。検証キューで代表的な少量のメッセージを使ってコンシューマーへの影響を計測します。承認済みの移動中はキュー滞留、最古メッセージの経過時間、下流のエラー率を併せて監視します。\n\n最大速度の設定は投入速度の上限であり、処理速度が常に一定になる保証ではありません。本番の余裕が失われたら停止し、移動の状態と既に移動先に着いたメッセージを突き合わせます。障害時の滞留分を移す前に重複処理に耐える実装も検証します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：DLQ再駆動",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "sqs-standard-vs-fifo"
+    ],
+    "tags": [
+      "sqs",
+      "dlq",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-181",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "複数の標準Lambda Event Functionが同じリージョンのアカウント同時実行クォータを共有しています。重要な状態確認関数には同時実行枠25を常に専用として確保し、その関数自体も25を超えないようにします。枠は確保可能で事前初期化は不要です。直接満たす設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "関数単位の予約枠なしでプロビジョンドコンカレンシーを25にする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "関数への割り当てはせずリージョンクォータだけを引き上げる。"
+      },
+      {
+        "choiceId": "C",
+        "text": "状態確認関数の予約済み同時実行数を25に設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "一つのトリガーからの呼び出しだけを制限し関数の予約は設定しない。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "Event Functionの予約済み同時実行数でリージョン全体の枠から25を専用に割り当て、同時に関数の上限とします。他の関数はこの予約枠を使えず、実行環境の事前初期化は行いません。",
+    "choiceExplanations": {
+      "A": "プロビジョンドは環境を初期化しますが単独では関数全体の上限を設定しません。",
+      "B": "共有クォータを増やしても対象関数に専用の枠は予約されません。",
+      "C": "正解。予約済み同時実行数は専用枠を確保し同時実行の上限にもなります。",
+      "D": "トリガー制限ではアカウント枠の予約や他の呼び出し元を制御できません。"
+    },
+    "practicalNote": "スロットリングと実行時間を監視します。予約はクォータの割り当てであり、その他のスケーリングやリクエストレートの制約までなくすものではありません。\n\n重要な状態確認関数と競合する別のEvent Functionで制御された負荷試験を行います。共有クォータの競合が予約済みの25枠を消費しないことと、状態確認関数に予約枠を超える同時要求を送るとスロットリングされることを確認します。同時実行と毎秒リクエスト数を分けて考えます。\n\n同時実行数、スロットリング、実行時間、応答遅延を併せて監視します。他の関数用の未予約枠も確保し、負荷とリージョンクォータの調査後に予約を調整します。コールドスタート時の遅延も要件となるなら、プロビジョンドコンカレンシーを別々に評価します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：予約済み同時実行",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：同時実行",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "availability",
+      "capacity-planning"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-182",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "Standard Step Functionsワークフローの長時間処理をEC2上のアクティビティワーカーに渡します。正常な処理は最長6時間で、最終結果が未完成でも中断してはいけません。ワーカーが無応答なら60秒で検知し、進捗通知が継続してもタスク全体の期限を6時間より延ばしません。必要な設定の組み合わせはどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "アクティビティタスク全体のTimeoutSecondsだけを60にする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "HeartbeatSecondsを60にしワーカーから30秒ごとにSendTaskHeartbeatを送信する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ワーカーの結果を待たずWaitステートで6時間待機する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "アクティビティタスクのTimeoutSecondsを21600に設定して全体の期限を制限する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "Expressへ切り替えて各ハートビートでタスク全体の期限を更新する。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ],
+    "explanation": "HeartbeatSecondsと定期的なSendTaskHeartbeatで報告が途絶えたワーカーを検出します。別にTimeoutSecondsを21600と設定すれば、通知が続く正常処理も全体6時間の期限を超えません。",
+    "choiceExplanations": {
+      "A": "タスク全体の60秒制限ではそれ以上かかる正常な処理も中断します。",
+      "B": "正解。正常な進捗通知を継続させつつハートビート間隔で無応答を検知できます。",
+      "C": "固定待機では完了通知も進捗通知の欠落も検出できません。",
+      "D": "正解。ハートビートとは独立してタスク全体を6時間に制限できます。",
+      "E": "Expressはアクティビティ非対応でハートビートも全体期限を更新しません。"
+    },
+    "practicalNote": "ワーカー処理は冪等にし、ワークフローのタイムアウト経路を明示します。ハートビートは稼働中の通知であり完了通知ではありません。\n\n検証用ワークフローでは短縮した等価の時間設定で三つのケースを別々に試します。健全ワーカーがハートビートを送信し期限内に正常終了する場合、報告が止まりハートビート間隔の超過で失敗する場合、通知が続いてもタスク全体の期限を超える場合です。\n\n試験にはタスク履歴とタイムアウト経路を記録し、本物のタスクトークンはログに書きません。途中で中断した処理の再試行や後片付けにより外部から見える変更が二重にならないようにします。ワーカーは処理完了時に適切な成功または失敗の結果を返し、ハートビートとは区別します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：Taskステート",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/state-task.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：アクティビティ",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-activities.html"
+      }
+    ],
+    "relatedServices": [
+      "step-functions",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "step-functions",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "step-functions-standard-vs-express"
+    ],
+    "tags": [
+      "step-functions",
+      "workflow",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-183",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "研究チームは昨日S3のクロスリージョンレプリケーションを有効化しました。新規の対象データは正常ですが、設定前に保存された対応するSSE-S3オブジェクト3000件はソースにしかありません。既存のレプリケーション設定で過去データを複製し、管理されたジョブの完了レポートを得る方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "現行のレプリケーション設定に対し既存オブジェクト用のS3バッチレプリケーションジョブを実行する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Replication Time Controlを有効にし古いオブジェクトが自動で現れるまで待つ。"
+      },
+      {
+        "choiceId": "C",
+        "text": "レプリケーションルールを削除して再作成し自動で既存オブジェクトを複製させる。"
+      },
+      {
+        "choiceId": "D",
+        "text": "コピー先のバージョニングを再度有効にして既存アップロードを再生する。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "ライブレプリケーションは対象となる新規変更を自動複製します。S3バッチレプリケーションはレプリケーション設定に基づいて既存オブジェクトをオンデマンドで複製し、ジョブ完了レポートで確認できます。",
+    "choiceExplanations": {
+      "A": "正解。バッチレプリケーションで対応する既存オブジェクトをオンデマンド複製しジョブ結果を取得できます。",
+      "B": "RTCではライブレプリケーション以前のオブジェクトは自動複製されません。",
+      "C": "ライブレプリケーションの再作成は既存オブジェクトの自動複製を発生させません。",
+      "D": "バージョニングはレプリケーションの前提ですが過去データの補完を開始しません。"
+    },
+    "practicalNote": "正しいマニフェストと必要なIAM権限を用意します。完了レポートで複製できなかったオブジェクトバージョンを確認します。\n\n既存レプリケーション設定で対象となる旧バージョンを棚卸しし、補完するデータだけを指定するマニフェストを作成します。対象ソースとコピー先のバッチオペレーションジョブのロールとアクセス権限を確認します。小規模のジョブでデータと複製状態を検証してから承認済みの大きなジョブに進みます。\n\n完了レポートで成功したオブジェクトと失敗したものを区別します。期待した版と実際の版を照合し、再試行の前には失敗理由に基づいて問題を調査します。新規書き込みのライブレプリケーションも別途監視を続け、補完成功を将来の全アップロードの複製保証とは考えません。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント：バッチレプリケーション",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html"
+      },
+      {
+        "label": "AWS公式ドキュメント：既存設定",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-existing-config.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "s3",
+      "multi-region",
+      "replication"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-184",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "旅行サービスでは、希望する設定を指定したインスタンス更新を利用してAmazon EC2 Auto Scalingグループを更新します。新旧の起動テンプレートは共に明示的なバージョンとAMI IDを使用しています。ロールアウト中にCloudWatchアラームでアプリケーションエラーを検出し、ALARMになる場合に以前の設定を自動復元する必要があります。適切な設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "インスタンス更新のチェックポイントを設定するが、ロールバックは有効にしない。"
+      },
+      {
+        "choiceId": "B",
+        "text": "インスタンス更新にそのアラームを指定し、自動ロールバックを有効にする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ヘルスチェックを無効にし、希望インスタンス数を増加する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "新規起動されたすべてのインスタンスにスケールイン保護を設定する。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "自動ロールバックを有効にしたインスタンス更新では、指定のCloudWatchアラームがALARMになると更新前のAuto Scalingグループ設定を復元できます。明示的な起動テンプレートのバージョンとAMI IDという条件も満たしています。",
+    "choiceExplanations": {
+      "A": "チェックポイントは更新を一時停止するだけで、アラームによって自動的に変更を取り消すものではありません。",
+      "B": "正解。指定したアラームで更新を失敗させ、自動ロールバックによって展開済みの変更を元に戻せます。",
+      "C": "ヘルスチェックの無効化やスケールアウトは前の設定を復元する操作ではありません。",
+      "D": "スケールイン保護はスケールイン時の終了を防止する設定で、自動ロールバックを開始しません。"
+    },
+    "practicalNote": "ロールアウト前に以前と目標の起動テンプレートバージョンを固定し、対応するAMI IDを保存します。代表的な負荷で更新を試し、サービス容量を維持できる正常インスタンスの最小・最大割合を設定します。EC2の起動成功だけではなく、アプリの不具合を検出できるアラームも選びます。\n\nテスト環境で選んだアラームを意図的に発報させ、インスタンス更新の状態と新規代替ノードのテンプレートバージョンを確認します。以前の構成とアプリの健全性が復元したことを検証します。動的なテンプレートバージョンや一部のSystems ManagerのAMIエイリアスは自動ロールバックに対応しないため、事前に確認が必要です。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-refresh-rollback.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "auto-scaling",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "auto-scaling",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "ec2",
+      "auto-scaling",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-185",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "easy",
+    "question": "在庫台帳はAmazon SQS FIFOキューの単一メッセージグループから受信しています。在庫調整処理が失敗した場合、同じグループの後続の調整を適用する前にその失敗を解消する必要があります。繰り返し失敗するメッセージをデッドレターキューへ自動移動する案について、注意するべき点はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "FIFOキューではいかなる場合もデッドレターキューを設定できない。"
+      },
+      {
+        "choiceId": "B",
+        "text": "SQSはすべての失敗メッセージの解決まで全グループの処理を自動停止する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "自動再ドライブではデッドレターキューが元の処理順序を保証する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "失敗メッセージをデッドレターキューに移動すると後続のメッセージが先に処理される可能性がある。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "FIFOデッドレターキューは失敗を繰り返すメッセージを隔離できますが、移動により同じグループの後続メッセージが受信可能になります。前の調整を解決してから次を処理する条件に反する可能性があります。",
+    "choiceExplanations": {
+      "A": "FIFOの送信元キューには同じFIFOタイプのデッドレターキューを設定できます。",
+      "B": "この設定では失敗メッセージのすべてが解決するまで全グループが待機するわけではありません。",
+      "C": "後で再ドライブしても、先に処理された後続メッセージが及ぼした影響は取り消されません。",
+      "D": "正解。失敗メッセージを隔離すると要求される厳密な処理順序が崩れる可能性があります。"
+    },
+    "practicalNote": "在庫イベントは、実際に順序を維持する必要のある業務キーに従ってグループ化します。テスト環境で調整を意図的に失敗させ、依存する次の調整を送信します。キューだけでなく台帳の更新結果を照合し、前の調整が修復されるまで後続処理がコミットされないことを確認します。\n\nデッドレターキューへの移動を採用する場合は、アプリケーションでその業務上の制約を別途守る必要があります。後からメッセージを再ドライブしても完了した更新は取り消せません。失敗の繰り返しや保持期間のリスクを監視し、担当者が最初の失敗を修復して影響を確認し、対象グループの処理再開を明示的に許可する手順を記録します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "sqs-standard-vs-fifo"
+    ],
+    "tags": [
+      "sqs",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-186",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "hard",
+    "question": "小売サービスは、Amazon Route 53で同じ名前の非エイリアス加重Aレコードを3件設定し、重みをそれぞれ80、20、0としています。すべてに個別のヘルスチェックがあります。正の重みを持つ2つのエンドポイントが異常になり、重み0のエンドポイントは正常です。権威DNSへの新規問い合わせに何が返されますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "正常な重み0のエンドポイント。"
+      },
+      {
+        "choiceId": "B",
+        "text": "異常な重み80のエンドポイントのみ。"
+      },
+      {
+        "choiceId": "C",
+        "text": "当初の重みの割合で異常な2つのエンドポイントを返す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "管理者が正常なエンドポイントを正の重みに変更するまで応答しない。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "ヘルスチェック付きの加重レコードでは、まず正常な非ゼロの重みのレコードを検討します。すべて異常なら重み0のレコードも候補となるため、待機系に変更なしで応答できます。",
+    "choiceExplanations": {
+      "A": "正解。すべての正の重みのレコードが異常になると、重み0のレコードが候補になります。",
+      "B": "設定された重みが大きくても、このヘルスチェックによる選択規則を無視できません。",
+      "C": "重み0のレコードが正常なら、異常な正の重みのレコードは選択されません。",
+      "D": "既存の加重ルーティングとヘルスチェックの設定によって、重み0の正常なレコードはすでに候補になります。"
+    },
+    "practicalNote": "3つの加重レコードと実際の各エンドポイントに対応するヘルスチェックを一覧にし、本番DNSを変更せず検証用レコードで試します。正の重みの正常なエンドポイントが選ばれるケースと、正の重みがすべて異常になった際に正常な重み0のレコードが候補となるケースを個別に確認します。\n\n重み0は選択時の優先度であり、無条件のアクセス拒否ではありません。権威ネームサーバーへの問い合わせとは別に再帰リゾルバーのキャッシュも観察します。以前の応答がTTLまで残り得るので、すべてのクライアントが同時に移行すると仮定せず、再接続とアプリケーションの準備状況も復旧テストに含めます。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html"
+      }
+    ],
+    "relatedServices": [
+      "route53"
+    ],
+    "relatedTerms": [
+      "route53"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "route53",
+      "failover",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-187",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "easy",
+    "question": "サムネイル生成サービスは中断に耐えられるジョブを、Auto ScalingグループのEC2スポットインスタンスで実行しています。インスタンスがリバランス推奨通知を受け取ったときに、中断を待つのではなく、リスクの高いインスタンスをAuto Scalingによって先回りして置き換える試みを行いたいと考えています。対応する機能はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "すべてのスポットインスタンスにスケールイン保護を設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "既存インスタンスのヘルスチェック猶予期間を長くする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "Auto Scalingグループのキャパシティリバランシングを有効にする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "すべてのスポットインスタンスタイプでEBS最適化を有効にする。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "キャパシティリバランシングを有効にすると、リバランス推奨通知を受けたスポットインスタンスをAuto Scalingが事前に置き換えようとします。中断後の対応に限らず、終了前に代替容量を起動できる場合があります。",
+    "choiceExplanations": {
+      "A": "スケールイン保護はスポットの中断を防げず、事前の置き換えインスタンスも起動しません。",
+      "B": "ヘルスチェックの猶予期間はスポットのリバランス推奨通知に応答しません。",
+      "C": "正解。キャパシティリバランシングではリバランス推奨通知を受けたインスタンスの置き換えを試みます。",
+      "D": "EBS最適化はストレージの性能に関するもので、スポット容量の置き換えには関与しません。"
+    },
+    "practicalNote": "中断に耐えるワーカーを設計する際、容量に余裕があればリスクの高いノードが動いているうちに代替ノードの初期化を終えます。スケジューラーが終了予定のノードに新規ジョブを割り当てなくなり、未完了のジョブが完了するか、チェックポイントから他のノードで再開できることを確認します。\n\nテスト環境で中断を模擬し、リバランス推奨から代替ノードが準備できるまでの時間、処理途中のジョブ数、最終的な処理の成否を記録します。追加のスポット容量が直ちに得られない場合や、中断直前に通知される場合もあります。十分な置き換え時間が保証されると考えず、チェックポイントと冪等性、再試行を維持します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-capacity-rebalancing.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "auto-scaling"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "auto-scaling"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "ec2",
+      "spot",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-188",
+    "exam": "SAA-C03",
+    "category": "Resilient Architectures",
+    "domain": "Design Resilient Architectures",
+    "difficulty": "normal",
+    "question": "給与システムは、自動バックアップを利用するRDS DBインスタンスで稼働しています。エンジンと選択した送信元・送信先リージョンはクロスリージョン自動バックアップレプリケーションに対応しています。送信先に復元可能な時点を確保し、稼働中の待機DBは維持しません。障害復旧時に新規インスタンスを作成することは許容します。要件を満たす2つの手順はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "送信元リージョンでMulti-AZスタンバイを有効にし、そのスタンバイでリージョン間の復旧を行う。"
+      },
+      {
+        "choiceId": "B",
+        "text": "送信先リージョンへの自動バックアップのクロスリージョンレプリケーションを有効にする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "自動バックアップとトランザクションログのレプリケーションの代わりに、年1回手動スナップショットをコピーする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "既存の送信元DBエンドポイントが自動的にバックアップへ切り替わると仮定する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "送信先リージョンで利用可能な復元時点を選び、新しいDBインスタンスに復元する。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ],
+    "explanation": "クロスリージョン自動バックアップは、稼働中のレプリカDBを維持せず、スナップショットとトランザクションログを転送できます。送信先のバックアップから選択できる時点に復元すると、新しいDBインスタンスが作成されます。",
+    "choiceExplanations": {
+      "A": "送信元リージョンのMulti-AZスタンバイは要求された送信先の復元可能時点を確保しません。",
+      "B": "正解。バックアップのレプリケーションは、準備できたスナップショットとトランザクションログを送信先にコピーします。",
+      "C": "低頻度の手動スナップショットだけでは、目的とする自動バックアップの復元可能時点を継続的に確保できません。",
+      "D": "レプリケーションされたバックアップは稼働中のDBではなく、既存エンドポイントには自動的に接続されません。",
+      "E": "正解。レプリケーションしたバックアップからのポイントインタイムリストアで復旧用のDBインスタンスを新規作成できます。"
+    },
+    "practicalNote": "バックアップレプリケーション前に、エンジンと送信元・送信先リージョンの組み合わせが対応することを確認します。送信先のサブネットやセキュリティ設定を整理し、暗号化時は必要なキーを復旧処理で使用できるようにします。スナップショットとトランザクションログが到達したことを確認し、送信元の最新時刻が使えると仮定しません。\n\n復旧訓練では実際に利用可能な復元時点を選んで独立したDBインスタンスを作成し、新しいエンドポイント経由でデータと接続を確認します。検証が終わるまでは給与の通常処理から隔離します。復元可能時点とサービス復旧までの時間を計測し、バックアップレプリケーションの設定だけで特定のRPOやRTOを保証できるとは考えません。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント 1",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReplicateBackups.html"
+      },
+      {
+        "label": "AWS公式ドキュメント 2",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/AutomatedBackups.PiTR.html"
+      }
+    ],
+    "relatedServices": [
+      "rds"
+    ],
+    "relatedTerms": [
+      "rds"
+    ],
+    "relatedComparisons": [
+      "multi-az-vs-read-replica"
+    ],
+    "tags": [
+      "rds",
+      "disaster-recovery",
+      "resilience"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-189",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "測量会社は、不安定な通信回線を介して100 GBの測量ファイルをAmazon S3へアップロードします。アップロード処理の変更は可能ですが、ファイルごとに1つのオブジェクトとして保持し、転送が部分的に失敗しても成功したデータを再送しないようにします。組み合わせるべき2つの方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "マルチパートアップロードを開始し、各パートを並列に送信する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "中断のたびに1回のPutObject呼び出しでファイル全体を再送する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "各パートを別々の最終オブジェクトとして保管し、結合しない。"
+      },
+      {
+        "choiceId": "D",
+        "text": "同じアップロードIDで失敗したパートを再送し、アップロードを完了する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "S3 Lifecycleを使ってアップロード済みのパートを自動的に結合する。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "D"
+    ],
+    "explanation": "マルチパートアップロードは各パートを並列に転送でき、失敗部分だけを再送できます。完了操作によってオブジェクトが組み立てられ、成功したパートの再送は不要です。",
+    "choiceExplanations": {
+      "A": "正解。マルチパートアップロードで1つのアップロードを並列転送できるパートに分けられます。",
+      "B": "全体を再送すると成功済みのデータも再転送し、ファイルサイズの要件も満たせません。",
+      "C": "個別オブジェクトのまま保存する方法は1つのオブジェクトという要件に反します。",
+      "D": "正解。失敗したパートだけを再送してから完了リクエストでオブジェクトを結合できます。",
+      "E": "ライフサイクルは保存期間や未完了アップロードを管理し、パートの自動結合は行いません。"
+    },
+    "practicalNote": "サービス制限内でパートサイズと並列数を決め、メモリと利用可能な帯域幅も考慮します。アップロードIDと成功済みパートの応答を保持し、1つのパートの通信を意図的に中断するテストを行います。失敗したパートを独立して再試行でき、成功パートを再送していないことを確認します。\n\nアップロード完了後は最終オブジェクトのサイズを確認し、既知のチェックサムなどの期待される整合性情報と照合してから元ファイルを破棄します。継続しないアップロードを判定する条件を定め、未使用のパートを清掃します。並列転送は帯域を活用する機会を増やしますが、既に飽和した回線で高速化する保証はありません。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "s3",
+      "multipart",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-190",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "hard",
+    "question": "分析処理では、EBS最適化された1台のEC2インスタンスから2つのAmazon EBSボリュームを並列に読み取ります。各ボリュームは毎秒300 MiBを継続的に処理できますが、インスタンス全体の継続EBSスループットは毎秒400 MiBです。CPUとIOPSには余裕があり、必要な合計スループットは毎秒550 MiBです。ボトルネックに対処する変更はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "インスタンスタイプは維持し、各ボリュームのスループットを毎秒450 MiBに引き上げる。"
+      },
+      {
+        "choiceId": "B",
+        "text": "インスタンスは変更せず、両方のボリュームのプロビジョンドIOPSを増やす。"
+      },
+      {
+        "choiceId": "C",
+        "text": "継続EBSスループットが毎秒550 MiBを超える互換インスタンスタイプを選ぶ。"
+      },
+      {
+        "choiceId": "D",
+        "text": "現在のインスタンスタイプを維持したまま、同じボリュームを1つ追加する。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "EBS性能は、インスタンスの性能上限と接続されたボリュームの性能合計のうち小さい方に制限されます。今回は合計毎秒600 MiBのボリュームに対しインスタンスは毎秒400 MiBです。インスタンス側の上限を引き上げます。",
+    "choiceExplanations": {
+      "A": "インスタンス側の接続は引き続き合計毎秒400 MiBに制限されます。",
+      "B": "IOPSを増やしてもインスタンス側のスループットの上限は変わりません。",
+      "C": "正解。インスタンス側のEBSスループット上限を上げることで既存ボリュームの容量を活用できます。",
+      "D": "ボリュームを増やしても、このインスタンスの合計スループットの上限はなくなりません。"
+    },
+    "practicalNote": "接続したEBSボリュームそれぞれのシーケンシャルスループットと、EC2ワーカーから見た合計値を測定します。ボトルネックの診断ではCPU使用率、IOPS、スループットを分け、インスタンスの継続EBS上限をボリュームの設定合計と比較します。実際に使用するI/Oサイズも再現します。\n\n互換性のある候補インスタンスと同じボリュームで、代表的な並列読み取りを比較します。バースト期間後の継続スループット、CPUとディスクの状態に加えて費用を記録し、要件を満たすことを確認してから本番を変更します。インスタンス側の接続が制約のままなら、ボリューム性能や本数を増やす対策は不要です。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/ec2/latest/instancetypes/so.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "ebs",
+      "ec2",
+      "throughput",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-191",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "easy",
+    "question": "テレメトリ収集機能はAmazon EC2で動作し、大量の小さなネットワークパケットを受信します。古いネットワークドライバーの仮想化オーバーヘッドが課題で、互換性のあるインスタンスとOSに移行できます。通信のオーバーヘッドを直接減らす機能はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Elastic Network Adapterによる拡張ネットワーキング。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Amazon EBS最適化帯域幅。"
+      },
+      {
+        "choiceId": "C",
+        "text": "EBSボリュームを拡張し、IOPSを増やす。"
+      },
+      {
+        "choiceId": "D",
+        "text": "インスタンスにElastic IPアドレスを割り当てる。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "対応するEC2インスタンスのENA拡張ネットワーキングは、SR-IOVによってパケット処理を改善し、CPUオーバーヘッドを減らします。ストレージ容量やパブリックIPアドレスの変更とは異なる対策です。",
+    "choiceExplanations": {
+      "A": "正解。拡張ネットワーキングはSR-IOV仮想化を通じてパケット処理性能を高め、遅延を減らします。",
+      "B": "EBS最適化はストレージ通信に関する機能で、ネットワークドライバーのオーバーヘッドの対策ではありません。",
+      "C": "ディスクIOPSを増やしても、古いネットワークドライバーは置き換わりません。",
+      "D": "Elastic IPは安定したパブリックアドレスのための機能であり、仮想化オーバーヘッドを低減しません。"
+    },
+    "practicalNote": "選択するインスタンスタイプとOSイメージがENAに対応し、適切なドライバーが利用可能であることを確認します。元に戻せるよう現行構成を保持します。代表的なテストでは想定到着レートの小さなパケットを生成し、パケット処理能力、CPU使用率、ネットワーク遅延を同時に観察します。\n\n同じ入力負荷で変更前後の測定値を比較し、イベントが正しく受信・処理されていることも確認します。拡張ネットワーキングですべてのボトルネックがなくなるとは限りません。遅延やパケット損失が残る場合には、根拠なくストレージIOPSを増やさず、処理プログラムとインスタンスのネットワーク上限を調査します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "vpc"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "vpc"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "ec2",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-192",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "出版社は、圧縮の対象となる未圧縮のJavaScriptとCSSをS3オリジンからAmazon CloudFront経由で配信しています。GzipまたはBrotliに対応するHTTPSブラウザーでダウンロード量を減らし、オリジンに圧縮済みファイルを用意しない方針です。新しいキャッシュビヘイビアに必要な設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "自動圧縮を無効のまま、Accept-Encodingだけを転送する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Origin Shieldを有効にし、圧縮は無効のままにする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "キャッシュのTTLを延ばし、すべての閲覧者に同じ非圧縮データを配信する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "自動圧縮を有効にし、キャッシュポリシーでGzipとBrotliを有効にする。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "CloudFrontは対象となるオリジンレスポンスを圧縮し、対応するエンコーディングに応じたデータをキャッシュできます。自動圧縮とGzip・Brotliのキャッシュポリシー設定を有効にします。",
+    "choiceExplanations": {
+      "A": "ヘッダーだけを転送しても、非圧縮ファイルを返すオリジンが圧縮データを生成するわけではありません。",
+      "B": "Origin Shieldはオリジンへのリクエストを集約する機能であり、それだけで圧縮されません。",
+      "C": "TTLの延長はキャッシュの鮮度に関する変更であり、データ量を減らしません。",
+      "D": "正解。エッジでの圧縮とエンコーディングに応じたキャッシュ設定で、対象オブジェクトを圧縮して配信できます。"
+    },
+    "practicalNote": "対象の静的アセットを配信するキャッシュビヘイビアを選び、自動圧縮と対応するキャッシュポリシーの圧縮形式を有効にします。対応するAccept-Encodingを含むHTTPSリクエストと含まないリクエストで、応答のエンコーディング、データの整合性、転送サイズを確認します。すべてのファイルが圧縮対象になるとは仮定しません。\n\n既存のディストリビューションでは、以前の非圧縮オブジェクトが失効、退避、無効化までキャッシュに残る場合があります。新たにキャッシュした応答と比較するか、自然に置き換わるのを待って評価します。ヘッダーだけでなくブラウザーで実ファイルを確認し、オリジンへのリクエストと閲覧者側の遅延も測定します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント 1",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ServingCompressedFiles.html"
+      },
+      {
+        "label": "AWS公式ドキュメント 2",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-key-understand-cache-policy.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront",
+      "s3"
+    ],
+    "relatedTerms": [
+      "cloudfront",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "cloudfront",
+      "cdn",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-193",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "編集者が単一リージョンのDynamoDBテーブルの項目を更新し、書き込み成功の応答を受け取りました。次のリクエストは完全なプライマリキーを把握しており、他の書き込みがない状態で直ちに最新値を取得する必要があります。現在のGSIへのQueryでは以前の値が返ることがあります。代替の読み取り方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "GSIへのQueryで強い整合性のある読み取りパラメータを設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ベーステーブルに対してConsistentReadをtrueにしたGetItemを実行する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ベーステーブルへの結果整合性のあるGetItemを繰り返す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "テーブルの代わりにDynamoDB Streamsから該当項目を読み取る。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "ベーステーブルで強い整合性のあるGetItemを行えば、このリージョン内で最後に正常に書き込まれた項目が返ります。グローバルセカンダリインデックスは結果整合性のみをサポートします。",
+    "choiceExplanations": {
+      "A": "グローバルセカンダリインデックスのQueryは強い整合性のある読み取りに対応していません。",
+      "B": "正解。ベーステーブルの強い整合性のある読み取りは成功済みの書き込みを反映します。",
+      "C": "結果整合性のある読み取りは再試行しても一時的に古い値を返す可能性があります。",
+      "D": "ストリームは変更履歴のフィードであり、強い整合性のある項目照会のインターフェイスではありません。"
+    },
+    "practicalNote": "同一リージョンで書き込み直後に最新データが必要な操作では、完全なベーステーブルのキーを記録します。制御したテストで既知の値を書き込み、正常応答を確認し、別の書き込みがない状態でそのキーを使った強い整合性のGetItemを実行します。セカンダリインデックスの読み取りも比較し、それぞれの保証の違いを確認します。\n\n最新のデータが必要な操作に限って強い整合性を利用します。結果整合性より読み取りキャパシティを多く消費するためです。伝播遅延を許容できる表示は適切なインデックスを維持し、負荷増加に応じて消費容量と遅延を監視します。一定期限に必ず最新値となるという前提の結果整合性の再試行は避けます。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "rds-vs-dynamodb"
+    ],
+    "tags": [
+      "dynamodb",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-194",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "easy",
+    "question": "運賃の分析担当者は、S3のCSVファイルをAmazon Athenaでクエリしています。すべての日付にまたがって80個のスカラー列のうち3列だけを取得します。データの内容を維持したまま形式を変換できます。不要な列の読み取りを直接減らす方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "すべての日付のファイルを1つの大きなCSVにまとめる。"
+      },
+      {
+        "choiceId": "B",
+        "text": "日付ごとに別フォルダーへCSVを格納し、すべてのフォルダーをクエリする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "データをParquetに変換し、必要な列だけを指定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "各クエリですべての列を取得してから結果を絞り込む。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "Parquetなどの列指向フォーマットは、各行の不要な項目を読み取ることなく指定されたスカラー列を取得できます。全日付を必要とするクエリではパーティションだけで日付を除外できません。",
+    "choiceExplanations": {
+      "A": "ファイルを統合しても、利用しないCSV列の読み取りのオーバーヘッドはなくなりません。",
+      "B": "すべての日付をクエリする場合、日付パーティションで読み取り対象を削減できません。",
+      "C": "正解。Parquetはデータを列ごとに配置するため、対象列だけを読み取れます。",
+      "D": "すべての列を取得すると、ワークロードに不要な情報も読み取ります。"
+    },
+    "practicalNote": "本番の入力に切り替える前に、変換後のデータセットを別途作成します。検証期間中は元のCSVを保持し、全日付の件数、代表的な値、既知の集計結果を比較します。Parquetへの変換でスカラー型が保たれるか確認し、必要な列のみを明示的に選択するクエリにします。\n\n代表的なデータを使い、両方の形式で同等のAthenaクエリを実行してスキャンバイト数と実行時間を比較します。ファイルサイズや多数の小さなファイルによるオーバーヘッドも考え、日付を除外できる別のクエリについてパーティションを検討します。出力が不正確なら高速化できても受け入れず、実測結果に基づいて形式を選びます。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+      }
+    ],
+    "relatedServices": [
+      "athena",
+      "s3"
+    ],
+    "relatedTerms": [
+      "athena",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "athena",
+      "analytics",
+      "s3",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-195",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "商品カタログアプリは、Application Load Balancerのラウンドロビン方式のターゲットグループに正常なEC2ターゲットを登録しています。新規ターゲットはキャッシュのウォームアップ前にヘルスチェックに合格しますが、直ちに通常のリクエスト割合を割り当てると過負荷になります。登録後にリクエスト割合を段階的に増やす設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ターゲットグループのスロースタートモードを有効にする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "アプリケーションCookieによるスティッキーセッションを有効にする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ターゲットグループの登録解除遅延を延長する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "クロスゾーン負荷分散を有効にする。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "ALBのスロースタートでは、正常になった新規ターゲットへのトラフィックが設定時間内に徐々に増加します。既存の正常なターゲットは引き続きリクエストを処理するため、ウォームアップ中の過負荷を軽減できます。",
+    "choiceExplanations": {
+      "A": "正解。スロースタートは対象となる新規の正常なターゲットへのリクエストを徐々に増やせます。",
+      "B": "スティッキーセッションは後続リクエストをターゲットに結び付けますが、新規ターゲットの割合を段階的に増やすものではありません。",
+      "C": "登録解除遅延はターゲットの削除時に既存接続をドレインする設定で、ウォームアップとは異なります。",
+      "D": "クロスゾーン負荷分散は選択可能なゾーンに関する設定であり、新規ターゲットへの割合を段階的に増やしません。"
+    },
+    "practicalNote": "既存の正常なターゲットを持つラウンドロビンの検証グループを使います。空のターゲットグループへの初回登録ではスロースタートの動作が異なるためです。実測したキャッシュのウォームアップ時間を基準に期間を決め、代表的な負荷をかけた状態で新しいターゲットを登録します。正常となり、受けるリクエストの割合が徐々に増えることを確認します。\n\n移行中の遅延、リクエストエラー、キャッシュの活動、既存ターゲットの負荷を確認します。ウォームアップ完了前に過負荷となるなら、期間とヘルスチェックの準備条件を合わせて見直します。スロースタートは準備できていないターゲットを正常にする機能ではありません。最小未処理リクエスト方式と加重ランダムには対応しないため、ラウンドロビンを維持します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
+      }
+    ],
+    "relatedServices": [
+      "elb",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "elb",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "alb-vs-nlb-vs-cloudfront"
+    ],
+    "tags": [
+      "alb",
+      "ec2",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-196",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "予約APIは、対応しているマネージドJavaランタイムを使用したAWS Lambda関数を呼び出します。初期化に数秒かかるため、散発的な呼び出しの起動時間を短縮しますが、事前初期化したプロビジョンドコンカレンシーは維持しません。依存関係はスナップショットと復元に対応しています。適切なデプロイ方法はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "SnapStartを有効にし、公開されていない$LATESTを呼び出し続ける。"
+      },
+      {
+        "choiceId": "B",
+        "text": "予約済み同時実行数だけを設定して各実行環境を事前初期化する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "SnapStartを有効にして関数のバージョンを発行し、エイリアスでそのバージョンを呼び出す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "$LATESTのプロビジョンドコンカレンシーを有効にして初期化処理を変更しない。"
+      }
+    ],
+    "correctChoiceId": "C",
+    "explanation": "SnapStartは対応する関数のバージョン発行時に初期化済みの実行環境を保存します。呼び出し時に新しい実行環境をスナップショットから復元し、恒常的なコンカレンシーの事前割り当てなしで起動を高速化できます。",
+    "choiceExplanations": {
+      "A": "SnapStartは公開バージョンに適用され、未公開のバージョンには適用されません。",
+      "B": "予約済み同時実行数は容量を確保する設定であり、実行環境を事前初期化しません。",
+      "C": "正解。新しい実行環境は公開バージョンの初期化済みスナップショットから復元できます。",
+      "D": "プロビジョンドコンカレンシーは要件と異なり、$LATESTには設定できません。"
+    },
+    "practicalNote": "初期化コードを確認し、実行環境ごとに一意であるべき情報や、スナップショット復元後に更新が必要な情報を特定します。初期化された依存関係の接続や生成済み識別子が復元後も有効かテストし、必要な場合は復元フックを利用します。本番用エイリアスを直接変更せず、検証用バージョンを発行します。\n\n検証用エイリアス経由で公開バージョンを散発的に呼び出す負荷を再現し、起動時間、全体の遅延、結果の正しさを現行バージョンと比較します。未公開のバージョンではなく目的の公開バージョンが実行されることを確認します。以前のバージョンとエイリアス設定を復旧手段として保持し、業務処理自体まで必ず高速化すると考えません。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "api-gateway"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "latency",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-197",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "商品カタログAPIは、頻繁に閲覧される商品詳細にAmazon RDSとElastiCacheを使います。読み取り時にキャッシュにない情報を補完し、アプリケーションでデータベース更新が成功したら該当キャッシュも直ちに更新する方式が必要です。追加のキャッシュ書き込みは許容し、更新は同じアプリケーションで行います。適切なキャッシュ戦略はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "遅延読み込みだけを使用し、書き込み時にキャッシュを更新しない。"
+      },
+      {
+        "choiceId": "B",
+        "text": "データベースにコミットせず、キャッシュだけに新しい値を書き込む。"
+      },
+      {
+        "choiceId": "C",
+        "text": "個別更新とは関係なく、スケジュールされた時刻にキャッシュ全体を更新する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "キャッシュミス時の遅延読み込みと、データベース更新成功後のライトスルーを組み合わせる。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "遅延読み込みでは不足する項目をRDSから取得してキャッシュに格納します。ライトスルーではデータベースの変更後にキャッシュも更新するため、アプリケーションの通常の成功経路で最新値を維持できます。",
+    "choiceExplanations": {
+      "A": "遅延読み込みだけでは、データベース更新後に既存のキャッシュ値が古くなる可能性があります。",
+      "B": "キャッシュだけに書き込むと永続的なデータの正本と不整合になります。",
+      "C": "定期更新は次の更新まで古いキャッシュ値が残る可能性があります。",
+      "D": "正解。遅延読み込みは不足分を補完し、ライトスルーは変更のコミット後にキャッシュを更新します。"
+    },
+    "practicalNote": "キャッシュに存在しない項目を読み取り、アプリケーションがRDSから値を取得してElastiCacheに格納することを確認します。通常のアプリ経由で同じ項目を更新し、キャッシュの更新成功時にコミット済みのDB値とキャッシュ値が一致することを検証します。DBを永続的な正本として維持します。\n\nDBのコミット後、キャッシュを更新する前の失敗を模擬し、計画した無効化や再試行が機能するかを確認します。キャッシュ操作とDB操作が一つの原子的なトランザクションになるわけではありません。適切なTTLを設け、キャッシュヒットや古い値を監視し、追加の書き込み処理やメモリ使用量に対する読み取り性能の改善を測定して判断します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+      }
+    ],
+    "relatedServices": [
+      "elasticache",
+      "rds"
+    ],
+    "relatedTerms": [
+      "elasticache",
+      "rds"
+    ],
+    "relatedComparisons": [
+      "rds-proxy-vs-read-replica-vs-elasticache"
+    ],
+    "tags": [
+      "elasticache",
+      "rds",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-198",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "hard",
+    "question": "商品ダッシュボードでは、DynamoDBのBatchGetItemで既知の80件のキーを指定します。項目はすべて存在しますが、スロットリングにより60件の項目と20件のUnprocessedKeysが返ります。不要な再読み込みと高頻度の再試行を避けて残りの項目を取得するには、どの2つを組み合わせますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "正常に返った項目を結果に保持する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "レスポンスを破棄し、80件すべてのキーを直ちに再リクエストする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "未処理キーに対してのみ指数バックオフを使用して再試行する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "未処理キーをすべて存在しない項目と判断する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "再試行のたびにキーフィルター付きの全テーブルScanに切り替える。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ],
+    "explanation": "BatchGetItemは部分的な結果を返すことがあります。受け取った項目を保持し、UnprocessedKeysを指数バックオフで再試行します。成功済みのキーを読み直さずに、スロットリングからの回復を図れます。",
+    "choiceExplanations": {
+      "A": "正解。正常に返った項目を保持すれば、成功済みの読み取りを繰り返さずに済みます。",
+      "B": "全キーを再リクエストすると不要な読み取りが増え、スロットリングを悪化させる可能性があります。",
+      "C": "正解。未処理キーのみを指数バックオフで再試行すれば、残りの処理を対象にして繰り返しのスロットリングを軽減できます。",
+      "D": "未処理キーはリクエストが未処理という意味であり、項目が存在しないことを示すものではありません。",
+      "E": "完全なキーが既知であるため、テーブル全体をスキャンする必要はありません。"
+    },
+    "practicalNote": "最初に要求したキーを記録し、応答の順序を仮定せず、返された項目の実際のプライマリキーで結果を対応付けます。テストで一部の読み取りにスロットリングを発生させ、処理済み項目を保持したままUnprocessedKeysだけを取り出し、指数バックオフで再試行します。最後の結果に期待するキーが重複なく含まれることを確かめます。\n\n再試行回数に上限を設け、取得を完了できないときは残りのキーを記録します。部分応答の未処理項目と存在しない項目は別の意味です。代表的な負荷でスロットリングの頻度、消費読み取りキャパシティ、全体の遅延を観察します。許容時間を超えるなら、より頻繁に全件を再試行せずアクセスパターンと容量を調査します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchGetItem.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "rds-vs-dynamodb"
+    ],
+    "tags": [
+      "dynamodb",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-199",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "normal",
+    "question": "リアルタイムTCPサービスは標準のAWS Global Acceleratorと複数の正常なEC2エンドポイントを使用します。各クライアントの送信元IPアドレスは安定し、別々ですが、接続の送信元ポートは毎回変わります。同じクライアントの新規接続を正常な間は同じエンドポイントへ優先的に送るには、どのリスナー設定が適切ですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "クライアントアフィニティーにNONEを設定し、送信元と送信先のポートをハッシュに含める。"
+      },
+      {
+        "choiceId": "B",
+        "text": "リスナーのクライアントアフィニティーをSOURCE_IPに設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "すべてのエンドポイントグループのトラフィックダイヤルを0に設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "エンドポイントのヘルスチェックの間隔を長くする。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "SOURCE_IPはポートを含めたデフォルトの5タプルではなく、IPアドレスに基づいてハッシュを計算します。送信元IPが安定しているクライアントは、対象が正常である間は同じエンドポイントへ新規接続しやすくなります。",
+    "choiceExplanations": {
+      "A": "アフィニティーなしの場合、送信元ポートの変更はエンドポイント選択の5タプルに影響します。",
+      "B": "正解。送信元IPアフィニティーではポートではなく送信元と送信先のIPアドレスを使用します。",
+      "C": "トラフィックダイヤルはリージョンへのトラフィック割合に関するもので、アフィニティーを設定しません。",
+      "D": "ヘルスチェック間隔は健全性の検出に関する設定で、クライアント接続のグループ化は行いません。"
+    },
+    "practicalNote": "検証用リスナーを使い、デフォルトの5タプルと送信元IPアフィニティーで接続先の選択を比較します。同じ安定したIPアドレスから異なる送信元ポートで接続し、実際に選ばれるエンドポイントを確認します。異なる送信元IPや、試験用エンドポイントが利用不可になった場合も調べ、ハッシュの分布を仮定しないようにします。\n\nクライアントアフィニティーは接続先選択を支援する機能で、アプリのセッションデータを永続化したり、可用性が変化した際の接続先変更を防いだりするものではありません。共用NATの背後の複数クライアントは同じ送信元IPになる場合があります。負荷分布と再接続動作を計測し、リダイレクトに備えてセッション状態を独立して保存する必要性を判断します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/us_en/global-accelerator/latest/dg/about-listeners-client-affinity.html"
+      }
+    ],
+    "relatedServices": [
+      "elb",
+      "route53"
+    ],
+    "relatedTerms": [
+      "elb",
+      "route53"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "global-accelerator",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-200",
+    "exam": "SAA-C03",
+    "category": "High-Performing Architectures",
+    "domain": "Design High-Performing Architectures",
+    "difficulty": "easy",
+    "question": "博物館のAmazon ECSサービスはローリングデプロイを使用し、タスクはALBターゲットグループに登録されています。リクエストの処理コストは同程度です。ネットワーク総量ではなく、ターゲットごとの平均リクエスト負荷を基準にタスク数を追従させるには、どの定義済みターゲット追跡メトリクスを使いますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ALBRequestCountPerTarget。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ECSServiceAverageMemoryUtilization。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ECSServiceAverageCPUUtilization。"
+      },
+      {
+        "choiceId": "D",
+        "text": "コンテナイメージリポジトリの合計保存バイト数。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "ECSのターゲット追跡ではALBRequestCountPerTargetを使用して、ALBターゲットグループのターゲット当たりのリクエスト量の目標に対し、サービスの希望タスク数を調整できます。",
+    "choiceExplanations": {
+      "A": "正解。このメトリクスはApplication Load Balancerのターゲットごとのリクエスト負荷を直接測定します。",
+      "B": "メモリメトリクスは使用率を測定するもので、ターゲットごとのリクエスト数ではありません。",
+      "C": "CPU使用率はスケーリングに使えますが、指定されたリクエスト数の目標を直接表しません。",
+      "D": "コンテナイメージの保存量はサービスの現在のリクエスト負荷とは関係ありません。"
+    },
+    "practicalNote": "ALBの背後にある代表的なECSタスクで負荷試験を行い、応答時間とエラー率を基にターゲット当たりの安全な目標リクエスト数を決めます。実際のターゲットグループをポリシーの対象にし、タスク数の上限・下限を設定します。このメトリクスはブルー/グリーンデプロイには対応しないため、ローリングデプロイという前提を維持します。\n\nテスト負荷を増やしてから減らし、希望タスク数と稼働タスク数、登録された正常ターゲット数、リクエストメトリクスを確認します。新規タスクがサービス品質の悪化前に用意できるか検証します。リクエストの処理量に大きな差がある場合は、測定した負荷を基にリクエスト数が代表的な指標になっているか再検討します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント 1",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-autoscaling-targettracking.html"
+      },
+      {
+        "label": "AWS公式ドキュメント 2",
+        "url": "https://docs.aws.amazon.com/autoscaling/application/userguide/target-tracking-scaling-policy-overview.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs",
+      "elb"
+    ],
+    "relatedTerms": [
+      "ecs",
+      "elb"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "compute",
+      "alb",
+      "auto-scaling",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-201",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "easy",
+    "question": "分析ワーカーは日中にログのシーケンシャル読み取りを行うため、永続的な4 TiBのAmazon EBSデータボリュームを使用します。起動ディスクは別です。バーストクレジットに頼らず、毎秒120 MiB以上の公称ベースラインが必要ですが、高いランダムI/O性能は不要です。適切な低コストのボリュームタイプはどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "低遅延ランダムアクセス向けのプロビジョンドIOPS SSD io2。"
+      },
+      {
+        "choiceId": "B",
+        "text": "シーケンシャルアクセス向けのスループット最適化HDD st1。"
+      },
+      {
+        "choiceId": "C",
+        "text": "主にアクセス頻度の低いデータ向けのCold HDD sc1。"
+      },
+      {
+        "choiceId": "D",
+        "text": "インスタンス終了時にデータが失われるEC2インスタンスストア。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "スループット最適化HDD st1は頻繁なシーケンシャルI/O向けです。公称ベースラインは1 TiB当たり毎秒40 MiBなので、4 TiBなら毎秒120 MiBの要件を満たします。同容量のsc1は毎秒48 MiBにとどまります。",
+    "choiceExplanations": {
+      "A": "プロビジョンドIOPS SSDは要求の厳しいトランザクション処理向けであり、今回は高いランダムI/O性能が不要です。",
+      "B": "正解。4 TiBのst1のベースラインは毎秒160 MiBで、このシーケンシャルアクセスの要件を満たします。",
+      "C": "4 TiBのCold HDDのベースラインは毎秒48 MiBで、必要な値に達しません。",
+      "D": "インスタンスストアでは要求された永続的なEBSデータボリュームを提供できません。"
+    },
+    "practicalNote": "長時間のシーケンシャル読み取りでは、ストレージタイプの公表最大値を継続値と判断せず、候補の容量から公称ベースラインを計算します。4 TiBではst1が毎秒160 MiB、sc1が毎秒48 MiBとなります。要件の毎秒120 MiBと比較してから費用を検討します。\n\n実際に想定するI/Oサイズのデータボリュームで十分長く試験し、バーストクレジットに隠されていない継続性能を確認します。インスタンス側のEBSスループット上限も確認し、現在の料金を比較します。st1は起動できないため別の起動ディスクを維持し、小規模なランダムI/Oが中心になった場合はSSDタイプを再評価します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "ebs",
+      "ec2"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "ebs",
+      "storage",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-202",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "テストチームは大きな一時ファイルをS3 Standard-IAへ直接アップロードし、バージョニングなしの汎用バケットから7日後に完全に削除します。経理が実際の7日間を超えるストレージ費用に気付きました。次のコスト比較で考慮するべき説明はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "S3 Standard-IAは最初の30日間の削除を禁止する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "バージョニングがなくても、S3は非現行バージョンを非表示で30日間保持する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "費用は必ず削除済みデータの取得によって発生した。"
+      },
+      {
+        "choiceId": "D",
+        "text": "S3 Standard-IAは最低30日間の保存料金が適用され、早期削除にも課金される。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "S3 Standard-IAは最低30日間のストレージ料金が適用されます。30日より前に完全削除して実際の保存が不要になっても、最低期間の残りの料金が発生します。",
+    "choiceExplanations": {
+      "A": "最低保存期間は課金上の規則であり、削除を禁止する保持ロックではありません。",
+      "B": "バージョニングのないバケットで通常削除をしても、非現行バージョンは生成されません。",
+      "C": "データ取得料金とは別であり、最低保存期間の課金規則を説明できません。",
+      "D": "正解。30日未満で削除すると、最低保存期間の残りに対する日割りの料金が発生します。"
+    },
+    "practicalNote": "費用の見積もりにはオブジェクトの保持期間と予想される取得回数を含めます。Standard-IAに直接保存した一時テストデータを7日で完全に削除しても、30日間の最低保存期間の残りが課金されます。同じテストデータについてStandardでの実際の保存期間やリクエスト・取得料金を含めて比較します。\n\n制御したテストでは課金とは独立してバージョニング設定と完全削除の状態を確認し、試験後に関連料金の内訳を確認します。最低保存期間はデータの存在を保証する期間ではありません。異なる保持期間のデータは識別できるプレフィックスや別バケットに分け、実際のアクセス頻度と保存期間に応じて今後のライフサイクルを設計できるようにします。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "s3",
+      "storage-class",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-203",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "hard",
+    "question": "メディア会社は1時間当たり10米ドルのコミットメントでCompute Savings Plansを購入しました。ある時間の対象使用量はSavings Plans料金で6米ドル、次の時間は14米ドルです。他に適用可能な割引や対象ワークロードはありません。このコミットメントと課金動作を正しく説明するものはどの2つですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "最初の時間に未使用だった4米ドル分のコミットメントにも支払いが必要となる。"
+      },
+      {
+        "choiceId": "B",
+        "text": "最初の時間に未使用だった4米ドル分は、次の時間の使用に自動的に充当される。"
+      },
+      {
+        "choiceId": "C",
+        "text": "次の時間のコミットメントを超えた使用量には該当するオンデマンド料金が適用される。"
+      },
+      {
+        "choiceId": "D",
+        "text": "対象のコンピューティング使用量に加えてEBSボリュームの保存料金もコミットメントでカバーする。"
+      },
+      {
+        "choiceId": "E",
+        "text": "月末にコミットメントが実績の使用量まで引き下げられる。"
+      }
+    ],
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ],
+    "explanation": "Savings Plansは固定の時間当たり使用量コミットメントをSavings Plans料金で適用します。未使用分は翌時間に繰り越せないため、最初の時間は未利用が発生し、次の時間の超過分は該当するオンデマンド料金になります。",
+    "choiceExplanations": {
+      "A": "正解。対象使用量がコミットメントに達しない時間でも購入済みのコミットメントには支払いが必要です。",
+      "B": "1時間内の未使用コミットメントは別の時間に繰り越せません。",
+      "C": "正解。時間当たりのコミットメントを超えて使用した分には該当するオンデマンド料金が適用されます。",
+      "D": "Compute Savings Plansの対象にEBSのストレージ料金は含まれません。",
+      "E": "購入したコミットメントは月ごとの実績使用量に合わせてさかのぼって減額されません。"
+    },
+    "practicalNote": "Compute Savings Plansの購入を検討する際、月平均だけでなく対象ワークロードの時間ごとの使用状況を評価します。この例では、使用額が6米ドルの時間にも10米ドルのコミットメントの支払いが必要です。未使用分はSavings Plans料金で14米ドル相当を使用した翌時間に繰り越せず、後者の超過分には該当するオンデマンド料金が適用されます。\n\n使用率を確認して購入済みコミットメントの消費状況を把握し、カバレッジでSavings Plansが適用されていない対象使用量を把握します。更新や追加購入の計画では実際のワークロードと現在の料金を使います。EBSストレージなど対象外の費用を対象コンピューティング使用量に含めず、ピークとアイドル時間の違いも判断に残します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント 1",
+        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/sp-applying.html"
+      },
+      {
+        "label": "AWS公式ドキュメント 2",
+        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+      }
+    ],
+    "relatedServices": [
+      "ec2",
+      "lambda",
+      "fargate"
+    ],
+    "relatedTerms": [
+      "ec2",
+      "lambda",
+      "fargate"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "ec2",
+      "lambda",
+      "compute",
+      "cost",
+      "savings-plans"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-204",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "文書管理チームはAmazon EBSの月次スナップショットを5年間保持しています。標準階層にある増分スナップショットの一つには、他のスナップショットと共有するブロックがあります。アーカイブ前に保存容量を見積もり、アーカイブしたコピーから直ちにボリュームを作成できるかを確認します。正しい説明はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "アーカイブ時にフルスナップショットへ変換され、ボリューム作成には標準階層への復元が必要になる。"
+      },
+      {
+        "choiceId": "B",
+        "text": "アーカイブ後も増分のままであり、そのままボリュームを作成できる。"
+      },
+      {
+        "choiceId": "C",
+        "text": "フルスナップショットに変換されるが、アーカイブ階層から直接ボリュームを作成できる。"
+      },
+      {
+        "choiceId": "D",
+        "text": "増分のままであり、標準階層の他のスナップショットを削除すれば復元時間を短縮できる。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "増分EBSスナップショットは、アーカイブするとフルスナップショットに変換されます。ボリューム作成前には標準階層に戻す必要があるので、保存費用と復旧計画の両方で考慮します。",
+    "choiceExplanations": {
+      "A": "正解。アーカイブ階層ではフルスナップショットとして保存され、ボリュームを作成する前に復元が必要です。",
+      "B": "アーカイブ時にフルスナップショットに変換され、直接ボリュームを作成することはできません。",
+      "C": "アーカイブされたフルスナップショットから利用する場合も、まず標準階層への復元が必要です。",
+      "D": "フルに変換されます。また、標準階層の削除によってアーカイブからの復元の要件がなくなることはありません。"
+    },
+    "practicalNote": "アーカイブを選ぶ前にスナップショット、保持期間、求められる復旧時間を整理します。アーカイブ後のフルサイズを標準階層の増分保存量と比較し、変更ブロックだけが保存されると仮定してアーカイブ料金を見積もらないようにします。最低アーカイブ期間や復元料金も比較に含めます。\n\n復元時間を許容できる代表的な候補で、隔離された復元訓練を行います。標準階層へ復元した後にボリュームを作成し、別のテストインスタンスで想定データを検証します。復元開始からデータ確認までの時間を記録し、アーカイブからの復元を待てない復旧要件には標準階層のスナップショットを保持します。復元時間を縮めるためだけに他のスナップショットを削除しないようにします。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント 1",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html"
+      },
+      {
+        "label": "AWS公式ドキュメント 2",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive-considerations.html"
+      }
+    ],
+    "relatedServices": [
+      "ebs"
+    ],
+    "relatedTerms": [
+      "ebs"
+    ],
+    "relatedComparisons": [
+      "s3-vs-ebs-vs-efs"
+    ],
+    "tags": [
+      "ebs",
+      "storage",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-205",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "easy",
+    "question": "ある会社はAWS Lambda関数をarm64で試し、価格性能比を改善したいと考えています。現在はx86_64向けにコンパイルしたネイティブバイナリの依存関係とレイヤーを使っています。命令セットアーキテクチャを変更後もアプリケーションは動作する必要があります。テスト前に対処する前提条件はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Lambdaが実行時に自動変換するため、x86_64のバイナリをそのまま維持する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ネイティブバイナリと依存関係をarm64対応版に再ビルド、または置き換える。"
+      },
+      {
+        "choiceId": "C",
+        "text": "依存関係は変更せず、関数のタイムアウトを長くする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "既存レイヤーのバイナリを維持したままarm64へ変更し、予約済み同時実行数を使う。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "arm64のLambda関数は価格性能比の向上が期待できますが、ネイティブ依存関係は対象のアーキテクチャ向けに用意する必要があります。非互換バイナリを再ビルドまたは置換してからテストします。",
+    "choiceExplanations": {
+      "A": "Lambdaは命令セットアーキテクチャ間で互換性のないネイティブ依存関係を自動変換しません。",
+      "B": "正解。デプロイ前に、ネイティブパッケージ、レイヤー、その他の依存関係がarm64に対応していることが必要です。",
+      "C": "タイムアウトを変更してもx86_64バイナリをarm64で実行することはできません。",
+      "D": "予約済み同時実行数は容量の制御であり、レイヤーに含まれるバイナリの互換性問題を解決できません。"
+    },
+    "practicalNote": "関数パッケージ、レイヤー、拡張機能に含まれるネイティブバイナリを棚卸しします。arm64対応を確認し、互換性のない依存関係は対象命令セット向けに再ビルドします。デプロイ成果物を生成するツールも確認対象です。検証済みのx86_64版は保持し、正常なビルドを失わずに移行を試します。\n\n代表的な入力でarm64候補を呼び出し、結果の正しさ、エラー、課金対象時間、価格性能比を従来の関数と比較します。別アーキテクチャで価格性能比の向上は期待できますが、すべての負荷で改善するとは仮定しません。測定に基づいて移行の価値を判断し、後から非互換の依存関係が見つかった場合に戻せる手順も維持します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "cost",
+      "performance"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-206",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "hard",
+    "question": "Lambdaの画像処理では、一時ディスクが最低1,200 MB必要です。検証済みの4つの処理方式でディスク容量と課金対象の実行時間が異なります。メモリ、アーキテクチャ、呼び出し回数、ストレージ単価は同じです。容量要件を満たし、Lambda全体ではなく追加エフェメラルストレージ料金だけが最小となる構成はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "エフェメラルストレージ1,536 MB、課金対象時間8秒。"
+      },
+      {
+        "choiceId": "B",
+        "text": "エフェメラルストレージ2,048 MB、課金対象時間4秒。"
+      },
+      {
+        "choiceId": "C",
+        "text": "エフェメラルストレージ4,096 MB、課金対象時間3秒。"
+      },
+      {
+        "choiceId": "D",
+        "text": "エフェメラルストレージ1,024 MB、課金対象時間2秒。"
+      }
+    ],
+    "correctChoiceId": "B",
+    "explanation": "Lambdaでは512 MBのエフェメラルストレージが追加料金なしで利用できます。課金対象容量と課金対象時間を掛けると、要件を満たす2,048 MBの方式が6 GB秒で、他の実行可能な方式の8 GB秒と10.5 GB秒より小さくなります。",
+    "choiceExplanations": {
+      "A": "課金対象容量は1 GBで、8秒を掛けると8 GB秒です。",
+      "B": "正解。含まれる512 MBを超える部分は1.5 GBで、4秒を掛けると6 GB秒です。",
+      "C": "課金対象容量は3.5 GBで、3秒を掛けると10.5 GB秒です。",
+      "D": "1,200 MB以上という一時ディスク容量の要件を満たしていません。"
+    },
+    "practicalNote": "代表的な画像処理で必要な一時ディスク容量を、同時に存在する中間ファイルも含めて記録します。実行可能な構成の追加料金は、設定容量から含まれる512 MBを差し引き、課金対象時間を掛けて比較します。必要なファイルを保存できない構成は除外し、実際の書き込みバイト数と設定容量を混同しないようにします。\n\n選択した構成で出力の正しさと一時ストレージの余裕を検証します。コンピューティングとリクエストの料金は別途比較します。追加のストレージ使用量が最小でも、全体で最も安価とは限りません。ディスク使用量のピークと課金対象時間を今後のサイジング用に記録し、実行環境間で一時データが残ることには依存しません。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント 1",
+        "url": "https://aws.amazon.com/lambda/pricing/"
+      },
+      {
+        "label": "AWS公式ドキュメント 2",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-ephemeral-storage.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "aws-compute-ec2-lambda-ecs"
+    ],
+    "tags": [
+      "lambda",
+      "storage",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-207",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "研修ポータルは対応するAurora Serverless v2のライターを使用しており、夜間はアクティブな接続がなくアイドル状態です。自動一時停止を妨げる機能はなく、再開時の遅延は許容できます。データベースのストレージは保持し、長いアイドル時間のコンピューティング消費を自動で一時停止する設定はどれですか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "最小容量を0.5 ACUに維持し、接続のアイドルタイムアウトを長くする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "夜間にDBクラスターを削除し、朝に空のクラスターを新規作成する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "RDSストレージオートスケーリングを設定してストレージ上限を下げる。"
+      },
+      {
+        "choiceId": "D",
+        "text": "最小容量を0 ACUに設定し、自動一時停止までのアイドル期間を設定する。"
+      }
+    ],
+    "correctChoiceId": "D",
+    "explanation": "対応するAurora Serverless v2では、最小容量0 ACUによって設定されたアイドル時間の経過後に自動一時停止を行えます。コンピューティングを一時停止してもデータベースは削除されず、ストレージなど該当する料金は引き続き発生します。",
+    "choiceExplanations": {
+      "A": "最小容量が0でないため、0 ACUでの自動一時停止は利用できません。",
+      "B": "クラスターを削除すると、要求された既存データベースのストレージを保持できません。",
+      "C": "ストレージオートスケーリングは、サーバーレスのコンピューティング容量や一時停止動作の設定ではありません。",
+      "D": "正解。対応するAurora Serverless v2インスタンスは最小容量が0なら、指定のアイドル期間後に自動一時停止できます。"
+    },
+    "practicalNote": "自動一時停止を有効にする前に、エンジンバージョンとクラスター設定が対応条件を満たし、一時停止を妨げる接続や機能がないか調べます。ユーザーのアクティブな接続がない隔離テストで最小容量を0にし、アイドル期間を設定します。設定すれば必ず節約できると考えず、その期間後の実際の容量メトリクスと状態を確認します。\n\nアプリの通常の接続経路で再接続し、最初のリクエスト時間と再開後の機能の正常性を検証します。測定した再開時間に基づいて再試行とタイムアウト動作も確認します。稼働時とアイドル時それぞれのコンピューティング消費を記録し、コンピューティングが一時停止してもストレージなど該当する費用の予算を確保します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html"
+      }
+    ],
+    "relatedServices": [
+      "aurora",
+      "rds"
+    ],
+    "relatedTerms": [
+      "aurora",
+      "rds"
+    ],
+    "relatedComparisons": [
+      "rds-vs-dynamodb"
+    ],
+    "tags": [
+      "aurora",
+      "rds",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
+  },
+  {
+    "questionId": "saa-208",
+    "exam": "SAA-C03",
+    "category": "Cost-Optimized Architectures",
+    "domain": "Design Cost-Optimized Architectures",
+    "difficulty": "normal",
+    "question": "トレーニング動画サイトはAmazon CloudFrontの従量課金による配信を使用しており、主要市場以外の閲覧者は少数です。低料金のエッジロケーションのグループを選んで配信費用を下げ、一部の閲覧者の遅延増加は許容しますが、世界中からアクセス可能にする必要があります。どのディストリビューションの変更が要件を満たしますか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "含まれる地域を確認して、より限定的なCloudFrontの料金クラスを選択する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "地理的制限を有効にして主要市場以外のすべての閲覧者を拒否する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "CloudFrontを無効にし、すべての閲覧者をオリジンに直接ルーティングする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "キャッシュTTLを0にして閲覧者が常にオリジンから取得するようにする。"
+      }
+    ],
+    "correctChoiceId": "A",
+    "explanation": "限定的なCloudFrontの料金クラスは、利用するエッジロケーションの集合を狭めます。対象外の地域の閲覧者もアクセスできますが、遅延が増える可能性があります。その遅延を許容できる場合に検討できます。",
+    "choiceExplanations": {
+      "A": "正解。料金クラスは使用するエッジロケーションのグループを制限しながら、全世界の閲覧者のアクセスを維持できます。",
+      "B": "地理的制限はアクセスを遮断するので、世界中から利用可能という要件に反します。",
+      "C": "CDNの削除は要求されたエッジロケーションの料金のトレードオフを実現しません。",
+      "D": "キャッシュを無効にするとオリジンへの通信が増えますが、低料金のエッジグループを選ぶことはできません。"
+    },
+    "practicalNote": "実際の閲覧者の地域、配信量、現在のCloudFront従量課金の料金クラスを確認します。どの地域も同じ価格と仮定せず、各クラスに含まれるエッジロケーションのグループと該当する配信料金を比較します。より狭いクラスを選ぶ前に主要市場外の閲覧者に許容できる遅延を明確にします。\n\nテストディストリビューションの料金クラスを変更し、新しいクラスの範囲内外の代表的な地点でリクエストの成功と遅延を測ります。利用量データが得られたら以前の構成の配信費用と比較します。料金クラスは認可制御ではないため、地理的なアクセスポリシーとは別に考えます。遅延や配信品質の実測値が要件を満たさない場合は広い料金クラスに戻します。",
+    "officialDocs": [
+      {
+        "label": "AWS公式ドキュメント 1",
+        "url": "https://docs.aws.amazon.com/cloudfront/latest/APIReference/API_UpdateDistribution.html"
+      },
+      {
+        "label": "AWS公式ドキュメント 2",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesGeneral.html#DownloadDistValuesPriceClass"
+      },
+      {
+        "label": "AWS公式ドキュメント 3",
+        "url": "https://aws.amazon.com/cloudfront/pricing/"
+      }
+    ],
+    "relatedServices": [
+      "cloudfront"
+    ],
+    "relatedTerms": [
+      "cloudfront"
+    ],
+    "relatedComparisons": [
+      "route53-vs-cloudfront-vs-global-accelerator"
+    ],
+    "tags": [
+      "cloudfront",
+      "cdn",
+      "cost"
+    ],
+    "published": true,
+    "createdAt": "2026-12-25",
+    "updatedAt": "2026-12-25"
   }
 ]
