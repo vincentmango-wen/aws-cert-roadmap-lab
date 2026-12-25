@@ -16,60 +16,87 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-25"
 ---
 
 # 什麼是 Amazon CloudFront？給初學者的 CDN 解說
 
-Amazon CloudFront 是 AWS 的 CDN 服務。常用於靜態網站發布、圖片發布、API 加速等場景。
+想把圖片與網頁提供給不同地區的使用者時，不一定要讓每次請求都直接抵達網站的伺服器。Amazon CloudFront 是 AWS 提供的內容傳遞網路（CDN）。本文以一個小型學習網站的靜態資產為例，說明如何選擇快取方式、什麼時候需要回來源取檔，以及發布新版後如何確認瀏覽器實際取得的是新內容。這些原則也適用於理解認證考題中的延遲、來源保護與成本取捨。
 
 ![CloudFront 可從邊緣快取提供內容，無法以快取回應時再向來源取得。](/images/blog/cloudfront-beginner-cdn/edge-hit-miss.zh-240.jpg)
 
-## 結論
+## 結論：把快取當成一項設計決策
 
-CloudFront 從離使用者較近的邊緣站點（Edge Location）發布內容，提升顯示速度與可用性。
+CloudFront 會依網路條件將使用者請求路由到適合的邊緣站點，而不是保證每次都選到地理距離最近的機房。如果有可用的快取，CloudFront 能直接提供內容，減少回來源的請求；如果沒有有效快取，就需要向來源端取得或重新驗證內容。因此，快取不是只要打開就好，必須想清楚哪些內容可以共用、哪些內容多久會更新，以及哪些請求必須即時處理。使用 CDN 也不代表即使來源故障就一定可以回應所有請求。
 
-## 什麼是 CDN
+例如台灣與日本的讀者會看見相同的公開教材圖片。若每次瀏覽都需要讀取遠端 S3 物件，來源端必須處理更多請求。可以讓圖片在邊緣保留較長時間；HTML 負責指向本次發布的檔名，則應採用較短的保留策略。相反地，含個人資料的 API 回覆不能因為路徑名稱相同，就交給快取共用。
 
-CDN 是 Content Delivery Network 的縮寫。它將內容快取在離使用者較近的位置進行發布。
+## 快取鍵：辨認哪些請求對應同一份內容
 
-舉例來說，若台灣的使用者每次都要連到美國的伺服器，速度會變慢。使用 CloudFront 後，可以從就近的邊緣站點回應快取內容，顯示速度因而改善。
+快取鍵（Cache Key）用來辨認請求可否共用快取項目。除了路徑之外，快取政策會決定是否將特定的 Query String、Header、Cookie 納入判斷。如果 `?lang=ja` 和 `?lang=zh` 真的會讓同一 URL 回傳不同內容，就必須讓快取識別這個差異。若只是用於統計且不影響內容的參數，不必要地加入所有快取鍵會讓同一張圖片產生很多不同的快取項目，降低命中率。來源端需要接收但不影響回應的值，可以依用途另行設定來源請求政策。
 
-## 與 S3 的搭配
+對於需要依身分檢查權限的 API，初學者比較安全的預設是禁用該行為的快取，而不是把所有請求放進公開靜態資產的同一個快取政策。若設定了轉送 Authorization 卻沒有妥善區分快取，可能把一位使用者的回覆傳給其他使用者。參閱 [CloudFront 快取政策](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-key-understand-cache-policy.html) 與 [受管理的快取政策](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html)，並使用合成的兩個使用者請求檢查回應沒有混用。
 
-在靜態網站中，常見的架構是把 HTML、CSS、JavaScript、圖片放在 S3，並透過 CloudFront 發布。
+## 與 S3 搭配時區分來源與公開入口
 
-此時不直接公開 S3，而是透過 CloudFront OAC 限制只能由 CloudFront 存取 S3，這樣比較安全。
+這個學習網站類型的靜態 HTML、CSS、JavaScript 與圖片可以放在一般的 S3 bucket，讓 CloudFront 負責面向讀者的公開入口。通常保持 S3 的 Block Public Access 開啟，將 Origin Access Control（OAC）配置為 Always sign，使用限縮到指定 Distribution 的 bucket policy，讓 CloudFront 所代表的請求可以讀取指定物件。OAC 不能直接用在 S3 網站端點；要用 OAC 保護私有 S3，來源應設定為一般 S3 bucket 來源。授權的維運者與匿名瀏覽者是不同的存取情境。
 
-## HTTPS 發布
+CloudFront 擔任公開傳遞入口，並不等於 API Gateway、ALB 或來源端的權限檢查可以省略。請求如果沒有快取，仍須依行為轉送到合適的來源。此處的重點是辨認 CDN 與來源的角色；實際部署與來源 policy 的細節請另參考 OAC 設計文章及 [AWS 官方 OAC 文件](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)。
 
-CloudFront 也用於 HTTPS 發布。若要使用自訂網域，需要透過 ACM 發行憑證，並繫結到 CloudFront Distribution。
+## HTTPS 發布有兩段不同的連線
 
-CloudFront 使用的 ACM 憑證在區域（Region）的處理上需要特別留意。
+使用 CloudFront 提供的預設網域時，可以直接使用其預設憑證。若標準 distribution 要提供自訂網域，必須配置相符的瀏覽端憑證；使用 AWS Certificate Manager（ACM）時，應在美國東部（維吉尼亞北部，`us-east-1`）申請或匯入憑證，再與 CloudFront 關聯。不是因為 S3 在東京，就要把 CloudFront 的瀏覽端憑證也建立在東京。也可使用符合要求的第三方憑證，並依所採用的方式管理更新期限。
+
+瀏覽器到 CloudFront 的 HTTPS 與 CloudFront 到來源的連線是兩段不同的設定。前者可選擇將 HTTP 轉向 HTTPS，後者則根據來源類型與來源協定政策配置。OAC Always sign 的 S3 請求使用 HTTPS。只看到瀏覽器的鎖頭，不能推論來源已私有、路由已正確，或所有 API 都受到授權保護。參閱 [CloudFront 憑證要求](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)。
 
 ## 什麼是 Invalidation
 
 ![更新 S3 的檔案後，CloudFront 可能還有舊快取；可用 Invalidation 讓對應路徑的快取失效。](/images/blog/cloudfront-beginner-cdn/cached-update.zh-240.jpg)
 
-由於 CloudFront 會保留快取，即使將新檔案上傳到 S3，有時也不會立即反映出來。這時要使用的就是 Invalidation。
+來源端更新同名物件，不會使所有邊緣快取立即自動更新。CloudFront 依快取政策中的最小、預設與最大 TTL，以及來源回覆的 Cache-Control 或 Expires，決定快取的有效性。若可以等待舊項目到期，不必額外執行 Invalidation。若同一個 URL 必須在舊項目到期前改為新內容，才考慮讓相應路徑失效。若內容經常換版，更適合先考慮使用帶有版本或內容雜湊的檔名。檔名版本化不是 S3 bucket 的 Versioning 功能，兩者解決的問題不同。
 
-在 CI/CD 流程中，通常會在 S3 sync 之後執行 CloudFront Invalidation，讓更新內容反映出來。
+Invalidation 的作用是要求 CloudFront 將指定快取項目失效，並不保證瀏覽器或企業代理伺服器中的快取也一起失效。變更 TTL 設定也不能假設原先已快取的項目會立即更新。參閱 [CloudFront 到期規則](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html) 與 [失效操作及檔名版本化](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)，依更新需求選擇方法，而不是每次部署都無條件清除所有路徑。
 
-## 考試會問到的重點
+## 原創練習：驗證兩次靜態發布
 
-- CloudFront 是 CDN 服務
-- 從邊緣站點（Edge Location）發布內容
-- 可與 S3 搭配發布靜態網站
-- 可用於 HTTPS 發布與快取控制
-- 更新反映需使用 Invalidation
+以下是合成沙盒情境與預期結果，不是本網站的正式流量量測。假設有一個學習頁面 `/index.html`，首版 HTML 引用 `/assets/app.v1.js`，其中內容標記 `revision=v1`。快取策略使用來源回應的 Cache-Control，最小 TTL 為零。HTML 設 60 秒，帶版本的資產設 86400 秒，且最大 TTL 容許這兩個值。初次載入與再載入都應驗證回覆內容。若前後請求被路由至同一邊緣站點，可能先看到 Miss，第二次看到 Hit；若路由或快取狀態不同，仍可能看到 Miss，不應硬性要求第二次一定命中。
+
+| 路徑與操作 | 預期結果 |
+|---|---|
+| 初次取得 `/index.html` 與 `/assets/app.v1.js` | HTML 引用 v1，資產內容也是 v1 |
+| 先上傳 `/assets/app.v2.js`，再更新 HTML 的引用 | 新 URL 可以取回 `revision=v2`；原 v1 URL 不變 |
+| HTML 尚未到期時重新請求 | 已有快取可能仍回傳引用 v1 的 HTML |
+| HTML 到期後重新請求，或必要時使 `/index.html` 失效並等待完成 | HTML 應引用 v2，新資產可正確取回 |
+
+之所以先發布新資產再切換 HTML，是為了避免 HTML 指向尚未存在的檔案。選擇保留舊資產直到沒有舊頁面需要它，能降低換版期間的錯誤。另一個不採用的做法是每次都覆寫同名的長效快取資產，並立即執行全站 `/*` 失效；這會使所有邊緣重新取檔，可能增加來源負荷，也可能產生額外失效費用。若首頁有 `/` 與 `/index.html` 等不同的快取鍵或路徑別名，需確認實際行為並處理受影響的路徑，不能只憑檔名猜測。
+
+## 常見誤解與故障排查
+
+測試時可在自己已核准的沙盒使用瀏覽器開發工具或 `curl -sS -D - https://<CF_HOST>/index.html`，記錄 HTTP 狀態、回應內的版本標記、X-Cache、Age（若有）及 Cache-Control。不要把單次延遲或快取命中當作更新成功的證明。若取得舊 HTML 但新資產 URL 回傳 v2，優先檢查 HTML 的快取期限；若新 URL 也沒有新內容，先檢查來源檔案是否存在、路徑與權限是否吻合，而不是重複執行失效。將預期與實際分開記錄，這份練習本身不要求建立資源或付費。
+
+## 考試與維運重點
+
+- CDN 的主要角色是分發與快取，不是負責資料庫查詢的服務。
+- 快取政策決定哪些請求可以共用回覆，個人化資料不能不分身分地共用。
+- CloudFront 的瀏覽端 ACM 憑證建立區域為 `us-east-1`，來源端另行設定。
+- 同名 URL 的立即刷新、自然到期與版本化資產是不同的更新方法。
+- 確認來源私有、更新實際生效與費用風險，是三項不同的驗證。
 
 ## 相關術語
 
-- [Amazon CloudFront](/terms/cloudfront)
-- [Amazon S3](/terms/s3)
-- [AWS Certificate Manager](/terms/acm)
+- [Amazon CloudFront](/zh/terms/cloudfront)
+- [Amazon S3](/zh/terms/s3)
+- [AWS Certificate Manager](/zh/terms/acm)
 
 ## 延伸閱讀
 
-- [ALB、NLB 與 CloudFront 的差異](/comparisons/alb-vs-nlb-vs-cloudfront)
-- [使用 S3 與 CloudFront OAC 安全發布靜態網站的設計](/blog/saa-s3-cloudfront-oac-design)
+- [ALB、NLB 與 CloudFront 的差異](/zh/comparisons/alb-vs-nlb-vs-cloudfront)
+- [使用 S3 與 CloudFront OAC 安全發布靜態網站的設計](/zh/blog/saa-s3-cloudfront-oac-design)
+
+## 更正說明
+
+### 2026-12-25
+
+- 更正更新內容必須執行 Invalidation 的說法：可以等待快取到期、使用版本化檔名，或在需要立即刷新同名 URL 時使對應路徑失效。補充自訂網域的 CloudFront 瀏覽端 ACM 憑證須在 `us-east-1` 申請或匯入，並區分瀏覽端與來源端設定。
+
+依據：[CloudFront 更新既有物件](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html)／[失效與版本化](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)／[CloudFront 憑證要求](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)。
