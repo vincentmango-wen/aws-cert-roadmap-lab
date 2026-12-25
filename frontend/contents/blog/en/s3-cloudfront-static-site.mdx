@@ -17,191 +17,114 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-01"
+updatedAt: "2026-12-25"
 ---
 
 # How to Host a Static Site with S3 and CloudFront
 
-## Conclusion
-
-If you want to publish a static site on AWS, the S3 + CloudFront pattern is the standard choice.
-
-You place your HTML, CSS, JavaScript, and image files in S3, then deliver them to users through CloudFront.
-
-In this architecture, you do not expose S3 directly. Only CloudFront is allowed to access S3.
-
-The mechanism that enables this is CloudFront Origin Access Control, also known as OAC.
+If you want to publish a Next.js portfolio without operating a long-running server just to serve HTML, CSS, and images, consider exporting the static files to Amazon S3 and serving them through Amazon CloudFront. This article uses an original exercise for a separate static learning website containing public content. It covers the build artifact, origin permissions, and release checks so that you can explain how and why the site works. It does not ask you to deploy or modify production resources or assume that you have a budget for a new environment.
 
 ## Architecture Overview
 
 ![On a cache miss, CloudFront uses OAC to access the private S3 origin for the browser.](/images/blog/s3-cloudfront-static-site/private-origin-flow.en-240.jpg)
 
-Here is the overall request flow.
+The browser uses the public CloudFront URL. When a valid cached response is available, CloudFront can serve it; otherwise, when it needs an origin object, it uses Origin Access Control (OAC) to sign its request to private S3. Making a website public does not require making every underlying storage resource public. This is the reason for separating delivery from storage. A successful CloudFront response also does not prove that every dynamic application function works.
 
-| Step | What happens |
-|---|---|
-| 1 | The user opens the site in a browser |
-| 2 | CloudFront receives the request |
-| 3 | If CloudFront has a cached copy, it returns the cached file |
-| 4 | If not, CloudFront fetches the file from S3 |
-| 5 | S3 only allows access from CloudFront |
-| 6 | The web page is rendered for the user |
-
-With this design, you can publish a website without running any servers.
-
-## Why Not Publish Directly from S3?
-
-S3 has a built-in static website hosting feature.
-
-However, this project does not expose S3 directly. We always go through CloudFront.
-
-The reason is that putting CloudFront in front of S3 gives you several benefits.
-
-| Aspect | Why CloudFront in front of S3 |
-|---|---|
-| Security | The S3 bucket is not publicly exposed |
-| HTTPS | CloudFront can deliver content over HTTPS |
-| Performance | Caching makes pages load faster |
-| Operations | Cache control and custom domain settings are centralized |
-| Portfolio | You can explain a CDN + origin separation design |
-
-## AWS Services Used
-
-### Amazon S3
-
-S3 is the storage location for your static files.
-
-When you build a Next.js project as a static export, HTML and JavaScript files are generated in the `out/` directory.
-
-You upload those files to S3.
-
-On the S3 side, leave Public Access Block enabled.
-
-### Amazon CloudFront
-
-CloudFront is the entry point that delivers files to users.
-
-Browsers connect to CloudFront, not to S3.
-
-CloudFront fetches files from S3 and returns them to users.
-
-### CloudFront OAC
-
-OAC is the mechanism that lets CloudFront access S3 securely.
-
-In the S3 bucket policy, you allow access only from a specific CloudFront distribution.
-
-This setup ensures that direct access to S3 object URLs does not return the file.
-
-### IAM
-
-IAM controls who can access S3 and CloudFront.
-
-If you deploy with GitHub Actions, you create a role that only allows uploading to S3 and creating CloudFront invalidations.
+Suppose the portfolio has `/index.html`, `/about.html`, and the initial `/assets/app.v1.js`. Visitors may read these files without signing in, but should not be able to retrieve the object through an anonymous direct S3 request. Deployment operators and the intended CloudFront distribution act under their respective permissions. A private regular S3 bucket origin fits this requirement better than publishing a public S3 website endpoint. There is no need to operate EC2 for these static files. Dynamic computation, database writes, and sign-in should be designed through separate application endpoints and permissions, not mistaken for functionality provided by a static export.
 
 ## Implementation Steps
 
-![Serve exported files through CloudFront with OAC; verify that unauthorized direct S3 requests fail.](/images/blog/s3-cloudfront-static-site/static-export-check.en-240.jpg)
+![Export Next.js to out/ and place the files in private S3, then verify unsigned GET requests: expected HTTP 200 through CloudFront and HTTP 403 through the direct S3 REST endpoint.](/images/blog/s3-cloudfront-static-site/static-export-check.en-240.jpg)
 
-### 1. Configure Next.js for Static Export
+### 1. Verify the Next.js artifact before creating cloud resources
 
-In `next.config.js` or `next.config.mjs`, enable static export.
+This hypothetical site only publishes built files. Enable `output: 'export'` in the Next.js configuration and run the project's build command, such as `npm run build` if it invokes `next build`. The static export produces an `out/` folder. Check that the home and about pages and the assets referenced by their HTML are present. Not every feature requiring a server at request time can be statically exported, so investigate build errors by checking application requirements first. See [Next.js static exports](https://nextjs.org/docs/app/guides/static-exports).
 
-The goal of this setting is to generate HTML files that can be uploaded to S3.
+For the exercise, add a non-sensitive version marker `release=v1` to the home page and use a local static HTTP server to verify the HTML and its referenced files. Upload the contents of `out/`, not the source code, dependency directories, or environment files. Confirm that object keys match the intended paths: the home page is `index.html`, not an extra `out/index.html` at the origin. If the build artifact is missing a file, fix that first; changing a CDN or bucket policy cannot restore a nonexistent artifact.
 
-In this project, the target state is that `npm run build` produces an `out/` directory.
+### 2. Use a private regular S3 bucket
 
-### 2. Create an S3 Bucket
-
-The S3 bucket holds your static files.
-
-The configuration policy is as follows.
-
-| Item | Policy |
+| Setting | Exercise configuration |
 |---|---|
-| Public Access | Block all |
-| Static website hosting | Not used |
-| Encryption | SSE-S3 |
-| Versioning | Optional for an MVP |
+| Block Public Access | Keep all four settings enabled |
+| Object Ownership | Bucket owner enforced |
+| Static website hosting | Disabled; use a regular S3 REST origin |
+| Default encryption | SSE-S3 |
+| File scope | Only this site's built public assets |
 
-The key point is to never expose S3 directly.
+OAC cannot be used with an S3 website endpoint. Keep the private REST origin rather than disabling Block Public Access to make a raw S3 URL display a page. This exercise uses SSE-S3; a change to SSE-KMS requires the appropriate additional KMS key policy. Bucket owner enforced also avoids relying on object ACLs for public access. These are origin-side settings, distinct from the CloudFront viewer HTTPS policy.
 
-### 3. Create a CloudFront Distribution
+### 3. Define the CloudFront distribution and origin permission boundary
 
-In CloudFront, set the S3 bucket as the origin.
+For a standard CloudFront distribution, select the regular S3 bucket as the origin, configure OAC to always sign requests, and use HTTPS for the signed S3 requests. Separately configure the viewer protocol policy to redirect HTTP to HTTPS, allow GET and HEAD, and set the default root object to `index.html`. This public study-site exercise does not need browsers to write directly to S3. A default root object addresses the root URL; do not assume it automatically maps every subdirectory request to that directory's `index.html`. Verify each route against the exported paths and deliberately configured routing behavior. See [CloudFront default root objects](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html).
 
-The configuration policy is as follows.
+The following bucket policy is a small artifact for the synthetic scenario. `<BUCKET>`, `<ACCOUNT_ID>`, and `<DISTRIBUTION_ID>` are placeholders, not real resource identifiers. Do not replace them and apply this to an existing bucket without reviewing the resource scope and its current policy.
 
-| Item | Policy |
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "AllowReadFromExpectedDistribution",
+    "Effect": "Allow",
+    "Principal": {"Service": "cloudfront.amazonaws.com"},
+    "Action": "s3:GetObject",
+    "Resource": "arn:aws:s3:::<BUCKET>/*",
+    "Condition": {
+      "StringEquals": {
+        "AWS:SourceArn": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+      }
+    }
+  }]
+}
+```
+
+This Allow statement permits the CloudFront service, on behalf of the specified distribution, to read objects in the dedicated static-site bucket. It does not grant unrelated distributions write, delete, or list access. It is not a blanket Deny against other IAM identities. A deployment operator with appropriate identity, resource, and other applicable policy permissions may legitimately read or upload files through a signed SDK or CLI request. Do not mistake that authenticated access for a public bucket. Conversely, an anonymous direct S3 request should not be enabled by disabling public access blocking. See [OAC and S3 permissions](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html) and [S3 Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html).
+
+For CI/CD, the publishing identity and CloudFront's origin-read access serve different purposes. Give deployment identities temporary credentials and least privilege; scope bucket-level listing, object-level upload, and any necessary invalidation against the intended distribution according to the actual publishing operation. Do not change the OAC policy to grant browser writes or open the whole bucket just because a check fails.
+
+### 4. Verify retrieval before choosing how to refresh caches
+
+Assume the home-page object exists, the distribution configuration has propagated, and there is no additional authentication on the public test page. The following outcomes are expectations for the exercise, not measurements of this project's production traffic. Perform reads only in an approved sandbox, and do not treat the placeholders as live URLs.
+
+| Check | Expected outcome |
 |---|---|
-| Origin | S3 bucket |
-| Origin access | OAC |
-| Viewer protocol policy | Redirect HTTP to HTTPS |
-| Allowed methods | GET, HEAD |
-| Default root object | index.html |
-| WAF | Not used for an MVP |
+| Unsigned GET of CloudFront `/index.html` | HTTP 200 and body marker `release=v1` |
+| Unsigned GET of the same known existing object through the regular S3 REST endpoint | HTTP 403; the object body is inaccessible |
+| Signed read by an authorized origin operator | Allowed according to that identity's effective permissions; not an anonymous-public test |
+| CloudFront `/about.html` and `/assets/app.v1.js` | HTTP 200, expected path and artifact content |
 
-### 4. Configure the S3 Bucket Policy
+For example, inspect the CloudFront and S3 REST URLs with two ordinary HTTPS GET requests carrying no AWS credentials. Record the HTTP status and the home-page content marker. The second route targets a known existing object, so denied unsigned access matches the exercise's public-entry constraint. If the object exists but CloudFront cannot serve it, check OAC signing, the bucket policy SourceArn, the object key, and encryption conditions. If both unsigned routes succeed, stop publishing and inspect public-access blocking and resource policies. An authorized operator's signed request is a different check, not part of the anonymous comparison.
 
-In the S3 bucket policy, allow read access only from CloudFront.
+After the first release passes verification, suppose a new asset is `/assets/app.v2.js`. Upload and verify that asset before updating the HTML reference, and retain older assets while old HTML may still refer to them. If cached same-name HTML can expire normally, no new invalidation is necessary. If that same URL must be refreshed before expiry, invalidate the affected paths and wait for completion. S3 upload success, CloudFront refresh, and a browser receiving the new version are distinct verification tasks. See [updating existing objects](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html) and [invalidation and versioned files](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
 
-The allowed action is `s3:GetObject`.
+## Common mistakes and troubleshooting
 
-Restrict the source to the ARN of the CloudFront distribution.
+Do not immediately infer that an HTTP 403 means the file does not exist, because access control and object paths can both affect the response. An HTTP 200 also does not establish that the latest version was served: compare the content marker or artifact hash. If the home page succeeds but the display is blank, inspect the JavaScript and CSS referenced by its HTML, their status codes and returned content before invalidating the entire site. This separates build, permissions, origin, and cache problems.
 
-This makes sure that no other path can retrieve S3 objects.
+Static delivery does not guarantee a permanently cost-free website. Retained objects, requests, traffic, potentially billable invalidation requests, and other enabled features should be evaluated according to the selected plan and current rates. For this exercise, you can keep only the artifact manifest, configuration table, and expected result record; if you built an approved sandbox, clean it up within the agreed scope without affecting a production site.
 
-### 5. Verify Using the CloudFront URL
+## Exam takeaways
 
-Finally, check the site through the CloudFront domain.
+- S3 holds objects; CloudFront delivers them. OAC controls access from CloudFront to a private S3 origin.
+- Regular S3 REST origins and website endpoints have different uses and limitations.
+- Avoid unnecessary public access. Verify unsigned GETs separately from authorized signed operator requests.
+- Static export, path mapping, and cache refresh are distinct stages with independently verifiable outcomes.
 
-Also confirm that the direct S3 URL does not return the file.
+## Related Terms
 
-If the S3 URL still serves the file, review the bucket policy and the Public Access Block settings.
+- [Amazon S3](/en/terms/s3)
+- [Amazon CloudFront](/en/terms/cloudfront)
 
-## Exam Points to Remember
+## Further Reading
 
-On the Cloud Practitioner exam, the related topics are S3, CloudFront, IAM, pricing, and the shared responsibility model.
+- [Static site architecture with S3 and CloudFront](/en/architectures/static-site-s3-cloudfront)
+- [CloudFront beginner CDN guide and cache refresh](/en/blog/cloudfront-beginner-cdn)
+- [Secure delivery with S3 and CloudFront OAC](/en/blog/saa-s3-cloudfront-oac-design)
 
-On the SAA exam, the related topics are static site delivery, caching, origin access control, HTTPS, custom domains, and availability.
+## Corrections
 
-The points you should especially remember are listed below.
+### 2026-12-25
 
-| Point | Description |
-|---|---|
-| S3 | Object storage |
-| CloudFront | CDN |
-| OAC | Secure access control from CloudFront to S3 |
-| IAM | Permission management |
-| HTTPS | Delivered through CloudFront |
-| Cost | You avoid EC2, which helps keep fixed costs low |
+- Clarified that OAC uses a regular S3 REST origin, not an S3 website endpoint. A private origin should reject unsigned direct access, but a separately authorized operator may still use signed requests. Corrected cache refresh guidance: choose expiry, versioned filenames, or affected-path invalidation when an unchanged URL needs an update before expiry.
 
-## Common Mistakes
-
-### Making S3 Publicly Accessible
-
-This is a common mistake while learning.
-
-If you are using CloudFront, do not expose S3 directly.
-
-### Forgetting About CloudFront Caching
-
-Even after you update a file, CloudFront may still serve an old cached version.
-
-In that case, run an invalidation.
-
-However, invalidating every path every time creates unnecessary operational overhead.
-
-### Using Image Files That Are Too Large
-
-Large images increase both S3 storage usage and CloudFront data transfer.
-
-For an initial MVP, it is safer to limit the number and size of images.
-
-## Summary
-
-S3 + CloudFront is the standard pattern for publishing a static site on AWS.
-
-The key idea is to keep S3 private and use CloudFront OAC so that access goes only through CloudFront.
-
-Once you understand this architecture, it not only covers the service knowledge tested on Cloud Practitioner, but also connects to the delivery, security, and cost optimization concepts asked on SAA.
+Sources: [S3 OAC origin configuration](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html) / [S3 Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html) / [Updating existing objects](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html) / [Invalidation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
