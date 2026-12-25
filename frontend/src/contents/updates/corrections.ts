@@ -101,6 +101,9 @@ export function parseCorrectionNotes(body: string, locale: Locale): ParsedCorrec
 
 function parseUncached(body: string, locale: Locale): ParsedCorrections {
   const result: ParsedCorrections = { entries: [], errors: [] };
+  // A matching plain-text heading must contain its literal locale text or a character reference.
+  // Keep the full Markdown parser for both possibilities, including setext and encoded headings.
+  if (!body.includes(headings[locale]) && !body.includes("&")) return result;
   const tree = processor.parse(body) as MarkdownNode;
   let inSection = false, foundSection = false;
   let current: CorrectionEntry | undefined;

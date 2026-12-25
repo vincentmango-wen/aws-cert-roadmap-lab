@@ -14,24 +14,24 @@ afterAll(() => {
 
 const cases = [
   ["clf-shared-responsibility-model", "2026-08-02"],
-  ["clf-aws-global-infrastructure", "2026-08-20"],
-  ["clf-aws-pricing-basics", "2026-11-09"],
+  ["clf-aws-global-infrastructure", "2026-12-24"],
+  ["clf-aws-pricing-basics", "2026-12-24"],
   ["clf-iam-basics", "2026-11-21"],
-  ["clf-monitoring-cloudwatch-basics", "2026-11-21"],
+  ["clf-monitoring-cloudwatch-basics", "2026-12-20"],
   ["saa-multi-az-high-availability", "2026-08-20"],
   ["saa-vpc-public-private-subnet", "2026-08-02"],
-  ["saa-s3-cloudfront-oac-design", "2026-08-20"],
-  ["saa-database-selection-rds-dynamodb", "2026-08-02"],
+  ["saa-s3-cloudfront-oac-design", "2026-12-24"],
+  ["saa-database-selection-rds-dynamodb", "2026-12-20"],
   ["saa-decoupling-sqs-sns-eventbridge", "2026-11-09"],
   ["s3-beginner-object-storage", "2026-12-17"],
   ["lambda-beginner-serverless", "2026-12-18"],
-  ["apigateway-beginner-http-api", "2026-08-20"],
+  ["apigateway-beginner-http-api", "2026-12-20"],
   ["dynamodb-beginner-nosql", "2026-08-20"],
   ["cloudfront-beginner-cdn", "2026-08-20"],
   ["aws-portfolio-serverless-architecture", "2026-08-20"],
   ["aws-budgets-cost-guardrail", "2026-08-02"],
   ["github-actions-oidc-deploy", "2026-12-17"],
-  ["serverless-contact-api-flow", "2026-08-20"],
+  ["serverless-contact-api-flow", "2026-12-20"],
   ["lambda-cloudwatch-logs-check", "2026-12-12"],
 ] as const;
 
@@ -58,7 +58,7 @@ describe.each(["en", "zh", "ja"] as const)("%s approved blog indexing", (locale)
   });
 });
 
-it("retains 81 prior blog URLs and six localized URLs for the Lambda and sign-in articles", () => {
+it("retains 81 prior blog URLs and 12 localized URLs for Lambda, sign-in, Cluster, and S3 Tables", () => {
   const entries = sitemap().filter((entry) => new URL(entry.url).pathname.includes("/blog/"));
   const priorSlug = "agentcore-guardrails-vs-tool-authorization";
   const priorPaths = [`/blog/${priorSlug}`, `/en/blog/${priorSlug}`, `/zh/blog/${priorSlug}`];
@@ -70,15 +70,23 @@ it("retains 81 prior blog URLs and six localized URLs for the Lambda and sign-in
   ];
   const signInSlug = "aws-login-sign-in-duration-vs-sts-session";
   const signInPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${signInSlug}`);
+  const clusterSlug = "elastic-beanstalk-cluster-mode-java";
+  const clusterPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${clusterSlug}`);
+  const s3TablesSlug = "s3-tables-replication-cloudwatch-metrics";
+  const s3TablesPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${s3TablesSlug}`);
   const paths = entries.map((entry) => new URL(entry.url).pathname);
-  const existingPaths = paths.filter((pathname) => !newPaths.includes(pathname) && !signInPaths.includes(pathname));
+  const existingPaths = paths.filter((pathname) =>
+    !newPaths.includes(pathname) && !signInPaths.includes(pathname) && !clusterPaths.includes(pathname) && !s3TablesPaths.includes(pathname),
+  );
   expect(existingPaths.filter((pathname) => pathname.endsWith(`/${priorSlug}`)).sort()).toEqual(priorPaths.sort());
   expect(existingPaths.filter((pathname) => !priorPaths.includes(pathname))).toHaveLength(78);
   expect(existingPaths).toHaveLength(81);
   expect(paths.filter((pathname) => pathname.endsWith(`/${slug}`)).sort()).toEqual(newPaths.sort());
   expect(paths.filter((pathname) => pathname.endsWith(`/${signInSlug}`)).sort()).toEqual(signInPaths.sort());
-  expect(entries).toHaveLength(87);
-  expect(new Set(entries.map((entry) => entry.url)).size).toBe(87);
+  expect(paths.filter((pathname) => pathname.endsWith(`/${clusterSlug}`)).sort()).toEqual(clusterPaths.sort());
+  expect(paths.filter((pathname) => pathname.endsWith(`/${s3TablesSlug}`)).sort()).toEqual(s3TablesPaths.sort());
+  expect(entries).toHaveLength(93);
+  expect(new Set(entries.map((entry) => entry.url)).size).toBe(93);
   expect(createPageMetadata({ title: "Private", description: "Private", path: "/en/private", noIndex: true }).robots)
     .toMatchObject({ index: false, follow: true });
   expect(createPageMetadata(createBlogDetailMetadataInput("zh", "not-a-real-article")).robots)
@@ -187,4 +195,28 @@ it.each(["en", "zh", "ja"] as const)("keeps the OIDC grants separate and limited
       Resource: "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>",
     },
   ]);
+});
+
+it.each(["en", "zh", "ja"] as const)("publishes the HTTP API browser boundary correction in %s", (locale) => {
+  const slug = "apigateway-beginner-http-api";
+  const content = loadBlogContent(locale, slug)?.content ?? "";
+  const notes = parseCorrectionNotes(content, locale);
+  expect(notes).toMatchObject({ errors: [], entries: [{ date: "2026-12-20" }] });
+  const correction = JSON.stringify(notes.entries[0]);
+  for (const source of ["http-api-cors", "http-api-jwt-authorizer", "http-api-throttling"]) {
+    expect(correction).toContain(`https://docs.aws.amazon.com/apigateway/latest/developerguide/${source}.html`);
+  }
+  for (const marker of ["/feedback", "https://preview.example.test", "OPTIONS /{proxy+}", "HTTP 200", "HTTP 400", "HTTP 429"]) {
+    expect(content).toContain(marker);
+  }
+  for (const figure of ["request-to-integration", "api-type-choice"]) {
+    expect(content).toContain(`/images/blog/${slug}/${figure}.${locale}-240.jpg`);
+  }
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  const publishedPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  for (const path of ["/terms/api-gateway", "/architectures/serverless-api-basic"]) {
+    const localizedPath = `${prefix}${path}`;
+    expect(content).toContain(`](${localizedPath})`);
+    expect(publishedPaths.has(localizedPath)).toBe(true);
+  }
 });

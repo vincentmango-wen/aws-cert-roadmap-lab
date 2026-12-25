@@ -1,0 +1,44 @@
+# ECS Fargate 原生藍綠部署與 ALB
+
+## 架構穩定，不表示每次切換都安全
+
+設想一個 ECS Fargate 報表 API，透過 Application Load Balancer 對外服務。新版會調整輸出格式，但即使健康檢查回應成功，實際報表仍可能有錯。這次發布要先透過受限入口驗證選定的修訂版，確認後才移動正式流量，並保留一段可切回舊版的觀察時間。以下是原創的模擬案例，不是已在 AWS 部署的環境，也沒有實測費用或延遲。
+
+若新舊任務可以混合提供服務，團隊也接受逐批汰換，滾動部署通常較簡單。這個案例選擇原生藍綠，是因為團隊要能同時保留兩版，確認試用結果後再決定正式流量。使用 ECS 部署控制器的原生 `BLUE_GREEN` 策略，不建立 CodeDeploy deployment group。藍綠也不是金絲雀或線性切流；需求若是逐步增加新版流量，應另外評估對應的部署策略，不要把測試路徑的分流當成正式流量已分批移轉。[AWS：ECS 藍綠部署](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-blue-green.html)
+
+## 明確區分兩組流量目的地
+
+藍版和綠版是同一 ECS 服務的兩個修訂版。Fargate 任務以 IP 型的 ALB 目標群組接收流量，每版各自一組，不共用目標群組。在這個方案，正式 listener rule 起初導向藍版；選用的測試 listener rule 只供經核准的測試端存取，驗證流量導向綠版。設定測試路徑不等於已限制存取。開始前核對兩個目標群組、正式與測試規則、測試端限制，以及 ECS 基礎設施角色是否有這次調整流量所需的權限。不要為了容易測試，把示範的測試入口改成任何人都可以呼叫的公開路徑。[AWS：原生藍綠部署的 ALB 資源](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb-resources-for-blue-green.html)
+
+目標健康檢查用於判斷能不能送流量，不驗證資料內容。本例固定使用合成報表 `demo-42`；綠版測試入口必須回傳 `X-Revision: v2` 和 JSON `{"items":3,"subtotal":120}`。進行測試時，正式入口仍應顯示 v1。只看到 HTTP 200 不能判定綠版驗收成功，可能是收到錯誤金額，也可能是測試不小心走到藍版。若配置正式流量前的驗證 hook，應由它核對修訂版與資料，任何一項不符就先阻止切換，不能把測試形同虛設。[AWS：藍綠部署流程](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/blue-green-deployment-how-it-works.html)
+
+## 先測試，再切換，保留觀察期
+
+先在綠版驗證預期功能；失敗時保持正式規則指向藍版。成功後，正式流量全數切換至綠版，而不是用測試流量比例推斷已灰度移轉。在設定的 bake 期間同時保留藍、綠，持續檢查目標健康、應用程式錯誤和正式入口的回應。本例把已配置的告警在觀察期進入 `ALARM` 當成模擬失敗；自動回復必須有受支援、已配置的失敗偵測與回復條件，不是所有錯誤都會自動切回。觀察成功後才回收舊版；如果藍版已回收，回到原先的修訂版可能需要新的部署，而不是立即改一條規則就能回去。[AWS：部署失敗偵測](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-failure-detection.html)
+
+## 兩輪假例，證明失敗前後的流量選擇
+
+每個案例都用相同報表做對照。除回應內容之外，檢查正式 ALB 規則、回應的修訂版標記、藍綠任務狀態。第一輪故意讓綠版回傳 HTTP 200 和 `{"items":3,"subtotal":999}`，而且目標仍健康，檢查功能驗收能否確實擋住錯誤。下一輪讓綠版先通過，再模擬觀察期告警，驗證回復路線。這些都是驗收應看到的結果，不是已取得的 AWS 執行紀錄。
+
+| 模擬階段 | 預期證據 |
+| --- | --- |
+| 綠版健康但金額錯誤 | 測試入口確實收到 v2，功能驗證失敗，正式流量仍走 v1 |
+| 綠版健康且金額正確 | 測試入口收到 v2 與金額 120，正式流量由 v1 改至 v2 |
+| 觀察期告警進入 ALARM，已啟用回復且目標就緒 | 正式規則切回藍版，請求再次讀到 v1 |
+| 觀察期成功 | 綠版繼續接流量，舊版在觀察期後停止 |
+
+## 流量回復不會還原資料，容量也要預留
+
+流量切回舊版，不會撤銷已發生的寫入或資料庫結構變更。可以先加 v1 能忽略的欄位，確保新舊相容直到觀察期結束，再依另一個核准流程清除舊結構。驗收時用綠版寫一筆合成資料，再用藍版讀它。與其在告警發生後才發現 v1 已無法讀取資料，不如把這個案例當成切換前的必要條件。若無法確保相容，不要把畫面上的回復箭頭當成應用程式一定可用。[AWS：資料與結構的向後相容](https://docs.aws.amazon.com/wellarchitected/latest/devops-guidance/dl.ads.5-ensure-backwards-compatibility-for-data-store-and-schema-changes.html)
+
+部署交疊會暫時增加任務量。假如兩個修訂版最低各兩個任務，兩版同時存在時至少要容納四個，再考慮擴縮與實際資源需求。不要等綠版啟動才檢查可用 IP、容量限制和任務設定。估費也要列出交疊時間、Fargate 運算與記憶體、ALB 使用量和日誌；合成的任務數只是估算輸入，不是測到的帳單。[AWS：Fargate 定價](https://aws.amazon.com/fargate/pricing/)
+
+驗收前將正式規則狀態、v1 與 v2 的回應識別碼列成分開的斷言。規則正確但回傳錯誤，可能是目標或測試資料有問題；測試入口回傳正確也不代表正式規則已核對。告警後先確認實際回復的目標群組及應用讀取能力，不要手動強行二次切流。假例結束時另列隔離測試目標與保留日誌的清理項目；停止舊任務並不表示清掉整套驗收資源。
+
+## 延伸閱讀
+
+- [ECS Fargate Web 架構](/zh/architectures/ecs-fargate-web-app)：先看平時的拓撲，再比較發布時的流量路徑。
+- [AWS Fargate 詞條](/zh/terms/fargate)：認識任務級運算和容量模型。
+- [Amazon CloudWatch 詞條](/zh/terms/cloudwatch)：區分告警與應用程式可觀察的訊號。
+
+由 [AWS 認證學習路線實驗室](https://github.com/vincentmango-wen/aws-cert-roadmap-lab) 撰寫維護。這是原創學習素材，不代表官方考試範圍。

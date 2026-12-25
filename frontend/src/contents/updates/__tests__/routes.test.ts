@@ -15,6 +15,7 @@ import sitemap from "@/app/sitemap";
 import { getDictionary } from "@/i18n/dictionaries";
 import { createLocalizedPath } from "@/i18n/locales";
 import { getUpdatesInventory } from "../index";
+import { selectSectionUpdates } from "../section-updates";
 import * as perAnnouncement from "../per-announcement";
 import { announcements } from "../announcements";
 
@@ -22,6 +23,17 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.doUnmock("@/i18n/
 const ids = (html: string) => [...html.matchAll(/data-update-id="([^"]+)"/g)].map((match) => match[1]);
 it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates, ZhHome]] as const)("shows the certification announcement on Updates and home in %s", (locale, Page, Home) => {
   vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-03");
+  const readAnnouncements = perAnnouncement.readPerAnnouncement;
+  vi.spyOn(perAnnouncement, "readPerAnnouncement").mockImplementation((files) => {
+    const rows = readAnnouncements(files);
+    // This historical homepage predates these undated first-deployment entries.
+    rows.delete("aif-c01-141-190");
+    rows.delete("issue-584-ecs");
+    rows.delete("saa-c03-109-158");
+    rows.delete("saa-c03-159-208");
+    rows.delete("issue-587-cloudtrail");
+    return rows;
+  });
   for (const Component of [Page, Home]) {
     const html = renderToStaticMarkup(createElement(Component));
     expect(ids(html).filter(id => id === "announcement:aws-certification-overview")).toHaveLength(1);
@@ -141,4 +153,82 @@ it.each([
     expect(cards[0]).toContain(`href="${createLocalizedPath(locale, destination)}"`);
   }
   expect(ids(html)).toContain("announcement:aif-c01-001-030");
+});
+
+it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates, ZhHome]] as const)(
+  "does not re-announce the current HTTP API editorial revision in %s",
+  (locale, Page, Home) => {
+    vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+    const inventory = getUpdatesInventory().itemsByLocale[locale];
+    const html = renderToStaticMarkup(createElement(Page));
+    const entry = html.match(/<article id="blog:blog-018"[\s\S]*?<\/article>/g) ?? [];
+    expect(entry).toHaveLength(1);
+    expect(entry[0]).toContain('dateTime="2026-08-20"');
+    expect(entry[0]).not.toContain("2026-12-20");
+    expect(entry[0]).not.toContain("http-api-cors.html");
+    expect(ids(renderToStaticMarkup(createElement(Home)))).not.toContain("blog:blog-018");
+    expect(selectSectionUpdates(inventory, "blog", locale).map((item) => item.id)).not.toContain("blog:blog-018");
+    const edited = articleSources.readArticleCandidates().find((article) => article.id === "blog-018");
+    expect(edited?.translations[locale]).toMatchObject({
+      updatedAt: "2026-12-20", correctionNotes: { errors: [], entries: [{ date: "2026-12-20" }] },
+    });
+  },
+);
+
+it.each([
+  ["ja", JaUpdates, JaHome],
+  ["en", EnUpdates, EnHome],
+  ["zh", ZhUpdates, ZhHome],
+] as const)("keeps the 014 quality rewrite out of public updates in %s", (locale, Page, Home) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+  const html = renderToStaticMarkup(createElement(Page));
+  const cards = html.match(/<article id="blog:blog-014"[^>]*>[\s\S]*?<\/article>/g) ?? [];
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toContain('<time dateTime="2026-08-02">');
+  expect(cards[0]).not.toContain("2026-12-20");
+  expect(cards[0]).toContain('data-change-notes="missing"');
+  const inventory = getUpdatesInventory().itemsByLocale[locale];
+  expect(selectSectionUpdates(inventory, "blog", locale).map((item) => item.id)).not.toContain("blog:blog-014");
+  expect(ids(renderToStaticMarkup(createElement(Home)))).not.toContain("blog:blog-014");
+});
+
+it.each([
+  ["ja", JaUpdates, JaHome],
+  ["en", EnUpdates, EnHome],
+  ["zh", ZhUpdates, ZhHome],
+] as const)("keeps the 024 quality rewrite out of public updates in %s", (locale, Page, Home) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+  const html = renderToStaticMarkup(createElement(Page));
+  const cards = html.match(/<article id="blog:blog-024"[^>]*>[\s\S]*?<\/article>/g) ?? [];
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toContain('<time dateTime="2026-08-20">');
+  expect(cards[0]).not.toContain("2026-12-20");
+  expect(cards[0]).toContain('data-change-notes="missing"');
+  const inventory = getUpdatesInventory().itemsByLocale[locale];
+  expect(selectSectionUpdates(inventory, "blog", locale).map((item) => item.id)).not.toContain("blog:blog-024");
+  expect(ids(renderToStaticMarkup(createElement(Home)))).not.toContain("blog:blog-024");
+  const edited = articleSources.readArticleCandidates().find((article) => article.id === "blog-024");
+  expect(edited?.translations[locale]).toMatchObject({
+    publishedAt: "2026-06-07", updatedAt: "2026-12-20",
+    correctionNotes: { errors: [], entries: [] },
+  });
+});
+
+it.each([
+  ["ja", JaUpdates],
+  ["en", EnUpdates],
+  ["zh", ZhUpdates],
+] as const)("publishes only the supported CPU-credit correction for 010 in %s", (locale, Page) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+  const article = articleSources.readArticleCandidates().find(({ id }) => id === "blog-010");
+  const notes = article?.translations[locale]?.correctionNotes?.entries;
+  expect(notes?.map(({ date }) => date)).toEqual(["2026-11-21", "2026-12-20"]);
+  const html = renderToStaticMarkup(createElement(Page));
+  const cards = html.match(/<article id="blog:blog-010"[^>]*>[\s\S]*?<\/article>/g) ?? [];
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toContain('<time dateTime="2026-12-20">');
+  expect(cards[0]).toContain('data-change-notes="available"');
+  expect(cards[0]).toContain("viewing_metrics_with_cloudwatch.html#cpu-credit-metrics");
+  expect(cards[0]).not.toContain("MonitoringLogData.html");
+  expect(cards[0]).not.toContain("ec2-performance-status-checks");
 });

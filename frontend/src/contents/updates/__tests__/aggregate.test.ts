@@ -113,3 +113,49 @@ it("sorts by date then code-point IDs, independent of titles and input order", (
     for (const items of Object.values(run(input).itemsByLocale)) expect(items.map((i) => i.id)).toEqual(expected);
   }
 });
+
+it("keeps the last public blog update and notes when a newer revision is quiet", () => {
+  const value = notes(article(), "2026-11-10");
+  value.publicUpdatesDate = "2026-11-03";
+  for (const t of Object.values(value.translations)) {
+    t.updatedAt = "2026-11-10";
+    t.correctionNotes!.entries.unshift({
+      date: "2026-11-03", blocks: [{ type: "paragraph", children: [{ type: "text", value: "Earlier public correction." }] }],
+    });
+  }
+  const snapshot = structuredClone(value);
+  for (const updates of Object.values(run([value]).itemsByLocale)) expect(updates).toMatchObject([{
+    date: "2026-11-03",
+    updatedAt: "2026-11-03",
+    eventKind: "update",
+    changeNotes: { status: "available", entry: { date: "2026-11-03" } },
+  }]);
+  expect(value).toEqual(snapshot);
+  delete value.publicUpdatesDate;
+  expect(run([value]).itemsByLocale.en[0]).toMatchObject({
+    date: "2026-11-10", changeNotes: { status: "available", entry: { date: "2026-11-10" } },
+  });
+});
+
+it("preserves original publication without exporting quiet correction notes", () => {
+  const value = notes(article(), "2026-11-10");
+  value.publicUpdatesDate = "2026-11-01";
+  for (const t of Object.values(value.translations)) t.updatedAt = "2026-11-10";
+  const items = run([value]).itemsByLocale.en;
+  expect(items).toMatchObject([{ date: "2026-11-01", eventKind: "new", changeNotes: { status: "not-applicable" } }]);
+  expect(JSON.stringify(items)).not.toContain("2026-11-10");
+});
+
+it.each([
+  ["blog", "2026-10-31"],
+  ["blog", "2026-11-11"],
+  ["blog", "2026-02-30"],
+  ["comparison", "2026-11-01"],
+] as const)("rejects invalid quiet dates without exposing the revised article as an update: %s %s", (kind, publicUpdatesDate) => {
+  const value = notes(article(kind), "2026-11-10");
+  value.publicUpdatesDate = publicUpdatesDate;
+  for (const t of Object.values(value.translations)) t.updatedAt = "2026-11-10";
+  const result = run([value]);
+  expect(result.itemsByLocale).toEqual({ ja: [], en: [], zh: [] });
+  expect(result.diagnostics).toEqual([{ code: "invalid-public-updates-date", id: `${kind}:one` }]);
+});

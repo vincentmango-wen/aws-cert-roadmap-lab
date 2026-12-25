@@ -17,167 +17,102 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-01"
+updatedAt: "2026-12-24"
 ---
 
 # 給初學者的 Lambda 與 API Gateway 入門解說
 
-## 結論
+## 先決定誰接收請求，誰執行程式
 
-Lambda 是執行處理邏輯的服務。
+假設你要做一個不用登入就能送出訊息的聯絡表單。網頁本身不必一直維持後端伺服器運作，但仍然需要能接收 HTTP 請求的入口，以及處理資料、決定是否寫入的程式。學習重點不是記住兩個服務名稱，而是理解一筆請求在哪裡被接收、如何交給程式、什麼條件成立才會得到成功回應。
 
-API Gateway 則是接收外部 API 請求的入口。
+以下以 API Gateway 的 HTTP API、Lambda 與 DynamoDB 組成小型公開表單。欄位、限制、網址與結果皆為獨立教學假例，並非本站正式設定或實測紀錄；不需要對正式網站發送請求。
 
-把這兩個服務組合起來，就能在不需要持續啟動伺服器的情況下建立 API。
-
-本站的設定情境是：用這個組合來處理聯絡表單的送出邏輯。
-
-## 什麼是 Lambda
-
-AWS Lambda 是一種執行程式碼的 Serverless 服務。
-
-Serverless 並不是「沒有伺服器」的意思。
-
-它的意思是「把伺服器的管理工作交給 AWS 處理」。
-
-使用者不需要像 EC2 那樣管理作業系統，也不需要讓伺服器一直保持啟動狀態。
-
-## 什麼是 API Gateway
-
-API Gateway 是接收 HTTP 請求的入口。
-
-當前端發送像 `POST /contact` 這樣的請求時，API Gateway 就會接收這個請求。
-
-接著，API Gateway 會呼叫 Lambda。
-
-簡單來說，API Gateway 是大門，Lambda 是負責處理的人。
-
-## 角色差異
+## 兩個服務的分工
 
 ![API Gateway 接收表單的 POST /contact 請求，再呼叫 Lambda 執行處理程式。](/images/blog/lambda-api-gateway-beginner/api-and-code-boundary.zh-240.jpg)
 
-| 服務 | 角色 |
-|---|---|
-| API Gateway | 公開 API 的 URL |
-| Lambda | 實際執行處理邏輯 |
-| DynamoDB | 儲存處理結果或資料 |
-| CloudWatch Logs | 查看執行紀錄 |
-| IAM Role | 賦予 Lambda 所需的權限 |
+Lambda 是由 AWS 管理執行環境的運算服務。你提供處理程式，不必像自管 EC2 那樣管理作業系統和常駐 Web 程序，但仍須負責程式的行為、權限與錯誤處理。API Gateway 則提供 HTTP 入口，在這個設計中依方法和路徑找到對應的整合，將請求交給 Lambda，並依整合的格式回傳結果。
 
-理解這樣的角色分工，就能掌握 Serverless API 的整體樣貌。
+| 服務或元件 | 責任 |
+| --- | --- |
+| API Gateway HTTP API | 接收請求，比對 `POST /contact`，叫用整合 |
+| Lambda | 解析資料、判斷是否合格、處理寫入結果 |
+| DynamoDB | 保存合格的聯絡紀錄 |
+| IAM 執行角色 | 限制 Lambda 存取的資源和操作 |
+| CloudWatch Logs | 提供必要的處理證據 |
 
-## 聯絡表單的使用方式
+如果只把 Lambda 的處理程式完成，尚未定義公開入口，就不能假定已經建立 HTTP 路由。反過來說，API Gateway 的路由存在，也不代表表單資料會自動存入資料庫。兩個部分可以各自調整，例如換掉表單欄位時只需要調整應用程式的驗證，而增加 API 路由時才要考慮入口的設定。[AWS：HTTP API 路由](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-routes.html)・[AWS：Lambda Proxy 整合](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
 
-聯絡表單的流程如下。
+## 先寫下可核對的表單設計
 
-| 順序 | 處理內容 |
-|---|---|
-| 1 | 使用者填寫表單 |
-| 2 | 前端進行輸入檢查 |
-| 3 | 對 API Gateway 發送 POST 請求 |
-| 4 | API Gateway 呼叫 Lambda |
-| 5 | Lambda 驗證輸入值 |
-| 6 | Lambda 寫入 DynamoDB |
-| 7 | Lambda 回傳成功的回應 |
-| 8 | 畫面顯示送出完成的訊息 |
+本例選擇 HTTP API 具名路由與 Lambda Proxy Integration 的 payload format 2.0。入口不設預設路由，也不配置身分授權器，因為匿名訪客也必須能聯絡；這項選擇不是安全性的保證。瀏覽器允許的來源只有 `https://www.example.com`，允許方法為 `POST`，請求標頭允許 `Content-Type`。使用 JSON 的前端需要適當的 CORS 預檢回應，設定在 HTTP API 上即可，不在 Lambda 裡另寫一份互相衝突的設定。
 
-像這樣，如果只是處理表單送出，就不需要架設大型的後端伺服器。
+| 設計項目 | 教學設定 |
+| --- | --- |
+| 路由 | `POST /contact` |
+| 整合 | Lambda Proxy，payload format 2.0 |
+| 授權 | 無；刻意設計成公開收件入口 |
+| 請求內容 | `application/json` |
+| CORS | `https://www.example.com`、`POST`、`Content-Type` |
+| 成功／資料不合格 | `201`／`400` |
 
-## Lambda 要做的事
+準備一份完全合成的測試內容，例如：
 
-Lambda 主要會做以下這些事。
+```json
+{
+  "name": "Demo",
+  "email": "demo@example.net",
+  "subject": "Sample",
+  "message": "Hello from the example",
+  "website": ""
+}
+```
 
-| 處理 | 內容 |
-|---|---|
-| JSON 解析 | 讀取請求的 body |
-| honeypot 檢查 | 排除機器人投稿 |
-| 驗證 | 驗證 name、email、subject、message |
-| 產生 ID | 建立 contactId |
-| 產生時間 | 建立 createdAt |
-| 寫入 DynamoDB | 儲存聯絡內容 |
-| 建立回應 | 回傳成功或錯誤 |
+這組輸入的四個必填欄位都必須是去除前後空白後仍有內容的字串。為了讓練習可以重做，名稱、主旨、訊息的上限分別設為 80、120、1000 個 Unicode 碼點；電子郵件必須符合此練習採用的基本格式檢查，但通過格式檢查不證明地址可用或送件者就是本人。`website` 是不讓正常訪客填寫的 honeypot 欄位。本例只允許空字串，異常就拒絕；機器人也能送空值，因此不能拿它判定送件者一定是人。
 
-雖然前端也會做輸入檢查，但光是這樣並不夠。
+這些欄位規則與狀態碼是本例自行選定的合約，不是 AWS 的服務限制。Lambda Proxy Integration 的事件包含請求本文；格式 2.0 下還要考慮 `isBase64Encoded`。此範例只收普通文字 JSON，解析不了的內容或不支援的編碼都應拒絕，不進行資料寫入。函式確認儲存成功之後才回傳 `201` 與不透明的 `contactId`，不回傳整份訊息。資料不合格時回 `400` 與短錯誤碼，若儲存結果沒有確認，則不顯示成功。[AWS：整合事件與回應格式](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
 
-API 有可能被外部直接呼叫，所以 Lambda 端也一定要驗證。
+前端可以先檢查長度，減少使用者填錯後才看到錯誤的次數；然而有權連線的用戶端不一定經過網頁的驗證程式。因此真正的驗證放在 Lambda。驗證失敗的分支要直接結束處理，而不是只記一行日誌後仍繼續呼叫 DynamoDB。
 
-## API Gateway 要做的事
-
-API Gateway 主要會設定以下項目。
-
-| 設定 | 內容 |
-|---|---|
-| Route | 建立 `POST /contact` |
-| Integration | 與 Lambda 串接 |
-| CORS | 限制允許的前端 Origin |
-| Method | 處理 POST、OPTIONS |
-| Logs | 在必要範圍內查看紀錄 |
-
-在 MVP 階段不使用身分驗證。
-
-未來如果要加入登入功能，會搭配 Cognito 與 JWT Authorizer。
-
-## 什麼是 CORS
+## CORS 不是身分驗證
 
 ![前端與 API 來源不同時，瀏覽器根據 CORS 回應判定是否允許網頁讀取。](/images/blog/lambda-api-gateway-beginner/cors-browser-boundary.zh-240.jpg)
 
-CORS 是瀏覽器在向不同 Origin 發送請求時所做的控管。
+Origin 包含通訊協定、主機與連接埠。當網頁向不同 Origin 的 HTTP API 發出 JSON POST 時，瀏覽器會先用 OPTIONS 預檢確認方法與標頭是否獲准。HTTP API 啟用代管 CORS 後可代為處理預檢並加入設定的回應標頭。若不允許該來源，瀏覽器不能繼續本例需要預檢的 POST；這不等於伺服器拒絕所有來自其他來源的連線。某些簡單請求不需要預檢，可能已送到伺服器，只是網頁不能讀取回應。
 
-舉例來說，如果前端在 `https://example.com`,API 在 API Gateway 的 URL 上，兩者的 Origin 就不同。
+非瀏覽器用戶端不會強制執行瀏覽器的 CORS 規則，也不能把 `Origin` 當成可靠的使用者憑證。縮小來源清單是為了讓預定的網頁讀取回應，不是用來取代身分驗證或防濫用。若產品改成登入後才能提交，須另外設計路由授權，例如以 Amazon Cognito 使用者集區提供權杖，HTTP API 的 JWT 授權器再依預期的簽發者、對象與所需範圍核對，並保留 Lambda 的內容驗證。[AWS：HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)・[AWS：JWT 授權器](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)
 
-所以要在 API Gateway 端設定允許的 Origin。
+## 用四種輸入檢查分工是否正確
 
-正式環境中不要使用 `*`，只允許正式環境前端的 URL。
+先在本機模擬入口、驗證與儲存，每個案例只嘗試一次提交且不重試，從空的獨立模擬資料表開始，將 Lambda 呼叫與寫入計數各自歸零。另在瀏覽器的請求清單查看預檢與 POST。瀏覽器 CORS 行為可用測試頁和本機 HTTP 服務模擬；不對正式網站測試。先保存上方有效 JSON，第二個案例只移除 `message`，其他條件維持一致。若日後在獨立測試環境重做，使用同樣的假資料與計數；這裡列的是預期值，不是已量得的 AWS 結果。
 
-## IAM 所需的權限
+| 案例 | 預期入口／回應結果 | Lambda 呼叫 | 新增紀錄 |
+| --- | --- | --- | --- |
+| 允許的瀏覽器來源，合法 JSON | 預檢允許，POST 回 `201` | 1 | 1 |
+| 同一允許的瀏覽器來源，移除 `message` | 預檢允許，POST 回 `400` | 1 | 0 |
+| `https://other.example.org` 的瀏覽器送合法 JSON | 預檢未允許，正常瀏覽器不送本例 POST | 0 | 0 |
+| 非瀏覽器直接送相同合法 JSON，不帶 `Origin` | 不受瀏覽器 CORS 控制，公開路由回 `201` | 1 | 1 |
 
-要讓 Lambda 寫入 DynamoDB，就需要對 DynamoDB 的權限。
+最後一列還要用不合格 JSON 再做一次負例，確認同樣得到 `400`、不新增資料。這兩個實驗搭配起來，就能知道資料是由伺服器驗證，而不是只靠來源清單。第三列不固定假設 OPTIONS 回 `403`；真正應檢查的是回應有沒有允許所需的 Origin、方法及標頭，以及瀏覽器有沒有送 POST。若用 curl 送出相同的 OPTIONS，只能檢視回應標頭，不能宣稱 curl 自己有執行瀏覽器的限制。
 
-但是，不能給予什麼都能做的權限。
+驗收時將回應狀態和儲存紀錄分開核對。日誌可留下請求識別碼 `requestId`、驗證結果和寫入狀態；假資料環境中的測試端以讀取計數或獨立的測試權限確認資料結果，不為了方便驗收就讓公開 Lambda 具有讀取或列舉整張表的能力。若看見 `201` 卻沒有新增紀錄，先查程式是否在確認保存前就回了成功；若 `400` 卻有新增資料，則要檢查驗證失敗的程式分支。這樣可以獨立驗證閘道與應用程式各自的職責。
 
-聯絡表單 Lambda 所需的，只是對 ContactsTable 的 `dynamodb:PutItem` 權限。
+## 權限與流量也要分開管理
 
-如果不需要讀取或刪除，就不要加上。
+API Gateway 能不能叫用指定的 Lambda，以及 Lambda 執行時能對哪些 AWS 資源操作，是兩個不同的授權決定。在本例，前者透過函數的資源型政策授予 API Gateway 服務主體 `apigateway.amazonaws.com` 執行 `lambda:InvokeFunction` 的權限，並以來源 ARN 限制到指定 API、階段、方法與路徑。後者的執行角色應讓 Lambda 服務主體 `lambda.amazonaws.com` 擔任，授予必要的日誌權限，資料庫操作只需要 `dynamodb:PutItem` 並限制在教學用資料表 ARN。沒有讀取、更新或刪除的業務需求，就不另授予其他表或操作。此練習假設測試角色沒有其他允許權限。可用測試角色或模擬器核對同一項寫入對指定表被允許、對另一張表及 `DeleteItem` 被拒絕。不要用正式帳戶的廣泛管理者權限試驗。[AWS：API Gateway 呼叫 Lambda 的權限](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway.html)・[AWS：Lambda 執行角色](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html)・[AWS：DynamoDB 資料表政策](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/iam-policy-example-data-crud.html)
 
-這種最小權限的思維，在 AWS 認證考試和實務上都很重要。
+公開入口即使驗證完善，也可能有大量合格或不合格的請求。可設定 API Gateway 的速率與突發限流目標，超過目標時可能得到 `429`。這是盡力而為的保護，不是絕對的請求次數上限或費用上限。設計時估算尖峰請求量、依需要採額外防濫用措施與監控，不因為套用了限流就認定 Lambda 不會被呼叫。成本也要同時看 API 請求、Lambda 執行時間及資料表寫入、日誌等項目，而不是只計成功保存的訊息數。[AWS：HTTP API 限流](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)・[AWS：Lambda 定價](https://aws.amazon.com/lambda/pricing/)・[AWS：API Gateway 定價](https://aws.amazon.com/api-gateway/pricing/)
 
-## 在 CloudWatch Logs 要確認的事
+日誌與業務資料應有各自的用途。不要把完整信箱、訊息、原始請求本文或權杖複製進日誌；只保留必要的結果與識別碼，限制讀取權限及留存時間。若要排查已保存卻沒有收到回應的情況，還需要另外思考重送與冪等，不能只把同一筆表單改成重送就認定安全。
 
-執行 Lambda 之後，CloudWatch Logs 會輸出紀錄。
+## 下一步：先學服務分工，再學故障排查
 
-不過，聯絡的內文或完整 email 地址不應該輸出到 log 裡。
+學習 AWS 時，先問自己功能屬於哪一層：路由與 HTTP 入口由 API Gateway 提供，業務規則由 Lambda 執行，資料存放在 DynamoDB；身分授權和角色權限則要依不同的主體各自設計。這篇練習的目標是辨識每層的責任與公開入口的適用條件，不是完整的聯絡系統重試或故障復原設計。理解後再進到 API Gateway 專題的路由授權案例，以及聯絡 API 的寫入結果與重送診斷。
 
-如果要輸出 log，應該記錄以下這類資訊。
+## AWS 官方資料與延伸閱讀
 
-| 可以輸出的 log | 理由 |
-|---|---|
-| contactId | 可用於追蹤 |
-| requestId | 可用於故障排查 |
-| 驗證失敗的項目 | 可用於確認原因 |
-| DynamoDB 寫入失敗 | 可用於故障排查 |
-
-個人資訊或機密資訊不要輸出到 log。
-
-## 考試會考的重點
-
-在 Cloud Practitioner 考試中，把 Lambda 理解為 Serverless 運算服務，把 API Gateway 理解為 API 公開服務。
-
-在 SAA 考試中，如果能理解 Serverless API、身分驗證、CORS、IAM、log、DynamoDB 整合等內容會更有優勢。
-
-| 觀點 | 重點 |
-|---|---|
-| 成本 | Lambda 依執行次數與執行時間計費 |
-| 可用性 | 使用受管服務 |
-| 安全性 | 用 IAM Role 套用最小權限 |
-| 維運 | 用 CloudWatch Logs 確認 |
-| 擴充 | 可延伸到 Cognito 身分驗證或 DynamoDB 整合 |
-
-## 總結
-
-使用 Lambda 與 API Gateway，就能在不需要持續啟動伺服器的情況下建立 API。
-
-像聯絡表單這種小型的動態處理，很適合用 Serverless 架構。
-
-重點是要分開理解三個角色：API Gateway 是入口，Lambda 是處理邏輯，DynamoDB 是儲存位置。
-
-如果能做出這樣的架構，就能把 AWS 認證的知識當作實作經驗來說明，寫履歷或面試時都會更有說服力。
+- [AWS Lambda：運算與執行角色](/zh/terms/lambda)
+- [Amazon API Gateway：API 入口與整合](/zh/terms/api-gateway)
+- [Amazon DynamoDB：資料儲存與權限](/zh/terms/dynamodb)
+- [無伺服器 API 架構：確認服務如何連接](/zh/architectures/serverless-api-basic)

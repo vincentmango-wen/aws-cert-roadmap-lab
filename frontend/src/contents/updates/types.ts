@@ -25,6 +25,7 @@ export type ArticleTranslation = {
 };
 export type ArticleCandidate = {
   kind: ArticleKind; id: string; slug: string;
+  publicUpdatesDate?: string;
   translations: Partial<Record<Locale, ArticleTranslation>>;
 };
 export type Announcement = {

@@ -1,0 +1,61 @@
+---
+postId: "blog-030"
+slug: "elastic-beanstalk-cluster-mode-java"
+title: "在 Elastic Beanstalk Cluster Mode 部署 Java 原始碼"
+description: "從 Maven ZIP 經 CodeBuild 與 ECR 到 Java 服務，分別驗證映像、就緒狀態與實際請求。"
+category: "容器"
+tags: ["Elastic Beanstalk", "Java", "CodeBuild", "Amazon ECR", "Amazon EKS"]
+targetKeywords: ["Elastic Beanstalk Cluster Mode Java", "Elastic Beanstalk Java Buildpack"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-20"
+updatedAt: "2026-12-20"
+---
+
+# 在 Elastic Beanstalk Cluster Mode 部署 Java 原始碼
+
+一個團隊用 Java 維護活動場次查詢 API。新版要維持資料契約並多回傳版本識別，服務仍只供測試網路存取。建置畫面顯示成功，不能證明使用者已收到新版，也不能證明入口未對外開放。本文用一個 Maven 專案練習：從原始碼封裝、映像建置到部署，分別留下可重查的證據。以下路徑、回應及狀態都是假想沙盒的預期結果，不是 AWS 帳號實測。
+
+![Maven 原始碼經 CodeBuild 和 ECR 部署到 EKS，HTTPS 請求則走獨立的內部 ALB 路徑。](/images/blog/elastic-beanstalk-cluster-mode-java/paths.zh-240.jpg)
+
+## 先決定部署單位，再選建置方式
+
+AWS 在 [2026 年 9 月 17 日宣布正式推出 Cluster Mode](https://aws.amazon.com/about-aws/whats-new/2026/09/elastic-beanstalk-cluster-mode/)，範圍為提供 Elastic Beanstalk 的商用區域。這是 Cluster Mode 的推出範圍，不等於每個區域都能從原始碼建容器。此路徑還需要 CodeBuild。東京（`ap-northeast-1`）同時在 [Elastic Beanstalk 區域端點](https://docs.aws.amazon.com/general/latest/gr/elasticbeanstalk.html)及 [CodeBuild 區域端點](https://docs.aws.amazon.com/general/latest/gr/codebuild.html)的官方清單中。選區域前查兩張清單；有 Cluster Mode 但沒有 CodeBuild 的區域，改交預建映像。本文是操作與設計練習，不推論考試範圍。
+
+如果團隊想保留既有 [Java SE 平台](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/java-se-platform.html)的部署方式，先評估 Standard，不用為了新功能改成容器。Cluster Mode 在 EKS 上跑容器映像。如果既有管線已經能建置、掃描並用摘要核准映像，直接交預建版本即可。這個範例只有 Maven 原始碼，還沒有獨立映像管線，因此選 Buildpack，讓原始碼繼續當輸入，並保留產出的映像摘要。若需要指定額外作業系統套件，或有選定的 Builder 無法提供的啟動方式，則改評估 Docker 建置。
+
+## 練習設定：一份壓縮檔、兩個版本
+
+保留可用的 `v1` 應用程式版本與映像，另準備 `v2`。把可執行的 Maven 專案打包成 ZIP，讓 `pom.xml` 和 `src/` 直接出現在根目錄。上傳前先在本機列出壓縮檔內容。如果看到最上層只有專案資料夾，要回到專案內重新打包，而不是看到磁碟上的 POM 就認定壓縮檔正確。範例約定應用程式監聽 8080，讓環境服務連接埠保持一致。不夾帶權杖、私人 Maven 設定或真實參加者資料。
+
+```text
+events-v2.zip
+  pom.xml
+  src/main/java/...
+  src/main/resources/...
+Sandbox service: port 8080, health GET /readyz -> 200 when ready
+GET /events/DEMO-001 -> 200 {"id":"DEMO-001","version":"v2"}
+GET /sandbox/force-error -> 500 (one controlled sandbox request)
+```
+
+依 [Cluster 應用程式版本指引](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-app-versions.html)，用 `SourceBundle` 指向 S3 的 ZIP；在 `ImageConfiguration.Build` 使用 `Type=buildpack`、明確指定 `Buildpack` 和專用 `CodeBuildServiceRole`。AWS 文件以 `paketobuildpacks/builder-jammy-base` 為例，不代表所有 Java 版本和 Maven 專案都能直接使用。先核對支援的 Java 版本並留下 Builder 參照。選 `Process=true` 先建映像；CodeBuild 完成建置後，映像存到 ECR。這樣可以在碰環境之前先排除封裝、建置及權限問題。不混用 `ImageConfiguration.Build`、`ImageConfiguration.Source` 或 Standard 的 `BuildConfiguration`。若交的是預建摘要，不需建置，顯示 `UNPROCESSED` 仍可部署。
+
+## 把使用者請求和建置流向分開
+
+這個範例使用私有子網路和內部 Application Load Balancer。從能連到 VPC 的測試端，以 HTTPS 存取環境主機名稱。先查 ALB 的配置類型、監聽器和安全群組，不要用網址是 HTTPS 就判斷入口是否私有。[AWS 網路文件](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/configuring-cluster-networking.html)分開說明流量進出：即使有介面端點，這種私有子網路的 Cluster Mode 仍需要能向外連網，例如經 NAT 路由。連不上時先查測試端能否到達 ALB；不要為了成功連線就把沙盒改成公開入口。
+
+## 三關驗收各自留下證據
+
+![驗收分別檢查映像摘要、環境就緒，以及應用程式回應和追蹤。](/images/blog/elastic-beanstalk-cluster-mode-java/checks.zh-240.jpg)
+
+第一關檢查 `v2` 是否已達 `PROCESSED`，並記下映像摘要。如果狀態為 `FAILED`，先查版本事件、建置日誌、壓縮檔根目錄、Builder 和建置角色存取，不要部署後才看原因。第二關是在部署該版本後查看環境狀態、副本就緒與部署日誌。流量太少時，環境未必有足夠訊號判斷應用程式健康。就緒代表副本可進入服務，不表示業務 API 已驗證。連接埠不符和就緒探針未達條件也應分別排查。
+
+第三關呼叫合約指定的測試路徑，必須同時取得 HTTP 200 和 `version=v2`。只收到成功狀態但回傳 `v1`，不能算新版已上線。確認 Java OpenTelemetry 已啟用並選定追蹤目的地，例如 X-Ray，才在隔離沙盒送一筆刻意回傳 500 的請求。收到 500 不等於追蹤已送達；用時間及追蹤 ID 到後端核對。[監控指引](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/monitoring-cluster-environments.html)說明 Cluster Mode 預設把日誌和指標送到 CloudWatch，但預設沒有追蹤後端。紀錄版本、摘要、時間、回應類型和去識別的追蹤參照即可。
+
+若 `v2` 服務不符合契約或無法就緒，停止推進，重新部署保留的 `v1` 應用程式版本，再核對就緒及預期的 v1 回應。只留下標籤、刪掉映像本體，回復就失去依據。開沙盒前看 [Elastic Beanstalk 定價](https://aws.amazon.com/elasticbeanstalk/pricing/)，把底層叢集和工作節點、負載平衡、網路出口、建置、映像儲存與監控納入預算。就算沒流量，也不能假設沒有成本。清理前確認資源歸屬，不要順手刪除共用叢集或網路。
+
+## 延伸閱讀
+
+- 先看 [CodeBuild 詞條](/zh/terms/codebuild)理解建置邊界，再看 [ECR 詞條](/zh/terms/ecr)區分映像標籤與儲存物件。
+- [為 Cluster 環境建置容器映像](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-app-versions.html)：比較原始碼與預建映像的請求結構。
+- [監控 Cluster 環境](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/monitoring-cluster-environments.html)：辨認不同證據來自部署日誌、探針或應用程式遙測。

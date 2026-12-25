@@ -1,0 +1,44 @@
+# ECS Fargate native blue/green deployments with an ALB
+
+## Separate steady topology from release risk
+
+Suppose a small report API runs steadily on ECS Fargate behind an Application Load Balancer. Version 2 changes the number format in a response. The updated task can be healthy on its health route while returning the wrong report. The release goal is to validate the exact revision using a restricted test entrance, move production traffic only when validation passes, and keep a rollback route while observing the new version. This is a synthetic example and does not describe resources or results measured in AWS.
+
+A rolling release is a simpler choice when the team accepts mixing old and new tasks as capacity turns over. Native blue/green is appropriate here because the team wants two ready revisions and an explicit validation and traffic decision. This design uses the ECS deployment controller with its native `BLUE_GREEN` strategy, not a CodeDeploy deployment group, and it is not canary or linear traffic shifting. [AWS: ECS native blue/green](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-blue-green.html)
+
+## Give each revision its own traffic destination
+
+Blue and green are revisions of the same service. Each routes through its own ALB target group with IP targets for Fargate tasks. The production listener rule initially selects blue; the optional test listener rule goes to green during validation and is restricted to approved test clients. The route's availability is not itself an access-control mechanism. As a configuration check, verify both target groups, the intended listener rules, access controls on the test path, and the ECS infrastructure-role permissions for changing the traffic routing. Do not make an unrestricted public test entrance to work around a rule error. [AWS: ALB resources for ECS blue/green](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb-resources-for-blue-green.html)
+
+Health checks tell the load balancer whether targets should receive traffic; use a separate functional check to inspect the version and expected output. In this exercise the green test route must return `X-Revision: v2` and JSON `{"items":3,"subtotal":120}` for the fixed synthetic report `demo-42`. The production path still returns a v1 revision marker while green is tested. A request that hits the wrong route cannot prove green is healthy: a response of HTTP 200 without the revision and expected content is not a pass. Where a pre-production validation hook is configured, have it fail on the wrong revision or unexpected output before production is moved. [AWS: how native blue/green works](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/blue-green-deployment-how-it-works.html)
+
+## Test, shift, observe, and finish
+
+Run the functional checks on green before shifting; a test failure leaves the production rule on blue. Native blue/green then changes production traffic to green together, rather than gradually dividing it. During bake, keep blue and green available while observing target health, workload errors and expected response details on the production path. For this example define a synthesized failure trigger as the configured alarm entering `ALARM` during bake. Automatic restoration only follows a supported, properly configured failure-detection and rollback mechanism. After successful bake, ECS can stop the old tasks; if they have been retired, restoring the earlier revision may require a new deployment rather than an immediate traffic-rule reversal. [AWS: deployment failure detection](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-failure-detection.html)
+
+## Worked checks: blue stays available when green is wrong
+
+Use fixed fixtures and inspect the ALB rule, revision marker, and task states for each step. For a fault injection, simulate green answering successfully with `{"items":3,"subtotal":999}` even though its target status remains healthy. In a second run, make green pass pre-cutover validation, then simulate the alarm during bake. Each row describes an expected result, not an executed AWS test.
+
+| Stage | Expected evidence |
+| --- | --- |
+| Green healthy, but wrong subtotal | Test request reaches v2, functional check fails, production still serves v1 |
+| Green healthy and output correct | Test sees v2 with subtotal 120, production switches from v1 to v2 |
+| Alarm reaches ALARM during bake, rollback enabled and targets ready | Rule returns production to blue; a production request reads v1 |
+| Successful bake | Green remains live; old tasks are retired after the configured overlap |
+
+## Keep rollback and costs honest
+
+A routing rollback does not revert an application write or database schema change. Use an additive field that v1 can ignore, and keep both revisions compatible through bake; defer removing the old schema until the rollback dependency is gone. Verify that v1 can read a record once written by v2 before allowing the release, not after setting the alarm. If compatibility does not hold, do not claim that restoring blue restores service. [AWS: backward compatibility for schema changes](https://docs.aws.amazon.com/wellarchitected/latest/devops-guidance/dl.ads.5-ensure-backwards-compatibility-for-data-store-and-schema-changes.html)
+
+Two live revisions create temporary additional capacity needs. For example, a 2-task minimum per revision needs four task slots while both run, before allowing for the service's scaling and resource constraints. Check task capacity, available IP addresses and the expected overlap duration. Estimate Fargate CPU and memory charges, applicable ALB usage and logging separately; the synthetic task counts are not an actual bill. [AWS: Fargate pricing](https://aws.amazon.com/fargate/pricing/)
+
+Before using the exercise, record the expected listener-rule state and the v1 and v2 response markers as separate assertions. A correctly configured rule with the wrong response might indicate a target or test-data problem; a correct response on the test path does not verify the production rule. After an alarm, stop and verify the actual restored target and the application’s ability to read data, rather than manually forcing a second shift. Budget for cleanup of the isolated test targets and any retained logs after recording evidence; do not interpret stopping old tasks as deleting everything associated with the experiment.
+
+## Further study
+
+- [Amazon ECS on Fargate web architecture](/en/architectures/ecs-fargate-web-app): learn the steady topology before varying routing during release.
+- [AWS Fargate](/en/terms/fargate): review task-level compute and the capacity model.
+- [Amazon CloudWatch](/en/terms/cloudwatch): distinguish alarms and application evidence.
+
+Written and maintained by [AWS Cert Roadmap Lab](https://github.com/vincentmango-wen/aws-cert-roadmap-lab). Original learning material; no official exam coverage is claimed.

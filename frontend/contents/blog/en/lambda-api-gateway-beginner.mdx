@@ -17,167 +17,102 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-01"
+updatedAt: "2026-12-24"
 ---
 
 # Lambda and API Gateway Explained for Beginners
 
-## Conclusion
+## Decide who receives the request and who runs the code
 
-Lambda is the service that runs your code.
+Suppose you want a contact form that visitors can submit without signing in. You do not need to maintain a continuously running backend server for the page, but you still need an HTTP entry point and code that can decide whether the submitted data is eligible for storage. The learning goal is to follow a request from the entry point to the code, and to identify the conditions that justify a successful response.
 
-API Gateway is the entry point that receives API requests from outside.
+This exercise uses an API Gateway HTTP API, Lambda, and DynamoDB for a small public form. Its fields, limits, domains, and outcomes are synthetic teaching examples, not this site's production configuration or measured results. Do not send the example traffic to the live site.
 
-By combining the two, you can build APIs without keeping a server running all the time.
-
-On this site, we use them to handle contact form submissions.
-
-## What is Lambda
-
-AWS Lambda is a serverless service that runs your code.
-
-Serverless does not mean there is no server.
-
-It means AWS manages the server for you.
-
-You do not have to manage an OS or keep a server running, as you would with EC2.
-
-## What is API Gateway
-
-API Gateway is the entry point that receives HTTP requests.
-
-When the frontend sends a request like `POST /contact`, API Gateway receives it.
-
-API Gateway then invokes Lambda.
-
-In other words, API Gateway is the front door, and Lambda is the worker.
-
-## Differences in Role
+## Divide the responsibilities
 
 ![API Gateway receives the form request and invokes Lambda to run the processing code.](/images/blog/lambda-api-gateway-beginner/api-and-code-boundary.en-240.jpg)
 
-| Service | Role |
-|---|---|
-| API Gateway | Exposes the API URL |
-| Lambda | Runs the actual processing |
-| DynamoDB | Stores results and data |
-| CloudWatch Logs | Lets you check execution logs |
-| IAM Role | Grants Lambda the permissions it needs |
+Lambda is a compute service with an AWS-managed execution environment. You provide the processing code instead of managing an operating system and always-running web process yourself as you would on self-managed EC2. You remain responsible for that code, its permissions, and error handling. API Gateway provides an HTTP entry point; in this design, it matches a method and path to an integration, passes the request to the Lambda function, and returns the result in the integration's response format.
 
-Once you understand this split of responsibilities, the overall picture of a serverless API becomes clear.
+| Component | Responsibility |
+| --- | --- |
+| API Gateway HTTP API | Receive the request, match `POST /contact`, invoke the integration |
+| Lambda | Parse data, validate it, and handle the storage result |
+| DynamoDB | Store accepted contact records |
+| IAM execution role | Restrict operations and resources accessible to Lambda |
+| CloudWatch Logs | Supply necessary processing evidence |
 
-## Using It for a Contact Form
+Finishing the Lambda handler does not mean you have defined a public HTTP route. Conversely, having an API Gateway route does not mean it automatically stores form data. You can change the field validation independently of the entry point; adding an API route is a different configuration decision. [AWS: HTTP API routes](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-routes.html) · [AWS: Lambda proxy integration](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
 
-The flow for a contact form is as follows.
+## Define a checkable form design
 
-| Step | Action |
-|---|---|
-| 1 | The user fills in the form |
-| 2 | The frontend validates the input |
-| 3 | A POST request is sent to API Gateway |
-| 4 | API Gateway invokes Lambda |
-| 5 | Lambda validates the input values |
-| 6 | Lambda writes to DynamoDB |
-| 7 | Lambda returns a success response |
-| 8 | The screen shows a confirmation message |
+Choose an HTTP API with an explicit route and Lambda proxy integration using payload format 2.0. This exercise has no default route and no authorizer because anonymous visitors must be able to contact you. That choice is not a safety guarantee. The allowed browser origin is `https://www.example.com`, the method is `POST`, and the allowed request header is `Content-Type`. A browser sending JSON needs an appropriate CORS preflight response; configure the HTTP API rather than keeping a duplicate, conflicting configuration in Lambda.
 
-For something like a form submission, you do not need a large backend server.
+| Design decision | Exercise setting |
+| --- | --- |
+| Route | `POST /contact` |
+| Integration | Lambda proxy, payload format 2.0 |
+| Authorization | None; deliberately public intake |
+| Request content | `application/json` |
+| CORS | `https://www.example.com`, `POST`, `Content-Type` |
+| Accepted data / invalid data | `201` / `400` |
 
-## What Lambda Does
+Start with a fully synthetic input:
 
-In Lambda, you mainly handle the following.
+```json
+{
+  "name": "Demo",
+  "email": "demo@example.net",
+  "subject": "Sample",
+  "message": "Hello from the example",
+  "website": ""
+}
+```
 
-| Task | Description |
-|---|---|
-| JSON parsing | Read the request body |
-| Honeypot check | Filter out bot submissions |
-| Validation | Check name, email, subject, and message |
-| ID generation | Create a contactId |
-| Timestamp generation | Create createdAt |
-| DynamoDB write | Save the inquiry content |
-| Response building | Return success or error |
+All four required fields must be strings that remain nonempty after trimming. To make this exercise reproducible, set maximum lengths of 80, 120, and 1000 Unicode code points for the name, subject, and message respectively. The email must pass the exercise's basic format check, but that does not prove deliverability or the sender's identity. The `website` honeypot is a field ordinary visitors should leave empty. Reject a value other than an empty string in this exercise; a bot can also send an empty value, so this is not proof of a human sender.
 
-The frontend also validates input, but frontend checks alone are not enough.
+These limits and status codes are the exercise's application contract, not AWS service quotas. A Lambda proxy event carries the request body; format 2.0 also exposes `isBase64Encoded`. This example accepts only ordinary text JSON, rejecting unparseable bodies and unsupported encodings before any storage operation. Only after confirming storage does the function return `201` with an opaque `contactId`, not the whole message. For invalid input, it returns `400` with a short error code. If storage is not confirmed, do not display success. [AWS: integration event and response formats](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
 
-Because an API can be called directly from outside, Lambda must validate as well.
+Checking fields in the frontend can save visitors a round trip for obvious typos. It is not sufficient: a client that can connect to the API need not run that page's code. Put the actual validation in Lambda, and exit the invalid-input branch instead of logging an error and then continuing to write to DynamoDB.
 
-## What API Gateway Does
-
-In API Gateway, you mainly configure the following.
-
-| Setting | Description |
-|---|---|
-| Route | Create `POST /contact` |
-| Integration | Connect to Lambda |
-| CORS | Restrict the allowed frontend Origin |
-| Method | Handle POST and OPTIONS |
-| Logs | Review logs as needed |
-
-For the MVP, no authentication is used.
-
-If you add login functionality later, you can combine Cognito with a JWT Authorizer.
-
-## What is CORS
+## CORS is not authentication
 
 ![When the frontend and API differ in origin, the browser uses CORS headers to check if the web page may read the response.](/images/blog/lambda-api-gateway-beginner/cors-browser-boundary.en-240.jpg)
 
-CORS controls requests made by the browser to a different Origin.
+An origin consists of a scheme, host, and port. When the page sends a cross-origin JSON POST to this HTTP API, the browser first makes an OPTIONS preflight to check whether the method and header are permitted. With managed CORS configured, the HTTP API can respond to preflight and add the configured response headers. If the origin is not allowed, the browser cannot proceed with this preflighted POST. That does not mean the server rejects every connection from another origin: some simple requests need no preflight and can reach the server even when the page cannot read the response.
 
-For example, if the frontend is at `https://example.com` and the API is at the API Gateway URL, the Origins differ.
+A non-browser client does not enforce browser CORS rules. Nor can you use `Origin` as a reliable user credential. Restrict origins so the intended pages can read responses, not as a replacement for authentication or abuse controls. If the product later requires a signed-in sender, design route authorization separately, such as using tokens from an Amazon Cognito user pool and an HTTP API JWT authorizer configured for the expected issuer, audience, and required scopes. Keep Lambda's input validation as well. [AWS: HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html) · [AWS: JWT authorizers](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)
 
-For this reason, you configure the allowed Origin on the API Gateway side.
+## Verify the division with four inputs
 
-In production, do not use `*`. Allow only the URL of your production frontend.
+Model the entry point, validation, and storage locally. Attempt each submission once, without retries, starting with a separate empty mock table and resetting the Lambda invocation and write counters. Inspect the browser's request list for preflight and POST. A test page and local HTTP service can model browser CORS behavior; do not perform these checks against the live site. Keep the valid JSON above and remove only `message` for the second case. You can repeat the same fixtures and counters in a disposable test environment later. These are expected results, not measured AWS outcomes.
 
-## Required IAM Permissions
+| Case | Expected entry-point and response outcome | Lambda invokes | New records |
+| --- | --- | --- | --- |
+| Allowed browser origin, valid JSON | Preflight allowed, POST returns `201` | 1 | 1 |
+| Same allowed browser origin, missing `message` | Preflight allowed, POST returns `400` | 1 | 0 |
+| Browser on `https://other.example.org`, valid JSON | Preflight not permitted; normal browser does not send this POST | 0 | 0 |
+| Non-browser sends the same valid JSON without `Origin` | No browser CORS enforcement; public route returns `201` | 1 | 1 |
 
-For Lambda to write to DynamoDB, it needs permission to access DynamoDB.
+For the last row, also send invalid JSON as a negative control: it should return `400` and add no record. Together, these checks demonstrate server-side validation rather than protection solely by an origin list. Do not assume a disallowed preflight must return `403`; inspect whether the response permits the required origin, method, and header, and whether the browser sends the POST. Sending an OPTIONS request with curl only examines the response headers. It does not demonstrate that curl enforces browser restrictions.
 
-However, you should not grant permissions that allow anything.
+Check the response and stored data independently. Logs can carry the `requestId`, validation outcome, and write result. In a synthetic environment, the test operator can inspect a write counter or use separate test read permissions; do not expand the public Lambda's permissions to read or list the entire table just for testing. If the response says `201` but no record was added, check whether the code returned success before confirming persistence. If `400` still adds a record, check whether the invalid-input branch actually stopped. This test makes each layer's responsibility observable.
 
-What the contact form Lambda needs is `dynamodb:PutItem` on ContactsTable.
+## Manage permissions and traffic separately
 
-If reads or deletes are not required, do not grant them.
+Permission for API Gateway to invoke the specified Lambda and permission for Lambda to access AWS resources are different decisions. In this example, use the function resource-based policy to allow the API Gateway service principal `apigateway.amazonaws.com` to call `lambda:InvokeFunction`, restricting the source ARN to the intended API, stage, method, and path. Allow the Lambda service principal `lambda.amazonaws.com` to assume its execution role, grant necessary logging permissions, and restrict database access to `dynamodb:PutItem` on the exercise table ARN. If no business requirement exists for reads, updates, or deletes, do not grant them or access to other tables. This exercise assumes the test role has no other grants. With a test role or a simulator, check that the specified write is allowed on the intended table but denied on another table, and that `DeleteItem` is denied. Do not test with broad production administrator access. [AWS: API Gateway invocation permissions](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway.html) · [AWS: Lambda execution roles](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html) · [AWS: DynamoDB table policies](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/iam-policy-example-data-crud.html)
 
-This least-privilege mindset matters for both AWS certifications and real-world work.
+A public entry point can receive many valid or invalid requests even with validation. Set API Gateway rate and burst targets as appropriate; requests beyond those targets may receive `429`. Throttling operates on a best-effort basis, not as an absolute limit on requests or spending. Estimate peak traffic, design additional abuse controls and monitoring as needed, and do not assume a configured limit means Lambda will not be invoked. Estimate API requests, Lambda execution duration, database writes, logging, and other applicable costs rather than counting only accepted messages. [AWS: HTTP API throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html) · [AWS: Lambda pricing](https://aws.amazon.com/lambda/pricing/) · [AWS: API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
 
-## What to Check in CloudWatch Logs
+Business records and diagnostic logs serve different purposes. Do not copy full email addresses, messages, raw request bodies, or tokens into logs. Keep only necessary outcome codes and identifiers, restrict access, and set retention for the actual troubleshooting need. Diagnosing a saved message with a lost response requires separate retry and idempotency reasoning; blindly resubmitting the same form does not establish safety.
 
-When Lambda runs, logs appear in CloudWatch Logs.
+## Next: understand service boundaries before failure diagnosis
 
-However, you must not log the full inquiry body or the full email address.
+When studying AWS, first ask which layer owns a feature. API Gateway provides routing and HTTP entry, Lambda runs application rules, and DynamoDB stores data. Route authorization and execution-role permissions concern different principals. This exercise teaches responsibility boundaries and the conditions of public intake; it is not a complete contact system's retry or recovery design. Follow it with the API Gateway topic on route authorization and the contact API topic on storage outcomes and retry diagnosis.
 
-If you log information, keep it to things like the following.
+## Official AWS references and next steps
 
-| Safe to log | Reason |
-|---|---|
-| contactId | Useful for tracking |
-| requestId | Useful for incident investigation |
-| Validation failure fields | Useful for identifying causes |
-| DynamoDB write failure | Useful for incident investigation |
-
-Do not log personal information or secrets.
-
-## Points Tested on Exams
-
-For Cloud Practitioner, understand Lambda as serverless compute and API Gateway as a service for publishing APIs.
-
-For SAA, you are stronger if you also understand serverless APIs, authentication, CORS, IAM, logging, and DynamoDB integration.
-
-| Perspective | Key Point |
-|---|---|
-| Cost | Lambda is billed by number of executions and execution time |
-| Availability | Use managed services |
-| Security | Use least privilege with IAM Roles |
-| Operations | Check CloudWatch Logs |
-| Extension | Extend with Cognito authentication or DynamoDB integration |
-
-## Summary
-
-With Lambda and API Gateway, you can build APIs without keeping a server running all the time.
-
-For small dynamic processing like a contact form, a serverless setup is a good fit.
-
-The key is to separate the roles: API Gateway as the entry point, Lambda as the worker, and DynamoDB as the storage destination.
-
-Once you can build this setup, it becomes easier to explain your AWS certification knowledge as real implementation experience.
+- [AWS Lambda: compute and execution roles](/en/terms/lambda)
+- [Amazon API Gateway: entry points and integrations](/en/terms/api-gateway)
+- [Amazon DynamoDB: data and permissions](/en/terms/dynamodb)
+- [Serverless API architecture: follow the service connections](/en/architectures/serverless-api-basic)

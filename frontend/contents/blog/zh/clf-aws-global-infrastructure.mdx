@@ -16,58 +16,81 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-24"
 ---
 
 # AWS 全球基礎架構初學者解說
 
-要理解 AWS 的整體架構，首先需要掌握 Region、Availability Zone 與 Edge Location 的差異。這些概念在 Cloud Practitioner 與 SAA 考試中都會頻繁出現。
+準備 Cloud Practitioner 時，碰到「日本使用者」「一個資料中心故障」「全球低延遲」三種條件，先不要看到地名就選 Region。這些條件分別在問資料與運算的位置、故障隔離，以及內容遞送的途徑。本文用一個東京業務網站的假想練習，讓你能畫出部署邊界，預測失效時哪一項功能受影響，並說明為什麼 Edge Location 不能代替 Availability Zone。
 
 ## 結論
 
 ![區域是地理範圍。 AZ 是區域內隔離的可用區域。 邊緣節點靠近使用者。](/images/blog/clf-aws-global-infrastructure/region-az-edge.zh-240.jpg)
 
-Region 是地理區域，Availability Zone 是 Region 內彼此獨立的資料中心群，Edge Location 則是從靠近使用者的位置遞送內容的據點。
+Region 是地理區域，由多個 Availability Zone（AZ）組成；AZ 是區域內的故障隔離單位，每個 AZ 由一座或多座分離的資料中心構成，並有獨立、備援的電力與網路。Edge Location 則是分布在全球的內容遞送據點，不是讓你任意部署 EC2 或資料庫的 AZ。圖中的 Region 外框與邊緣據點應分別理解，不能把 CDN 的點算入同一 Region 的運算容量。[AWS：Regions and Availability Zones](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html)
 
 ## 什麼是 Region
 
-Region 是東京、北維吉尼亞、新加坡等以地理位置劃分的單位。決定服務與資料要部署在哪個地區時，就是以 Region 為單位。
+Region 決定多數區域型資源的建立位置。使用者在日本時，可以把東京 `ap-northeast-1` 當成候選區域，但還要核對服務是否提供所需功能、資料所在地限制、法律與合約、可用性需求，以及從實際使用者網路到該區域的延遲。不能只看地圖距離。許多區域型服務的資料不會無故自動出現在另一 Region；若設定跨區複寫、備份或匯出，資料的所在地就可能隨之改變。[AWS：Region 的故障隔離邊界](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/regions.html)
 
-如果要為日本使用者提供低延遲的服務，基本上會選擇東京 Region。本專案的 S3、Lambda、DynamoDB、API Gateway 也是以東京 Region 為前提。
+假想的業務網站要求聯絡紀錄、備份與含有業務資料的日誌只在東京儲存及處理；公開產品圖片允許在各地快取，不含私人資訊。此時先選東京建立業務運算及資料，再獨立設計公開內容的遞送。若規定所有內容副本都只能在日本，全球 CDN 快取也必須納入檢查。選了東京並不等於取得合規保證，還要確認各服務的實際設定、備份與複寫目的地，以及全球服務與日誌的資料流。這份練習不包含法律判斷。
 
 ## 什麼是 Availability Zone
 
-Availability Zone 是 Region 內彼此獨立的資料中心群，通常稱為 AZ。
+同一 Region 的 AZ 透過低延遲網路連接，但具備故障隔離能力。若把兩台 EC2 都放在一個 AZ，雖然能承受單台主機故障，失去整個 AZ 時兩台都可能不可用。把 EC2 改成 AZ A 和 AZ B 各一台，由 Application Load Balancer（ALB）進行健康檢查並分流，便有機會把請求轉到另一個健康目標。A、B 在這裡只是教學代號，不是假定帳戶的實際 AZ 名稱。
 
-要實現高可用性，跨多個 AZ 部署是關鍵。例如 RDS Multi-AZ，或是 ALB 搭配 Auto Scaling 的架構，即使單一 AZ 發生故障，服務仍可持續運作。
+只有運算分散還不夠，資料儲存、網路及應用程式所依賴的其他服務也要能在剩餘 AZ 繼續提供功能，剩餘容量必須承受負載。例如 RDS Multi-AZ 可提供對應的高可用性能力，但不是所有資料庫、儲存類型與部署選項都自動跨 AZ。即使設計完善，仍可能有故障偵測與切換期間的短暫失敗，不保證零中斷。[AWS：ALB 目標群組健康檢查](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)・[AWS：多位置部署的可靠性設計](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_fault_isolation_multiaz_region_system.html)
 
 ## 什麼是 Edge Location
 
 ![瀏覽器連到 CloudFront。 鄰近的邊緣節點可回傳快取。 沒有快取時向來源擷取。](/images/blog/clf-aws-global-infrastructure/cloudfront-delivery.zh-240.jpg)
 
-Edge Location 是 CloudFront 等服務使用的內容遞送據點。透過從靠近使用者的位置回應快取，可以加快顯示速度。
+CloudFront 會依網路延遲等條件，把請求導向適合的 POP。若相符的快取仍有效，POP 可以直接回覆，減少相同內容回到來源的次數。如果 POP 沒有該物件，可能先從區域邊緣快取取得；快取層皆無相符物件時，再向設定的來源擷取，例如東京的 S3。圖中的 miss 路徑是這個簡化概念，不代表每次 POP miss 都一定觸及 S3，也不是所有非快取請求都能被加速到相同程度。[AWS：CloudFront 內容遞送流程](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
 
-把放在 S3 的靜態網站透過 CloudFront 遞送時，使用者並非直接存取 S3，而是經由 CloudFront 的 Edge 據點接收內容。
+公開圖片可設定合適 TTL 與快取鍵，讓相同內容被重複使用。含私人資料的 API 回應不是同樣的工作：本案例將私人 API 與公開靜態網址分離，不共享快取；若日後必須經由 CloudFront 傳送私人 API，應另設適當的行為並停用快取，同時保留授權等驗證。不能只靠來源的 `Cache-Control` 標頭就假定所有快取政策都不會儲存私人資訊。[AWS：CloudFront 受管快取政策](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html)
 
-## 考試重點
+## 練習：一份東京網站的部署清單
 
-- Region 是地理區域單位
-- AZ 是 Region 內彼此獨立的故障隔離單位
-- 跨多個 AZ 的架構可帶來高可用性
-- CloudFront 透過 Edge Location 提供高速遞送
-- 若要在 CloudFront 使用 ACM 憑證，部分情況需在北維吉尼亞 Region 簽發
+以下配置表可在紙上或本機以假資料驗證，不需要建立任何 AWS 資源。設計目標是單一 AZ 的運算故障後仍能處理請求，私人資料固定東京，公開圖片允許從全球邊緣提供。資料庫採用已符合單一 AZ 故障需求的區域型方案，假設每台運算節點單獨就足以處理練習負載。暫不建立第二個 Region，因為區外複寫尚未允許。
 
-## 在本專案中的運用
+| 元件 | 教學配置 | 為什麼 |
+|---|---|---|
+| 東京 AZ A／B | ALB 啟用兩 AZ，各一台無狀態 EC2，設定健康檢查 | 剩一個健康目標仍可分流 |
+| 私人資料與 API | 區域型資料庫及業務 API，備份及業務日誌保持東京 | 符合本例指定的資料邊界 |
+| 公開圖片 | 東京 S3 作為 CloudFront 來源，假設 `/banner-v1.png` 可快取 300 秒 | 全球使用者不必每次到來源取圖 |
+| 私人 API | 不經共享 CDN 快取，以東京 ALB 暴露的獨立 API 位址作為假想入口 | 私人回應不混入公開快取 |
+| 其他 Region | 不部署或複寫業務資料 | 不為單一 AZ 故障犧牲資料所在地限制 |
 
-本網站將靜態檔案放在 S3，並透過 CloudFront 對外遞送。聯絡表單 API 則由 API Gateway、Lambda、DynamoDB 組成。全球內容遞送交給 CloudFront，資料儲存與 API 處理則由東京 Region 負責，各司其職。
+比較三個拒絕方案：只有 AZ A 的運算不能承受該 AZ 故障；只在 EC2 前加 CDN 不能讓寫入或新資料查詢自動接手；把資料直接複寫到新加坡雖可作為區域災難復原的候選，卻違反本例的資料限制。若將來公司要求東京整個 Region 失效也能復原，應先修改允許區域與復原時間、可接受資料遺失的目標，再設計跨區備援並測試切換，而不是把兩個 AZ 當兩個 Region。
+
+## 怎麼檢查設計是否符合要求
+
+將假想配置畫成「請求→負載平衡→健康目標→資料庫」及「圖片→CloudFront→快取／來源」兩條路，從正常狀態開始，每次只改變一個條件。以下是預期結果而非正式網站量測。用兩個假想健康旗標代表 AZ A／B 的運算節點；用快取鍵、剩餘 TTL 和來源可用性旗標代表公開圖片遞送。每個案例完成後重設狀態，避免前一個案例的快取影響下一個。
+
+| 輸入及假設 | 應得到的結果 |
+|---|---|
+| A/B 健康，API 正常 | API 200，健康節點處理資料；資料仍在東京 |
+| A 不健康、B 健康且容量與資料庫可用 | 健康檢查完成後，請求可由 B 處理；切換期間不保證全數成功 |
+| 同一 POP／快取鍵，已有效快取 `/banner-v1.png` | 圖片 200，命中，這次不請求來源 |
+| 相同圖片的所有快取層皆未命中，東京 S3 正常 | 圖片 200，向來源擷取 |
+| 東京全部失效、無可用第二來源 | 私人 API 與未快取圖片不能依靠本設計復原；已快取圖片可能暫時仍可取得 |
+
+未來若另有獲准的測試環境，可在 ALB 的目標健康狀態與應用程式成功回應核對第二列；同時記錄 CloudFront 回應的 `X-Cache`、`Age` 或日誌、以及來源請求計數。透過固定同一測試物件、快取鍵及 POP，驗證確實命中時不回來源；新的從未取用物件用來驗證 miss。不要為了製造故障停止正式資源，也不要將一次成功快取回應當成區域災難復原驗收。[AWS：CloudFront 日誌參考](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logs-reference.html)
+
+## 兩種 HTTPS 連線與憑證
+
+自訂網址 `www.example.com` 若使用 ACM 憑證提供 CloudFront 的 viewer HTTPS，也就是使用者到 CloudFront 的 TLS 連線，憑證必須在北維吉尼亞 `us-east-1` 申請或匯入。這是 CloudFront 的 ACM 憑證選擇規則，不是說東京 S3 或東京 API 要一起移到北維吉尼亞。使用 CloudFront 預設網域也不是必須自行申請 ACM。
+
+若日後把 CloudFront 的自訂 HTTPS 來源改成東京的 ALB，CloudFront 到 ALB 是另一段 TLS 連線，ALB 使用的 ACM 憑證應在 ALB 所在的東京 Region，名稱也要符合該段驗證的網域。本例的公開靜態來源是 S3，因此不需要替它新增 ALB。憑證配置前，逐一寫下「哪一段連線」「哪個服務使用」「需要哪個網域」再核對憑證 Region，避免只背誦一律到北維吉尼亞。[AWS：CloudFront SSL/TLS 憑證要求](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)・[AWS：ACM 區域資源說明](https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html)
+
+## 考試重點與邊界
+
+若題目提到都市附近的運算、行動網路中需要極低的延遲，還可以比較 Local Zones 和 Wavelength；前者是讓資源靠近特定城市使用者的選項，後者面向電信網路附近的低延遲工作負載。它們不是 CloudFront 的內容快取點，也不等於一般 Region 的多 AZ 備援。[AWS：全球基礎架構](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html)
+
+考試時先圈出資料所在地、故障範圍及請求種類，再判斷是 Region 選擇、AZ 冗餘，還是快取遞送。實際決策還要考慮成本：多個運算節點與跨 Region 的備援、資料傳輸和複寫可能增加費用；CDN 可降低來源負載，但也要估算遞送量與請求數，並確認選的是用量或固定月費方案。[AWS：EC2 定價](https://aws.amazon.com/ec2/pricing/on-demand/)・[AWS：CloudFront 定價](https://aws.amazon.com/cloudfront/pricing/)不存在只要全球化就免費或一定高可用的方案。這篇的重點是基礎架構邊界；[S3 與 CloudFront 靜態網站架構](/zh/architectures/static-site-s3-cloudfront) 進一步學來源配置，[Route 53、CloudFront 與 Global Accelerator 比較](/zh/comparisons/route53-vs-cloudfront-vs-global-accelerator) 則釐清名稱解析、內容快取與全球流量入口，不必再重背地理名詞。
 
 ## 相關名詞
 
-- [Amazon CloudFront](/terms/cloudfront)
-- [Amazon Route 53](/terms/route53)
-- [AWS Certificate Manager](/terms/acm)
-
-## 延伸閱讀
-
-- [S3 + CloudFront 靜態網站架構](/architectures/static-site-s3-cloudfront)
-- [ALB、NLB、CloudFront 的差異](/comparisons/alb-vs-nlb-vs-cloudfront)
+- [Amazon CloudFront](/zh/terms/cloudfront)
+- [Amazon Route 53](/zh/terms/route53)
+- [AWS Certificate Manager](/zh/terms/acm)

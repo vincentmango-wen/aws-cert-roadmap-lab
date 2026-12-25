@@ -17,58 +17,111 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-24"
 ---
 
 # Secure Static Site Delivery with S3 and CloudFront OAC
 
-If you publish a static site on AWS, S3 + CloudFront is the standard pattern. However, you should not expose the S3 bucket directly to the public.
+When publishing a static site, viewers only need to see HTML, CSS, and images. They should not gain direct access to the storage bucket or permission to modify objects. This article uses a hypothetical portfolio site to design its origin endpoint, request signing, permissions, and cache updates. You will learn how to verify the public entry point and private origin separately, and when readers can see a new file.
 
 ![Viewers use CloudFront, and the private S3 bucket allows signed origin requests from that specific distribution.](/images/blog/saa-s3-cloudfront-oac-design/private-origin.en-240.jpg)
 
 ## Conclusion
 
-Keep the S3 bucket private and use CloudFront OAC so that only CloudFront can fetch objects from S3. Users access the site over HTTPS through CloudFront.
+S3 stores the static files, while CloudFront handles the public entry point. Both do not have to be publicly accessible. Use a regular S3 REST origin, Block Public Access, CloudFront Origin Access Control (OAC), and a bucket policy scoped to one distribution. CloudFront signs its origin requests to retrieve files. Viewers can access the public site over HTTPS, but anonymous requests directly to S3 objects are denied. The illustration limits origin requests for public delivery, not every authorized administrator's or deployment role's use of S3.
 
-## Why You Should Not Expose S3 Directly
+## Distinguish two S3 endpoint types first
 
-Making an S3 bucket public can lead to unintended file exposure or access control mistakes. Even for static site delivery, it is safer to put CloudFront in front of S3 instead of exposing the bucket directly.
+An object can contain HTML without S3 Static website hosting being enabled. A regular S3 REST endpoint can be configured as a S3 origin with OAC. If you select an S3 website endpoint instead, CloudFront must configure it as a custom origin, and the website endpoint does not support OAC or HTTPS. Viewer HTTPS and origin HTTPS are separate connections. A viewer's HTTPS connection to CloudFront does not add TLS support to the HTTP-only website endpoint. [AWS: Differences between S3 endpoints](https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html) · [AWS: Restrict S3 origin access](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+This exercise therefore selects a regular S3 bucket origin, remains private, and does not enable the website endpoint. Configure CloudFront's Default Root Object, such as `index.html`, to serve the root URL. The REST endpoint does not automatically look for an index file in each subdirectory like S3 website endpoints. Other pages need existing object keys or explicitly designed route mappings; granting more permissions cannot repair an incorrect filename. [AWS: Default Root Object](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html)
 
 ## What Is OAC
 
-OAC stands for Origin Access Control. It is the mechanism CloudFront uses to access an S3 origin. The S3 bucket policy is configured to allow access only from a specific CloudFront distribution.
+OAC configures CloudFront's authentication to the origin. Choose Sign requests (recommended), or `always`, so CloudFront signs origin requests and uses HTTPS to that S3 origin. The S3 bucket policy evaluates the service principal and distribution against the access conditions. Creating an OAC does not automatically grant access to all objects. It also does not decide who can send read requests to the public CloudFront address; if the site requires per-viewer authorization, design separate CloudFront or application access controls.
+
+The example keeps all four Block Public Access settings enabled and uses Bucket owner enforced Object Ownership, with ACLs disabled. Files use SSE-S3. OAI is an older private-origin mechanism; prefer evaluating OAC for new designs. When migrating, configure and verify the new access path before removing older permissions under an approved procedure. If using SSE-KMS instead of SSE-S3, also check that the KMS key policy authorizes use by the designated distribution. Do not disable public-access protection to resolve a 403. [AWS: Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html) · [AWS: OAC configuration and KMS permissions](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+## Exercise: read policy scoped to one distribution and prefix
+
+This is a fictional exercise, not the production site's configuration. The bucket contains `site/index.html`, `site/assets/app-v1.js`, and a nondeliverable `private/notes.txt`. Set the CloudFront S3 origin path to `/site`: a viewer request to `/index.html` maps to `site/index.html`. The behavior permits only GET and HEAD; Default Root Object is `index.html`. Treat all three placeholders as examples; no AWS resources are required.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudfront.amazonaws.com" },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::<BUCKET>/site/*",
+      "Condition": {
+        "StringEquals": {
+          "AWS:SourceArn": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+        }
+      }
+    }
+  ]
+}
+```
+
+This sample bucket policy provides only CloudFront read access. Principal names the service, not everyone. `AWS:SourceArn` limits it to one distribution instead of allowing all CloudFront distributions. Resource scopes object reads to `site/`; it grants neither bucket listing nor deleting, uploading, or reading `private/`. The wildcard denotes objects under that prefix, not every bucket or principal. Assume no other public grants in policies or ACLs and no explicit deny overriding this allow. [AWS: S3 and IAM policy access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/security_iam_service-with-iam.html)
+
+Evaluate the deployment role's identity policy separately. If deployment must update `site/`, give it write access scoped to that object prefix. If a synchronization tool requires listing, scope it to the bucket and relevant prefix, and add delete access only if genuinely needed. Do not transfer deployment-tool write permissions to CloudFront or put private material in the public-delivery prefix. OAC cannot prevent already authorized public objects from accidentally containing sensitive information.
 
 ## Request Flow
 
 ![CloudFront serves a valid cached object on a hit; in this example a miss is fetched from S3.](/images/blog/saa-s3-cloudfront-oac-design/cache-branches.en-240.jpg)
 
-1. The user accesses a custom domain or CloudFront domain
-2. CloudFront receives the request
-3. If the content is cached, CloudFront returns it
-4. If not cached, CloudFront fetches the object from S3
-5. S3 only allows access from CloudFront
+Viewers connect to CloudFront first. A matching fresh cached object is returned directly without contacting S3 again; an edge miss can also be served from a regional edge cache. The illustration simplifies a miss across all relevant cache layers to an S3 fetch. CloudFront then signs the origin request, and S3 evaluates the policy for the corresponding object. [AWS: CloudFront delivery flow](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
 
-## Key Points for the SAA Exam
+Treat the policy above as a decision table: compare the service principal, distribution, object ARN, and action for each request. In a separately approved test environment, use known existing dummy files and avoid a cache hit masking origin permission problems. All results below are expected, not tests performed against production.
 
-- Combine S3 static site delivery with CloudFront
-- Do not expose S3 directly; use OAC
-- CloudFront handles HTTPS delivery and caching
-- For custom domains, attach an ACM certificate to CloudFront
-- Use Invalidation to refresh the cache
+| Test condition | Expected result |
+|---|---|
+| Designated distribution signs a read of `site/index.html`, all cache layers miss | Origin allows access; viewer receives 200 |
+| Anonymous read of existing `site/index.html` at S3 REST endpoint | 403; public entry point cannot be bypassed |
+| Another distribution signs a read of the same object | Not authorized by this policy; denied |
+| Designated distribution requests `private/notes.txt` or writes an object | Not authorized by this policy; denied |
+| Separately authorized IAM deployment role uploads into `site/` | Evaluated against its own limited permissions, not treated as an anonymous viewer |
 
-## Role in This Project
+A browser showing 200 alone does not demonstrate the origin's public-access boundary without negative tests. Check the origin configuration, OAC association, distribution ARN in the policy, object key, and KMS permissions if applicable. Distinguish anonymous, legitimate IAM, and signed CloudFront origin requests. An S3 403 can also indicate a nonexistent object when listing permissions are absent; do not conclude the cause from one status code or make the bucket public to remove errors. [AWS: S3 HeadObject response status](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html)
 
-This site puts the Next.js static export into S3 and serves it through CloudFront. GitHub Actions runs `s3 sync` and triggers a CloudFront Invalidation after each deploy.
+## Updating caches: three different choices
 
-This setup lets you explain low cost, HTTPS delivery, a private S3 bucket, and CI/CD together as a single portfolio story.
+Suppose the example serves version A of `/index.html` at 10:00, with an effective TTL of 300 seconds; assume a healthy origin and no serving stale content in the model. At 10:01, replace the S3 object with version B. Updating S3 alone does not guarantee immediate retrieval. Without invalidation or another change, a valid cached object may be served until expiration. Distinguish changing the filename, ordinary expiration, and invalidation when the same URL requires earlier refresh.
+
+| Update requirement | Choice and expected result |
+|---|---|
+| HTML keeps the URL; remaining valid TTL is acceptable | Wait for expiration; the next retrieval or revalidation obtains B |
+| JS changes from `app-v1.js` to `app-v2.js`; new HTML references the new URL | New key, no need to remove old cache; upload new assets before updating HTML |
+| HTML keeps the URL; refresh required before original TTL expires | Submit targeted Invalidation for actual paths, wait for Completed, then verify B |
+
+Invalidation is not guaranteed to finish instantly and does not clear copies retained by browsers or corporate proxies. Versioned filenames help with frequent releases; keeping old assets lets readers with older HTML still load the page and supports rollback. A short TTL is not evidence that any origin header overrides cache policy; verify its minimum, maximum, and default TTL. If waiting until expiration is acceptable, invalidation is unnecessary. [AWS: Choose invalidation or versioned filenames](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html) · [AWS: Cache expiration](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html)
+
+For the hypothetical verification, keep the URL, cache key, and test location consistent; compare HTML content and JS asset paths separately. Inspect file content or version strings, then `X-Cache`, `Age` or logs, and the completion state of an invalidation when needed. If new HTML points to a missing JS file, first check deployment order instead of assuming every issue requires clearing the entire cache. Large invalidations may increase origin load; assess cost based on actual pricing mode, requests, delivery volume, and invalidation paths. Do not assume every scale is free. [AWS: CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/)
+
+## HTTPS and common exam misconceptions
+
+Configure Redirect HTTP to HTTPS or HTTPS only for the public viewer path. For a custom domain using an ACM viewer certificate, request or import it in `us-east-1`. S3 OAC with always-sign requests protects CloudFront's HTTPS connection to S3 too; the bucket need not move to N. Virginia. Using an S3 website endpoint as a custom origin does not meet this exercise's private-origin requirement. [AWS: CloudFront certificate requirements](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)
+
+When an SAA question asks for a private origin, low latency, and HTTPS, identify the origin endpoint, OAC, and scoped policy first, then the viewer entry point. If the goal is limiting files to particular viewers, that is viewer authorization, not OAC alone. For an updated deployment, ask whether URLs change, how long caches remain valid, and whether refresh must precede expiration. This site's existing pattern uses S3 sync, CloudFront static delivery, and invalidations in its deployment procedure; this is not an obligatory update process for all S3 static content.
 
 ## Related Terms
 
-- [Amazon S3](/terms/s3)
-- [Amazon CloudFront](/terms/cloudfront)
-- [AWS Certificate Manager](/terms/acm)
+- [Amazon S3](/en/terms/s3)
+- [Amazon CloudFront](/en/terms/cloudfront)
+- [AWS Certificate Manager](/en/terms/acm)
 
 ## Read Next
 
-- [S3 + CloudFront Static Website Architecture](/architectures/static-site-s3-cloudfront)
-- [Differences Between S3, EBS, and EFS](/comparisons/s3-vs-ebs-vs-efs)
+- [S3 and CloudFront static website architecture](/en/architectures/static-site-s3-cloudfront): trace the complete service connections.
+- [ALB, NLB, and CloudFront comparison](/en/comparisons/alb-vs-nlb-vs-cloudfront): distinguish public content delivery from other traffic entry points.
+
+## Corrections
+
+### 2026-12-24
+
+- Corrected the earlier implication that Invalidation is mandatory for cache updates: use versioned filenames or ordinary TTL expiration; consider targeted invalidation when the same URL must refresh before expiration. Also clarified that OAC supports a regular S3 REST origin; an S3 website endpoint is an HTTP-only custom origin and cannot use OAC.
+
+References: [AWS: Invalidation and versioned filenames](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html) · [AWS: Cache expiration](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html) · [AWS: OAC S3 origin restrictions](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html) · [AWS: S3 website endpoint](https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html).

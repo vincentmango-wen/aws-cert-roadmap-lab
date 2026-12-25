@@ -30,9 +30,16 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
     ...actual,
     readPerAnnouncement: (...args: Parameters<typeof actual.readPerAnnouncement>) => {
       const rows = actual.readPerAnnouncement(...args);
-      // Historical landing-page fixtures predate this undated first-deployment notice.
+      // Historical landing-page fixtures predate these undated first-deployment notices.
       // Keep the fixture focused without changing how the live archive renders it.
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-17") rows.delete("issue-496-amplify");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("clf-c02-143-192");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("issue-547-rds");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-21") rows.delete("aif-c01-141-190");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-22") rows.delete("saa-c03-109-158");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-25") rows.delete("saa-c03-159-208");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-21") rows.delete("issue-584-ecs");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-22") rows.delete("issue-587-cloudtrail");
       return rows;
     },
   };
@@ -122,6 +129,76 @@ it("renders the Amplify glossary announcement without a fabricated release date"
     const updatePage = renderToStaticMarkup(createElement(Updates));
     expect(updatePage).toContain(`id="${anchor}"`);
     expect(updatePage).toContain('data-first-publication-id="issue-496-amplify"');
+  }
+});
+
+it("renders the new CLF-C02 batch once per locale with a first-deployment date slot", () => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-20");
+  const anchor = "announcement:clf-c02-143-192";
+  for (const [prefix, , pages, Updates] of localizedPages) {
+    const section = sectionMarkup(renderToStaticMarkup(createElement(pages[3])));
+    expect(regionIds(section).filter((id) => id === anchor)).toHaveLength(1);
+    expect(section).toContain(`href="${prefix}/updates#${anchor}"`);
+    const updates = renderToStaticMarkup(createElement(Updates));
+    expect(updates.split(`<article id="${anchor}"`)).toHaveLength(2);
+    expect(updates).toContain('data-first-publication-id="clf-c02-143-192"');
+  }
+});
+
+it.each(["2026-12-20", "2026-12-21"])("renders the RDS glossary correction once per locale on %s with a first-deployment date slot", (date) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", date);
+  const anchor = "announcement:issue-547-rds";
+  for (const [prefix, , pages, Updates] of localizedPages) {
+    const section = sectionMarkup(renderToStaticMarkup(createElement(pages[2])));
+    expect(regionIds(section).filter((id) => id === anchor)).toHaveLength(1);
+    expect(section).toContain(`href="${prefix}/updates#${anchor}"`);
+    const updates = renderToStaticMarkup(createElement(Updates));
+    expect(updates.split(`<article id="${anchor}"`)).toHaveLength(2);
+    expect(updates).toContain('data-first-publication-id="issue-547-rds"');
+  }
+});
+
+it("renders the ECS glossary correction once per locale with a first-deployment date slot", () => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-21");
+  const announcementId = "issue-584-ecs";
+  const anchor = `announcement:${announcementId}`;
+  for (const [prefix, , , Updates] of localizedPages) {
+    const updates = renderToStaticMarkup(createElement(Updates));
+    const cards = updates.match(new RegExp(`<article id="${anchor}"[\\s\\S]*?</article>`, "g")) ?? [];
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toContain(`href="${prefix}/terms"`);
+    expect(cards[0]).toContain(`data-first-publication-id="${announcementId}"`);
+  }
+});
+
+it("renders the independent CloudTrail glossary correction once per locale with its own first-deployment date slot", () => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-22");
+  const announcementId = "issue-587-cloudtrail";
+  const anchor = `announcement:${announcementId}`;
+  for (const [prefix, , , Updates] of localizedPages) {
+    const updates = renderToStaticMarkup(createElement(Updates));
+    const cards = updates.match(new RegExp(`<article id="${anchor}"[\\s\\S]*?</article>`, "g")) ?? [];
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toContain(`href="${prefix}/terms"`);
+    expect(cards[0]).toContain(`data-first-publication-id="${announcementId}"`);
+    expect(cards[0]).toContain("2027-01-18");
+    expect(updates.split('<article id="announcement:issue-584-ecs"')).toHaveLength(2);
+  }
+});
+
+it("renders the AIF-C01 batch once per locale with a first-deployment date slot", () => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-21");
+  const announcementId = "aif-c01-141-190";
+  const anchor = `announcement:${announcementId}`;
+  for (const [prefix, , pages, Updates] of localizedPages) {
+    const section = sectionMarkup(renderToStaticMarkup(createElement(pages[3])));
+    expect(regionIds(section).filter((id) => id === anchor)).toHaveLength(1);
+    expect(section).toContain(`href="${prefix}/updates#${anchor}"`);
+    const updates = renderToStaticMarkup(createElement(Updates));
+    const matches = [...updates.matchAll(new RegExp(`<article id="${anchor}"`, "g"))];
+    expect(matches).toHaveLength(1);
+    const announcement = updates.slice(matches[0].index).split("</article>")[0];
+    expect(announcement).toContain(`data-first-publication-id="${announcementId}"`);
   }
 });
 
@@ -256,4 +333,36 @@ it("uses the shared effective date, tie order and update labels for blog entries
     { id: "blog:blog-c", date: "2026-12-10", dateLabel: "published", href: "/en/blog/blog-c" },
   ]);
   expect(selectSectionUpdates(inventoryAt("2026-12-09"), "blog", "en")).toEqual([]);
+});
+
+it("renders the SAA 109–158 notice only in the current fixture without inventing a publication date", () => {
+  const anchor = "announcement:saa-c03-109-158";
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-21");
+  for (const [, , , Updates] of localizedPages) {
+    expect(renderToStaticMarkup(createElement(Updates))).not.toContain(`id="${anchor}"`);
+  }
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-22");
+  for (const [prefix, , , Updates] of localizedPages) {
+    const html = renderToStaticMarkup(createElement(Updates));
+    const card = html.match(/<article id="announcement:saa-c03-109-158"[\s\S]*?<\/article>/)?.[0] ?? "";
+    expect(card).toContain('data-first-publication-id="saa-c03-109-158"');
+    expect(card).toContain(`href="${prefix}/questions/saa"`);
+    expect(card).not.toContain("<time");
+  }
+});
+
+it("renders the SAA 159–208 notice only in the current fixture without inventing a publication date", () => {
+  const anchor = "announcement:saa-c03-159-208";
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-24");
+  for (const [, , , Updates] of localizedPages) {
+    expect(renderToStaticMarkup(createElement(Updates))).not.toContain(`id="${anchor}"`);
+  }
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-25");
+  for (const [prefix, , , Updates] of localizedPages) {
+    const html = renderToStaticMarkup(createElement(Updates));
+    const card = html.match(/<article id="announcement:saa-c03-159-208"[\s\S]*?<\/article>/)?.[0] ?? "";
+    expect(card).toContain('data-first-publication-id="saa-c03-159-208"');
+    expect(card).toContain(`href="${prefix}/questions/saa"`);
+    expect(card).not.toContain("<time");
+  }
 });

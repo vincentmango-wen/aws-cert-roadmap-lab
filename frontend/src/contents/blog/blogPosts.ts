@@ -81,7 +81,8 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-01",
-    updatedAt: "2026-06-01",
+    updatedAt: "2026-12-24",
+    publicUpdatesDate: "2026-06-01",
   },
   {
     postId: "blog-005",
@@ -137,7 +138,8 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-20",
+    updatedAt: "2026-12-24",
+    publicUpdatesDate: "2026-08-20",
   },
   {
     postId: "blog-008",
@@ -156,7 +158,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-11-09",
+    updatedAt: "2026-12-24",
   },
   {
     postId: "blog-009",
@@ -194,7 +196,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-11-21",
+    updatedAt: "2026-12-20",
   },
   {
     postId: "blog-011",
@@ -251,7 +253,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-20",
+    updatedAt: "2026-12-24",
   },
   {
     postId: "blog-014",
@@ -270,7 +272,8 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-02",
+    updatedAt: "2026-12-20",
+    publicUpdatesDate: "2026-08-02",
   },
   {
     postId: "blog-015",
@@ -344,7 +347,8 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-20",
+    updatedAt: "2026-12-20",
+    publicUpdatesDate: "2026-08-20",
   },
   {
     postId: "blog-019",
@@ -452,7 +456,8 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-20",
+    updatedAt: "2026-12-20",
+    publicUpdatesDate: "2026-08-20",
   },
   {
     postId: "blog-025",
@@ -536,5 +541,33 @@ export const blogPosts: BlogPostMeta[] = [
     published: true,
     publishedAt: "2026-12-17",
     updatedAt: "2026-12-17",
+  },
+  {
+    postId: "blog-030",
+    slug: "elastic-beanstalk-cluster-mode-java",
+    title: "Elastic Beanstalk Cluster ModeでJavaソースをデプロイする",
+    description:
+      "Maven ZIPからCodeBuildとECRを経てJavaをデプロイし、イメージ、準備状態、実際のリクエストを別々に確認します。",
+    category: "コンテナ",
+    tags: ["Elastic Beanstalk", "Java", "CodeBuild", "Amazon ECR", "Amazon EKS"],
+    targetKeywords: ["Elastic Beanstalk Cluster Mode Java", "Elastic Beanstalk Java Buildpack"],
+    author: "AWS Cert Roadmap Lab",
+    published: true,
+    publishedAt: "2026-12-20",
+    updatedAt: "2026-12-20",
+  },
+  {
+    postId: "blog-031",
+    slug: "s3-tables-replication-cloudwatch-metrics",
+    title: "CloudWatch で S3 Tables のレプリケーションを監視する",
+    description:
+      "アカウントとリージョン、七つのディメンションを確認し、Iceberg の例で五分の RPO に対するアラームを検証します。",
+    category: "データエンジニアリング",
+    tags: ["Amazon S3 Tables", "CloudWatch", "Apache Iceberg", "災害復旧"],
+    targetKeywords: ["S3 Tables レプリケーション CloudWatch", "S3 Tables レプリケーション遅延 RPO"],
+    author: "AWS Cert Roadmap Lab",
+    published: true,
+    publishedAt: "2026-12-20",
+    updatedAt: "2026-12-20",
   },
 ];

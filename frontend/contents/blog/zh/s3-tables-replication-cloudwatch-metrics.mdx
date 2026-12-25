@@ -1,0 +1,59 @@
+---
+postId: "blog-031"
+slug: "s3-tables-replication-cloudwatch-metrics"
+title: "用 CloudWatch 監控 S3 Tables 複寫"
+description: "找對查詢帳號與區域、選齊指標維度，並用一個 Iceberg 示例驗證五分鐘 RPO。"
+category: "資料工程"
+tags: ["Amazon S3 Tables", "CloudWatch", "Apache Iceberg", "災難復原"]
+targetKeywords: ["S3 Tables 複寫 CloudWatch 指標", "S3 Tables 複寫延遲 RPO"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-20"
+updatedAt: "2026-12-20"
+---
+
+# 用 CloudWatch 監控 S3 Tables 複寫
+
+一個團隊將訂單事件的 Iceberg 資料表複寫到復原帳號，希望知道副本何時落後超過五分鐘。演練時，復原帳號的 CloudWatch 看不到複寫指標，但不能因此判斷副本是最新的。做告警前，先確認哪個帳號收到指標，再選對區域和特定目的地的時間序列。本文使用假想資料說明操作，不是 AWS 實測，也不表示複寫對五分鐘復原時間點目標（RPO）提供保證。
+
+![三個指標都在來源帳號；失敗在來源貯體區域，延遲及待複寫在目的貯體區域。目的帳號收到資料表副本，不是這三個指標。](/images/blog/s3-tables-replication-cloudwatch-metrics/location.zh-240.jpg)
+
+## 告警前先去哪裡查
+
+AWS 於 [2026 年 12 月 8 日公布這些指標](https://aws.amazon.com/about-aws/whats-new/2026/12/s3-tables-cloudwatch-metrics/)，適用於提供 **S3 Tables 複寫**的區域。規劃來源及目的區域前，先看 [S3 Tables 複寫指引](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-tables.html)。這是資料表複寫，不是一般 S3 物件貯體的複寫儀表板。更新單位是來源 Iceberg 資料表的一次提交；新增資料、變更結構或壓縮檔案都可能產生提交。待複寫指標不數資料列、物件或位元組。
+
+依 [S3 Tables 指標文件](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-metrics.html)，即使跨帳號複寫，三個指標也都發布到**來源帳號**的 `AWS/S3/Tables` 命名空間。在同一個帳號內，切到**目的資料表貯體區域**查 `TableReplicationLatency` 與 `TableUpdatesPendingReplication`。延遲是最舊還沒複寫的更新已等幾秒；待複寫是還在等的提交數。切到**來源資料表貯體區域**查 `TableReplicationFailed`，在單一表及目的地的序列中，有回報的 1 代表失敗，0 代表成功。`DestinationAccount` 是指標維度，不是接收這些指標的帳號。
+
+指標按目的地分開啟用，每分鐘更新，並且盡力傳送。費用依 [CloudWatch 自訂指標費率](https://aws.amazon.com/cloudwatch/pricing/)計算，與複寫本身和告警可能產生的費用分開看。此練習只用一個復原目的地，其他目的地維持原設定。若使用 CLI 或 API 修改，先讀出完整複寫配置並保留所有目的地，因為更新是整份取代，不是只改某一個指標旗標。啟用後看到對應時間序列，才把告警納入值班流程。
+
+## 從貯體往下縮到一張表
+
+先固定一個來源貯體和一個復原目的地。查詢指標或建告警時，七個維度都要指定。來源是 `SourceRegion`、`TableBucketName`、`Namespace` 和 `TableName`；目的地是 `DestinationTableBucketName`、`DestinationRegion` 和 `DestinationAccount`。從貯體往下查時，只改其中兩項，其他五項固定：
+
+```text
+Table bucket: Namespace=ALL     TableName=ALL
+Namespace:    Namespace=orders  TableName=ALL
+Table:        Namespace=orders  TableName=events
+```
+
+命名空間或貯體層級的延遲取 **Maximum**，看落後最久的副本；待複寫更新取 **Sum**，看等待的提交總數；失敗取 **Sum**，看受影響的資料表數，不是失敗的提交數。彙總只包括已對該目的地啟用指標的資料表。本例採用一分鐘週期；跨多個觀測時段加總，不代表受影響且不重複的資料表數。如果貯體層級告警觸發，先鑽到 `orders`，再追 `events`，而不是把延遲和大量沒積壓的表平均，或把不同目的地當成一個序列。[官方彙總說明](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-metrics.html)可用來核對各層級的口徑。
+
+## 驗證五分鐘 RPO，不把它當成保證
+
+![三條對齊的時間軸顯示延遲跨過 300 秒、待複寫從 2 增至 8、失敗從 0 變 1；最後一點缺資料，不是 0。](/images/blog/s3-tables-replication-cloudwatch-metrics/signals.zh-240.jpg)
+
+假想政策是延遲 **Maximum > 300 秒**，失敗另外設 **Sum > 0** 告警。即使延遲還沒超標，複寫確實失敗時也值得檢查。待複寫筆數用來追趨勢，不能只看有兩筆就推算最舊更新等多久。先用 180 秒和 360 秒兩個合成觀測點測試延遲，讓待複寫數由 2 升到 8。第二次延遲超過門檻，但告警是否進入告警狀態，還要看評估視窗及需要幾個超標點。另送一筆失敗值 1，核對失敗有自己的通知路徑，不仰賴延遲告警先響。
+
+如果收到的待複寫值是 0，該樣本表示沒有積壓；如果沒資料點，狀態未知。讓資料不足有自己的處理方式，或先查遙測是否有送達，不要把沉默當成健康。演練可以用假資料核對顯示、告警狀態及通知，不需在正式環境故意製造延遲。[CloudWatch 告警指引](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html)說明如何設定評估週期和缺資料時的處理。
+
+## 告警後把訊號查成證據
+
+![告警先核對帳號和區域，再縮到單表；有複寫失敗時查狀態 API，其他情況追蹤積壓。](/images/blog/s3-tables-replication-cloudwatch-metrics/triage.zh-240.jpg)
+
+值班者先確認帳號、區域、目的地和七個維度。如果看到位置正確的複寫失敗值，在來源側用 [`GetTableReplicationStatus`](https://docs.aws.amazon.com/AmazonS3/latest/API/API_s3Buckets_GetTableReplicationStatus.html) 查對應目的地的問題。如果有有效資料點、失敗值是 0，但延遲和待複寫一起增加，再比下一個評估視窗並找落後的表。沒有資料點時，先查該目的地是否啟用指標，並重新核對時間序列。真正的復原演練還要到目的地讀一筆已知提交的測試標記，不能把告警的綠燈當作資料可用的證據。演練紀錄只保留去識別的標記、預期與觀察的時間點及判斷。
+
+## 延伸閱讀
+
+- [Amazon S3 詞條](/zh/terms/s3)先釐清貯體用語，再看 [CloudWatch 詞條](/zh/terms/cloudwatch)對照指標、統計與告警。
+- [複寫 S3 Tables](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-tables.html)說明設定及複寫支援範圍。
+- [使用 S3 Tables 複寫指標](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-replication-metrics.html)可進一步查維度、啟用方式和告警。

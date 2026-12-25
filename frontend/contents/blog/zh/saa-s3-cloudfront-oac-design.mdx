@@ -17,58 +17,111 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-24"
 ---
 
 # 用 S3 與 CloudFront OAC 安全傳遞靜態網站的設計
 
-要在 AWS 上發佈靜態網站，S3 + CloudFront 是基本架構。不過，我們會避免直接公開 S3 儲存貯體 (bucket) 的設計。
+如果要發佈靜態網站，讀者只需要看見 HTML、CSS 與圖片，不應因此得到直接讀取儲存貯體（bucket）或修改物件的權限。這篇用一個假想的作品集網站，從來源端點、簽章及權限到快取更新逐步設計，讓你能驗證公開入口是否正確、私有來源是否仍受保護，以及新檔案何時會被讀者看見。
 
 ![讀者透過 CloudFront 存取網站，私有 S3 儲存貯體只允許指定分佈提出的簽章來源請求。](/images/blog/saa-s3-cloudfront-oac-design/private-origin.zh-240.jpg)
 
 ## 結論
 
-讓 S3 維持私有，並透過 CloudFront OAC 設定，只允許 CloudFront 取得 S3 物件。使用者則透過 CloudFront 以 HTTPS 存取網站。
+靜態檔案由 S3 儲存，公開入口由 CloudFront 負責，兩者不等於都要向網際網路公開。使用一般 S3 REST 來源、開啟 Block Public Access、設定 CloudFront Origin Access Control（OAC）與限定指定 distribution 的儲存貯體政策，讓 CloudFront 能為來源請求簽章取得檔案。讀者可透過 HTTPS 存取公開網站，但直接以匿名身分請求 S3 物件會被拒絕。圖中限定的是公開遞送的來源請求，不是禁止所有獲授權的管理者或部署角色使用 S3。
 
-## 為什麼不直接公開 S3
+## 先區分兩種 S3 端點
 
-如果將 S3 儲存貯體設為公開，容易導致非預期的檔案外洩或存取控制失誤。即使只是用來傳遞靜態網站，以 CloudFront 作為入口，也比直接公開 S3 安全。
+S3 的物件可以是 HTML，但儲存 HTML 不代表必須把 S3 的 Static website hosting 打開。使用一般的 S3 REST 端點可讓 CloudFront 以 S3 origin 方式配置 OAC；若選用 S3 website endpoint，CloudFront 必須將它設為 custom origin，而且該 website endpoint 不支援 OAC 或 HTTPS。CloudFront 的讀者 HTTPS 與來源端 HTTPS 是不同連線，即使讀者以 HTTPS 連線，也不能替 HTTP-only 的 website endpoint 增加 TLS 支援。[AWS：S3 兩種端點的差異](https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html)・[AWS：CloudFront 限制 S3 來源存取](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+因此，本例選一般 S3 bucket origin 並維持 private，不啟用網站端點。CloudFront 設定 Default Root Object，例如 `index.html`，讓根網址回傳首頁；REST 端點不會像 S3 靜態網站端點自動在每個子目錄找索引檔。子頁應以確實存在的物件鍵或另外明確設計的路由對應，不能用提高權限來解決檔名錯誤。[AWS：Default Root Object](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html)
 
 ## 什麼是 OAC
 
-OAC 是 Origin Access Control 的縮寫，是 CloudFront 用來存取 S3 來源 (origin) 的機制。透過 S3 儲存貯體政策 (bucket policy)，只允許特定 CloudFront Distribution 來源的存取。
+OAC 是 CloudFront 驗證來源請求的設定。選擇 Sign requests（recommended），也就是 `always`，由 CloudFront 為 S3 來源請求簽章，並使用 HTTPS 與該 S3 來源通訊。S3 的儲存貯體政策再判斷服務主體及分佈是否符合許可條件。OAC 本身不會替所有物件自動授權，也不會限制哪些人可以向公開 CloudFront 網址送出讀取請求；若網站需要個別讀者授權，應另外設計對應的 CloudFront 或應用程式存取控制。
+
+本例維持 Block Public Access 的四個設定全部啟用，Object Ownership 採 Bucket owner enforced（ACL 停用）；檔案使用 SSE-S3。既有 OAI 是較早的私有來源機制，新設計可優先評估 OAC；遷移時先設定及驗證新路徑，再依核准流程移除舊的授權。若採用 SSE-KMS 而非 SSE-S3，還要核對 KMS key policy 是否允許指定分佈使用該金鑰。不要遇到 403 就解除公開存取保護。[AWS：Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)・[AWS：OAC 設定與 KMS 權限](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+## 練習：限定一個分佈、一個前綴的讀取政策
+
+以下不是正式站的設定，而是假想的教學案例。儲存貯體有 `site/index.html`、`site/assets/app-v1.js` 與不可遞送的 `private/notes.txt`。將 CloudFront 的 S3 origin path 設為 `/site`，讀者請求 `/index.html` 對應 `site/index.html`；快取行為只允許 GET、HEAD，Default Root Object 為 `index.html`。請把下面三個占位名稱視為例子，不需要建立 AWS 資源。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudfront.amazonaws.com" },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::<BUCKET>/site/*",
+      "Condition": {
+        "StringEquals": {
+          "AWS:SourceArn": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+        }
+      }
+    }
+  ]
+}
+```
+
+這是一份僅有 CloudFront 讀取授權的儲存貯體政策範例。Principal 指定服務，而非所有人；`AWS:SourceArn` 限制指定分佈，避免將所有 CloudFront 分佈都納入同一許可；Resource 限定 `site/` 物件前綴，不授予列舉、刪除、上傳或讀取 `private/` 的權限。這裡的萬用字元僅表示該目錄下的所有物件，不是所有 bucket 或所有人。假設沒有其他允許公開存取的政策或 ACL，以及沒有覆蓋這份許可的明確拒絕條件。[AWS：S3 與 IAM 的政策授權](https://docs.aws.amazon.com/AmazonS3/latest/userguide/security_iam_service-with-iam.html)
+
+部署角色則獨立評估其身分政策。例如若部署需要更新 `site/` 內容，可給予限定在這個物件前綴的寫入權；若採用比對同步工具所需的列舉，也要限制 bucket 與前綴，並僅在確有刪除需求時才加入刪除權限。不要把部署工具的寫入權交給 CloudFront，也不要將私有資料放進公開遞送的 `site/`。OAC 無法防止已獲准遞送的公開檔案本身誤含敏感資訊。
 
 ## 架構流程
 
 ![CloudFront 命中有效快取時直接回傳物件，在此範例中未命中則向 S3 取得物件。](/images/blog/saa-s3-cloudfront-oac-design/cache-branches.zh-240.jpg)
 
-1. 使用者存取自訂網域或 CloudFront 網域
-2. CloudFront 接收請求
-3. 若有快取，直接由 CloudFront 回應
-4. 若沒有快取，CloudFront 向 S3 取得內容
-5. S3 只允許來自 CloudFront 的存取
+讀者先連至 CloudFront。如果有符合快取鍵且仍有效的物件，直接回覆，不需要再次存取 S3；若邊緣節點未命中，也可能先向區域邊緣快取尋找。此例的圖把所有相關快取層皆未命中的情況簡化為向 S3 擷取；此時 CloudFront 簽署來源請求，S3 根據政策取得對應物件。[AWS：CloudFront 遞送流程](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
 
-## SAA 考試會問的重點
+想像把上面的政策當成一張決策表，對每一個請求分別比對服務主體、分佈、物件 ARN 與動作。如果建立另外核准的測試環境，應使用已知存在的假檔案，避免快取命中遮蔽來源權限問題，以下結果均為預期值，不是已對正式環境執行的測試。
 
-- S3 靜態網站傳遞要搭配 CloudFront
-- 不直接公開 S3，改用 OAC
-- 在 CloudFront 處理 HTTPS 傳遞與快取
-- 若使用自訂網域，需將 ACM 憑證綁定到 CloudFront
-- 更新快取要使用 Invalidation
+| 測試條件 | 預期結果 |
+|---|---|
+| 指定分佈簽章讀取 `site/index.html`，所有快取層皆未命中 | 來源允許，讀者取得 200 |
+| 匿名直接向 S3 REST 讀取存在的 `site/index.html` | 403，不能繞過公開入口 |
+| 另一個分佈對同一物件簽章讀取 | 未獲此政策授權，拒絕 |
+| 指定分佈要求 `private/notes.txt` 或寫入物件 | 未獲此政策授權，拒絕 |
+| 另外獲准的 IAM 部署角色上傳到 `site/` | 依自身限定的權限判斷，不被誤認為匿名讀者 |
 
-## 在本專案中的角色
+若設計僅透過瀏覽器顯示 200 而沒有負向測試，就無法證明 S3 的公開邊界。查看來源設定、OAC 的關聯、政策中的分佈 ARN、物件鍵、必要時 KMS 權限，並區分匿名、合法 IAM 與 CloudFront 來源請求。S3 的 403 也可能是物件不存在時沒有列舉權造成，不能從單一狀態碼就確定原因，更不要為了消除錯誤開放 bucket。[AWS：S3 HeadObject 的回應狀態](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html)
 
-本網站將 Next.js 的靜態輸出檔案放到 S3，並透過 CloudFront 傳遞。透過 GitHub Actions 執行 S3 sync，部署後再執行 CloudFront Invalidation。
+## 快取何時更新：三個不同選擇
 
-如此一來，就能將低成本、HTTPS 傳遞、S3 非公開、CI/CD 等要素整合在一起，做為作品集的說明素材。
+假設本例在 10 時 00 分以 `/index.html` 傳送版本 A，寫入的有效 TTL 是 300 秒，且模型假設來源正常、不啟用 stale 行為。10 時 01 分將同一 S3 物件改成版本 B。只更新 S3 不保證立即重新擷取；在沒有失效（invalidation）或其他變化時，原本的快取可能繼續使用到 TTL 到期。可將更換物件名稱、自然到期、針對同 URL 必須較早更新的失效操作分開。
+
+| 更新條件 | 選擇與預期結果 |
+|---|---|
+| HTML 同 URL，接受最多剩餘有效 TTL | 等到到期，下一次擷取或重新驗證得到 B |
+| JS 從 `app-v1.js` 換到 `app-v2.js`，新版 HTML 引用新 URL | 使用新鍵，原快取不必刪除；先上傳新資產再更新 HTML |
+| HTML 同 URL，要求在原 TTL 到期前刷新 | 對實際路徑提交必要的 Invalidation，等作業 Completed 後再驗證取得 B |
+
+失效作業不保證瞬間完成，也清不掉瀏覽器或企業代理已保留的快取；版本化檔名有利於頻繁更新，保留舊資產可讓仍持有舊 HTML 的讀者繼續載入並支援回滾。短 TTL 不等於任意來源標頭一定生效，仍要查看 cache policy 的最小、最大與預設 TTL。若允許在 TTL 到期後取用最新內容，就不必每次都發 Invalidation。[AWS：選擇失效或版本化檔名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)・[AWS：快取到期](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html)
+
+假想驗收時可固定 URL、快取鍵與測試點，分開比較 HTML 資料與 JS 資產路徑，先看物件內容或版本字串，再確認 `X-Cache`、`Age` 或日誌以及必要的失效完成狀態。若出現新 HTML 搭配不存在的 JS，優先檢查部署順序，不把所有問題都當成要清除全部快取。大型清除增加回源負載，費用需依實際定價模式、請求與遞送量、失效路徑計算，不能假定任何規模都零成本。[AWS：CloudFront 定價](https://aws.amazon.com/cloudfront/pricing/)
+
+## HTTPS 與考試常見誤解
+
+讀者進入 CloudFront 的公開網站，可配置 Redirect HTTP to HTTPS 或 HTTPS only。自訂網域若用 ACM 的 viewer 憑證，申請或匯入在 `us-east-1`；選擇 always 簽章的 S3 OAC 同時保護 CloudFront 至 S3 的來源 HTTPS，無須把 S3 移到北維吉尼亞。使用 S3 website endpoint 作 custom origin 的模式不符合此例的私有來源要求。[AWS：CloudFront 憑證要求](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)
+
+SAA 題目若要求來源不直接公開、低延遲與 HTTPS，依序確認來源端點、OAC 與限定分佈的政策，再確認讀者入口。若問題是私有檔案只給特定讀者，則是讀者授權，不能只選 OAC。若題目關於部署最新檔案，先問 URL 是否改變、快取 TTL、是否真的需要在到期前更新，再選擇快取策略。本網站的原有做法是 S3 sync 後以 CloudFront 遞送靜態輸出並依部署流程處理失效，但不是任何 S3 靜態內容都必須這樣更新。
 
 ## 相關名詞
 
-- [Amazon S3](/terms/s3)
-- [Amazon CloudFront](/terms/cloudfront)
-- [AWS Certificate Manager](/terms/acm)
+- [Amazon S3](/zh/terms/s3)
+- [Amazon CloudFront](/zh/terms/cloudfront)
+- [AWS Certificate Manager](/zh/terms/acm)
 
 ## 延伸閱讀
 
-- [S3 + CloudFront 靜態網站架構](/architectures/static-site-s3-cloudfront)
-- [S3、EBS、EFS 的差異](/comparisons/s3-vs-ebs-vs-efs)
+- [S3 與 CloudFront 靜態網站架構](/zh/architectures/static-site-s3-cloudfront)：接著看完整服務連線。
+- [ALB、NLB 與 CloudFront 的差異](/zh/comparisons/alb-vs-nlb-vs-cloudfront)：練習區分公開配信與其他流量入口。
+
+## 更正說明
+
+### 2026-12-24
+
+- 更正先前將 Invalidation 說成更新快取的必要操作的說法：可透過版本化檔名或正常 TTL 到期更新，若同一 URL 需要在到期前刷新，才考慮針對必要路徑進行失效。另明確限定 OAC 適用一般 S3 REST 來源；S3 website endpoint 屬 HTTP-only 的 custom origin，不能使用 OAC。
+
+參考： [AWS：CloudFront 失效與版本化檔名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)・[AWS：快取到期](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html)・[AWS：OAC 的 S3 來源限制](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)・[AWS：S3 website endpoint](https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html)。

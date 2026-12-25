@@ -32,6 +32,8 @@ type ArchitectureDetailContentProps = {
 // Only reviewed horizontal diagrams opt in; all other articles retain responsive images.
 const horizontalDiagramWidths: Readonly<Record<string, number>> = {
   "s3-athena-partitioned-logs": 1080,
+  "api-gateway-websocket-job-status": 1080,
+  "ecs-fargate-blue-green-alb": 1080,
   "sns-sqs-fanout": 774,
   "sqs-lambda-async-processing": 1040,
   "cloudwatch-monitoring-basic": 1000,
@@ -44,6 +46,19 @@ const horizontalDiagramWidths: Readonly<Record<string, number>> = {
   "three-tier-vpc": 1000,
   "aws-backup-cross-account-ebs-restore": 1200,
   "ebs-multi-az-volume-failover": 1000,
+};
+
+const diagramAlternatives: Readonly<Record<string, Record<ArchitectureLocale, string>>> = {
+  "api-gateway-websocket-job-status": {
+    ja: "ジョブの状態を保存してから所有者だけに通知し、失効した接続を整理して、再認証後に最新の状態を取得する構成図。",
+    en: "Save job state before notifying only its owner. Remove the stale connection and read the latest state after reauthenticating.",
+    zh: "先保存工作狀態，只通知擁有人；移除失效連線後，重新驗證即可補讀最新狀態。",
+  },
+  "ecs-fargate-blue-green-alb": {
+    ja: "別々のターゲットグループで Green の検証と本番切り替えを行い、観察期間中は Blue も残す構成図。経路を戻してもデータベースは戻らない。",
+    en: "Separate target groups validate green before shifting production traffic. Keep blue during bake; routing rollback does not revert the database.",
+    zh: "分開目標群組，先測試綠版再切正式流量。觀察期間保留藍版；回復流量不會還原資料庫。",
+  },
 };
 
 function formatServiceName(service: string): string {
@@ -167,7 +182,7 @@ export function ArchitectureDetailContent({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={diagramPath}
-                    alt={`${architecture.title}${labels.diagramAltSuffix}`}
+                    alt={diagramAlternatives[architecture.slug]?.[locale] ?? `${architecture.title}${labels.diagramAltSuffix}`}
                     style={{ width: diagramWidth, maxWidth: "none", height: "auto" }}
                     className="block"
                   />

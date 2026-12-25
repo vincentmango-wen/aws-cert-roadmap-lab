@@ -17,6 +17,12 @@ const panels = [
 ];
 const sheet = "/_next/static/chunks/shared.css";
 const homeFixtures = ["index.html", "en.html", "zh.html"];
+const pageLanguageFixtures = [
+  ["index.html", "ja"], ["en.html", "en"], ["zh.html", "zh-Hant"],
+  ["zh/terms/rds.html", "zh-Hant"], ["zh/questions/clf-142.html", "zh-Hant"],
+  ["en/terms/rds.html", "en"], ["terms/rds.html", "ja"],
+  ["zhish/example.html", "ja"],
+];
 const destinations = panels.flatMap(([, , , prefix]) =>
   actionSlugs.map((slug) => [prefix, slug + ".html"].filter(Boolean).join("/")),
 );
@@ -31,7 +37,7 @@ function shellFixture() {
 function prepare(t) {
   const cwd = mkdtempSync(path.join(tmpdir(), "not-found-artifacts-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  for (const file of ["404.html", ...homeFixtures, ...destinations, sheet.slice(1)]) {
+  for (const file of ["404.html", ...homeFixtures, ...pageLanguageFixtures.map(([file]) => file), ...destinations, sheet.slice(1)]) {
     const target = path.join(cwd, "out", file);
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(target, homeFixtures.includes(file) ? shellFixture() : '<html lang="ja"><head></head><body>Next export fixture</body></html>');
@@ -70,7 +76,40 @@ test("export produces reachable locale-correct 404 documents without script or r
   const before = panels.map(([file]) => readFileSync(path.join(cwd, "out", file), "utf8"));
   invoke(generate, cwd);
   assert.deepEqual(panels.map(([file]) => readFileSync(path.join(cwd, "out", file), "utf8")), before);
-  assert.match(readFileSync(path.join(cwd, "out", "zh.html"), "utf8"), /^<html lang="zh">/);
+});
+
+test("export declares the document language without changing ordinary page bodies", (t) => {
+  const cwd = prepare(t);
+  const read = (file) => readFileSync(path.join(cwd, "out", file), "utf8");
+  const before = pageLanguageFixtures.map(([file]) => read(file));
+  invoke(setHtmlLang, cwd);
+  for (const [i, [file, lang]] of pageLanguageFixtures.entries()) {
+    assert.equal(read(file), before[i].replace('<html lang="ja">', `<html lang="${lang}">`), file);
+  }
+  const after = pageLanguageFixtures.map(([file]) => read(file));
+  assert.match(invoke(setHtmlLang, cwd).toString(), /changed 0 files/);
+  assert.deepEqual(pageLanguageFixtures.map(([file]) => read(file)), after);
+  invoke(setHtmlLang, cwd, "--check");
+});
+
+test("check mode rejects generic Chinese and the wrong script without writing", (t) => {
+  const cwd = prepare(t);
+  invoke(setHtmlLang, cwd);
+  const fixtures = [["zh.html", "zh"], ["zh/terms/rds.html", "zh-Hans"]];
+  const tampered = fixtures.map(([file, lang]) => {
+    const target = path.join(cwd, "out", file);
+    const html = readFileSync(target, "utf8").replace('lang="zh-Hant"', `lang="${lang}"`);
+    writeFileSync(target, html);
+    return [target, html];
+  });
+  assert.throws(() => invoke(setHtmlLang, cwd, "--check"), (error) => {
+    assert.equal(error.status, 1);
+    const stderr = String(error.stderr);
+    assert.match(stderr, /zh\.html: expected <html lang="zh-Hant">/);
+    assert.match(stderr, /zh\/terms\/rds\.html: expected <html lang="zh-Hant">/);
+    return true;
+  });
+  for (const [target, html] of tampered) assert.equal(readFileSync(target, "utf8"), html);
 });
 
 test("missing exported destinations stop the build before replacing the fallback", (t) => {
@@ -81,4 +120,36 @@ test("missing exported destinations stop the build before replacing the fallback
     return true;
   });
   assert.match(readFileSync(path.join(cwd, "out", "404.html"), "utf8"), /Next export fixture/);
+});
+
+test("search export accepts zh-Hant and rejects generic, wrong-script and noindex results", (t) => {
+  const cwd = prepare(t);
+  const gate = path.join(cwd, "src", "i18n", "release-gate.ts");
+  mkdirSync(path.dirname(gate), { recursive: true });
+  writeFileSync(gate, "export const LOCALIZED_ROUTES_PUBLISHED: boolean = true;\n");
+
+  for (const [locale, prefix] of [["ja", ""], ["en", "/en"], ["zh", "/zh"]]) {
+    const index = path.join(cwd, "out", "search-data", locale, "index.json");
+    mkdirSync(path.dirname(index), { recursive: true });
+    writeFileSync(index, JSON.stringify([{ type: "term", href: `${prefix}/terms/rds`, title: "Example", summary: "Example" }]));
+  }
+
+  const verify = path.join(frontend, "scripts", "verify-search-export.mjs");
+  const zh = path.join(cwd, "out", "zh", "terms", "rds.html");
+  invoke(setHtmlLang, cwd);
+  const correct = readFileSync(zh, "utf8");
+  assert.match(invoke(verify, cwd).toString(), /\[search-export\] zh: 1 routes/);
+
+  for (const tampered of [
+    correct.replace('lang="zh-Hant"', 'lang="zh"'),
+    correct.replace('lang="zh-Hant"', 'lang="zh-Hans"'),
+    correct.replace("<head>", '<head><meta name="robots" content="noindex">'),
+  ]) {
+    writeFileSync(zh, tampered);
+    assert.throws(() => invoke(verify, cwd), (error) => {
+      assert.equal(error.status, 1);
+      assert.match(String(error.stderr), /Search result is non-indexable or has the wrong locale: \/zh\/terms\/rds/);
+      return true;
+    });
+  }
 });

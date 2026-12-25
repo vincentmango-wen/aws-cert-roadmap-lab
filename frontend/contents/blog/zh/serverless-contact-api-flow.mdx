@@ -17,66 +17,72 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-20"
 ---
 
 # 使用 API Gateway + Lambda + DynamoDB 建立聯絡 API 的流程
 
-即使是靜態網站，像聯絡表單這類使用者輸入也需要儲存的地方。本網站使用 API Gateway + Lambda + DynamoDB 組成聯絡 API。
+聯絡表單顯示「請再試一次」時，最大的問題不是怎麼讓畫面好看，而是訊息到底有沒有保存。請求可能沒有配對到 API 的路由，也可能進到 Lambda 後被驗證擋下，甚至已寫入 DynamoDB，只是回覆沒有到達瀏覽器。三種情況在畫面上可能看起來一樣，但後續動作不該相同。
 
-## 結論
+以下用一個虛構的 API Gateway HTTP API、Lambda 與 DynamoDB 聯絡表單練習。欄位、資料與結果都是設計範例，不是本站或 AWS 實測，也不代表正式聯絡表單已經實作防止重複提交的機制。
 
-前端呼叫 POST /contact,API Gateway 觸發 Lambda,Lambda 驗證輸入值後寫入 DynamoDB。
+## 1. 先定義什麼叫送出成功
 
-## 整體流程
+前端可以提早提醒必填欄位沒有填寫，但不能把它當成後端收到的資料一定有效。Lambda 要自行檢查 JSON 結構、拒絕空白訊息並限制長度，才能進到寫入步驟。解析或驗證失敗時，應回傳用戶端錯誤，不新增紀錄。前端只有在服務端確認新資料保存，或確認同一份資料先前已經保存時，才顯示收到。
 
-![API Gateway 接收表單請求，Lambda 驗證輸入與蜜罐欄位，寫入 DynamoDB 後回傳成功。](/images/blog/serverless-contact-api-flow/contact-validation-save.zh-240.jpg)
+允許的瀏覽器來源與內容驗證是兩件事。CORS 影響瀏覽器程式能不能讀跨來源回應，不能代替輸入檢查或身分驗證。假如瀏覽器沒能讀到回應，不應單靠畫面就判斷後端沒有收到或保存。
 
-1. 使用者在聯絡表單中輸入內容
-2. 前端進行必填檢查與 email 格式檢查
-3. 將 JSON 傳送至 API Gateway 的 POST /contact
-4. Lambda 解析 request body
-5. 檢查 honeypot
-6. Lambda 端也進行驗證
-7. PutItem 至 DynamoDB
-8. 回傳成功 response
-9. 前端顯示完成訊息
+![請求先通過驗證；沒通過就停止，通過後要先寫入資料庫才回報成功。](/images/blog/serverless-contact-api-flow/validated-save.zh-240.jpg)
 
-## 為什麼不只在前端驗證
+## 2. 先確認有沒有進 Lambda
 
-前端的檢查是為了改善使用者體驗，在安全性上不可信任。
+先用一筆已知的假資料，例如正文只有「送達測試」。在 API Gateway 查請求 ID、stage、路由與狀態，若有整合錯誤欄位也一起看。Lambda 則在必要的日誌中帶著 API 的請求 ID，以及 Lambda 自己的呼叫 ID。兩個 ID 各自描述不同的事件，不會因為是同一筆請求就有相同的值；把 API ID 傳進日誌才能對照。
 
-由於 API 可能被直接呼叫，Lambda 端也會檢查必填項目、字數、email 格式與 honeypot。
+若 API 存取日誌顯示沒有符合路由，也沒有執行整合，先檢查方法、路徑和 stage，不從 DynamoDB 查起。比如沒有預設路由時，請求打錯路徑與 Lambda 拒絕資料是兩種不同情況。查不到 Lambda 日誌本身不是沒有進 Lambda 的證明。先確認有開日誌、查的是正確的群組和時段，再對照 API 整合層看到的狀態，避免把設定或遞送延遲當成未執行。
 
-## DynamoDB 中儲存的資料
+同一筆試驗應分別找出「選到路由」、「驗證結束」與「寫入結果確定」三個位置。請用真正的 API 請求 ID 對照，不能把時間最接近的紀錄當成同一筆，因為另一位使用者也可能剛好在同一秒送出。
 
-![DynamoDB 儲存包含正文的聯絡紀錄，日誌保留識別碼與錯誤類型，不記完整信箱或正文。](/images/blog/serverless-contact-api-flow/storage-vs-logs.zh-240.jpg)
+## 3. 已進 Lambda，卻沒有寫入
 
-儲存的項目包含 contactId、createdAt、name、email、subject、message、sourcePage、status、userAgent 等。
+用內容有效的假請求作對照，再送一筆只少了必填訊息的請求。預期 Lambda 能指出是必填欄位驗證沒過，回傳用戶端錯誤，完全不呼叫寫入。日誌只要像 `missing_message` 這樣的短原因代碼，不需要印整份 JSON。驗收時另外用這筆的測試提交鍵查表，確認沒有新增。若日誌有拒絕訊息卻出現紀錄，反問是不是另一次呼叫用了同一鍵，或驗證失敗的程式分支根本沒有中止。
 
-不過，CloudWatch Logs 中不會輸出完整的 email 或訊息內文。Log 只輸出 requestId、contactId、錯誤類型等，調查所需的最小資訊。
+## 4. 已經寫入，回覆卻中斷
 
-## CORS 的處理方式
+DynamoDB 可能已確認提交，之後網路才中斷。逾時代表結果不明，不代表時光倒轉成沒寫入。設計範例由用戶端在首次送出時建立一把提交鍵，重送同一次提交時沿用。服務端必須依適當的提交者範圍隔開鍵，不讓其他呼叫者光憑一把鍵就讀到私密的訊息內容。
 
-正式環境中，允許的 Origin 僅限定於正式網域。開發環境的 localhost 只在開發時允許。
+在範例表中，提交鍵就是主鍵。使用條件式 `PutItem`，在寫入時一併判斷 `attribute_not_exists(submissionKey)`。兩個同鍵請求即使同時開始，也不能先查出不存在再各自覆蓋，因為不存在的條件是在寫入當下檢查，而不是只在之前查。條件不成立時，在這個單區域範例以主鍵對基礎表做強一致讀取，辨識之前的結果。確認是同一個授權範圍，且正規化後內容相同，才重用前次收件回條；同鍵異文就回衝突，不能覆蓋。其他服務錯誤不是重複提交的證據；若查不到確定的結果，仍應回報未確認，不該直接換一把新鍵。
 
-避免將 CORS 設為 `*` 直接上線運作。
+![第一次寫入雖然回覆遺失，資料庫仍保留一筆；用同一把鍵重送只能取得既有紀錄，不新增第二筆。](/images/blog/serverless-contact-api-flow/same-key-retry.zh-240.jpg)
 
-## 此架構的優點
+同一把提交鍵可以對應幾次 HTTP 重試，每次的請求 ID 仍然不同。只有使用者真的改了內容、要送出新一筆時才建立另一把鍵，不把舊收件回條默默變成更新操作。給用戶端的回條可以只含收件識別碼與狀態，不把儲存的信箱或正文重新顯示出來。
 
-- 不使用 EC2
-- 無需管理伺服器
-- 低流量存取時容易控制成本
-- 可在實作中使用 AWS 認證學習的主要服務
-- 在作品集中容易說明設計意圖
+先定義何謂同樣內容。依業務需求決定正規化規則，原請求與重送套用同一套規則，並只在有權限的伺服器端比對。不一致時只回衝突，不為了解釋原因而把舊正文原樣回傳。
 
-## 相關詞彙
+## 5. 用四個測試辨識故障位置
 
-- [Amazon API Gateway](/terms/api-gateway)
-- [AWS Lambda](/terms/lambda)
-- [Amazon DynamoDB](/terms/dynamodb)
+| 假資料案例 | 要核對的證據 | 預期資料狀態 |
+| --- | --- | --- |
+| 沒有符合的路由 | API 存取日誌，無整合呼叫 | 沒有新增 |
+| 欄位驗證沒過 | Lambda 有拒絕原因，無寫入嘗試 | 沒有新增 |
+| 提交後遺失回覆 | 該次寫入已確定，之後用戶端才失去回覆 | 保留一筆 |
+| 同鍵重送 | 同文重用收件回條，異文回應衝突 | 仍是一筆，且內容沒變 |
 
-## 延伸閱讀
+用拋棄式環境跑這些案例，聯絡資訊用合成內容。模擬回覆遺失時，先確認寫入已完成，再由測試端丟掉成功回覆；只製造一個不明的伺服器錯誤，不代表有覆蓋到這條路徑。同鍵請求應各試一組連續與並行，都要讀回只有一筆且內容與原始版本一致，不能只看畫面出現一個成功一次失敗。以上是驗收方式與預期結果，不是量得的正式環境紀錄。
 
-- [Amazon API Gateway 是什麼？寫給初學者的 HTTP API 解說](/blog/apigateway-beginner-http-api)
-- [Amazon DynamoDB 是什麼？寫給初學者的 NoSQL 解說](/blog/dynamodb-beginner-nosql)
+另外用兩把不同的鍵送兩筆有效資料當對照，兩筆都應存下。否則程式若只是把每次第二筆都一律擋掉，同鍵重送也會看起來沒有重複，卻不是正確的處理。驗收紀錄只需要假鍵、各階段結果和筆數。
+
+## 6. 讓日誌足以排查，不複製訊息
+
+DynamoDB 只存業務確定需要用到的聯絡紀錄。API 與 Lambda 的日誌可保留不透明的請求 ID、路由、結果、簡短錯誤碼，必要時加時間資訊。不要記錄完整信箱、正文、整個事件或可供重送的憑證；失敗例外也不要把請求完整印一次。把日誌留存設定到實際需要的排查時間，並各自限制表與日誌的存取。把訊息寫入受控的業務表與在除錯日誌中再存一份，是兩個不同的決定。
+
+交接調查結果時，把已確認的事實與推測分開。就算不知道回應為什麼中斷，只要有確定的保存證據，也可以先避免把同一筆訊息再收一次。
+
+## AWS 官方資料與延伸閱讀
+
+- [AWS：設定 HTTP API 存取日誌](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-logging.html)
+- [AWS：排查 Lambda 整合](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-troubleshooting-lambda.html)
+- [AWS：DynamoDB 條件寫入](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)
+- [AWS：DynamoDB 讀取一致性](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html)
+- [AWS：HTTP API 跨來源資源共用](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)
+- [API Gateway 詞彙](/zh/terms/api-gateway)
+- [DynamoDB 詞彙](/zh/terms/dynamodb)
