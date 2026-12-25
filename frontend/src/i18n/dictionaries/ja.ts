@@ -109,6 +109,7 @@ export type QuestionsDictionary = {
 export type UiDictionary = {
   updates: {
     title: string; introduction: string; empty: string; viewAll: string;
+    periodFilter: { label: string; latest: string; all: string; reset: string; count: string; countOne: string; empty: string; emptyHelp: string };
     original: string; correction: string;
     categories: Record<"blog" | "architecture" | "comparison" | "question-bank" | "glossary" | "feature", string>;
     dates: Record<"published" | "updated" | "announced", string>;
@@ -226,6 +227,7 @@ export const jaDictionary: UiDictionary = {
     title: "最新コンテンツとお知らせ",
     introduction: "記事の公開日・更新日とお知らせの日付から、最近の学習コンテンツ、問題集、サイト機能の情報を確認できます。記事一覧には現在の版を表示しており、すべての改訂履歴ではありません。",
     empty: "現在表示できるコンテンツやお知らせはありません", viewAll: "すべてのコンテンツとお知らせを見る",
+    periodFilter: { label: "期間", latest: "最新月", all: "全期間", reset: "最新月に戻る", count: "{n} 件のお知らせを表示", countOne: "{n} 件のお知らせを表示", empty: "この期間のお知らせはありません", emptyHelp: "別の月または全期間を選んでください。" },
     original: "元のお知らせ", correction: "訂正のお知らせ",
     categories: { blog: "ブログ", architecture: "構成図", comparison: "サービス比較", "question-bank": "問題集のお知らせ", glossary: "用語集のお知らせ", feature: "機能のお知らせ" },
     dates: { published: "公開", updated: "更新", announced: "お知らせ" },
