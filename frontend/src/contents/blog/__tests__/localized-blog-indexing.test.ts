@@ -4,6 +4,9 @@ import { createBlogDetailMetadataInput } from "../../../app/(site)/blog/blog-det
 import sitemap, { getBlogSitemapRoutes } from "../../../app/sitemap";
 import { createPageMetadata } from "../../../lib/seo";
 import { parseCorrectionNotes } from "../../updates/corrections";
+import { aggregateUpdates } from "../../updates/aggregate";
+import { readArticleCandidates } from "../../updates/article-sources";
+import { isPublicUpdatesPath } from "../../updates/index";
 
 const previousSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 process.env.NEXT_PUBLIC_SITE_URL = "https://www.aws-cert-roadmap-lab.com";
@@ -27,7 +30,7 @@ const cases = [
   ["lambda-beginner-serverless", "2026-12-18"],
   ["apigateway-beginner-http-api", "2026-12-20"],
   ["dynamodb-beginner-nosql", "2026-08-20"],
-  ["cloudfront-beginner-cdn", "2026-08-20"],
+  ["cloudfront-beginner-cdn", "2026-12-25"],
   ["aws-portfolio-serverless-architecture", "2026-08-20"],
   ["aws-budgets-cost-guardrail", "2026-08-02"],
   ["github-actions-oidc-deploy", "2026-12-17"],
@@ -218,5 +221,41 @@ it.each(["en", "zh", "ja"] as const)("publishes the HTTP API browser boundary co
     const localizedPath = `${prefix}${path}`;
     expect(content).toContain(`](${localizedPath})`);
     expect(publishedPaths.has(localizedPath)).toBe(true);
+  }
+});
+
+
+it("publishes the independent CloudFront cache-refresh correction and learning evidence in all locales", () => {
+  const slug = "cloudfront-beginner-cdn";
+  const date = "2026-12-25";
+  const articles = readArticleCandidates();
+  const inventory = aggregateUpdates({
+    articles, announcements: [], today: date,
+    isPublicPath: (path, locale) => isPublicUpdatesPath(path, locale, articles),
+  });
+  const publicPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  for (const locale of ["ja", "en", "zh"] as const) {
+    const content = loadBlogContent(locale, slug)?.content ?? "";
+    const notes = parseCorrectionNotes(content, locale);
+    expect(notes).toMatchObject({ errors: [], entries: [{ date }] });
+    expect(notes.entries).toHaveLength(1);
+    const correction = JSON.stringify(notes.entries[0]);
+    for (const source of ["UpdatingExistingObjects", "Invalidation", "cnames-and-https-requirements"]) {
+      expect(correction).toContain(`https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/${source}.html`);
+    }
+    for (const marker of ["revision=v1", "revision=v2", "/index.html", "/assets/app.v2.js", "X-Cache", "Age", "us-east-1", "86400"]) {
+      expect(content).toContain(marker);
+    }
+    const prefix = locale === "ja" ? "" : `/${locale}`;
+    for (const target of ["/terms/cloudfront", "/comparisons/alb-vs-nlb-vs-cloudfront"]) {
+      expect(content).toContain(`](${prefix}${target})`);
+      expect(publicPaths.has(`${prefix}${target}`)).toBe(true);
+    }
+    for (const key of ["edge-hit-miss", "cached-update"]) {
+      expect(content).toContain(`/images/blog/${slug}/${key}.${locale}-240.jpg`);
+    }
+    const visible = inventory.itemsByLocale[locale].filter(({ id }) => id === "blog:blog-020");
+    expect(visible).toHaveLength(1);
+    expect(visible[0]).toMatchObject({ date, publishedAt: "2026-06-07", eventKind: "update", changeNotes: { status: "available", entry: { date } } });
   }
 });
