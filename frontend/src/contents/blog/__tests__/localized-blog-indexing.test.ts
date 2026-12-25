@@ -259,3 +259,42 @@ it("publishes the independent CloudFront cache-refresh correction and learning e
     expect(visible[0]).toMatchObject({ date, publishedAt: "2026-06-07", eventKind: "update", changeNotes: { status: "available", entry: { date } } });
   }
 });
+
+
+it("publishes the independent static-site origin and cache correction in all locales", () => {
+  const slug = "s3-cloudfront-static-site";
+  const date = "2026-12-25";
+  const articles = readArticleCandidates();
+  const inventory = aggregateUpdates({
+    articles, announcements: [], today: date,
+    isPublicPath: (path, locale) => isPublicUpdatesPath(path, locale, articles),
+  });
+  const publicPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  const unsignedAlt = { ja: "未署名", zh: "匿名", en: "unsigned" } as const;
+  for (const locale of ["ja", "en", "zh"] as const) {
+    const loaded = loadBlogContent(locale, slug);
+    const content = loaded?.content ?? "";
+    const notes = parseCorrectionNotes(content, locale);
+    expect(notes).toMatchObject({ errors: [], entries: [{ date }] });
+    expect(notes.entries).toHaveLength(1);
+    expect(loaded?.frontmatter).toMatchObject({ postId: "blog-003", publishedAt: "2026-06-01", updatedAt: date });
+    const correction = JSON.stringify(notes.entries[0]);
+    for (const source of ["private-content-restricting-access-to-s3", "Invalidation", "UpdatingExistingObjects"]) {
+      expect(correction).toContain(`https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/${source}.html`);
+    }
+    for (const marker of ["out/", "s3:GetObject", "AWS:SourceArn", "cloudfront.amazonaws.com", "<ACCOUNT_ID>", "HTTP 200", "HTTP 403", "app.v2.js"]) {
+      expect(content).toContain(marker);
+    }
+    const prefix = locale === "ja" ? "" : `/${locale}`;
+    for (const target of ["/terms/s3", "/architectures/static-site-s3-cloudfront"]) {
+      expect(content).toContain(`](${prefix}${target})`);
+      expect(publicPaths.has(`${prefix}${target}`)).toBe(true);
+    }
+    expect(content).toContain(`/images/blog/${slug}/private-origin-flow.${locale}-240.jpg`);
+    const secondFigure = content.split("\n").find((line) => line.includes(`/images/blog/${slug}/static-export-check.${locale}-240.jpg`));
+    expect(secondFigure).toContain(unsignedAlt[locale]);
+    const visible = inventory.itemsByLocale[locale].filter(({ id }) => id === "blog:blog-003");
+    expect(visible).toHaveLength(1);
+    expect(visible[0]).toMatchObject({ date, publishedAt: "2026-06-01", eventKind: "update", changeNotes: { status: "available", entry: { date } } });
+  }
+});

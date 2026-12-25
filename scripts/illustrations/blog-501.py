@@ -9,6 +9,7 @@ pilot=runpy.run_path(str(HERE/'blog-497-pilot.py'))
 shared=runpy.run_path(str(HERE/'blog-diagram-style.py'))
 font,wraps=pilot['font'],pilot['wraps']
 draw_icon=shared['drawicon']
+render_static_export_check=runpy.run_path(str(HERE/'blog-003-static-export-check.py'))['render']
 O=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'frontend/public/images/blog'
 A=json.loads(Path(__file__).with_name('blog-501-design.json').read_text())
 INK='#1b2e39'; LINE='#526472'; TEAL='#246751'; BLUE='#315b83'; RED='#8b4941'; PURPLE='#594d88'; GOLD='#75561d'
@@ -90,6 +91,9 @@ class Scene:
  def note(self,t,y=None,c=INK):
   self.text(self.w/2,y or self.H-16,t,12,c,w=self.w-22,h=26)
 def figure(k,t,l,w):
+ if k==1:
+  record=next(a for a in A if a['id']=='blog-003')['figures'][1]['locales'][l]
+  return render_static_export_check(l,w,OUTPUT_HEIGHTS[w],record)
  s=Scene(w,l,t); n=s.node;a=s.arrow;txt=s.text; b=s.box; m=s.m;W=s.w
  def path(seq,places,size=78,h=38,c=LINE):
   for j,(x,y) in enumerate(places):
@@ -108,17 +112,6 @@ def figure(k,t,l,w):
    n(402,113,111,44,'S3');a([(298,128),(401,128)],BLUE);txt(350,113,'Miss',11,BLUE,w=82);txt(350,147,'OAC',11,BLUE,w=72)
    a([(248,96),(248,68),(76,68),(76,95)],TEAL)
    txt(161,56,'Hit',11,TEAL,w=60);txt(457,171,'Private',12,TEAL,w=105)
- elif k==1: # release acceptance matrix
-  n(18,54,76,42,'Next.js');a([(94,74),(119,74)],TEAL);n(119,54,84,42,'out/',TEAL,False)
-  y=120 if m else 69
-  if not m: txt(322,55,'Check',12,BLUE,True,w=134)
-  for i,(source,result,c) in enumerate([('CloudFront','Allowed',TEAL),('S3','Denied',RED)]):
-   x=15 if m else 238; y1=y+i*(69 if m else 54)
-   b(x,y1,W-x-15,49 if m else 44,BG[c],c,9)
-   txt(x+58,y1+24,source,12,c,True,w=104)
-   txt(W-60,y1+24,result,11,c,True,w=92)
-   a([(x+119,y1+24),(W-112,y1+24)],c)
-  s.note('Export',111 if m else 117,GOLD)
  elif k==2: # two roles along a handoff
   path(['Browser','API Gateway','Lambda'],[(W/2,65),(W/2,142),(W/2,220)] if m else [(83,105),(280,105),(476,105)],78 if m else 122,43)
   if m:
@@ -250,7 +243,7 @@ def main():
      target=folder/f"{record['key']}.{locale}-{width}.jpg"
      image=figure(ai*2+j,record['locales'][locale]['title'],locale,width)
      cap=(65 if width==560 else 50)*1024
-     for quality in (83,81,79,77,75,73,71):
+     for quality in ((79,) if record['key']=='static-export-check' else (83,81,79,77,75,73,71)):
       image.save(target,quality=quality,optimize=True,progressive=True,subsampling=0)
       if target.stat().st_size<=cap:break
      assert target.stat().st_size<=cap,target
