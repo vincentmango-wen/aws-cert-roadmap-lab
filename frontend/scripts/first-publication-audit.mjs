@@ -1,5 +1,5 @@
 /** GitHub-only audit for #437. This entry point cannot apply receipts. */
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -100,15 +100,30 @@ async function archiveEvidence(api, download, directory, run, master) {
   return { recorded: { merge: commit.sha, tree, commit, claim, completion }, archive: { file, metadata } };
 }
 
+export function capacityWarnings(stderr) {
+  return typeof stderr === "string" ? stderr.split("\n").flatMap(line => {
+    const m = /^AWS437_CAPACITY_WARNING run=(\d+) (ZIP|TAR|TAR-metadata|TAR-metadata-total|HTML-(?:ja|en|zh)) bytes=(\d+) limit=(\d+)$/.exec(line.trim());
+    if (!m) return [];
+    const [runId, bytes, limit] = [m[1], m[3], m[4]].map(Number);
+    return numeric(runId) && numeric(bytes) && numeric(limit) && bytes <= limit && bytes * 5 >= limit * 4
+      ? [{ runId, label: m[2], bytes, limit }] : [];
+  }) : [];
+}
+
+export const capacityWarningLine = ({ runId, label, bytes, limit }) =>
+  `Capacity warning (80%+): run ${runId} ${label} ${bytes}/${limit} bytes`;
+
 async function recordOnly(directory, batch) {
   const evidence = join(directory, "evidence.json");
   await writeFile(evidence, JSON.stringify(batch), { flag: "wx", mode: 0o600 });
   const recorder = fileURLToPath(new URL("./record-first-publication.mjs", import.meta.url));
   try {
-    return JSON.parse(execFileSync(process.execPath, [recorder, "--evidence", evidence], {
+    const child = spawnSync(process.execPath, [recorder, "--evidence", evidence], {
       encoding: "utf8", timeout: 180_000, env: { PATH: process.env.PATH }, stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 1024 * 1024,
-    }));
+    });
+    if (child.error || child.status !== 0) throw new EvidenceError("Recorder failed");
+    return { ...JSON.parse(child.stdout), capacityWarnings: capacityWarnings(child.stderr) };
   } catch {
     throw new EvidenceError("Original recorder rejected the sealed archive or receipt evidence");
   }
@@ -173,7 +188,9 @@ export async function audit({ api, download, runId, directory, recorder = batch 
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(receipt.id) && /^\d{4}-\d{2}-\d{2}$/.test(receipt.date)), "Invalid dry-run result");
   const candidateDates = result.receipts.filter(row => !checkpoint.recordedIds.includes(row.id))
     .map(({ id, date }) => ({ id, date }));
-  return { outcome: "verified", runId, candidateDates };
+  const warnings = result.capacityWarnings ?? [];
+  return { outcome: "verified", runId, candidateDates,
+    ...(warnings.length ? { capacityWarnings: warnings } : {}) };
 }
 
 function github(token) {
@@ -208,14 +225,19 @@ function github(token) {
   };
 }
 
+export function formatAuditSummary(result) {
+  const lines = ["### First-publication audit (read only)", "", `Run: ${result.runId}; status: ${result.outcome}`];
+  for (const row of result.candidateDates ?? []) lines.push(`- ${row.id}: ${row.date} (Asia/Taipei)`);
+  for (const warning of result.capacityWarnings ?? []) lines.push(`- ${capacityWarningLine(warning)}`);
+  return lines.join("\n");
+}
+
 async function main() {
   requireThat(process.argv.length === 3 && /^\d+$/.test(process.argv[2]), "Usage: first-publication-audit.mjs RUN_ID");
   const working = await mkdtemp(join(tmpdir(), "first-publication-audit-"));
   try {
     const result = await audit({ ...github(process.env.GH_TOKEN), directory: await realpath(working), runId: Number(process.argv[2]) });
-    const lines = ["### First-publication audit (read only)", "", `Run: ${result.runId}; status: ${result.outcome}`];
-    for (const row of result.candidateDates ?? []) lines.push(`- ${row.id}: ${row.date} (Asia/Taipei)`);
-    console.log(lines.join("\n"));
+    console.log(formatAuditSummary(result));
   } finally {
     await rm(working, { recursive: true, force: true });
   }

@@ -5,7 +5,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { audit, REPO, WORKFLOW, CHECKPOINT } from "../first-publication-audit.mjs";
+import { audit, formatAuditSummary, capacityWarnings, REPO, WORKFLOW, CHECKPOINT } from "../first-publication-audit.mjs";
 
 const source = { id: 5, path: WORKFLOW };
 const repository = { id: 6, full_name: REPO };
@@ -124,8 +124,9 @@ payload = io.BytesIO()
 with tarfile.open(fileobj=payload, mode="w") as tar:
     for name in ("updates.html", "en/updates.html", "zh/updates.html"):
         entry = tarfile.TarInfo(name)
-        entry.size = len(data)
-        tar.addfile(entry, io.BytesIO(data))
+        page = data + b" " * (13 * 1024 * 1024) if name == "updates.html" else data
+        entry.size = len(page)
+        tar.addfile(entry, io.BytesIO(page))
 with zipfile.ZipFile(sys.argv[1], "w") as archive:
     archive.writestr("frontend.tar", payload.getvalue())
 `, fixture]);
@@ -176,8 +177,28 @@ with zipfile.ZipFile(sys.argv[1], "w") as archive:
   await assert.rejects(run("held-"), /Unresolved deployment in earlier run/);
   assert.deepEqual(downloads, []);
   condition = "reconciled";
-  assert.deepEqual((await run("good-")).candidateDates, [{ id: "midnight-fixture", date: "2026-12-22" }]);
+  const verified = await run("good-");
+  assert.deepEqual(verified.candidateDates, [{ id: "midnight-fixture", date: "2026-12-22" }]);
+  const expectedWarnings = [runA.id, runB.id].map(runId => ({
+    runId, label: "HTML-ja",
+    bytes: 13 * 1024 * 1024 + Buffer.byteLength('<article id="announcement:midnight-fixture" data-first-publication-id="midnight-fixture"></article>'),
+    limit: 16 * 1024 * 1024,
+  }));
+  assert.deepEqual(verified.capacityWarnings, expectedWarnings);
+  for (const warning of expectedWarnings) {
+    assert.ok(formatAuditSummary(verified).includes(`Capacity warning (80%+): run ${warning.runId} HTML-ja ${warning.bytes}/${warning.limit} bytes`));
+  }
   assert.deepEqual(downloads, [runA.id + 7, runB.id + 7]);
   condition = "skipped";
   assert.deepEqual((await run("skip-")).candidateDates, [{ id: "midnight-fixture", date: "2026-12-23" }]);
+});
+
+
+test("capacity diagnostics cannot inject text or fabricate a below-threshold warning", () => {
+  assert.deepEqual(capacityWarnings([
+    "AWS437_CAPACITY_WARNING run=10 TAR bytes=79 limit=100",
+    "AWS437_CAPACITY_WARNING run=10 TAR bytes=80 limit=100",
+    "AWS437_CAPACITY_WARNING run=10 TAR bytes=101 limit=100",
+    "AWS437_CAPACITY_WARNING run=10 ::warning:: bytes=80 limit=100",
+  ].join("\n")), [{ runId: 10, label: "TAR", bytes: 80, limit: 100 }]);
 });

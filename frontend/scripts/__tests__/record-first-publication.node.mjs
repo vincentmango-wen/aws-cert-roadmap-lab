@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { planFirstPublications, storeFirstPublications } from "../record-first-publication.mjs";
 
@@ -55,4 +57,12 @@ test("rejects new schedules or unverified rerun attempts under the current manua
   const first = release(1, "2026-12-14T15:59:59Z");
   assert.throws(() => planFirstPublications([{ ...first, run: { ...first.run, event: "schedule" } }]));
   assert.throws(() => planFirstPublications([{ ...first, run: { ...first.run, run_attempt: 2 } }]));
+});
+
+
+test("trusted Python inspector rejects malformed or over-budget artifacts", () => {
+  execFileSync("python3", ["-B", fileURLToPath(new URL(
+    "./inspect-first-publication-artifact_test.py", import.meta.url))], {
+    encoding: "utf8", timeout: 120_000, maxBuffer: 1024 * 1024, stdio: ["ignore", "pipe", "pipe"],
+  });
 });

@@ -110,8 +110,9 @@ payload = io.BytesIO()
 with tarfile.open(fileobj=payload, mode="w") as tar:
     for name in ("updates.html", "en/updates.html", "zh/updates.html"):
         entry = tarfile.TarInfo(name)
-        entry.size = len(data)
-        tar.addfile(entry, io.BytesIO(data))
+        page = data + b" " * (13 * 1024 * 1024) if name == "updates.html" and sys.argv[2] == "third-opaque" else data
+        entry.size = len(page)
+        tar.addfile(entry, io.BytesIO(page))
 with zipfile.ZipFile(sys.argv[1], "w") as arc:
     arc.writestr("frontend.tar", payload.getvalue())
 `,filename,second]);
@@ -196,7 +197,8 @@ with zipfile.ZipFile(sys.argv[1], "w") as arc:
     await assert.rejects(attestSource(api,id),/deployed job steps|live-site verification/);
   }
   steps=[served];
-  const d = { api, source, directory:dir, stateCommand,
+  const reports = [];
+  const d = { api, source, directory:dir, stateCommand, report: line => reports.push(line),
     async download(artifact,filename,count) {
       assert([100,101].includes(artifact));
       const bytes = artifact===100 ? zipBytes : zipBytesB;
@@ -222,6 +224,11 @@ with zipfile.ZipFile(sys.argv[1], "w") as arc:
   assert.equal(stored.size,1);
   unrecordedA=false;
   assert.deepEqual(await runWrite({...d,source:later}),{outcome:'applied',created:3,existing:0});
+  const warningLines = reports.filter(line => line.startsWith('Capacity warning'));
+  assert.equal(warningLines.length,1,'one warning per run/size despite independent re-verification');
+  assert.match(warningLines[0],new RegExp(`run ${id+1} HTML-ja [0-9]+/16777216 bytes$`));
+  assert.deepEqual(Object.keys(receipt.get('v1/third-opaque.json')).sort(),
+    ['completedAt','date','id','jobId','merge','runId','tree','version']);
   assert.equal(receipt.get('v1/first-opaque.json').date,'2026-12-20');
   assert.equal(receipt.get('v1/third-opaque.json').date,'2026-12-21');
   assert.equal(downloadCount,2);
