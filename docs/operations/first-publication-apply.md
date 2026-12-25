@@ -138,3 +138,57 @@ retention (no expiry of unresolved evidence). The checkpoint seed's
 one-time/bootstrap access is not part of either runtime policy. See
 [AWS conditional write policy guidance](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html)
 and [GitHub workflow_run behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run).
+
+
+## Archive capacity preflight (read only)
+
+The trusted controller verifies each GitHub ZIP (256 MiB maximum), streams its
+single `frontend.tar` (1 GiB maximum) through a bounded decoder, and checks
+actual size, complete stream termination and CRC independently of the logical
+TAR end. The three expected static Updates pages remain limited to 16 MiB
+each. Extended TAR metadata is bounded (64 KiB per header, 16 MiB total);
+sparse archives are not expected for the static export. These are separate
+resource limits, not AWS service quotas. Existing timeouts, artifact provenance
+and receipt data are unchanged. Reaching any byte limit's 80% threshold emits a
+capacity warning without blocking an otherwise valid inspection. Exceeding a
+hard limit or any inconsistency fails closed. Warnings are diagnostic only;
+they are not added to the sealed receipt or checkpoint data.
+
+Before a release PR is approved, use the trusted master inspector (not code
+from the candidate branch) against the **locally staged candidate ZIP** with
+the same single-`frontend.tar` layout as Deploy Frontend. Run from the trusted
+checkout, replacing the placeholder with the verified candidate's static
+export directory. The private local staging ZIP uses the same TAR layout and
+DEFLATE; the GitHub upload envelope may differ, so repeat with the original
+downloaded ZIP after deployment.
+
+```sh
+set -eu
+umask 077
+CANDIDATE_OUT='<BUILT_STATIC_OUT>'
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+tar -C "$CANDIDATE_OUT" -cf "$STAGE/frontend.tar" .
+python3 - "$STAGE" <<'PY'
+import sys, zipfile
+from pathlib import Path
+stage = Path(sys.argv[1])
+with zipfile.ZipFile(stage / "candidate.zip", "w",
+                     compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+    archive.write(stage / "frontend.tar", "frontend.tar")
+print("ZIP bytes:", (stage / "candidate.zip").stat().st_size)
+print("TAR bytes:", (stage / "frontend.tar").stat().st_size)
+PY
+DIGEST=$(sha256sum "$STAGE/candidate.zip" | cut -d' ' -f1)
+python3 -B frontend/scripts/inspect-first-publication-artifact.py \
+  "$STAGE/candidate.zip" "sha256:$DIGEST"
+```
+
+Capture both stdout (three localized ID sets) and stderr (capacity warnings).
+Verify locale sets agree, report any warning and exact measured usage before
+approval, and stop on any failure. This local size/content preflight does not
+prove publication or replace the independently downloaded, provenance-checked
+GitHub artifact after a real successful deployment. The existing read-only
+audit and writer summaries also surface warnings from their sealed-artifact
+inspection. Do not modify deployment workflows or release archives to bypass
+capacity checks.

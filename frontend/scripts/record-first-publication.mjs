@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -126,9 +126,15 @@ function readArchive(row, directory) {
   const archive = path.join(directory, name);
   if (realpathSync(archive) !== archive) throw new Error("Expected a regular staged artifact");
   const inspect = fileURLToPath(new URL("./inspect-first-publication-artifact.py", import.meta.url));
-  const idsByLocale = JSON.parse(execFileSync("python3", [inspect, archive, metadata.digest], {
-    encoding: "utf8", timeout: 120_000, maxBuffer: 1024 * 1024,
-  }));
+  const inspected = spawnSync("python3", [inspect, archive, metadata.digest], {
+    encoding: "utf8", timeout: 120_000, maxBuffer: 1024 * 1024, shell: false,
+  });
+  if (inspected.error || inspected.status !== 0) throw new Error("Sealed artifact inspection failed");
+  for (const line of inspected.stderr.split("\n")) {
+    const warning = /^AWS437_CAPACITY_WARNING (ZIP|TAR|TAR-metadata|TAR-metadata-total|HTML-(?:ja|en|zh)) bytes=(\d+) limit=(\d+)$/.exec(line.trim());
+    if (warning) console.error(`AWS437_CAPACITY_WARNING run=${row.run.id} ${warning[1]} bytes=${warning[2]} limit=${warning[3]}`);
+  }
+  const idsByLocale = JSON.parse(inspected.stdout);
   return { tree: row.recorded.tree, idsByLocale };
 }
 

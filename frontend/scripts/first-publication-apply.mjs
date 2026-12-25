@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
-import { audit, CHECKPOINT, REPO, WORKFLOW } from './first-publication-audit.mjs';
+import { audit, capacityWarnings, capacityWarningLine, CHECKPOINT, REPO, WORKFLOW } from './first-publication-audit.mjs';
 
 const SHA = /^[a-f0-9]{40}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
@@ -202,7 +202,7 @@ async function recorderDryRun(directory, evidence) {
     });
     const result = JSON.parse(stdout.stdout);
     requireThat(result?.dryRun === true && Array.isArray(result.receipts), 'Invalid original dry-run result');
-    return result;
+    return { ...result, capacityWarnings: capacityWarnings(stdout.stderr) };
   } catch {
     throw new Stop('Original dry-run recorder rejected the sealed evidence');
   }
@@ -466,6 +466,13 @@ export async function publicReceipt(id, fetcher = fetch) {
 export async function runWrite({ api, download, source, directory, stateCommand, receiptCommand, getReceipt, report = () => {} }) {
   const baseTrigger = releasePointer(source.run.id, source.run.created_at);
   let result;
+  const reported = new Set();
+  const reportCapacity = warnings => {
+    for (const warning of warnings ?? []) {
+      const line = capacityWarningLine(warning);
+      if (!reported.has(line)) { reported.add(line); report(line); }
+    }
+  };
   for (let attempts = 0; attempts < 2; attempts++) {
     const work = await newDir(directory, 'apply-');
     const archivesDirectory = await newDir(work, 'source-');
@@ -490,6 +497,7 @@ export async function runWrite({ api, download, source, directory, stateCommand,
           },
         });
         if (observed.outcome === 'no-deployment') return null;
+        reportCapacity(observed.capacityWarnings);
         requireThat(observed.outcome === 'verified' && evidence && receipts, 'Original audit did not seal first-publication evidence');
         return { evidence, receipts };
       },
@@ -504,6 +512,7 @@ export async function runWrite({ api, download, source, directory, stateCommand,
         }
         const repeated = await recorderDryRun(rebuilt, plan.evidence);
         requireThat(repeated.dryRun === true && equal(repeated.receipts, plan.receipts), 'Private plan does not match original recorder dry run');
+        reportCapacity(repeated.capacityWarnings);
         await liveProofs(api, plan);
       },
       verifyBeforeWrite: plan => liveProofs(api, plan),
