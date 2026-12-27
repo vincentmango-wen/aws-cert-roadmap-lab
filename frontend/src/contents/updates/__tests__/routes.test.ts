@@ -27,6 +27,7 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
   vi.spyOn(perAnnouncement, "readPerAnnouncement").mockImplementation((files) => {
     const rows = readAnnouncements(files);
     // This historical homepage predates these undated first-deployment entries.
+    rows.delete("clf-c02-193-242");
     rows.delete("aif-c01-141-190");
     rows.delete("issue-584-ecs");
     rows.delete("saa-c03-109-158");
