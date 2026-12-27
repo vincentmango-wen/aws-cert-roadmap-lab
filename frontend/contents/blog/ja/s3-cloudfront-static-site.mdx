@@ -17,191 +17,114 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-01"
+updatedAt: "2026-12-25"
 ---
 
 # S3とCloudFrontで静的サイトを公開する方法
 
-## 結論
-
-静的サイトをAWSで公開するなら、S3 + CloudFront構成が基本です。
-
-S3にHTML、CSS、JavaScript、画像を配置し、CloudFront経由でユーザーへ配信します。
-
-この構成では、S3を直接公開せず、CloudFrontからだけS3へアクセスできるようにします。
-
-そのために使うのが、CloudFront Origin Access Control、つまりOACです。
+Next.jsで作成したポートフォリオをインターネットで公開したいが、HTML、CSS、画像を返すだけのために常時稼働するサーバーを管理したくないとします。その場合、ビルド済みの静的ファイルをAmazon S3に配置し、Amazon CloudFront経由で配信する設計が考えられます。この記事では公開教材だけを置く独立した静的学習サイトを題材に、ビルド成果物、オリジンのアクセス権限、公開後の検証を段階ごとに確認するオリジナル演習を示します。本番環境のリソースを作成したり変更したりするよう求める手順ではなく、新しい環境の費用を負担できることも前提にしていません。
 
 ## 構成の全体像
 
 ![ブラウザの要求を CloudFront が受け、キャッシュミス時は OAC で非公開 S3 にアクセスします。](/images/blog/s3-cloudfront-static-site/private-origin-flow.ja-240.jpg)
 
-全体の流れは次のとおりです。
+ブラウザーはCloudFrontの公開URLを利用します。有効なキャッシュがあればCloudFrontからその内容を配信し、S3のオブジェクトを取得する必要がある場合にはOrigin Access Control（OAC）で非公開S3への要求に署名します。公開するウェブサイトであっても、配信元のストレージまで公開する必要はありません。これが公開入口とストレージを分離する理由です。また、CloudFrontが成功応答を返しても、すべての動的なアプリケーション機能が正常に動いている証拠にはなりません。
 
-| 順番 | 処理 |
-|---|---|
-| 1 | ユーザーがブラウザでサイトにアクセスする |
-| 2 | CloudFrontがリクエストを受け取る |
-| 3 | CloudFrontにキャッシュがあればそのまま返す |
-| 4 | キャッシュがなければS3からファイルを取得する |
-| 5 | S3はCloudFrontからのアクセスだけ許可する |
-| 6 | ユーザーにWebページが表示される |
-
-この構成により、サーバーを起動せずにWebサイトを公開できます。
-
-## なぜS3だけで公開しないのか
-
-S3には静的Webサイトホスティング機能があります。
-
-ただし、このプロジェクトではS3を直接公開しない方針です。
-
-理由は、CloudFront経由にすることで、以下のメリットがあるからです。
-
-| 観点 | CloudFront経由にする理由 |
-|---|---|
-| セキュリティ | S3バケットを直接公開しない |
-| HTTPS | CloudFrontでHTTPS配信できる |
-| パフォーマンス | キャッシュにより表示が速くなる |
-| 運用 | キャッシュ制御や独自ドメイン設定を集約できる |
-| ポートフォリオ | CDNとオリジン分離の設計を説明できる |
-
-## 使用するAWSサービス
-
-### Amazon S3
-
-S3は、静的ファイルの保存先です。
-
-Next.jsで静的出力した場合、`out/` ディレクトリにHTMLやJavaScriptが生成されます。
-
-それをS3にアップロードします。
-
-S3側では、Public Access Blockを有効にしたままにします。
-
-### Amazon CloudFront
-
-CloudFrontは、ユーザーにファイルを配信する入口です。
-
-ブラウザはS3ではなくCloudFrontへアクセスします。
-
-CloudFrontはS3からファイルを取得し、ユーザーへ返します。
-
-### CloudFront OAC
-
-OACは、CloudFrontからS3へ安全にアクセスするための仕組みです。
-
-S3バケットポリシーで、特定のCloudFront Distributionからのアクセスだけ許可します。
-
-これにより、S3オブジェクトURLへ直接アクセスしても表示されない状態にできます。
-
-### IAM
-
-IAMは、S3やCloudFrontにアクセスする権限を制御します。
-
-GitHub Actionsでデプロイする場合は、S3へのアップロードとCloudFrontのInvalidationだけを許可するロールを作ります。
+例えばポートフォリオの構成を `/index.html`、`/about.html`、初版の `/assets/app.v1.js` とします。読者はログインせずにこれらのファイルを取得できる一方、署名のないS3への直接要求でオブジェクトを読めないことを要件にします。公開作業を担当する運用者と対象のCloudFrontディストリビューションはそれぞれの権限でアクセスします。この条件なら公開S3ウェブサイトエンドポイントを利用するより、通常のS3バケットを非公開オリジンにするほうが要件に合います。静的ファイルを返すためのEC2を運用する必要もありません。動的な処理、データベースへの書き込み、ログインなどが必要な場合は別のアプリケーションの入口と権限を設計し、静的出力がそれらの機能を提供すると考えないようにします。
 
 ## 実装ステップ
 
-![静的出力を非公開 S3 に置き、OAC を設定した上で、CloudFront 経由だけで取得できることを確認します。](/images/blog/s3-cloudfront-static-site/static-export-check.ja-240.jpg)
+![Next.js の out/ を非公開 S3 に置き、未署名の GET で CloudFront は HTTP 200、S3 REST エンドポイントへの直接要求は HTTP 403 になることを確認します（期待結果）。](/images/blog/s3-cloudfront-static-site/static-export-check.ja-240.jpg)
 
-### 1. Next.jsを静的出力にする
+### 1. クラウドのリソースを作る前にNext.jsの成果物を確認する
 
-`next.config.js` または `next.config.mjs` で、静的出力を有効にします。
+この仮想サイトはビルド済みファイルだけを公開します。Next.jsの設定ファイルで `output: 'export'` を有効にし、例えば `next build` を呼び出す `npm run build` など、プロジェクトのビルドコマンドを実行します。静的出力では `out/` フォルダーが生成されるため、ホームページ、説明ページ、HTMLが参照する画像やJavaScriptなどが含まれるかを確認します。要求を受けるたびにサーバーで処理する必要がある機能のすべてが静的出力に対応するわけではありません。ビルドが失敗する場合は先にアプリケーションの要件を確認しましょう。[Next.jsの静的出力ガイド](https://nextjs.org/docs/app/guides/static-exports)も参照できます。
 
-設定の目的は、S3にアップロードできるHTMLファイルを生成することです。
+演習ではホームページに機密情報を含まない版の印 `release=v1` を置き、ローカルの静的HTTPサーバーでHTMLと参照されるファイルを確認できます。アップロードするのは `out/` の中身であり、ソースコードや依存関係のディレクトリー、環境設定ファイルまで公開するわけではありません。オブジェクトキーとURLの対応も確認します。例えばホームページのキーは `index.html` であり、余計に `out/index.html` という階層をオリジンに作っていないことを確認します。元のビルド成果物にファイルがなければ先にビルドを修正します。CDNやバケットポリシーを変更しても存在しないファイルを配信することはできません。
 
-このプロジェクトでは、`npm run build` 後に `out/` が生成される状態を目指します。
+### 2. 通常のS3バケットを非公開に設定する
 
-### 2. S3バケットを作成する
-
-S3バケットは、静的ファイルの置き場です。
-
-設定方針は以下です。
-
-| 項目 | 方針 |
+| 設定項目 | この演習の構成 |
 |---|---|
-| Public Access | すべてブロック |
-| Static website hosting | 使わない |
-| 暗号化 | SSE-S3 |
-| バージョニング | MVPでは任意 |
+| Block Public Access | 四つの設定をすべて有効にする |
+| Object Ownership | Bucket owner enforced |
+| 静的ウェブサイトホスティング | 使用せず、通常のS3 RESTオリジンを利用する |
+| デフォルト暗号化 | SSE-S3 |
+| ファイルの範囲 | このサイトの公開用ビルド成果物のみ |
 
-S3を直接公開しないことが重要です。
+OACはS3ウェブサイトエンドポイントを利用できません。そのため、生のS3 URLをブラウザーで表示する目的でBlock Public Accessを解除するのではなく、通常の非公開S3 RESTオリジンを維持します。この演習ではSSE-S3を採用していますが、SSE-KMSへ変更する場合は公式ガイドに従って適切なKMSキーポリシーも別途設計する必要があります。Bucket owner enforcedでは公開権限をオブジェクトACLに頼って管理する必要もありません。これらはオリジン側の構成であり、次に設定するCloudFrontの利用者向けHTTPSポリシーとは別のものです。
 
-### 3. CloudFront Distributionを作成する
+### 3. CloudFrontとオリジンの権限の境界を決める
 
-CloudFrontでは、オリジンにS3バケットを指定します。
+標準CloudFrontディストリビューションのオリジンに通常のS3バケットを指定し、OACは常に要求に署名する設定とします。この場合、CloudFrontからS3への署名済み要求もHTTPSを使用します。ビューワープロトコルポリシーは別にHTTPからHTTPSへリダイレクトするよう設定し、GETとHEADを許可、デフォルトルートオブジェクトには `index.html` を指定します。公開教材の閲覧者がS3へ直接書き込む必要はありません。デフォルトルートオブジェクトはルートURLの扱いを決める設定であり、CloudFrontがすべてのサブディレクトリーの要求を同ディレクトリーの `index.html` に自動的に書き換えると仮定してはいけません。実際のビルド出力と設計したルーティングの対応を一ページずつ確認します。[CloudFrontのデフォルトルートオブジェクト](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html)を参照してください。
 
-設定方針は以下です。
+次のバケットポリシーは合成した演習のための最小限の設計例です。`<BUCKET>`、`<ACCOUNT_ID>`、`<DISTRIBUTION_ID>` は実際の識別子ではなくプレースホルダーです。既存のバケットに対して適用する場合は、まずリソースの範囲と既存のポリシーをレビューする必要があり、単に置き換えて実行する手順ではありません。
 
-| 項目 | 方針 |
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "AllowReadFromExpectedDistribution",
+    "Effect": "Allow",
+    "Principal": {"Service": "cloudfront.amazonaws.com"},
+    "Action": "s3:GetObject",
+    "Resource": "arn:aws:s3:::<BUCKET>/*",
+    "Condition": {
+      "StringEquals": {
+        "AWS:SourceArn": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+      }
+    }
+  }]
+}
+```
+
+このAllow文は、CloudFrontサービスが対象ディストリビューションのために専用の静的サイト用バケット内のオブジェクトを読み取る場合に限定して許可するものです。別のディストリビューションが書き込み、削除、一覧取得を行う権限は与えていません。また、ほかのすべてのIAMアイデンティティを一律に拒否するDenyではありません。必要なアイデンティティポリシーやリソースポリシーなどの条件によって認可された運用者は、署名済みのSDKやCLIの要求で合法的に読み取りやアップロードを行える場合があります。その認証済みアクセスが成功したからといって、バケットが一般公開されていると判断してはいけません。一方、匿名のS3 URLを読めるようにするためBlock Public Accessを解除する必要もありません。[S3オリジンへのOACと権限設定](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)および[S3 Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)を確認しましょう。
+
+CI/CDを利用する場合には、配信元を読むCloudFrontの権限と公開作業をするデプロイ用アイデンティティの役割を混同しないことも大切です。デプロイ側には一時的な認証情報と最小権限を利用し、実際に必要なS3のバケット単位の一覧取得、オブジェクト単位のアップロード、必要な場合の対象ディストリビューションに対する無効化を分けて許可します。一つの確認が失敗したからといってブラウザーに書き込みを許可するようOACのポリシーを書き換えたり、バケット全体をパブリックにしたりしないようにします。
+
+### 4. ファイルの取得を検証してからキャッシュ更新の方法を決める
+
+ここではホームページのオブジェクトが存在し、CloudFrontの設定が反映され、公開ページに別の認証を要求しないことを前提とします。次の表は演習の期待結果であり、このプロジェクトの本番トラフィックで観測した結果ではありません。実際の読み取りはすでに承認されたサンドボックスでのみ行い、プレースホルダーを実在するURLとして扱いません。
+
+| 確認内容 | 期待結果と判断 |
 |---|---|
-| Origin | S3 bucket |
-| Origin access | OAC |
-| Viewer protocol policy | Redirect HTTP to HTTPS |
-| Allowed methods | GET, HEAD |
-| Default root object | index.html |
-| WAF | MVPでは使わない |
+| CloudFrontの `/index.html` に対する未署名GET | HTTP 200、本文の印は `release=v1` |
+| 通常のS3 RESTエンドポイントで同じ既存オブジェクトに未署名GET | HTTP 403、本文を取得できない |
+| 認可された運用者がオリジンに署名済み読み取り要求 | 実際の権限に応じて許可、匿名公開の検証ではない |
+| CloudFrontの `/about.html` と `/assets/app.v1.js` | HTTP 200、パスと内容が成果物に一致 |
 
-### 4. S3 Bucket Policyを設定する
+例えばAWSの認証情報を添えない通常のHTTPS GETをCloudFront URLとS3 REST URLのそれぞれに送信し、HTTPステータスとホームページ本文の印を記録します。後者は存在することを確認済みのオブジェクトが対象で、未署名要求で拒否されることがこの演習の公開入口の制約に合います。オブジェクトが存在するにもかかわらずCloudFrontで取得できない場合は、OACの署名設定、ポリシーのSourceArn、オブジェクトキー、暗号化の条件を順に確認します。二つの未署名要求がどちらも成功したら公開を止め、パブリックアクセスのブロックとリソースポリシーを調べます。正しく認可された運用者による署名済み要求は別の確認項目として扱い、匿名公開の確認に混ぜません。
 
-S3 Bucket Policyでは、CloudFrontからの読み取りだけを許可します。
+最初の版の確認が済み、新しく `/assets/app.v2.js` を配信するとします。新アセットを先にアップロードして取得できることを確認してから、HTMLの参照先を更新します。旧HTMLから参照される可能性がある間は旧ファイルも残します。同じ名前のHTMLのキャッシュが期限切れになるまで待てるなら、新たにInvalidationを行う必要はありません。同じURLの内容を期限切れになる前に更新したい場合は、影響するパスだけを無効化して完了を待ちます。S3にアップロードできたこと、CloudFrontの内容が更新されたこと、ブラウザーが新しい版を受け取ったことは別々に検証する項目です。[既存オブジェクトの更新](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html)と[Invalidationと版付きファイル名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)を参照しましょう。
 
-許可する操作は `s3:GetObject` です。
+## よくある誤解と失敗時の確認
 
-対象は、CloudFront DistributionのARNで絞ります。
+HTTP 403を見て直ちにファイルが存在しないと判断しないことが重要です。アクセス制御とオブジェクトキーなどの条件が応答に影響するためです。一方、HTTP 200が返っただけでは利用者が新版を取得できたことまでは証明できません。内容を識別する印やビルド成果物のハッシュを照合します。ホームページが成功するのに画面が空白になる場合は、全パスを無効化する前にHTMLが参照するJavaScriptやCSSのパス、ステータスコード、取得した内容を確認します。この順序で調べるとビルドの欠落、権限設定、オリジン、CDNキャッシュの失敗を区別しやすくなります。
 
-これにより、他の経路からS3オブジェクトを取得できない構成にします。
-
-### 5. CloudFront URLで確認する
-
-最後に、CloudFrontのドメインでサイトを確認します。
-
-S3の直接URLで表示できないことも確認します。
-
-ここでS3 URLから表示できてしまう場合は、バケットポリシーかPublic Access Blockを見直してください。
+静的配信を選んでもサイトが永久に無料になるわけではありません。保存したオブジェクト、要求回数、転送量、料金が発生する可能性のある無効化要求、その他有効化した機能を選択したプランと最新の料金に応じて確認します。この演習では、ビルド成果物の一覧、設定表、期待する検証結果の記録を残すだけでも構いません。承認されたサンドボックスでリソースを作成した場合は、合意した範囲内で不要になったものを削除して確認し、本番サイトへ無断で影響を与えないようにします。
 
 ## 試験で問われるポイント
 
-Cloud Practitionerでは、S3、CloudFront、IAM、料金、責任共有モデルが関連します。
+- S3はオブジェクトを保持し、CloudFrontは配信を担当します。OACはCloudFrontから非公開S3オリジンへのアクセス制御です。
+- 通常のS3 RESTオリジンとS3ウェブサイトエンドポイントでは用途と制約が異なります。
+- 不要な公開権限を避け、未署名GETと認可された運用者の署名済み要求を分けて検証します。
+- 静的出力、パスの対応、キャッシュ更新は異なる段階で、それぞれ期待結果を確認できます。
 
-SAAでは、静的サイト配信、キャッシュ、オリジンアクセス制御、HTTPS、独自ドメイン、可用性が関連します。
+## 関連用語
 
-特に覚えるべきポイントは以下です。
+- [Amazon S3](/terms/s3)
+- [Amazon CloudFront](/terms/cloudfront)
 
-| ポイント | 内容 |
-|---|---|
-| S3 | オブジェクトストレージ |
-| CloudFront | CDN |
-| OAC | CloudFrontからS3への安全なアクセス制御 |
-| IAM | 権限管理 |
-| HTTPS | CloudFrontで配信 |
-| コスト | EC2を使わず固定費を抑えやすい |
+## 関連記事
 
-## よくある間違い
+- [S3とCloudFrontによる静的サイト構成](/architectures/static-site-s3-cloudfront)
+- [CloudFront初心者向けCDN解説とキャッシュ更新](/blog/cloudfront-beginner-cdn)
+- [S3とCloudFront OACで安全に配信する設計](/blog/saa-s3-cloudfront-oac-design)
 
-### S3をパブリック公開してしまう
+## 訂正内容
 
-学習中によくあるミスです。
+### 2026-12-25
 
-CloudFrontを使うなら、S3は直接公開しません。
+- OACは通常のS3 RESTオリジンで利用し、S3ウェブサイトエンドポイントでは利用できないことを明記しました。非公開オリジンは署名のない直接要求を拒否する設計としますが、別途認可された運用者まで必ず署名済みアクセスができないという意味ではありません。キャッシュ更新の説明を、期限切れ、版付きファイル名、または同じURLを期限切れ前に更新する必要があるときの対象パスのInvalidationから、要件に応じて選ぶ内容に訂正しました。
 
-### CloudFrontのキャッシュを忘れる
-
-ファイルを更新しても、CloudFrontに古いキャッシュが残る場合があります。
-
-その場合はInvalidationを実行します。
-
-ただし、毎回すべてのパスを無効化すると運用上の無駄が増えます。
-
-### 画像ファイルを大きくしすぎる
-
-画像が大きいと、S3保存量とCloudFront転送量に影響します。
-
-初期MVPでは、画像枚数とサイズを抑える方針が安全です。
-
-## まとめ
-
-S3 + CloudFrontは、AWSで静的サイトを公開する基本構成です。
-
-重要なのは、S3を直接公開せず、CloudFront OACを使ってCloudFront経由のアクセスに限定することです。
-
-この構成を理解すると、Cloud Practitionerのサービス理解だけでなく、SAAで問われる配信・セキュリティ・コスト最適化の考え方にもつながります。
+根拠：[S3オリジンのOAC設定](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html) / [S3 Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html) / [既存オブジェクトの更新](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html) / [Invalidation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)。
