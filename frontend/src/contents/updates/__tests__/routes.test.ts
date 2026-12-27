@@ -28,6 +28,7 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
     const rows = readAnnouncements(files);
     // This historical homepage predates these undated first-deployment entries.
     rows.delete("aif-c01-141-190");
+    rows.delete("aif-c01-191-240");
     rows.delete("issue-584-ecs");
     rows.delete("saa-c03-109-158");
     rows.delete("saa-c03-159-208");
