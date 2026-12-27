@@ -369,7 +369,7 @@
     ],
     "updatedAt": "2026-06-07",
     "locale": "zh",
-    "practicalNote": "Amazon Aurora 是與 MySQL 及 PostgreSQL 相容的關聯式資料庫服務,建立在 AWS\n自行設計的分散式儲存層之上。相較於相同執行個體類別的 RDS for MySQL / RDS for\nPostgreSQL,在輸送量、可用性、復原時間等方面具有優勢。實務上會應用於:Web 應用\n程式的主要 RDB、SaaS 後端、要求高可用性的業務系統的 DB 層等,寫入與讀取持續\n發生的工作負載。\n\nAurora 的特色在於儲存層與運算層分離。儲存以橫跨 3 個 AZ 的 6 個副本自動冗餘,\n實現資料損失耐受性(最多容許 2 個副本喪失仍能持續寫入,最多容許 3 個副本喪失\n仍能持續讀取)與快速復原時間。寫入由 1 個主要執行個體處理,Aurora Replica\n(最多 15 台)分散讀取負載。在流量驟增的 SaaS 或需求變動大的工作負載中,透過\nAurora Serverless v2 可依使用量自動增減運算容量。\n\n在 CLF-C02 / SAA-C03 中,題目常以「RDS 中與 MySQL/PostgreSQL 相容的服務是什麼」\n「為了分散讀取負載而使用的架構是什麼(→ Aurora Replica)」「Multi-AZ 與 Read\nReplica 的差異」等形式出題。Multi-AZ 是為提升可用性的待機架構(無法用於讀取),\nRead Replica 是為提升讀取效能的副本(無法寫入),這樣的整理是出題的中心點。\n也需掌握 Aurora 位於 RDS 的諸多選項之一這個定位。",
+    "practicalNote": "Amazon Aurora 是與 MySQL 及 PostgreSQL 相容的關聯式資料庫服務，建立在 AWS\n自行設計的分散式儲存層之上。相較於相同執行個體類別的 RDS for MySQL / RDS for\nPostgreSQL，在輸送量、可用性、復原時間等方面具有優勢。實務上會應用於：Web 應用\n程式的主要 RDB、SaaS 後端、要求高可用性的業務系統的 DB 層等，寫入與讀取持續\n發生的工作負載。\n\nAurora 的特色在於儲存層與運算層分離。儲存以橫跨 3 個 AZ 的 6 個副本自動冗餘，\n實現資料損失耐受性(最多容許 2 個副本喪失仍能持續寫入，最多容許 3 個副本喪失\n仍能持續讀取)與快速復原時間。寫入由 1 個主要執行個體處理，Aurora Replica\n（最多 15 台）分散讀取負載。在流量驟增的 SaaS 或需求變動大的工作負載中，透過\nAurora Serverless v2 可依使用量自動增減運算容量。\n\n在 CLF-C02 / SAA-C03 中，題目常以「RDS 中與 MySQL/PostgreSQL 相容的服務是什麼」\n「為了分散讀取負載而使用的架構是什麼（→ Aurora Replica）」「Multi-AZ 與 Read\nReplica 的差異」等形式出題。Multi-AZ 是為提升可用性的待機架構（無法用於讀取）,\nRead Replica 是為提升讀取效能的副本（無法寫入），這樣的整理是出題的中心點。\n也需掌握 Aurora 位於 RDS 的諸多選項之一這個定位。",
     "officialDocs": [
       {
         "label": "Amazon Aurora (AWS 官方)",
@@ -1260,7 +1260,7 @@
       "CLF-C02",
       "SAA-C03"
     ],
-    "summary": "無伺服器的 NoSQL 資料庫。可依鍵值設計進行高速讀寫,容易應對容量與存取量增加。",
+    "summary": "無伺服器的 NoSQL 資料庫。可依鍵值設計進行高速讀寫，容易應對容量與存取量增加。",
     "oneLine": "無需管理伺服器即可使用的 AWS NoSQL 資料庫。",
     "useCases": [
       "儲存諮詢資料",
@@ -1274,7 +1274,7 @@
     ],
     "saaPoints": [
       "依存取模式進行資料表設計",
-      "避免大量使用 Scan,以 Query 為主",
+      "避免大量使用 Scan，以 Query 為主",
       "理解 DAX 與 GSI 的用途後再使用"
     ],
     "relatedServices": [
@@ -1303,7 +1303,7 @@
     ],
     "updatedAt": "2026-06-01",
     "locale": "zh",
-    "practicalNote": "Amazon DynamoDB 是 AWS 提供的全託管 NoSQL 資料庫服務。伺服器的佈建、OS 修補、叢集管理皆由 AWS 負責,開發者可專注於資料表設計與應用程式程式碼。\n\n**設計的核心是以存取模式驅動**。DynamoDB 透過分區鍵(PK)與選用的排序鍵(SK)來識別資料。分區鍵相同的項目會儲存於同一分區,基於排序鍵範圍的 Query 可達到高速。資料表設計應依「先列舉存取模式,再以鍵結構表現這些模式」的順序進行,不採取像 RDB 般正規化後再 JOIN 的做法。\n\n**Query 與 Scan 的區分使用**是重要的最佳化要點。Query 指定分區鍵並使用索引,因此快速且低成本;Scan 則順序掃描整個資料表,隨資料量增加而變得緩慢且高成本。在正式環境中應避免大量使用 Scan,標準的設計模式是建立 GSI(全域次要索引)並以 Query 解決。\n\n**容量模式**有 2 種。隨需模式依存取量自動擴展,未使用部分不計費。預先佈建模式則需事先指定 RCU(讀取容量單位)/ WCU(寫入容量單位),並搭配 Auto Scaling 使用。\n\n**DynamoDB Streams** 是可即時取得資料表變更(INSERT / MODIFY / REMOVE)的事件串流功能。可與 Lambda 連動,實作事件驅動的處理(複寫、通知、彙總)。\n\n**透過 IAM 進行存取控制**時,應以動作為單位(`PutItem` / `GetItem` / `Query` / `Scan` 等)而非資料表為單位授予權限。遵循最小權限原則,僅授予 Lambda 函式所需操作的 IAM 角色。\n\nSAA-C03 會考 GSI / LSI(本地次要索引)的設計、DAX(DynamoDB Accelerator)所提供的記憶體內快取、DynamoDB Streams + Lambda 的整合模式,以及與 RDS 的區分選用判斷基準。",
+    "practicalNote": "Amazon DynamoDB 是 AWS 提供的全託管 NoSQL 資料庫服務。伺服器的佈建、OS 修補、叢集管理皆由 AWS 負責，開發者可專注於資料表設計與應用程式程式碼。\n\n**設計的核心是以存取模式驅動**。DynamoDB 透過分區鍵（PK）與選用的排序鍵（SK）來識別資料。分區鍵相同的項目會儲存於同一分區，基於排序鍵範圍的 Query 可達到高速。資料表設計應依「先列舉存取模式，再以鍵結構表現這些模式」的順序進行，不採取像 RDB 般正規化後再 JOIN 的做法。\n\n**Query 與 Scan 的區分使用**是重要的最佳化要點。Query 指定分區鍵並使用索引，因此快速且低成本；Scan 則順序掃描整個資料表，隨資料量增加而變得緩慢且高成本。在正式環境中應避免大量使用 Scan，標準的設計模式是建立 GSI（全域次要索引）並以 Query 解決。\n\n**容量模式**有 2 種。隨需模式依存取量自動擴展，未使用部分不計費。預先佈建模式則需事先指定 RCU(讀取容量單位)/ WCU(寫入容量單位)，並搭配 Auto Scaling 使用。\n\n**DynamoDB Streams** 是可即時取得資料表變更（INSERT / MODIFY / REMOVE）的事件串流功能。可與 Lambda 連動，實作事件驅動的處理（複寫、通知、彙總）。\n\n**透過 IAM 進行存取控制**時，應以動作為單位(`PutItem` / `GetItem` / `Query` / `Scan` 等)而非資料表為單位授予權限。遵循最小權限原則，僅授予 Lambda 函式所需操作的 IAM 角色。\n\nSAA-C03 會考 GSI / LSI（本地次要索引）的設計、DAX（DynamoDB Accelerator）所提供的記憶體內快取、DynamoDB Streams + Lambda 的整合模式，以及與 RDS 的區分選用判斷基準。",
     "officialDocs": [
       {
         "label": "Amazon DynamoDB (AWS 官方)",
@@ -1820,7 +1820,7 @@
     ],
     "updatedAt": "2026-06-07",
     "locale": "zh",
-    "practicalNote": "Amazon ElastiCache 是以託管方式提供 Redis 相容或 Memcached 相容的記憶體內快取 / 記憶體內資料儲存的服務。由於資料保存於 RAM 並可在毫秒以下的延遲進行讀寫,因此用於以快取替代對關聯式資料庫(RDS)或 NoSQL 資料庫(DynamoDB)的高頻率存取,以抑制資料庫負載與回應延遲。引擎分為 Redis 相容(基於 Redis OSS / Valkey)與 Memcached 2 個系列,可依用途區分選用。\n\nRedis 相容引擎具備字串、雜湊、清單、集合、排序集合、串流等豐富的資料結構、持久化(快照 / AOF)、複寫、叢集架構(分片)、Pub/Sub、交易功能等。會在需要工作階段管理、排名彙總、訊息傳遞、即時排行榜等超越單純 KV 的複雜資料操作場景中被選用。Memcached 相容引擎則將功能限定於單純的 KV 快取,改以多執行緒實現高輸送量,適合單純大量快取 DB 查詢結果的用途。若需要持久化或複寫則選 Redis 相容,若為純粹快取用途並希望水平擴展則選 Memcached,這是基本的區分原則。\n\n實務上的代表性使用情境是無狀態 Web 應用程式的工作階段儲存、SaaS 應用程式中「同一使用者多次開啟同一畫面」場景下的查詢結果快取、排名 / 即時彙總、速率限制計數器、透過 Pub/Sub 進行元件間連動等。ElastiCache 節點應配置於 VPC 內,並在 Security Group 中僅允許來自連線應用程式(EC2 / ECS / Lambda)的通訊,使其無法從網際網路直接到達。節點運行期間以時間單價計費,個人開發的 MVP 容易成為固定費用盲點,在需求未明確前延後導入通常是合理的判斷。CLF-C02 會以「記憶體內快取服務」、「減少 DB 存取以加速回應的服務」等形式出題,SAA-C03 以上則會進一步考 Redis 叢集模式、Multi-AZ 複寫、容錯移轉設計,以及與 DAX(DynamoDB Accelerator)的區分使用等內容。",
+    "practicalNote": "Amazon ElastiCache 是以託管方式提供 Redis 相容或 Memcached 相容的記憶體內快取 / 記憶體內資料儲存的服務。由於資料保存於 RAM 並可在毫秒以下的延遲進行讀寫，因此用於以快取替代對關聯式資料庫（RDS）或 NoSQL 資料庫（DynamoDB）的高頻率存取，以抑制資料庫負載與回應延遲。引擎分為 Redis 相容（基於 Redis OSS / Valkey）與 Memcached 2 個系列，可依用途區分選用。\n\nRedis 相容引擎具備字串、雜湊、清單、集合、排序集合、串流等豐富的資料結構、持久化（快照 / AOF）、複寫、叢集架構（分片）、Pub/Sub、交易功能等。會在需要工作階段管理、排名彙總、訊息傳遞、即時排行榜等超越單純 KV 的複雜資料操作場景中被選用。Memcached 相容引擎則將功能限定於單純的 KV 快取，改以多執行緒實現高輸送量，適合單純大量快取 DB 查詢結果的用途。若需要持久化或複寫則選 Redis 相容，若為純粹快取用途並希望水平擴展則選 Memcached，這是基本的區分原則。\n\n實務上的代表性使用情境是無狀態 Web 應用程式的工作階段儲存、SaaS 應用程式中「同一使用者多次開啟同一畫面」場景下的查詢結果快取、排名 / 即時彙總、速率限制計數器、透過 Pub/Sub 進行元件間連動等。ElastiCache 節點應配置於 VPC 內，並在 Security Group 中僅允許來自連線應用程式（EC2 / ECS / Lambda）的通訊，使其無法從網際網路直接到達。節點運行期間以時間單價計費，個人開發的 MVP 容易成為固定費用盲點，在需求未明確前延後導入通常是合理的判斷。CLF-C02 會以「記憶體內快取服務」、「減少 DB 存取以加速回應的服務」等形式出題，SAA-C03 以上則會進一步考 Redis 叢集模式、Multi-AZ 複寫、容錯移轉設計，以及與 DAX（DynamoDB Accelerator）的區分使用等內容。",
     "officialDocs": [
       {
         "label": "Amazon ElastiCache (AWS 官方)",
@@ -1963,7 +1963,7 @@
     ],
     "updatedAt": "2026-06-01",
     "locale": "zh",
-    "practicalNote": "Amazon EventBridge 是收集來自 AWS 服務、自訂應用程式、SaaS 合作夥伴應用程式所發生的事件,並基於規則路由至目標(Lambda / Step Functions / SQS / SNS / Kinesis Data Streams / API Gateway / 其他帳戶的 EventBridge 等)的無伺服器事件匯流排服務。其定位是 CloudWatch Events 的後繼者,可統一處理 AWS 服務連動與 SaaS 事件擷取兩者的特點。也支援透過排程運算式(cron 運算式 / rate 運算式)定期執行,廣泛用作定時批次或每日配信的觸發器。\n\nEventBridge 的核心概念是事件匯流排、規則、目標 3 個要素。預設事件匯流排會自動接收 AWS 服務的事件,自訂事件匯流排則可發送獨自的應用程式事件。規則以事件模式(JSON 格式的比對條件)篩選對象事件,並可將事件並行配送至最多 5 個目標。配送失敗時可自動重試並退避至 DLQ(死信佇列),可設定最長 24 小時的重試窗口。\n\n實務上常用的模式包括:偵測 EC2 狀態變化(啟動、停止、終止)並發送通知的監控用例、偵測 CodePipeline / CodeBuild 狀態變化並通知 Slack 或 Teams 的 CI/CD 用例、使用 EventBridge Scheduler 進行每日、每週批次的定期執行、將來自 SaaS(Datadog / PagerDuty / Auth0 等)的事件擷取至 AWS 端工作流程的整合用例等。在考試方面,CLF-C02 會以「在事件驅動架構中使用的服務」、「可用於排程執行的服務」等形式出題。SAA-C03 則會頻繁考 SNS / SQS / EventBridge 的區分使用(pub-sub 為 SNS、佇列化為 SQS、事件路由為 EventBridge)。",
+    "practicalNote": "Amazon EventBridge 是收集來自 AWS 服務、自訂應用程式、SaaS 合作夥伴應用程式所發生的事件，並基於規則路由至目標（Lambda / Step Functions / SQS / SNS / Kinesis Data Streams / API Gateway / 其他帳戶的 EventBridge 等）的無伺服器事件匯流排服務。其定位是 CloudWatch Events 的後繼者，可統一處理 AWS 服務連動與 SaaS 事件擷取兩者的特點。也支援透過排程運算式（cron 運算式 / rate 運算式）定期執行，廣泛用作定時批次或每日配信的觸發器。\n\nEventBridge 的核心概念是事件匯流排、規則、目標 3 個要素。預設事件匯流排會自動接收 AWS 服務的事件，自訂事件匯流排則可發送獨自的應用程式事件。規則以事件模式（JSON 格式的比對條件）篩選對象事件，並可將事件並行配送至最多 5 個目標。配送失敗時可自動重試並退避至 DLQ(死信佇列)，可設定最長 24 小時的重試窗口。\n\n實務上常用的模式包括：偵測 EC2 狀態變化（啟動、停止、終止）並發送通知的監控用例、偵測 CodePipeline / CodeBuild 狀態變化並通知 Slack 或 Teams 的 CI/CD 用例、使用 EventBridge Scheduler 進行每日、每週批次的定期執行、將來自 SaaS（Datadog / PagerDuty / Auth0 等）的事件擷取至 AWS 端工作流程的整合用例等。在考試方面，CLF-C02 會以「在事件驅動架構中使用的服務」、「可用於排程執行的服務」等形式出題。SAA-C03 則會頻繁考 SNS / SQS / EventBridge 的區分使用（pub-sub 為 SNS、佇列化為 SQS、事件路由為 EventBridge）。",
     "officialDocs": [
       {
         "label": "Amazon EventBridge (AWS 官方)",
@@ -2416,7 +2416,7 @@
     ],
     "updatedAt": "2026-06-07",
     "locale": "zh",
-    "practicalNote": "Amazon Kinesis 是用於即時收集、處理、分析串流資料的服務群組總稱。Amazon Kinesis Data Streams 是具備順序保證的串流儲存,以分片為單位的輸送量保留資料,並可延長最長保留期間至 365 天。Amazon Data Firehose(舊稱 Kinesis Data Firehose)則是將串流自動配送至 S3、Redshift、OpenSearch Service 等的全託管配送管線。Amazon Managed Service for Apache Flink(舊稱 Kinesis Data Analytics)則是可在串流上以 SQL 或 Apache Flink 執行即時彙總的分析基礎。\n\n代表性的使用情境包括網站點擊串流分析、IoT 裝置感測器資料擷取、應用程式日誌的彙整與轉送、即時詐欺偵測等。與 Lambda 組合後,可在串流的新記錄到達時觸發任意處理,無須讓伺服器持續運行即可構成串流處理。\n\n在考試方面,經常被問到與 SQS、SNS、EventBridge 的角色差異。Kinesis Data Streams 與其他訊息傳遞服務的不同之處在於它提供「具備順序保證且可重播的串流」。SQS 是「取得訊息後刪除的一次性處理」,SNS 是「透過 pub/sub 配送至多個訂閱者」,EventBridge 則是「基於規則的事件路由」,這些分別是各服務的中心角色。費用為基於分片時間與資料量的依用量計費,不適合小規模表單提交或數筆訊息配送等用途。",
+    "practicalNote": "Amazon Kinesis 是用於即時收集、處理、分析串流資料的服務群組總稱。Amazon Kinesis Data Streams 是具備順序保證的串流儲存，以分片為單位的輸送量保留資料，並可延長最長保留期間至 365 天。Amazon Data Firehose（舊稱 Kinesis Data Firehose）則是將串流自動配送至 S3、Redshift、OpenSearch Service 等的全託管配送管線。Amazon Managed Service for Apache Flink（舊稱 Kinesis Data Analytics）則是可在串流上以 SQL 或 Apache Flink 執行即時彙總的分析基礎。\n\n代表性的使用情境包括網站點擊串流分析、IoT 裝置感測器資料擷取、應用程式日誌的彙整與轉送、即時詐欺偵測等。與 Lambda 組合後，可在串流的新記錄到達時觸發任意處理，無須讓伺服器持續運行即可構成串流處理。\n\n在考試方面，經常被問到與 SQS、SNS、EventBridge 的角色差異。Kinesis Data Streams 與其他訊息傳遞服務的不同之處在於它提供「具備順序保證且可重播的串流」。SQS 是「取得訊息後刪除的一次性處理」,SNS 是「透過 pub/sub 配送至多個訂閱者」,EventBridge 則是「基於規則的事件路由」，這些分別是各服務的中心角色。費用為基於分片時間與資料量的依用量計費，不適合小規模表單提交或數筆訊息配送等用途。",
     "officialDocs": [
       {
         "label": "什麼是 Amazon Kinesis Data Streams (AWS 官方文件)",
@@ -2706,7 +2706,7 @@
       "可透過 Read Replica 提升讀取效能"
     ],
     "saaPoints": [
-      "Multi-AZ 用於可用性,Read Replica 用於提升讀取效能",
+      "Multi-AZ 用於可用性，Read Replica 用於提升讀取效能",
       "須考量備份保存期間與儲存費用",
       "需設計子網路群組與 Security Group"
     ],
@@ -2737,7 +2737,7 @@
     ],
     "updatedAt": "2026-12-20",
     "locale": "zh",
-    "practicalNote": "Amazon Relational Database Service(Amazon RDS)是以託管形式提供關聯式資料庫的服務。AWS 端會代為處理 OS 修補程式套用、符合條件的 DB 引擎次要版本升級、自動備份、快照取得、故障時的容錯移轉等運用工作,因此使用者可專注於資料表結構設計、查詢調校、應用程式端的邏輯。一般的自動次要版本升級取決於資料庫引擎、目前版本是否有合格的升級目標，以及執行個體的自動升級設定；符合條件時，RDS 會在維護時段執行。遇到重大資安問題或版本停止支援時，即使關閉自動升級，RDS 仍可能套用次要版本升級。以 RDS for Oracle 的 Oracle Database 19c 和 26ai 為例，符合條件的季度 Release Update（RU）可以自動套用；若要升到含較新 Monthly Recommended Patch（MRP）的引擎版本，需自行安排升級。收到待處理維護通知不代表升級已完成。\n\n支援的 DB 引擎有 Amazon Aurora(MySQL/PostgreSQL 相容)、MySQL、PostgreSQL、MariaDB、Oracle Database、Microsoft SQL Server 共 6 種。執行個體類型、儲存體類型、儲存體容量可配合工作負載選擇,儲存體也提供依使用情況自動擴展的選項。\n\n可用性與容錯性的主要功能包含多 AZ 配置(將主要執行個體與同步待命執行個體配置於不同 AZ,故障時自動容錯移轉)、讀取複本(分散參照查詢的負載與部分跨區域構成)、自動備份的時間點復原、手動快照的時間點儲存等。\n\n費用以「DB 執行個體的執行時間 × 執行個體類型」「儲存體容量」「備份容量」「資料傳輸量」等的組合計費。也可使用保留執行個體的長期承諾折扣。CLF-C02 中,自行在 EC2 上建置 DB 的情況與使用 RDS 的情況下,責任共擔模型上的角色分擔(修補程式、備份由誰負責)為常見論點。",
+    "practicalNote": "Amazon Relational Database Service（Amazon RDS）是以託管形式提供關聯式資料庫的服務。AWS 端會代為處理 OS 修補程式套用、符合條件的 DB 引擎次要版本升級、自動備份、快照取得、故障時的容錯移轉等運用工作，因此使用者可專注於資料表結構設計、查詢調校、應用程式端的邏輯。一般的自動次要版本升級取決於資料庫引擎、目前版本是否有合格的升級目標，以及執行個體的自動升級設定；符合條件時，RDS 會在維護時段執行。遇到重大資安問題或版本停止支援時，即使關閉自動升級，RDS 仍可能套用次要版本升級。以 RDS for Oracle 的 Oracle Database 19c 和 26ai 為例，符合條件的季度 Release Update（RU）可以自動套用；若要升到含較新 Monthly Recommended Patch（MRP）的引擎版本，需自行安排升級。收到待處理維護通知不代表升級已完成。\n\n支援的 DB 引擎有 Amazon Aurora(MySQL/PostgreSQL 相容)、MySQL、PostgreSQL、MariaDB、Oracle Database、Microsoft SQL Server 共 6 種。執行個體類型、儲存體類型、儲存體容量可配合工作負載選擇，儲存體也提供依使用情況自動擴展的選項。\n\n可用性與容錯性的主要功能包含多 AZ 配置（將主要執行個體與同步待命執行個體配置於不同 AZ，故障時自動容錯移轉）、讀取複本（分散參照查詢的負載與部分跨區域構成）、自動備份的時間點復原、手動快照的時間點儲存等。\n\n費用以「DB 執行個體的執行時間 × 執行個體類型」「儲存體容量」「備份容量」「資料傳輸量」等的組合計費。也可使用保留執行個體的長期承諾折扣。CLF-C02 中，自行在 EC2 上建置 DB 的情況與使用 RDS 的情況下，責任共擔模型上的角色分擔（修補程式、備份由誰負責）為常見論點。",
     "officialDocs": [
       {
         "label": "什麼是 Amazon RDS (AWS 官方文件)",
@@ -3114,7 +3114,7 @@
     ],
     "updatedAt": "2026-06-01",
     "locale": "zh",
-    "practicalNote": "Amazon Simple Notification Service(Amazon SNS)是 AWS 提供的完全託管發佈/訂閱型(Pub/Sub 型)訊息傳遞服務。當發佈者(Publisher)向主題(Topic)發送訊息時,訂閱該主題的所有接收方都會收到相同的訊息。將同一訊息同時送達多個目的地的 Fan-out 發佈為其主要角色,作為使元件間鬆耦合化的基礎建設使用。\n\n可指定為訂閱(Subscription)端點的對象多元。支援 Amazon SQS 佇列、AWS Lambda 函式、HTTP/HTTPS 端點、Email、SMS(手機簡訊)、行動推播通知(Apple/Google/Amazon 各種推播通知服務)、AWS Event Fork Pipelines 等。使用訂閱篩選器原則,可對送達主題的訊息中具有特定屬性的訊息,按訂閱端點縮小接收條件。\n\n典型使用案例為從 CloudWatch 警示向運用負責人的電子郵件通知、同時向多個 SQS 佇列發佈訊息的 Fan-out 模式、微服務間的非同步事件連動、向行動應用程式的推播通知發佈等。費用以「發佈請求數」「發佈通知數」「資料傳輸量」等的組合計費,依發佈目的地通訊協定(SMS 單價較高、SQS / Lambda 發佈單價較低)而從量計費單價不同。CLF-C02 中,SNS(Pub/Sub 型、向多個接收者推播發佈)與 SQS(佇列型、1 訊息由 1 接收者消費)的角色分擔,以及 SNS + SQS 的 Fan-out 構成為常見論點。",
+    "practicalNote": "Amazon Simple Notification Service（Amazon SNS）是 AWS 提供的完全託管發佈/訂閱型（Pub/Sub 型）訊息傳遞服務。當發佈者（Publisher）向主題（Topic）發送訊息時，訂閱該主題的所有接收方都會收到相同的訊息。將同一訊息同時送達多個目的地的 Fan-out 發佈為其主要角色，作為使元件間鬆耦合化的基礎建設使用。\n\n可指定為訂閱（Subscription）端點的對象多元。支援 Amazon SQS 佇列、AWS Lambda 函式、HTTP/HTTPS 端點、Email、SMS(手機簡訊)、行動推播通知（Apple/Google/Amazon 各種推播通知服務）、AWS Event Fork Pipelines 等。使用訂閱篩選器原則，可對送達主題的訊息中具有特定屬性的訊息，按訂閱端點縮小接收條件。\n\n典型使用案例為從 CloudWatch 警示向運用負責人的電子郵件通知、同時向多個 SQS 佇列發佈訊息的 Fan-out 模式、微服務間的非同步事件連動、向行動應用程式的推播通知發佈等。費用以「發佈請求數」「發佈通知數」「資料傳輸量」等的組合計費，依發佈目的地通訊協定（SMS 單價較高、SQS / Lambda 發佈單價較低）而從量計費單價不同。CLF-C02 中，SNS（Pub/Sub 型、向多個接收者推播發佈）與 SQS（佇列型、1 訊息由 1 接收者消費）的角色分擔，以及 SNS + SQS 的 Fan-out 構成為常見論點。",
     "officialDocs": [
       {
         "label": "什麼是 Amazon SNS (AWS 官方文件)",
@@ -3136,7 +3136,7 @@
       "CLF-C02",
       "SAA-C03"
     ],
-    "summary": "訊息佇列服務。將處理端與請求端分離,使非同步處理更穩定。",
+    "summary": "訊息佇列服務。將處理端與請求端分離，使非同步處理更穩定。",
     "oneLine": "安全暫存待處理訊息的佇列服務。",
     "useCases": [
       "訂單處理的非同步化",
@@ -3149,7 +3149,7 @@
       "須理解可見性逾時"
     ],
     "saaPoints": [
-      "以無效訊息佇列(DLQ)隔離失敗訊息",
+      "以無效訊息佇列（DLQ）隔離失敗訊息",
       "若需處理順序則考慮使用 FIFO",
       "可作為 Lambda 觸發來源"
     ],
@@ -3177,7 +3177,7 @@
     ],
     "updatedAt": "2026-11-09",
     "locale": "zh",
-    "practicalNote": "Amazon SQS 是 AWS 的完全託管訊息佇列服務。透過將傳送訊息至佇列的一方(生產者)與接收的一方(消費者)分離,使處理非同步化,實現整個系統的鬆耦合化。傳送方可不必意識消費者的執行狀況即可發送訊息,接收方可按自身步調取出訊息並處理,因此可作為對瞬間負載變動的緩衝(Buffer)。SQS 有 Standard Queue 與 FIFO Queue 兩種,SQS Standard 至少傳遞一次，僅盡力維持順序，可能重複或亂序。SQS FIFO 在各個 MessageGroupId 內維持順序，並在去重期間內排除重複傳送；這不等於業務副作用一定只執行一次，消費端仍須具備冪等性以因應重試。\n\n實務上用於訂單處理的非同步化、向 Lambda 的處理分散、故障時的重試緩衝、ECS 任務間的工作交接等。可見度逾時(Visibility Timeout)為 SQS 的重要概念,是消費者取出訊息後到處理完成(delete)為止,該訊息對其他消費者隱藏的時間。若處理在逾時內未完成,訊息會再次可見,可被其他消費者取出。藉此保證至少一次處理,作為代價,消費者端需確保等冪性(idempotency)。\n\n費用為依請求數(API 呼叫次數)從量計費,資料傳輸量另外計費。透過設定無效信件佇列(DLQ),可將超過規定次數仍處理失敗的訊息退避至另一佇列,用於後續調查。CLF-C02 中,「SQS = 透過訊息佇列的鬆耦合化」的基本概念、Standard / FIFO 的使用區分、可見度逾時為常見論點。\n\n官方資料查核：2026-11-09",
+    "practicalNote": "Amazon SQS 是 AWS 的完全託管訊息佇列服務。透過將傳送訊息至佇列的一方（生產者）與接收的一方（消費者）分離，使處理非同步化，實現整個系統的鬆耦合化。傳送方可不必意識消費者的執行狀況即可發送訊息，接收方可按自身步調取出訊息並處理，因此可作為對瞬間負載變動的緩衝（Buffer）。SQS 有 Standard Queue 與 FIFO Queue 兩種，SQS Standard 至少傳遞一次，僅盡力維持順序，可能重複或亂序。SQS FIFO 在各個 MessageGroupId 內維持順序，並在去重期間內排除重複傳送；這不等於業務副作用一定只執行一次，消費端仍須具備冪等性以因應重試。\n\n實務上用於訂單處理的非同步化、向 Lambda 的處理分散、故障時的重試緩衝、ECS 任務間的工作交接等。可見度逾時（Visibility Timeout）為 SQS 的重要概念，是消費者取出訊息後到處理完成（delete）為止，該訊息對其他消費者隱藏的時間。若處理在逾時內未完成，訊息會再次可見，可被其他消費者取出。藉此保證至少一次處理，作為代價，消費者端需確保等冪性（idempotency）。\n\n費用為依請求數（API 呼叫次數）從量計費，資料傳輸量另外計費。透過設定無效信件佇列（DLQ），可將超過規定次數仍處理失敗的訊息退避至另一佇列，用於後續調查。CLF-C02 中，「SQS = 透過訊息佇列的鬆耦合化」的基本概念、Standard / FIFO 的使用區分、可見度逾時為常見論點。\n\n官方資料查核：2026-11-09",
     "officialDocs": [
       {
         "label": "什麼是 Amazon Simple Queue Service (AWS 官方文件)",
@@ -3250,7 +3250,7 @@
     ],
     "updatedAt": "2026-06-07",
     "locale": "zh",
-    "practicalNote": "AWS Step Functions 是將多個處理步驟定義為工作流程,組合狀態管理、重試控制、條件分支、並行執行來執行的完全託管編排服務。依照稱為狀態機的定義(以 Amazon States Language 這個 JSON 格式的 DSL 撰寫),依序或並行執行 Lambda 函式、ECS 任務、DynamoDB 操作、SNS 通知等「任務」,並將各步驟的成功、失敗、輸出作為狀態追蹤。\n\n實務上用於依序呼叫多個 Lambda 的批次處理、簽核流程、ETL 管線、微服務間的編排等。與不使用 Step Functions 而直接呼叫 Lambda 間的構成相比,優點為各步驟的執行歷程在主控台可視化、失敗時的重試、攔截處理可宣告式撰寫、可對長時間(最多 1 年)的工作流程進行狀態管理。有 Express Workflow(短時間、高吞吐量用)與 Standard Workflow(長時間、保留狀態歷程用)兩種,依用途選擇。\n\n費用以狀態轉換數(Standard)或執行時間與請求數(Express)的從量計費,需留意等待步驟中也為計費對象。與 EventBridge 結合構成排程啟動或事件驅動執行的模式很常見。CLF-C02 中,「Step Functions = 工作流程編排」「與 Lambda 結合可組成無伺服器構成」「可將狀態轉換視覺化」的整理為常見論點。",
+    "practicalNote": "AWS Step Functions 是將多個處理步驟定義為工作流程，組合狀態管理、重試控制、條件分支、並行執行來執行的完全託管編排服務。依照稱為狀態機的定義（以 Amazon States Language 這個 JSON 格式的 DSL 撰寫），依序或並行執行 Lambda 函式、ECS 任務、DynamoDB 操作、SNS 通知等「任務」，並將各步驟的成功、失敗、輸出作為狀態追蹤。\n\n實務上用於依序呼叫多個 Lambda 的批次處理、簽核流程、ETL 管線、微服務間的編排等。與不使用 Step Functions 而直接呼叫 Lambda 間的構成相比，優點為各步驟的執行歷程在主控台可視化、失敗時的重試、攔截處理可宣告式撰寫、可對長時間（最多 1 年）的工作流程進行狀態管理。有 Express Workflow（短時間、高吞吐量用）與 Standard Workflow（長時間、保留狀態歷程用）兩種，依用途選擇。\n\n費用以狀態轉換數（Standard）或執行時間與請求數（Express）的從量計費，需留意等待步驟中也為計費對象。與 EventBridge 結合構成排程啟動或事件驅動執行的模式很常見。CLF-C02 中，「Step Functions = 工作流程編排」「與 Lambda 結合可組成無伺服器構成」「可將狀態轉換視覺化」的整理為常見論點。",
     "officialDocs": [
       {
         "label": "什麼是 AWS Step Functions (AWS 官方文件)",
