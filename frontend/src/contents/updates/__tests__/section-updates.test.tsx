@@ -32,6 +32,7 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
       const rows = actual.readPerAnnouncement(...args);
       // Historical landing-page fixtures predate these undated first-deployment notices.
       // Keep the fixture focused without changing how the live archive renders it.
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-27") rows.delete("clf-c02-193-242");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-17") rows.delete("issue-496-amplify");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("clf-c02-143-192");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("issue-547-rds");
@@ -348,6 +349,22 @@ it("renders the SAA 109–158 notice only in the current fixture without inventi
     const card = html.match(/<article id="announcement:saa-c03-109-158"[\s\S]*?<\/article>/)?.[0] ?? "";
     expect(card).toContain('data-first-publication-id="saa-c03-109-158"');
     expect(card).toContain(`href="${prefix}/questions/saa"`);
+    expect(card).not.toContain("<time");
+  }
+});
+
+it("renders the CLF 193–242 notice only in the current fixture without inventing a publication date", () => {
+  const anchor = "announcement:clf-c02-193-242";
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-26");
+  for (const [, , , Updates] of localizedPages) {
+    expect(renderToStaticMarkup(createElement(Updates))).not.toContain(`id="${anchor}"`);
+  }
+  vi.stubEnv("UPDATES_BUILD_DATE", "2026-12-27");
+  for (const [prefix, , , Updates] of localizedPages) {
+    const html = renderToStaticMarkup(createElement(Updates));
+    const card = html.match(/<article id="announcement:clf-c02-193-242"[\s\S]*?<\/article>/)?.[0] ?? "";
+    expect(card).toContain('data-first-publication-id="clf-c02-193-242"');
+    expect(card).toContain(`href="${prefix}/questions/clf"`);
     expect(card).not.toContain("<time");
   }
 });
