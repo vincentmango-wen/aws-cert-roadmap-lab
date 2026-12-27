@@ -71,7 +71,7 @@ export default function ClfQuestionsPage() {
         </div>
 
         <div className="mt-6">
-          <QuestionListClient questions={questions} locale="ja" />
+          <QuestionListClient exam="CLF-C02" questions={questions} locale="ja" />
         </div>
       </section>
     </div>

@@ -84,7 +84,7 @@ export default function ChineseSaaQuestionsPage() {
               </p>
             </div>
           ) : (
-            <QuestionListClient questions={questions} locale="zh" />
+            <QuestionListClient exam="SAA-C03" questions={questions} locale="zh" />
           )}
         </div>
       </section>

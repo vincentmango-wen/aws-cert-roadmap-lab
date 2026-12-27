@@ -77,7 +77,7 @@ export default function SaaQuestionsPage() {
         </div>
 
         <div className="mt-6">
-          <QuestionListClient questions={questions} locale="ja" />
+          <QuestionListClient exam="SAA-C03" questions={questions} locale="ja" />
         </div>
       </section>
     </div>
