@@ -42,6 +42,10 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-25") rows.delete("saa-c03-159-208");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-21") rows.delete("issue-584-ecs");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-22") rows.delete("issue-587-cloudtrail");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-27") {
+        rows.delete("issue-618-lambda-pricing");
+        rows.delete("issue-618-fargate-pricing");
+      }
       return rows;
     },
   };
