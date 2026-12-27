@@ -17,58 +17,93 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-27"
 ---
 
 # Multi-AZ High Availability Design for the SAA Exam
 
-The Solutions Architect Associate exam often tests high availability design. Multi-AZ configurations, redundancy, and eliminating single points of failure are core topics you need to understand.
+Suppose an online ticketing website loses an Availability Zone (AZ) during peak demand. How can you tell whether its remaining resources can still serve customers? This article follows the entry point, application, database, and external dependencies through a synthetic exercise with explicit capacity and failover checks.
 
 ![An outage can stop a workload in one Availability Zone, so provide a target in another zone.](/images/blog/saa-multi-az-high-availability/az-failure.en-240.jpg)
 
-## Summary
+## Summary: identify which failure to withstand
 
-To improve availability, avoid designs that depend on a single AZ, a single instance, or a single component. In AWS, spanning multiple AZs is the standard approach.
+A Multi-AZ architecture places appropriate resources in separate AZs within one AWS Region to reduce the impact of an AZ failure. It does not guarantee that every request succeeds or that database connections never break. If other AZs lack healthy resources, spare capacity, or a database connection, simply enabling multiple AZs is insufficient. The [AWS global infrastructure overview](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/global-infrastructure.html) helps distinguish Regions from AZs: Multi-AZ within one Region is not the same as cross-Region disaster recovery.
 
-## What Is a Single Point of Failure?
+A single point of failure (SPOF) is not necessarily a single EC2 instance. Two instances in the same AZ might fail together. Even an application spanning AZs can lose service if every instance depends on a database or network exit without redundancy. Trace the entire request path and assess instance, AZ, and Regional failures separately.
 
-A single point of failure (SPOF) is any component that brings down the whole system if it fails. Examples include a single EC2 instance, a database in only one AZ, or a NAT Gateway with no redundancy.
+## ALB and Auto Scaling: capacity before traffic
 
-The SAA exam often asks questions like "What is the weak point of this design?" or "How can you improve its availability?"
+![Under normal conditions with healthy targets, ALB routes to healthy EC2 targets across zones, while Auto Scaling adjusts instance capacity.](/images/blog/saa-multi-az-high-availability/alb-asg.en-240.jpg)
 
-## What Is Multi-AZ?
+A typical web tier uses an Application Load Balancer (ALB) in subnets across two AZs with Amazon EC2 instances in a multi-AZ Auto Scaling group. ALB target group health checks normally direct new requests to healthy targets. Amazon EC2 Auto Scaling maintains desired capacity, replaces unhealthy instances according to configured checks, and adjusts capacity as demand changes. To replace instances based on ALB health, configure the applicable Elastic Load Balancing health checks in Auto Scaling.
 
-Multi-AZ means using more than one Availability Zone. If one AZ fails, processing can continue in another AZ.
+Do not interpret health checks as an absolute traffic block. If every registered target in all enabled AZs is unhealthy, ALB can exhibit fail-open behavior under its default settings, routing requests to unhealthy targets. Target group health thresholds can be configured, but the load balancer is not an application safety barrier. Observe HealthyHostCount, HTTP errors, and actual responses, particularly when no healthy target remains. See [ALB target group health checks](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html) and [Auto Scaling health checks](https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-checks-overview.html).
 
-RDS Multi-AZ is a common pattern for making a database highly available. This is different from a Read Replica, which is designed to scale read performance.
+## A checkable design for ticket lookups
 
-## ALB and Auto Scaling
+This is a standalone synthetic exercise, not a live AWS load test. Assume ticket lookups arrive at 15 req/s and each healthy EC2 instance with a working database connection can handle a planned 10 req/s. Place two instances in each of two AZs. Set the Auto Scaling group minimum and desired capacity to 4 and maximum capacity to 6. Choose an Amazon RDS Multi-AZ DB instance in the same Region. Do not keep essential application state only on a single host.
 
-![ALB routes to healthy EC2 targets across zones, while Auto Scaling adjusts instance capacity.](/images/blog/saa-multi-az-high-availability/alb-asg.en-240.jpg)
+| Component | Example configuration | Rationale |
+|---|---|---|
+| ALB | AZ A and AZ B, /health checks | Cross-AZ entry point and target health |
+| Auto Scaling group | 4 EC2 instances, 2 per AZ | Pre-provision surviving capacity |
+| Database | RDS Multi-AZ DB instance, DB endpoint | Failover support and client reconnect |
+| Network egress | Dependencies reachable from each AZ | Avoid one shared zonal NAT exit |
 
-For web applications, ALB distributes traffic across EC2 instances in multiple AZs, and Auto Scaling adjusts the number of instances. This makes the system resilient to both a single EC2 failure and an AZ-level failure.
+The normal assumed capacity is 40 req/s. After one instance fails, 30 req/s remains. If AZ A is unavailable, only the two instances in B survive, or 20 req/s. Against the 15 req/s demand, the arithmetic leaves a margin of 5 req/s. This is why we pre-provision resources in both zones rather than place four instances in one zone or wait for scale-out during the outage.
 
-## High Availability for Serverless Services
+These are capacity inputs, not actual throughput or availability guarantees. They assume eligible healthy targets, application dependencies, and database performance remain adequate. If demand rises to 25 req/s, the surviving 20 req/s is insufficient; increase pre-provisioned capacity, constrain load, or degrade optional queries. Launching new instances takes time, and database connections and query throughput can also limit the system. Measure these assumptions again after material application changes.
 
-Managed services such as Lambda, S3, DynamoDB, and API Gateway are designed by AWS with high availability built in. However, availability can still drop if you misconfigure settings or introduce a fragile dependency.
+Use the table below to evaluate the design on paper or with a local synthetic model, without provisioning paid resources. In an authorized test environment, compare observed target health, request success rate, latency, and database connection failures with the expected results.
 
-For example, if you place a Lambda function inside a VPC and route its traffic through a NAT Gateway, you need to think about NAT Gateway redundancy as well.
+| Synthetic event | Expected behavior | Check |
+|---|---|---|
+| One healthy target in AZ A fails | About 30 req/s of remaining capacity | After the target becomes unhealthy, healthy targets still receive requests |
+| AZ A becomes unavailable | About 20 req/s in AZ B | A demand of 15 req/s fits only if dependencies remain reachable |
+| All four EC2 instances are in AZ A | No application standby when A fails | Reject the design for the AZ-failure requirement |
+| All registered targets become unhealthy | ALB can fail open | Do not assume automatic rejection; check errors and alerts |
+| Primary RDS instance fails | Possible connection errors or temporary failures | Check DB events, reconnect, and verify the transaction outcome |
 
-## Key Points for the Exam
+## RDS Multi-AZ, Read Replica, and failover
 
-- A single-AZ design is vulnerable to failures
-- Multi-AZ is used to improve availability
-- Read Replicas are mainly used to scale read performance and distribute read traffic
-- ALB + Auto Scaling provides redundancy at the web layer
-- Even with managed services, check your dependencies
+Amazon RDS has distinct Multi-AZ deployment types. A Multi-AZ DB instance has a single standby DB instance in another AZ for failover; that standby does not serve read traffic. A Multi-AZ DB cluster, by contrast, has one writer and two readers across three AZs in one Region. The readers are failover candidates and can serve read traffic. This is a separate deployment option with engine, version, and Region applicability to check. Our two-AZ web example specifically chooses the DB instance deployment, not a three-AZ DB cluster. See [RDS Multi-AZ deployments](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html) and [Multi-AZ DB clusters](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html).
+
+A Read Replica is mainly a read-scaling option, may lag behind the source, and is not a substitute for the DB instance deployment's automatic failover behavior. Distinguish read scalability from writer recovery. For a Multi-AZ DB cluster, applications generally connect through the writer endpoint for writes and use the reader endpoint for read-only workloads as appropriate. See [Read Replicas](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html) and [cluster connection management](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts-connection-management.html).
+
+When a Multi-AZ DB instance fails over, RDS updates the DB endpoint's DNS record to point to the new primary. Existing connections can fail. Clients must resolve DNS again, discard stale connections, and retry with suitable timeouts and limits. Avoid hardcoding a database IP address or promising zero downtime. See [DB instance failover](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html).
+
+For example, give a synthetic ticket order the unique business identifier `DEMO-42`. Enforce uniqueness in the database. Suppose the connection breaks after a commit but before the client receives a response. On reconnect, look up the identifier to determine the transaction outcome. If it already exists, return the existing order rather than unconditionally issuing a new write. If no order is visible, use the same unique key and transaction conditions for a bounded retry, handling the possibility of a concurrently completed request. The expected result is exactly one order after retries. This is an application idempotency design, not a guarantee RDS automatically supplies for all application operations.
+
+## Network egress and other dependencies
+
+Distinguish managed service architecture from your configuration. If VPC-connected AWS Lambda functions or EC2 instances across AZs all rely on one zonal NAT Gateway in AZ A for internet access, failure of A can affect B. With conventional zonal NAT, use a gateway and corresponding route in each AZ to keep egress local. Where suitable, also evaluate a Regional NAT Gateway, which is designed for multi-AZ availability. The regional and zonal modes differ, so one NAT Gateway ID does not necessarily imply a single-AZ resource. Check service applicability and expansion to new AZs. See [NAT Gateway basics](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html) and [Regional NAT Gateways](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html).
+
+Likewise, managed AWS Lambda, Amazon S3, Amazon DynamoDB, and Amazon API Gateway features do not guarantee that arbitrary configurations or external dependencies are available. Check the service, storage type, Region, and data path. A payment provider outage cannot be solved by spreading EC2 instances across AZs; depending on business requirements, return clear failures or offer a degraded read-only experience.
+
+## Backups, recovery objectives, and cost
+
+High availability reduces interruption risk from component failures. Backups and point-in-time recovery (PITR) address accidental deletion or data corruption; Multi-AZ replication can propagate erroneous writes, so keep a separate backup strategy. An entire Regional outage requires an additional cross-Region recovery plan and exercises. Define a recovery time objective (RTO) and recovery point objective (RPO) appropriate to the workload, and verify them. Multi-AZ alone does not guarantee a fixed RTO or RPO. See [RDS point-in-time recovery](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html).
+
+Multi-AZ resources, database deployment choices, data transfer, monitoring, and standby capacity can also add costs. Estimate the same requirements and failure scenarios, including normal and surviving compute capacity, database size and network routes, with current official prices. Higher cost is not automatically wasteful and lower cost does not automatically meet availability requirements.
+
+Practice mapping services to the failure boundaries and expected outcomes, then explain why alternatives fail the requirement. This builds architectural judgment for SAA-C03 rather than reliance on memorized service names.
 
 ## Related Terms
 
-- [Amazon RDS](/terms/rds)
-- [Elastic Load Balancing](/terms/elb)
-- [Auto Scaling](/terms/auto-scaling)
+- [Amazon RDS](/en/terms/rds)
+- [Elastic Load Balancing](/en/terms/elb)
+- [Auto Scaling](/en/terms/auto-scaling)
 
 ## Further Reading
 
-- [Multi-AZ vs Read Replica](/comparisons/multi-az-vs-read-replica)
-- [High Availability Web App with ALB + Auto Scaling + RDS Multi-AZ](/architectures/high-availability-web-app)
+- [Multi-AZ vs Read Replica](/en/comparisons/multi-az-vs-read-replica)
+- [High Availability Web App with ALB + Auto Scaling + RDS Multi-AZ](/en/architectures/high-availability-web-app)
+
+## Corrections
+
+### 2026-12-27
+
+- Clarified high availability behavior: RDS Multi-AZ failover can interrupt connections, so applications need reconnect and retry handling. The single standby in a Multi-AZ DB instance does not serve reads, unlike the two readers in a Multi-AZ DB cluster, which can also support failover. ALB can fail open when every registered target in all enabled AZs is unhealthy; routing only to healthy targets or uninterrupted service must not be assumed.
+
+Sources: [RDS Multi-AZ](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html) / [Failover](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html) / [ALB health checks](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html).

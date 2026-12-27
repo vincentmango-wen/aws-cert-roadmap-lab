@@ -21,7 +21,7 @@ const cases = [
   ["clf-aws-pricing-basics", "2026-12-24"],
   ["clf-iam-basics", "2026-11-21"],
   ["clf-monitoring-cloudwatch-basics", "2026-12-20"],
-  ["saa-multi-az-high-availability", "2026-08-20"],
+  ["saa-multi-az-high-availability", "2026-12-27"],
   ["saa-vpc-public-private-subnet", "2026-08-02"],
   ["saa-s3-cloudfront-oac-design", "2026-12-24"],
   ["saa-database-selection-rds-dynamodb", "2026-12-20"],
@@ -337,5 +337,45 @@ it("publishes the independent database-model, responsibility and cost correction
     const visible = inventory.itemsByLocale[locale].filter(({ id }) => id === "blog:blog-005");
     expect(visible).toHaveLength(1);
     expect(visible[0]).toMatchObject({ date, publishedAt: "2026-06-01", eventKind: "update", changeNotes: { status: "available", entry: { date } } });
+  }
+});
+
+it("publishes the independent Multi-AZ and ALB high-availability correction in all locales", () => {
+  const slug = "saa-multi-az-high-availability";
+  const date = "2026-12-27";
+  const articles = readArticleCandidates();
+  const inventory = aggregateUpdates({
+    articles, announcements: [], today: date,
+    isPublicPath: (path, locale) => isPublicUpdatesPath(path, locale, articles),
+  });
+  const publicPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  for (const locale of ["ja", "en", "zh"] as const) {
+    const loaded = loadBlogContent(locale, slug);
+    const content = loaded?.content ?? "";
+    const notes = parseCorrectionNotes(content, locale);
+    expect(notes).toMatchObject({ errors: [], entries: [{ date }] });
+    expect(notes.entries).toHaveLength(1);
+    expect(loaded?.frontmatter).toMatchObject({ postId: "blog-011", publishedAt: "2026-06-07", updatedAt: date });
+    const correction = JSON.stringify(notes.entries[0]);
+    for (const source of [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html",
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html",
+    ]) expect(correction).toContain(source);
+    for (const marker of ["fail-open", "HealthyHostCount", "DEMO-42", "10 req/s", "15 req/s", "20 req/s", "25 req/s", "Multi-AZ DB instance", "Multi-AZ DB cluster", "Read Replica", "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"]) {
+      expect(content).toContain(marker);
+    }
+    const prefix = locale === "ja" ? "" : `/${locale}`;
+    for (const target of ["/terms/rds", "/comparisons/multi-az-vs-read-replica", "/architectures/high-availability-web-app"]) {
+      expect(content).toContain(`](${prefix}${target})`);
+      expect(publicPaths.has(`${prefix}${target}`)).toBe(true);
+    }
+    for (const figure of ["az-failure", "alb-asg"]) {
+      expect(content).toContain(`/images/blog/${slug}/${figure}.${locale}-240.jpg`);
+    }
+    expect(createBlogDetailMetadataInput(locale, slug)).toMatchObject({ publishedTime: "2026-06-07", modifiedTime: date });
+    const visible = inventory.itemsByLocale[locale].filter(({ id }) => id === "blog:blog-011");
+    expect(visible).toHaveLength(1);
+    expect(visible[0]).toMatchObject({ date, publishedAt: "2026-06-07", eventKind: "update", changeNotes: { status: "available", entry: { date } } });
   }
 });
