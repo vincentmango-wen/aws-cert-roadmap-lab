@@ -17,177 +17,119 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-01"
+updatedAt: "2026-12-27"
 ---
 
 # DynamoDB vs RDS: Key Differences for Beginners
 
-## Summary
+If you are building a contact form or order management system on AWS, should you start with Amazon DynamoDB or Amazon RDS? Do not make this decision based solely on whether one database is faster, or assume that a requirement for transactions always means you need a relational database. Start with the application's actual data, access patterns, correctness conditions, operational responsibilities, and costs. This article revisits the originally planned contact-form MVP and adds an original hypothetical order-and-stock exercise. The examples use synthetic data and expected verification outcomes; they do not describe a measured or deployed production implementation of this site.
 
-DynamoDB is a serverless NoSQL database.
+## Start with the data model
 
-RDS is a managed service for relational databases such as MySQL and PostgreSQL.
+DynamoDB is a managed, serverless NoSQL database that organizes records as items containing attributes. AWS manages the underlying servers rather than requiring the application owner to provision and patch them. A primary key can consist of a partition key or of a partition key together with a sort key. List the required read and write access patterns before designing these keys; do not start by translating a complete normalized relational model directly into DynamoDB. See the [core components of DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html).
 
-In short, you can think about the difference like this:
-
-| Service | Best for |
-|---|---|
-| DynamoDB | Simple data that you read and write quickly by key |
-| RDS | Data that needs relationships between tables or SQL queries |
-
-For the contact form storage on this site, we plan to use DynamoDB.
-
-The reason is that the data we store is simple and does not require complex relationships.
-
-## What is DynamoDB
-
-DynamoDB is a managed NoSQL database from AWS.
-
-You create a table and store data using a partition key as the central index.
-
-You do not need to manage servers yourself.
-
-It scales well with traffic and works smoothly with Lambda.
-
-## What is RDS
-
-RDS makes it easier to run a relational database on AWS.
-
-Common engines include MySQL, PostgreSQL, MariaDB, Oracle, and SQL Server.
-
-With SQL, you can join tables and use transactions.
+Amazon RDS is a managed relational database service for engines such as MySQL and PostgreSQL. Tables, rows, relationships, and SQL allow an application to store orders and customers separately and join them when necessary. If filters, aggregation, and relationships change frequently, SQL's query flexibility can be particularly useful. It does not follow that every SQL query runs efficiently; indexes, query scope, and connection management remain important engineering decisions.
 
 ![DynamoDB accesses items by key, while RDS uses SQL to query rows and join related tables.](/images/blog/dynamodb-vs-rds-beginner/database-models.en-240.jpg)
 
-## Basic differences
-
-| Item | DynamoDB | RDS |
+| Topic | DynamoDB | RDS (standard DB instance) |
 |---|---|---|
-| Type | NoSQL | Relational DB |
-| Data structure | Key-Value, Document | Tables, rows, columns |
-| Query style | Mainly key-based design | SQL |
-| Server management | Serverless | Instance management required |
-| Scaling | Easy to scale horizontally | Scale by instance size or read replicas |
-| Relationships | Weak | Strong |
-| JOIN | Generally not used | Supported |
-| MVP cost | Low when usage is small | Tends to be a fixed cost |
-| Lambda integration | Works well | May need VPC and connection setup |
+| Query design | Known keys and access patterns | SQL, appropriate indexes, relationships |
+| Transactions | ACID transactions; no native relational JOIN | Engine-supported transactions and JOIN |
+| Operations | No DB instance management | Choose DB instance settings; AWS manages the underlying host |
+| Read scaling | Capacity mode, index design, and other choices | Instance sizing, supported read replicas, and other choices |
 
-## Which one should you use
+DynamoDB can store nested documents and support secondary indexes as well as simple key-value data. If search patterns change frequently, however, revisit data duplication, index maintenance, and the cost of reading. RDS offers relational modeling, but that is not a reason to split all data into numerous tables. Compare the models against concrete application queries, not their labels alone.
 
-### Cases where DynamoDB fits well
-
-DynamoDB works well for cases like these:
-
-- Storing contact form submissions
-- Storing user settings
-- Storing answer history
-- Storing session data
-- Data that can be fetched by key
-- Data with clear access patterns
-- When you want a fully serverless architecture
-
-On this site, we only store contact form data, so DynamoDB is enough.
-
-### Cases where RDS fits well
-
-RDS works well for cases like these:
-
-- You want to JOIN multiple tables
-- You need flexible search with SQL
-- Transactions are important
-- Strong consistency matters, such as accounting or order management
-- You want to reuse existing MySQL or PostgreSQL knowledge
-- You need complex search in an admin dashboard
-
-For example, if you need to link orders, inventory, payments, and customers on an e-commerce site, RDS is a strong candidate.
-
-## Why we choose DynamoDB on this site
+## Case 1: Designing contact-form storage
 
 ![The contact-form design stores simple records in DynamoDB because they don't require complex joins.](/images/blog/dynamodb-vs-rds-beginner/contact-storage-choice.en-240.jpg)
 
-In the MVP of this site, the only dynamic data we store is contact form messages.
+Suppose the original MVP of a small portfolio needs to accept questions from visitors. Each submission receives a contact identifier, and an operator checks its status by that identifier. There is no need to join customer or order tables, and usage may be small and irregular. We choose DynamoDB because one known key supports all the required operations, not because NoSQL is always cheaper. There is no initial need to maintain a DB instance solely for relational queries.
 
-The fields we store are:
-
-| Field | Description |
+| Attribute | Synthetic value and purpose |
 |---|---|
-| contactId | Contact ID |
-| createdAt | Creation timestamp |
-| name | Name |
-| email | Email address |
-| subject | Subject |
-| message | Body text |
-| status | Handling status |
-| sourcePage | Source page of the submission |
+| contactId | CONTACT#42, partition key |
+| createdAt | 2026-01-01T00:00:00Z, creation timestamp |
+| name, email | Fictional name, demo@example.invalid |
+| subject, message | sample, example only |
+| status | NEW, handling status |
+| sourcePage | /contact, submission source |
 
-This data does not require complex JOINs.
+In an independently approved test environment, let the application's backend store this item with PutItem, rather than granting visitors direct database access. To avoid overwriting an existing contact with a duplicate identifier, use the condition expression `attribute_not_exists(contactId)`. The first insertion should succeed, and a second insertion using the same ID should be rejected without replacing the original record. Neither operation requires scanning the table. If provisioning and cost have not been approved, use these inputs and expected outcomes as a design fixture instead.
 
-The first priority is that the data can be saved at all.
+To verify a recent write, perform GetItem using the primary key with `ConsistentRead: true` on the base table in this exercise. The expected result for CONTACT#42 includes status NEW; looking up an absent CONTACT#99 should return no item. If the results differ, check the table, primary key, and consistency settings before switching to Scan. Unnecessarily scanning every record makes read costs harder to control as the dataset grows. The [DynamoDB read consistency documentation](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html) also explains that global secondary indexes (GSIs) and Streams use eventually consistent reads only; do not apply a base-table strong read setting to those sources.
 
-So we start with a simple setup: Lambda calls PutItem on DynamoDB.
+If operators later need to list pending contacts by status or creation time, a contactId-only design no longer efficiently represents that access pattern. Evaluate a secondary index according to query scope, key distribution, data volume, and the additional write and storage costs. If a reporting interface requires unpredictable queries spanning many related tables, reconsider RDS or another suitable service then. Do not provision a relational database for reporting purely on the assumption that it might become necessary.
 
-## Why we do not use RDS for the MVP
+## Case 2: Transactions alone do not decide the database
 
-RDS is powerful, but it tends to be heavy for a small personal MVP.
+Updating orders and inventory together requires correctness, but DynamoDB does support transactions. TransactWriteItems and TransactGetItems provide ACID transactions. A write transaction can group up to 100 actions on distinct items in the same AWS account and Region, subject to a maximum aggregate item size of 4 MB in the transaction. The lack of a native relational JOIN does not mean that DynamoDB cannot update multiple items atomically. See [how DynamoDB transactions work](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html) and the [TransactWriteItems API reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_TransactWriteItems.html).
 
-The main reasons are:
+For a separate synthetic table with primary key pk, consider one unit of stock and two different order identifiers. The requirement is that no oversell occurs and an order does not remain if its stock deduction fails.
 
-| Reason | Detail |
+| Initial item | Value |
 |---|---|
-| Fixed cost | Cost is based on instance running time |
-| Operations | You need to think about backup, connections, and scaling |
-| Architecture | You need VPC, security groups, and connection management |
-| Overkill | Too many features just for storing contact forms |
+| STOCK#A | stock = 1 |
+| ORDER#42, ORDER#43 | Both absent |
 
-This does not mean RDS is bad.
+Submit these two write actions on distinct items in one TransactWriteItems request:
 
-It is just too much for this specific MVP.
+- Put ORDER#42 with product A and quantity 1, using condition `attribute_not_exists(pk)`.
+- Update STOCK#A with `SET stock = stock - :one` and condition `stock >= :one`, where :one is the number 1. Keep the condition within the Update; do not add a separate ConditionCheck action targeting the same item.
 
-## What the exams ask
+| Verification | Expected state |
+|---|---|
+| Submit ORDER#42 first | Success; stock is 0 and ORDER#42 exists |
+| Submit the same deduction for ORDER#43 | Entire transaction fails; stock remains 0 and ORDER#43 is absent |
+| Read the three known primary keys with TransactGetItems | An atomic snapshot reflecting those expected outcomes |
 
-In the Cloud Practitioner exam, DynamoDB appears as a NoSQL database, and RDS appears as a relational database.
+These are explicit acceptance conditions, not outputs measured on AWS. In an isolated approved test without other writers, initialize stock, submit the two transactions in order, and read the affected items with TransactGetItems. Writing the order first and then decrementing stock in separate operations could leave an invalid order if the second action fails. Atomicity addresses that risk. Changes still propagate gradually to GSIs and Streams after transaction completion; an index result or the arrival order of stream events alone does not prove the transaction's complete outcome.
 
-In the SAA exam, topics include availability, scaling, read performance, Multi-AZ, read replicas, and key design.
+Suppose the requirements expand to an administration interface that creates reports by payment method, customer attributes, product categories, and arbitrary time ranges. Flexible relational querying becomes a distinct reason to consider RDS. A synthetic relational design could separate Orders and Customers and relate them using customer_id. Insert a Customers row with customer_id C1 and name Demo, and an Orders row with order_id 42 and customer_id C1. This query should return one matching row with order 42 and the name Demo.
 
-| Topic | DynamoDB | RDS |
-|---|---|---|
-| Availability | Managed and highly available by default | Consider Multi-AZ setup |
-| Scaling | Scales horizontally | Instance size or read replicas |
-| Design | Design keys based on access patterns | Normalization and SQL design |
-| Cost | Mainly requests and storage size | Mainly instance running cost |
-| Use case | Simple, high-volume read and write | Complex relational data |
+```sql
+SELECT o.order_id, c.name
+FROM Orders o JOIN Customers c ON o.customer_id = c.customer_id
+WHERE o.order_id = 42;
+```
 
-## Common misunderstandings
+You can create those two tables and insert the synthetic rows in an existing local SQL test database before considering RDS provisioning. To support the same reading pattern with DynamoDB, design the corresponding items and indexes, or retrieve other known keys and combine the results in the application. Do not move this JOIN directly into DynamoDB. Evaluate both transactional correctness and the types of queries you need.
 
-### Thinking that NoSQL is always fast
+## Compare operational responsibility and costs on equal terms
 
-DynamoDB is powerful, but a poor key design makes it hard to use.
+Standard RDS manages the underlying host and OS, along with many routine database administration tasks, including patching and backups. The application owner still chooses the database engine, instance configuration, backup and availability settings, manages data and permissions, handles connections, and optimizes indexes and queries. Standard RDS does not give customers direct access to manage the underlying OS. If your workload requires particular OS or database customizations, investigate whether RDS Custom or a self-managed database on EC2 is appropriate. See [RDS responsibilities](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) and [RDS Custom](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-custom.html).
 
-You need to think about "how the data will be retrieved" before you design the table.
+Distinguish configuration from measured consumption when estimating costs. DynamoDB on-demand mode charges for read and write request usage; provisioned mode charges for provisioned read and write capacity over time even if the application does not fully use it. Estimate item sizes, consistency settings, transaction requirements, storage, indexes, and backups where applicable. A standard RDS DB instance incurs charges for running time, plus storage, backups, and applicable I/O or extra IOPS depending on the engine and storage configuration. Do not treat all relational database configurations as a single fixed monthly fee.
 
-### Thinking that RDS is outdated
+| Synthetic scenarios over the same 30 days | Estimation basis |
+|---|---|
+| Contact form with 100 writes and 200 keyed reads per month | On-demand: convert requests to units according to item size and read mode, and add storage and other relevant charges |
+| Table with predictable steady traffic | Provisioned: estimate hourly configured read and write capacity, not just the number of calls |
+| One standard RDS DB instance running for the same period | 30 × 24 = 720 compute hours plus storage and applicable I/O and other charges |
 
-RDS is still important today.
+This table has no selected Region, pricing rates, or free allowances, so it supplies inputs for a comparison rather than a bill estimate. Match the Region, availability requirements, data volume, and read/write workload before applying the current official rates. For short-lived or irregular low-traffic forms with known-key access patterns, DynamoDB on-demand is worth evaluating first. If an existing relational database is already running and can handle the new application without more capacity, the result could differ. Include additional indexes, backups, and operations work. Consult [DynamoDB capacity modes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html), [DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/), and [RDS pricing](https://aws.amazon.com/rds/pricing/).
 
-For systems that need SQL, JOINs, and transactions, RDS is a strong option.
+## Learning and verification takeaways
 
-### Picking RDS by default
+Identify the access patterns, select a data model, and verify whether it satisfies both positive and negative cases. A single-key lookup and conditional write satisfy the contact form's initial requirements. DynamoDB transactions can also maintain the order and inventory requirement, but RDS remains a strong option when flexible relational querying is central. After the exercise, explain what would make you revisit the design instead of merely memorizing service labels.
 
-In the early stages of personal development, RDS can be overkill.
+For CLF-C02, understand the distinction between managed relational and NoSQL databases. SAA-C03 architecture choices require considering access patterns, scalability, availability, consistency, and cost together. The API details above extend your practical knowledge; they are not a promise that a specific command appears on an exam.
 
-For contact form storage, learning history, or simple settings, starting with DynamoDB is often a reasonable choice.
+## Related Terms
 
-## Conclusion
+- [Amazon DynamoDB](/en/terms/dynamodb)
+- [Amazon RDS](/en/terms/rds)
 
-DynamoDB and RDS are not about which one is better.
+## Further Reading
 
-They are designed for different use cases.
+- [RDS vs DynamoDB service comparison](/en/comparisons/rds-vs-dynamodb)
+- [Basic serverless API architecture](/en/architectures/serverless-api-basic)
 
-DynamoDB fits well when you want to handle simple data quickly in a serverless setup.
+## Corrections
 
-RDS fits well for business data that needs SQL and relationships.
+### 2026-12-27
 
-For the MVP of this site, the only dynamic data is the contact form, so we adopt DynamoDB.
+- Corrected the comparison of transactions, operations, and pricing. DynamoDB supports ACID transactions despite not providing native relational JOIN. Standard RDS is managed by AWS at the underlying host and OS layers; RDS Custom is an exception. DynamoDB's on-demand and provisioned capacity modes use different charging models, and RDS also incurs storage and applicable I/O charges beyond instance runtime, so request counts versus a fixed fee alone are not a sufficient cost comparison.
 
-Being able to explain this decision is itself a meaningful outcome for an AWS portfolio.
+Sources: [DynamoDB transactions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transactions.html) / [DynamoDB capacity modes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html) / [RDS service](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) / [RDS Custom](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-custom.html) / [RDS pricing](https://aws.amazon.com/rds/pricing/).

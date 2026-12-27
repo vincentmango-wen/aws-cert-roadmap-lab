@@ -298,3 +298,44 @@ it("publishes the independent static-site origin and cache correction in all loc
     expect(visible[0]).toMatchObject({ date, publishedAt: "2026-06-01", eventKind: "update", changeNotes: { status: "available", entry: { date } } });
   }
 });
+
+it("publishes the independent database-model, responsibility and cost correction in all locales", () => {
+  const slug = "dynamodb-vs-rds-beginner";
+  const date = "2026-12-27";
+  const articles = readArticleCandidates();
+  const inventory = aggregateUpdates({
+    articles, announcements: [], today: date,
+    isPublicPath: (path, locale) => isPublicUpdatesPath(path, locale, articles),
+  });
+  const publicPaths = new Set(sitemap().map((entry) => new URL(entry.url).pathname));
+  for (const locale of ["ja", "en", "zh"] as const) {
+    const loaded = loadBlogContent(locale, slug);
+    const content = loaded?.content ?? "";
+    const notes = parseCorrectionNotes(content, locale);
+    expect(notes).toMatchObject({ errors: [], entries: [{ date }] });
+    expect(notes.entries).toHaveLength(1);
+    expect(loaded?.frontmatter).toMatchObject({ postId: "blog-005", publishedAt: "2026-06-01", updatedAt: date });
+    const correction = JSON.stringify(notes.entries[0]);
+    for (const source of [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transactions.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-custom.html",
+      "https://aws.amazon.com/rds/pricing/",
+    ]) expect(correction).toContain(source);
+    for (const marker of ["CONTACT#42", "ORDER#42", "ORDER#43", "STOCK#A", "TransactWriteItems", "TransactGetItems", "GetItem", "JOIN", "ACID", "RDS Custom"]) {
+      expect(content).toContain(marker);
+    }
+    const prefix = locale === "ja" ? "" : `/${locale}`;
+    for (const target of ["/terms/dynamodb", "/terms/rds", "/comparisons/rds-vs-dynamodb"]) {
+      expect(content).toContain(`](${prefix}${target})`);
+      expect(publicPaths.has(`${prefix}${target}`)).toBe(true);
+    }
+    for (const figure of ["database-models", "contact-storage-choice"]) {
+      expect(content).toContain(`/images/blog/${slug}/${figure}.${locale}-240.jpg`);
+    }
+    expect(createBlogDetailMetadataInput(locale, slug)).toMatchObject({ publishedTime: "2026-06-01", modifiedTime: date });
+    const visible = inventory.itemsByLocale[locale].filter(({ id }) => id === "blog:blog-005");
+    expect(visible).toHaveLength(1);
+    expect(visible[0]).toMatchObject({ date, publishedAt: "2026-06-01", eventKind: "update", changeNotes: { status: "available", entry: { date } } });
+  }
+});
