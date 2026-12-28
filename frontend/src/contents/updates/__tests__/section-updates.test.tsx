@@ -40,6 +40,7 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-26") rows.delete("aif-c01-191-240");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-22") rows.delete("saa-c03-109-158");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-25") rows.delete("saa-c03-159-208");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-28") rows.delete("saa-c03-209-258");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-21") rows.delete("issue-584-ecs");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-22") rows.delete("issue-587-cloudtrail");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-27") {

@@ -33,6 +33,7 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
     rows.delete("issue-584-ecs");
     rows.delete("saa-c03-109-158");
     rows.delete("saa-c03-159-208");
+    rows.delete("saa-c03-209-258");
     rows.delete("issue-587-cloudtrail");
     rows.delete("issue-618-lambda-pricing");
     rows.delete("issue-618-fargate-pricing");
