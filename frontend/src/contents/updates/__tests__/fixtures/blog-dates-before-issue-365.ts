@@ -1,6 +1,7 @@
 import type { ArticleCandidate } from "../../types";
 
 const recordedDates = new Map([
+  ["blog-002", "2026-11-09"],
   ["blog-003", "2026-06-01"],
   ["blog-004", "2026-06-01"],
   ["blog-005", "2026-06-01"],
@@ -26,7 +27,7 @@ export function beforeIssue365Corrections(articles: ArticleCandidate[]): Article
       if (!translation) continue;
       translation.updatedAt = updatedAt;
       translation.correctionNotes =
-        article.id === "blog-008"
+        article.id === "blog-008" || article.id === "blog-002"
           ? {
               entries: translation.correctionNotes?.entries.filter(({ date }) => date === "2026-11-09") ?? [],
               errors: translation.correctionNotes?.errors ?? [],
