@@ -48,6 +48,7 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
         rows.delete("issue-618-lambda-pricing");
         rows.delete("issue-618-fargate-pricing");
       }
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-28") rows.delete("issue-626-ebs-adaptive-volume-pricing");
       return rows;
     },
   };
