@@ -17,56 +17,78 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-28"
 ---
 
 # Why Choose a Serverless Architecture for Your AWS Portfolio
 
-When you build a portfolio with AWS, you do not need a full EC2 and RDS setup from the start. For a personal MVP, a serverless architecture is the practical choice.
+A small learning website is an excellent opportunity to explain an architectural decision rather than simply collect AWS service names. Choose a serverless-first design when traffic is intermittent, static content dominates, and a small team can tolerate cold starts. It can avoid keeping application servers running idle, but it does not guarantee zero monthly costs. An always-on application or a workload with predictable high throughput may justify comparing a provisioned service instead.
 
-## Summary
-
-For a learning site that is mostly static content, use S3 and CloudFront as the foundation. Then add API Gateway, Lambda, and DynamoDB only for the dynamic parts you actually need.
-
-## You Avoid Fixed Monthly Costs
-
-The biggest risk in a personal project is paying for resources you are not using. EC2, RDS, NAT Gateway, and ALB are great for learning, but in an MVP they bring fixed costs and the risk of forgetting to stop them.
-
-A serverless-first approach keeps costs low while traffic is small.
-
-## It Maps Directly to AWS Certification Topics
-
-S3, CloudFront, Lambda, API Gateway, DynamoDB, IAM, and CloudWatch are important for both Cloud Practitioner and SAA.
-
-If you build this stack yourself, you can talk about certification topics as real implementation experience, not just memorized facts.
-
-## It Is Easy to Explain in Interviews
-
-In a portfolio, explaining *why* you made a design choice matters more than what you built.
-
-For example, you can say: "I used CloudFront with OAC instead of exposing the S3 bucket directly. I only stored contact form data in DynamoDB. GitHub Actions uses OIDC with least-privilege IAM." These points are easy for interviewers to evaluate.
-
-## It Fits an MVP
+## Match the architecture to the requirements
 
 ![CloudFront and S3 serve learning pages; contact submissions go through API Gateway and Lambda to DynamoDB.](/images/blog/aws-portfolio-serverless-architecture/mvp-static-dynamic.en-240.jpg)
 
-A learning site is mostly static content: a glossary, comparison articles, practice questions, architecture diagrams, and blog posts. You can serve all of this from S3 and CloudFront.
+Consider a synthetic portfolio with a glossary, comparisons and practice questions. Readers request static files, while only a contact form needs dynamic processing. Our design keeps an ordinary S3 bucket private, grants CloudFront OAC the narrowly scoped read access it needs, and serves its contents through HTTPS. HTTP API Gateway handles only POST /contact; Lambda validates the input and writes a record with DynamoDB PutItem. This is a teaching design, not a claim that the example is running in production.
 
-Only the contact form needs to store user input, so you handle it with API Gateway, Lambda, and DynamoDB.
+The request path determines the security boundary. Browser validation is useful feedback, but Lambda must check the schema and input length again because a caller can send a request without the browser. Restrict CORS to the intended site origin for browser requests, but do not mistake CORS for authentication. The isolated sample uses fictional submissions only. A real contact form needs an explicit abuse-control and data-retention design. Use distinct deployment and execution roles: the CI role deploys the approved assets, while the function role may insert into the intended table and write its designated logs, not scan unrelated tables or administer the bucket. No secret belongs in frontend JavaScript.
 
-## Things to Watch For
+## Understand what remains billable
+
+The cost comparison must distinguish usage, retained resources and configured capacity. EC2 and RDS can charge while running without application requests; an available NAT Gateway has hourly and processing charges, and an ALB charges for time and capacity usage. Removing these resources from a small site may be beneficial, but serverless itself is not a billing plan.
+
+S3 charges for retained data, requests and applicable transfer or storage features. Even a month without visitors can incur charges for retained data and object versions. With Lambda on-demand execution, request and compute charges depend on invocation counts and billed execution duration multiplied by configured memory. If Provisioned Concurrency is configured, capacity charges also apply during the time it is enabled, even without requests; reserved concurrency alone is different. DynamoDB on-demand charges for read and write request units whereas provisioned mode charges for configured capacity; storage, backups and optional features can add charges independently of new requests.
+
+For CloudFront, explicitly choose between pay-as-you-go and an eligible flat-rate plan. Under pay-as-you-go, viewer requests and data transfer are priced according to the applicable rates and allowances. Flat-rate plans include specified features within their terms, including a zero-price Free plan and paid monthly plans. The plan does not make all underlying AWS services free. Read the current [S3 pricing](https://aws.amazon.com/s3/pricing/), [Lambda pricing](https://aws.amazon.com/lambda/pricing/), [DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/), and [CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/) before choosing the region, plan and capacity mode.
+
+## Work through a monthly estimate
+
+Take a synthetic month with 10,000 viewer requests for static files, 1 GB of S3 Standard retained content, 2 GB of delivery to viewers, 100 valid form submissions and 20 invalid ones. Assume 100 successful invocations use 256 MB of Lambda memory (0.25 GB for this calculation) and 0.2 seconds of billed duration per invocation, 1 KB or less per nontransactional DynamoDB item, and no table reads. The invalid requests reach Lambda for validation and also count as executions. For simplicity the same duration is assumed for all 120 invocations. No Provisioned Concurrency, NAT Gateway, or paid CloudFront plan is enabled in this example.
+
+| Component | Synthetic monthly quantities to price |
+| --- | --- |
+| CloudFront | 10,000 viewer requests and 2 GB viewer transfer (pay-as-you-go assumption) |
+| S3 | Average 1 GB-month storage plus actual origin GET and deployment PUT counts |
+| API Gateway HTTP API | 120 requests, assuming each is below the billable request size unit |
+| Lambda | 120 requests; successful requests alone use 5 GB-s (100 × 0.25 × 0.2), all 120 use 6 GB-s |
+| DynamoDB | 100 nontransactional write request units; actual retained storage |
+| CloudWatch | Measured log ingestion and retained log volume |
+
+Use the regional prices and account allowances rather than treating these quantities as a quoted bill. For example, the Lambda compute subtotal before credits is 6 GB-s multiplied by its applicable GB-second rate, and request charges are calculated separately. Add other components and optional resources; the total is not simply a function of the number of visitors. AWS provides [API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/) and [CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/) for these remaining components. Cache hits do not equal S3 GETs, and retained log volume depends on log size and retention; measure both separately rather than assuming they are zero.
+
+Consider a second month with no visitors. The Lambda on-demand invocation term would be zero if there are no other triggers, yet retained S3 objects and DynamoDB records may still incur storage charges. If one 256 MB environment has Provisioned Concurrency enabled for 30 days, its configured-capacity term is 648,000 GB-s (0.25 × 30 × 24 × 3,600), distinct from execution charges and using the applicable provisioned rate. The example is a reproducible estimate, not observed billing or a price guarantee. Account credits, quotas, region and actual configuration determine what is payable.
+
+## Verify the design rather than only the happy path
 
 ![Before release, check caching and CORS, IAM and data keys, and logs and costs.](/images/blog/aws-portfolio-serverless-architecture/mvp-guardrail-check.en-240.jpg)
 
-Serverless does not mean you can ignore design. You still need to think about CORS, IAM, logging, DynamoDB key design, CloudFront caching, and cost monitoring.
+Record a release version, input, expected status, observed request ID and billing quantities in a test notebook. The following expectations are a repeatable offline acceptance exercise, not results from a deployed AWS account.
 
-## Related Terms
+| Input | Expected behavior |
+| --- | --- |
+| HTTPS request for an existing static page | HTTP 200 via CloudFront; private S3 object is not directly public |
+| Valid fictional POST /contact, unique ID | HTTP 201; one row with that ID, request ID in logs |
+| Invalid oversized contact payload | HTTP 400; zero new records |
+| Runtime role tries to scan a different table | Access is denied |
+| Traffic falls to zero for a month | Invocation compute may vanish; verify retained storage and enabled-capacity line items |
 
-- [Amazon S3](/terms/s3)
-- [Amazon CloudFront](/terms/cloudfront)
-- [AWS Lambda](/terms/lambda)
+If the form returns an error, check the HTTP route, CORS response, Lambda request ID, application validation, and DynamoDB permission in order. A 400 response should not create an item. Avoid logging the full message or email address. If the backend is unavailable, the static pages should still load; isolating the failure is the reason to split their paths.
 
-## Read Next
+Budget notifications are useful investigation triggers, not guarantees that billing will stop. Before a real release set a budget and review the billing dashboard, rate limiting, log retention and resource cleanup. A public API can be abused even with a small expected audience, and a budget alarm is not a substitute for request controls. Compare the estimated quantities with actual usage, investigate unexpected recurring charges, and disable optional capacity only after validating the workload's latency requirement.
 
-- [How to Build a Portfolio with the AWS Free Tier](/blog/aws-free-tier-portfolio)
-- [Serverless API Architecture with API Gateway, Lambda, and DynamoDB](/architectures/serverless-api-basic)
+## Keep a small operations notebook
+
+Describe the maintenance boundary explicitly. [Introduction to AWS Lambda](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html) explains the event-driven execution model; use the [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html) to review operations, security, reliability and cost. CI deployment and function execution should have different responsibilities. Record the version, expected metrics and the change that could justify new capacity; compare measured invocation counts, billed duration and storage against the input table rather than treating one successful form submission as proof of a low monthly bill. Keep the synthetic case separate from actual operating evidence, so a later reader can reproduce the calculation without access to your account.
+
+## Practice explaining the trade-off
+
+This design gives a CLF learner concrete responsibilities and billing dimensions, and gives an SAA learner a reasoned architecture choice with a positive and negative acceptance plan. Use [AWS Lambda](/en/terms/lambda) to review event execution, [Amazon DynamoDB](/en/terms/dynamodb) to reason about keys and capacity, then trace the API in the [serverless API architecture](/en/architectures/serverless-api-basic). If an always-on worker, strict startup latency, or relational transactions become essential, revisit compute and storage choices rather than assuming that serverless remains the cheapest.
+
+At an interview, show the request boundary, monthly quantity table, and expected failure results together. Explain the rejected always-on alternative in terms of the actual traffic and availability requirement, not as a general rule that EC2 is unsuitable.
+
+## Corrections
+
+### 2026-12-28
+
+- The previous guidance suggested serverless avoids fixed costs. It can reduce idle application-server charges, but S3 and DynamoDB storage, Lambda Provisioned Concurrency, DynamoDB provisioned capacity, and paid CloudFront flat-rate plans can incur charges independently of new requests. Choose the pricing and capacity modes explicitly.
+
+Sources: [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/) / [AWS Lambda pricing](https://aws.amazon.com/lambda/pricing/) / [Amazon DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/) / [Amazon CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/).

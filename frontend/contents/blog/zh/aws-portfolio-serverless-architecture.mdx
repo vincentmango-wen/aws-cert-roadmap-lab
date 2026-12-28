@@ -17,56 +17,78 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-28"
 ---
 
 # 為什麼 AWS 作品集要選擇 Serverless 架構
 
-製作 AWS 作品集時，不需要一開始就用 EC2 或 RDS 建構完整的架構。對於個人開發的 MVP 來說，Serverless 架構是更實際的選擇。
+小型學習網站是展示架構取捨的好機會，而不是單純收集 AWS 服務名稱。如果流量間歇出現、內容主要為靜態頁面、團隊很小且能接受冷啟動，Serverless 優先設計可以避免為閒置的應用伺服器持續付費。但它不保證每月零費用。長時間執行或穩定高流量的工作負載，仍值得比較預先配置容量的方案。
 
-## 結論
-
-以靜態內容為主的學習網站，適合採用 S3 + CloudFront 為核心，只在需要動態處理的部分使用 API Gateway + Lambda + DynamoDB 的架構。
-
-## 可以避免固定費用
-
-個人開發最怕的就是即使沒在使用，費用仍持續產生的架構。EC2、RDS、NAT Gateway、ALB 雖然有學習價值，但在 MVP 階段會有固定費用以及忘記停止的風險。
-
-以 Serverless 為核心的架構，在存取量少的階段較容易維持低成本。
-
-## 與 AWS 認證學習直接相關
-
-S3、CloudFront、Lambda、API Gateway、DynamoDB、IAM、CloudWatch 不論是在 Cloud Practitioner 還是 SAA 都很重要。
-
-親自建構這套架構，就能把認證知識從單純的背誦，轉化為可以說明的實作經驗。
-
-## 面試時容易說明
-
-作品集中，比起做了什麼，更重要的是能說明「為什麼這樣設計」。
-
-例如「沒有直接公開 S3，而是使用 CloudFront OAC」、「只有聯絡表單將資料儲存到 DynamoDB」、「GitHub Actions 使用 OIDC 套用最小權限」等說明，都是容易獲得評價的重點。
-
-## 適合 MVP
+## 從需求決定架構
 
 ![CloudFront 和 S3 提供學習頁面，聯絡表單另用 API Gateway、Lambda 和 DynamoDB 處理。](/images/blog/aws-portfolio-serverless-architecture/mvp-static-dynamic.zh-240.jpg)
 
-學習網站的主要內容是術語集、比較文章、模擬試題、架構圖、部落格等靜態內容。這些都可以透過 S3 + CloudFront 提供。
+假設一個合成的作品集包含術語集、比較文章與練習題。讀者主要讀取靜態檔案，只有聯絡表單需要動態處理。設計上保持一般 S3 儲存貯體為私有，授予 CloudFront OAC 對必要來源的讀取權限，透過 HTTPS 對外提供檔案。HTTP API Gateway 只處理 POST /contact；Lambda 驗證輸入並用 DynamoDB PutItem 寫入資料。這是教學用的合成設計，並不表示範例已在正式環境執行。
 
-只有聯絡表單需要儲存使用者輸入，因此採用 API Gateway + Lambda + DynamoDB 進行動態處理。
+設計安全邊界時先看請求路徑。瀏覽器端驗證有助於使用者修正輸入，但呼叫者可以跳過瀏覽器，因此 Lambda 必須再次確認資料結構及長度。設定 CORS 讓預期網站的瀏覽器能呼叫 API，但 CORS 不是身分驗證。此範例只用虛構表單資料；真實聯絡表單還需要明確的濫用防護與保存期限。將部署角色與執行角色分開：CI 負責部署經核准的靜態檔案，Lambda 角色只具備寫入指定表格和必要日誌的權限，不能掃描其他表格或管理儲存貯體。不能將祕密資訊放進前端 JavaScript，因為瀏覽器下載的程式碼對訪客可見。
 
-## 注意事項
+## 分辨哪些費用不會隨流量一起消失
+
+比較成本時應分開用量、持續保存的資源與預先配置的容量。執行中的 EC2、RDS 即使沒有應用程式請求仍可能收費；可用的 NAT Gateway 有運作時間及處理量費用，ALB 則按時間與容量使用量計費。從小型網站架構移除這些不必要的資源可以降低成本，但 Serverless 並不是一種計費方案。
+
+S3 依保存資料量、請求、適用的資料傳輸或儲存功能計費，即使整月沒人造訪，保存的物件與舊版本仍可能收費。Lambda 隨需執行的請求及運算費用取決於呼叫次數、計費執行時間和配置記憶體。啟用 Provisioned Concurrency 後，即使沒有請求，仍須為已配置容量的啟用時間付費；Reserved Concurrency 本身是不同的功能。DynamoDB 隨需模式按讀寫請求單位計費，預先配置模式則依配置容量計費；兩種模式的資料保存、備份及選用功能都可能另有費用。
+
+CloudFront 則要明確選擇按用量或符合條件的固定月費方案。按用量方案的訪客請求與資料傳輸按適用費率及額度計算；固定月費方案包含約定的功能和條件，有零月費的 Free plan，也有付費月費方案。它不會使架構中所有底層 AWS 服務免費。選擇區域、方案與容量模式前，查閱目前的 [S3 定價](https://aws.amazon.com/s3/pricing/)、[Lambda 定價](https://aws.amazon.com/lambda/pricing/)、[DynamoDB 定價](https://aws.amazon.com/dynamodb/pricing/)及 [CloudFront 定價](https://aws.amazon.com/cloudfront/pricing/)。
+
+## 用一個月的合成案例做估算
+
+假設某個月有 10,000 次靜態檔案訪客請求、平均保存 1 GB S3 Standard 資料、向訪客傳輸 2 GB、100 筆有效表單與 20 筆無效表單。假設成功處理的 Lambda 每次配置 256 MB 記憶體（此例按 0.25 GB 計算），計費時間為 0.2 秒；DynamoDB 每筆非交易項目不超過 1 KB，不讀取表格。無效請求也會進入 Lambda 驗證，所以同樣算執行次數；簡化計算時假設 120 次執行的計費時間相同。這個設計不啟用 Provisioned Concurrency、NAT Gateway 或 CloudFront 付費固定月費方案。
+
+| 元件 | 合成的每月計費數量 |
+| --- | --- |
+| CloudFront | 10,000 次訪客請求及 2 GB 訪客資料傳輸（假設按用量方案） |
+| S3 | 平均 1 GB-month 儲存，加上實際來源 GET 與部署 PUT 次數 |
+| API Gateway HTTP API | 120 次請求，假設都未超過單一計費請求的大小單位 |
+| Lambda | 120 次請求；有效請求使用 5 GB-s（100 × 0.25 × 0.2），全數執行共 6 GB-s |
+| DynamoDB | 100 個非交易寫入請求單位，加上實際保存空間 |
+| CloudWatch | 實際日誌寫入量與保存量 |
+
+用區域費率和帳戶適用額度計算，而不是把表內數字當成報價。例如 Lambda 運算原價小計是 6 GB-s 乘上適用的 GB 秒費率，呼叫費則另算。再加總其他元件與選用資源，不要只用訪客數估價。其餘兩個服務可參閱 [API Gateway 定價](https://aws.amazon.com/api-gateway/pricing/)和 [CloudWatch 定價](https://aws.amazon.com/cloudwatch/pricing/)。透過 CloudFront 快取提供檔案時，訪客請求次數不等於 S3 GET 次數；保存的日誌也取決於每筆大小及期限，需要實際測量才知道。
+
+接著想像另一個月完全沒有訪客。如果沒有其他觸發事件，Lambda 隨需執行用量可能降為零，但 S3 物件和 DynamoDB 資料仍留著，保存費用不會因此自動消失。如果配置一個 256 MB 的 Provisioned Concurrency 並啟用 30 天，則配置容量計費量為 648,000 GB-s（0.25 × 30 × 24 × 3,600），與執行費分開，乘上適用的配置容量費率。此為可以重算的估算，並非實際帳單或價格保證；需依帳戶抵用額度、配額、區域與設定確認應付金額。兩個月份的差異說明：選 Serverless 能避免某些常駐成本，但不能把無請求理解成無費用。
+
+## 驗證設計而不是只驗證成功畫面
 
 ![MVP 上線前分別檢查入口的快取與 CORS、處理的 IAM 與資料鍵值，以及維運的日誌與成本。](/images/blog/aws-portfolio-serverless-architecture/mvp-guardrail-check.zh-240.jpg)
 
-採用 Serverless 並不表示什麼都不用考慮。CORS、IAM、Log、DynamoDB Key 設計、CloudFront 快取、費用監控仍然是必要的。
+準備一份測試筆記，記錄發布版本、輸入條件、預期狀態、觀察到的 request ID 和費用用量。以下是可重現的離線驗收案例及預期結果，並非 AWS 正式環境實測。
 
-## 相關術語
+| 輸入條件 | 預期結果 |
+| --- | --- |
+| HTTPS 請求已存在的靜態頁面 | CloudFront 回 HTTP 200；S3 私有物件不能直接公開存取 |
+| 合乎規格且有唯一 ID 的虛構 POST /contact | HTTP 201；指定 ID 只寫入一筆，日誌記錄 request ID |
+| 超過長度限制的無效表單 | HTTP 400；沒有新資料 |
+| 執行角色嘗試掃描其他表格 | 權限拒絕 |
+| 一個月沒有流量 | 呼叫用量可能為零，仍檢查保存及啟用容量的計費項目 |
 
-- [Amazon S3](/terms/s3)
-- [Amazon CloudFront](/terms/cloudfront)
-- [AWS Lambda](/terms/lambda)
+表單發生錯誤時，依序查 HTTP 路由、CORS 回應、Lambda request ID、應用程式驗證與 DynamoDB 權限。收到 400 時不應新增項目，日誌也不應保存整段訊息或電子郵件地址。若後端故障，靜態頁面仍應能載入；這就是將兩條請求路徑分開的原因。
 
-## 延伸閱讀
+預算通知是開始調查的提示，不保證帳單停止增長。實際發布前先設定預算、速率限制、日誌保存時間及不需要的資源清理方式，再定期比對預估與實際用量。公開 API 即使預期使用人數很少，仍可能被大量呼叫；預算通知不能替代請求控制。如果發現固定容量費用異常，先確認延遲需求、實際呼叫和設定，再決定能否關閉，而不應只根據一天沒人造訪就停掉必要容量。
 
-- [如何使用 AWS 免費方案建立作品集](/blog/aws-free-tier-portfolio)
-- [API Gateway + Lambda + DynamoDB Serverless API 架構](/architectures/serverless-api-basic)
+## 保留一份簡潔的維運筆記
+
+明確記錄維運責任邊界。[AWS Lambda 介紹](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html)說明事件驅動的執行模式；可用 [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html) 檢視維運、安全、可靠性與成本的取捨。CI 部署與函式執行應具備不同的責任。記下版本、預期監控數值及可能需要增加容量的條件。將實際呼叫次數、計費時間和儲存量與用量估算表比對，不要用一次成功的表單送出來證明每月費用一定很低。合成案例應與真正的運營證據分開，讓讀者即使無法存取你的帳戶也可以重算。
+
+## 把架構選擇連結到認證與面試
+
+CLF 學習者可藉此整理各服務責任與費用來源，SAA 學習者則練習架構適用條件、取捨，以及正反例驗證。使用 [AWS Lambda](/zh/terms/lambda) 複習事件執行，用 [Amazon DynamoDB](/zh/terms/dynamodb) 了解主鍵與容量，再用 [Serverless API 架構](/zh/architectures/serverless-api-basic) 追蹤請求流程。若後續需要長時間執行的背景工作、嚴格啟動延遲或關聯式交易，就重新比較運算與資料儲存方案，不必拘泥於最初的架構。
+
+面試時展示請求邊界、每月用量表格及故障案例的預期結果。解釋為什麼依流量和可用性要求先不選常駐運算資源，而不是概括說 EC2 不適合所有個人開發。針對真實作品，補充量測方法和已遮蔽的觀察記錄，讓訪談者清楚分辨教學假設與實際成果。
+
+## 更正說明
+
+### 2026-12-28
+
+- 原說明容易讓讀者以為 Serverless 可以避免固定費用。雖可減少閒置應用伺服器所需費用，S3 與 DynamoDB 儲存、Lambda Provisioned Concurrency、DynamoDB 預先配置容量及 CloudFront 付費固定月費方案都可能在沒有新請求時產生費用。應明確選擇計費及容量模式。
+
+依據：[Amazon S3 定價](https://aws.amazon.com/s3/pricing/)／[AWS Lambda 定價](https://aws.amazon.com/lambda/pricing/)／[Amazon DynamoDB 定價](https://aws.amazon.com/dynamodb/pricing/)／[Amazon CloudFront 定價](https://aws.amazon.com/cloudfront/pricing/)。
