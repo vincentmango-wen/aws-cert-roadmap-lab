@@ -16,58 +16,78 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-28"
 ---
 
 # 什麼是 Amazon DynamoDB？為新手解說 NoSQL
 
-Amazon DynamoDB 是 AWS 提供的全託管 NoSQL 資料庫。它與無伺服器架構相容性高，從 Lambda 也很容易使用。
+假設你正在設計一個學習紀錄工具，希望每次讀書結束時新增一筆紀錄，並依日期列出同一位使用者的學習歷史。若直接把使用者 ID 當成唯一的主鍵，每次寫入可能會把上一筆紀錄取代。這篇將以自行設計的合成資料示範如何選擇 DynamoDB 的鍵，建立多筆紀錄、防止重複送出造成的覆寫，以及按照已知的存取條件讀取資料。範例是可重現的設計練習，不是對本網站正式環境的實測報告。
 
 ![設計 DynamoDB 時先確定應用程式要怎麼讀資料，再選擇符合該存取模式的鍵。](/images/blog/dynamodb-beginner-nosql/access-pattern-first.zh-240.jpg)
 
-## 結論
+## 從存取模式開始，而不是先決定欄位
 
-DynamoDB 是一種使用 Key 進行高速讀寫的 NoSQL 資料庫。比起像 SQL 那樣的複雜 JOIN，更重要的是依照固定的存取模式來設計資料結構。
+Amazon DynamoDB 是 AWS 提供的全託管 NoSQL 資料庫。資料表（Table）內包含項目（Item），項目有屬性（Attribute）。在設計資料表以前，先列出應用程式會用到的存取條件，例如依 ID 讀取一筆資料，或依使用者與一段期間讀取多筆紀錄。與任意組合 SQL JOIN 的做法不同，DynamoDB 通常要依事先確定的存取模式來設計資料結構。若需求以多表關聯及彈性查詢為主，比較關聯式資料庫可能更合適；不能只憑服務名稱判斷哪個一定便宜或快速。DynamoDB 也支援交易，因此 NoSQL 並不代表無法進行交易寫入。
 
-## 什麼是 NoSQL
-
-NoSQL 是指採用與關聯式資料庫不同資料模型的資料庫總稱。在 DynamoDB 中，資料以 Item 的形式儲存於資料表中，並透過 Key 來取得。
-
-不像 SQL 那樣自由地進行 JOIN，而是要先想好「用什麼 Key 儲存、用什麼 Key 取得」。
-
-## Partition Key
+分割區鍵（Partition Key，PK）用於分散資料並辨認項目的群組。若採用簡單主鍵，也就是只有分割區鍵的資料表，每筆項目的 PK 值必須唯一。複合主鍵則由分割區鍵和排序鍵（Sort Key，SK）組成，同一個 PK 可以有多筆項目，但每筆的 SK 值必須不同；真正識別項目的是這兩個值的組合，而不是只看 PK 或 SK。詳見 [DynamoDB 核心元件](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html)。
 
 ![聯絡紀錄可用 contactId；依使用者查詢學習紀錄時，userId 是分割區鍵的候選。](/images/blog/dynamodb-beginner-nosql/partition-key-examples.zh-240.jpg)
 
-DynamoDB 的基礎是 Partition Key。它是用來分散與取得資料表中 Item 的 Key。
+第二張圖展示的是分割區鍵的候選，而非完整的資料表設計。如果每筆聯絡紀錄都有伺服器產生的唯一 `contactId`，且只需要依該 ID 讀出一件聯絡事項，就可以使用簡單主鍵。但同一位使用者會有許多學習紀錄，不適合只用使用者 ID 當成完整主鍵。加上適當的排序鍵，才能保留多筆紀錄並依需求排序。
 
-例如聯絡表單的資料表，可以考慮把 contactId 設為 Partition Key。如果是按使用者區分的學習紀錄，則可以考慮把 userId 設為 Partition Key。
+## 合成範例：同一秒建立的兩筆學習紀錄
 
-## On-Demand 計費
+想像有一張學習紀錄資料表。三個需求是新增個別紀錄、依完整主鍵讀回單筆項目，以及依使用者與日期讀取當日的紀錄。以下使用字串屬性 `PK` 和 `SK`，排序鍵由 UTC 時間與固定的事件識別碼組成。為了方便閱讀，範例用固定長度的流水號作為識別碼；正式實作應產生不易碰撞的識別碼，同一事件重新送出時保留相同的識別碼。
 
-DynamoDB 提供 On-Demand 容量模式。對於存取量較少的個人 MVP，這是一個容易上手的選項。
+| PK | SK | subject | minutes |
+| --- | --- | --- | --- |
+| USER#42 | 2026-12-28T09:00:00Z#001 | IAM | 25 |
+| USER#42 | 2026-12-28T09:00:00Z#002 | S3 | 15 |
 
-不過，若存取量大或頻繁使用 Scan，成本就會增加。建議使用 AWS Budgets 與 CloudWatch Metrics 進行監控。
+如果只用 PK 作為主鍵，USER#42 只能有一筆項目。先寫入 IAM 的紀錄，再以相同簡單主鍵執行不含條件的 `PutItem` 寫入 S3 紀錄，後者會取代前者，而不是增加一筆學習歷史。即使用複合主鍵，若時間與事件識別碼都相同，也仍然會發生主鍵碰撞。`PutItem` 在完整主鍵相同時會取代整筆既有項目，未傳入的舊屬性也會消失，不是追加或局部更新的操作。可參考 [PutItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_PutItem.html)。
 
-## 在這個專案中的使用方式
+選擇這組複合主鍵的原因是，同一位使用者有同一秒開始的兩筆不同紀錄時，事件識別碼讓 SK 不同，兩筆便可同時保存。統一採用可排序的 UTC 字串，讓應用程式依排序鍵讀取時間順序。重新送出或逾時重試必須沿用該次事件的識別碼，如果每次重試都產生新鍵，反而可能建立多筆相同事件的紀錄。若將來發現某個使用者的寫入特別密集，應觀察分配情形及存取模式再評估是否改變分組設計；使用複合主鍵不代表一定能避免流量集中。
 
-在這個網站中，我們將聯絡表單送出的姓名、Email、主旨、內文儲存到 DynamoDB。MVP 階段只把聯絡資料當作動態資料來處理，文章與題目則以靜態檔案管理。
+## 新增項目時防止重複寫入
 
-## 考試會問的重點
+建立新項目時，在 `PutItem` 中帶入 PK、SK、學習科目及分鐘數，並加上條件式 `attribute_not_exists(PK)`。這個條件針對完整主鍵所指定的該筆項目求值，並不是拒絕所有具有相同 PK 的資料。如果指定的 PK 與 SK 組合尚不存在，就可以新增不同的項目。不應該只靠先讀取再無條件寫入來避免覆寫，因為另一個請求可能在兩個操作之間插入紀錄。
 
-- DynamoDB 是全託管的 NoSQL 資料庫
-- 與無伺服器架構相容性高
-- Partition Key 的設計很重要
-- 能夠設計出可承受大量存取的架構
-- 與 RDS 的資料模型不同
+以下是一組可重現的驗收步驟。表中的結果是這個合成練習的預期結果，未聲稱已在 AWS 執行。若日後另行核准實際練習，可在一張初始為空且使用上述兩個鍵的隔離測試表依序操作。
 
-## 相關名詞
+| 動作 | 預期結果 |
+| --- | --- |
+| 條件式 PutItem，寫入 USER#42、SK 2026-12-28T09:00:00Z#001、IAM、25 分鐘 | 新增第一筆 |
+| 條件式 PutItem，寫入 USER#42、SK 2026-12-28T09:00:00Z#002、S3、15 分鐘 | 新增第二筆 |
+| 以第一筆的完整主鍵、相同條件及 99 分鐘重送 | ConditionalCheckFailedException；原本的 25 分鐘保留 |
+| GetItem，指定 USER#42 與第一筆 SK | IAM、25 分鐘 |
+| Query，指定 PK 等於 USER#42 並使用 `begins_with(SK, "2026-12-28")` | 兩筆皆可讀取時，依 SK 順序取得原有兩筆紀錄 |
 
-- [Amazon DynamoDB](/terms/dynamodb)
-- [Amazon RDS](/terms/rds)
-- [AWS Lambda](/terms/lambda)
+條件失敗是此練習的預期負例。若要在寫入後馬上確認範例中的基礎資料表，GetItem 或 Query 可以選擇強一致性讀取，否則最終一致性讀取可能暫時看不到已成功寫入的項目。若請求逾時，不要直接認定尚未寫入，應依完整主鍵核對既有內容；重試後收到條件失敗可能表示第一次已成功寫入，必須比對目標資料，不能把所有衝突都視為成功。
 
-## 接下來推薦閱讀
+若實際需求是修改某筆學習紀錄的一部分，`UpdateItem` 可以變更個別屬性。不過在項目不存在時，它也可能建立新項目，因此若只允許修改既有資料，還應檢查項目是否存在或預期版本是否吻合。例如刻意修正學習分鐘數時，先透過條件式檢查目標項目與預期舊版本，才進行修改，以避免覆蓋同時發生的更新。條件式的語法與行為可參考 [DynamoDB 條件式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)。
 
-- [RDS 與 DynamoDB 的差異](/comparisons/rds-vs-dynamodb)
-- [為 SAA 整理 RDS 與 DynamoDB 的選擇方式](/blog/saa-database-selection-rds-dynamodb)
+## Query、Scan 與費用的關係
+
+若已知道某筆紀錄的完整主鍵，可以用 `GetItem`。使用 `Query` 時，必須指定所查詢資料表或索引的分割區鍵等值條件；如果有排序鍵，可以再加上排序鍵條件，並依排序鍵順序取得資料。若回應還有後續頁面，透過 `LastEvaluatedKey` 繼續讀取。常見的設計錯誤是用 `Scan` 讀取所有資料，再進行 userId 篩選。Scan 會評估資料表或索引中的項目，篩選條件在讀取之後才套用，不會因為回傳的紀錄較少就降低該次讀取消耗的容量。Query 的篩選亦是在符合鍵條件的項目讀取後才執行。詳見 [Query API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html) 與 [Query 容量與分頁](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Other.html)。
+
+若後續新增管理畫面，需要依其他條件查詢所有使用者的紀錄，就應重新檢查存取模式，而不是假設原本的主鍵能有效支援所有新查詢。適當的次要索引是一個選項，但會增加寫入與儲存成本；全域次要索引只支援最終一致性讀取。PK 並不是身分驗證欄位，不能直接信任瀏覽器送來的使用者 ID，必須在服務端驗證身分及存取權限。Lambda 的執行角色只授予目標資料表及必要索引的操作權限，不應具有全部 DynamoDB 資源的存取權。
+
+On-Demand 容量模式依實際請求用量計費，適合流量不穩定的低用量練習。但費用還取決於項目大小、讀取一致性、是否為交易操作及資料保存量，請求少不代表帳單一定為零。預先配置容量模式則依設定的讀寫容量計費，額外索引、儲存、備份等功能也可能產生費用。應查閱 [DynamoDB 定價](https://aws.amazon.com/dynamodb/pricing/) 的適用區域單價與帳戶資格。實務上將實際消耗容量、請求失敗、延遲及節流情形與設計假設比較，可透過 CloudWatch 指標觀察趨勢、使用 AWS Budgets 監控費用；一般預算警示不是自動停止計費的硬上限。
+
+## 對應聯絡表單 MVP 的資料設計
+
+學習網站的聯絡表單是一個很好的設計案例，但以下只是 MVP 規劃，不代表公開端點或資料表已實際部署。可以讓靜態文章與題目保持原樣，由 API 接收經過驗證的表單輸入，交給 Lambda 將聯絡事項儲存在 DynamoDB。如果只需要依各聯絡 ID 讀取記錄，使用伺服器產生的唯一 `contactId` 作簡單主鍵即可。新增時同樣使用條件式避免覆寫；若必須識別重試中的相同提交，則保留穩定的識別碼並核對重複送出情形。如果未來還要依時間列出所有未處理的事項，再思考其他存取模式與索引。
+
+寫入前驗證必要欄位，無效輸入應拒絕並維持資料表不變。執行角色以最小權限存取指定資料表，驗證使用者權限，且不把聯絡的敏感資料完整寫入日誌。驗收時除了新增成功的回應，也要核對實際鍵與預期資料是否吻合，確認被拒絕的資料不會建立新項目。作品集可保存已去識別化的請求、鍵設計、成功與失敗的預期結果；若真的執行測試，再另外保留驗證結果與日期，不要把假設的架構誤寫成實際上線成果。
+
+## 將學習重點轉化為設計判斷
+
+先在 [Amazon DynamoDB 名詞](/zh/terms/dynamodb) 複習資料表與存取模式，再透過 [RDS 與 DynamoDB 比較](/zh/comparisons/rds-vs-dynamodb) 整理資料模型與工作負載的差異。如果想知道應用程式如何將請求串接到資料庫，可以閱讀 [無伺服器 API 架構](/zh/architectures/serverless-api-basic)。認證學習不應只背服務名稱，而是能解釋為何同一分割區鍵需要不同排序鍵才能保存多筆紀錄，及條件式何時可以阻止覆寫。如果真正的需求是彈性的資料關聯與查詢，不應為了繼續使用 DynamoDB 而強行依賴高成本的全表掃描。
+
+## 更正說明
+
+### 2026-12-28
+
+- 原學習歷史範例將 userId 列為分割區鍵候選，但未說明簡單主鍵必須唯一。同一使用者要保留多筆紀錄，須選擇適當的複合主鍵或其他唯一鍵設計。相同完整主鍵的無條件 PutItem 會取代整筆項目；如果不允許覆寫，新增時應使用條件式。
+
+依據：[DynamoDB 核心元件](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html)／[PutItem](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_PutItem.html)／[DynamoDB 條件式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)。
