@@ -31,7 +31,7 @@ const cases = [
   ["apigateway-beginner-http-api", "2026-12-20"],
   ["dynamodb-beginner-nosql", "2026-08-20"],
   ["cloudfront-beginner-cdn", "2026-12-25"],
-  ["aws-portfolio-serverless-architecture", "2026-08-20"],
+  ["aws-portfolio-serverless-architecture", "2026-12-28"],
   ["aws-budgets-cost-guardrail", "2026-08-02"],
   ["github-actions-oidc-deploy", "2026-12-17"],
   ["serverless-contact-api-flow", "2026-12-20"],
