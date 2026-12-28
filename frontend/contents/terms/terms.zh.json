@@ -43,15 +43,16 @@
     ],
     "costNotes": [
       "CloudFront 與 ALB 使用的公開憑證基本上免費",
-      "網域取得費用另計"
+      "網域取得費用另計",
+      "ACME 與 export-certificate API 超過每月免費額度、Essentials/Pro 方案及 AWS Private CA 可能產生費用"
     ],
     "securityNotes": [
       "使用 DNS 驗證以避免過期",
       "勿將私鑰外洩"
     ],
-    "updatedAt": "2026-12-16",
+    "updatedAt": "2026-12-28",
     "locale": "zh",
-    "practicalNote": "ACM 是用於簽發與管理 SSL/TLS 憑證的服務，與 CloudFront、ALB、API Gateway\n等 AWS 服務整合，可輕鬆設定 HTTPS 通訊。實務上最常用的場景是將使用獨有網域的\n網站轉為 HTTPS。針對在 Route 53 取得的網域，透過 ACM 簽發公開憑證並綁定至\nCloudFront 或 ALB 的監聽器，即可完成包含憑證自動更新在內的 HTTPS 配送。當憑證有效\n期限接近時，AWS 端會自動更新，因此相較於自行管理憑證的方式，能從結構上減少憑證\n過期事故，這是其最大的優勢。\n\n使用 ACM 時需要注意憑證的區域限制。綁定至 ALB 的憑證必須在與 ALB 相同的區域\n簽發。另一方面，綁定至 CloudFront 的憑證，由於 CloudFront 屬於全球服務的性質，\n必須在 us-east-1（北維吉尼亞）簽發。在錯誤區域簽發的憑證無法從 CloudFront 的\n發布中選取，是初學者容易卡關的地方。此外，ACM 簽發的憑證有公開憑證與私有憑證\n兩種，面向網際網路時使用公開憑證，面向內部系統時則使用以 ACM Private CA 簽發\n的私有憑證，需依用途區分使用。\n\n在 CLF-C02 / SAA-C03 中，題目會以「用於 HTTPS 化的服務是什麼」「CloudFront\n用的憑證要在哪個區域簽發」等形式出題。驗證方式 DNS 驗證與電子郵件驗證的差異\n也是常考點，DNS 驗證若與 Route 53 結合，可完成包含自動更新在內的全流程，因此\n實務上推薦採用 DNS 驗證。\n\nHTTP 驗證僅透過 CloudFront 的 Distribution Tenants 功能提供，不支援萬用字元網域；一般仍建議使用 DNS 驗證。",
+    "practicalNote": "ACM 是用於簽發與管理 SSL/TLS 憑證的服務，與 CloudFront、ALB、API Gateway\n等 AWS 服務整合，可輕鬆設定 HTTPS 通訊。實務上最常用的場景是將使用獨有網域的\n網站轉為 HTTPS。針對在 Route 53 取得的網域，透過 ACM 簽發公開憑證並綁定至\nCloudFront 或 ALB 的監聽器，即可完成包含憑證自動更新在內的 HTTPS 配送。當憑證有效\n期限接近時，AWS 端會自動更新，因此相較於自行管理憑證的方式，能從結構上減少憑證\n過期事故，這是其最大的優勢。\n\n使用 ACM 時需要注意憑證的區域限制。綁定至 ALB 的憑證必須在與 ALB 相同的區域\n簽發。另一方面，綁定至 CloudFront 的憑證，由於 CloudFront 屬於全球服務的性質，\n必須在 us-east-1（北維吉尼亞）簽發。在錯誤區域簽發的憑證無法從 CloudFront 的\n發布中選取，是初學者容易卡關的地方。此外，ACM 簽發的憑證有公開憑證與私有憑證\n兩種，面向網際網路時使用公開憑證，面向內部系統時則使用以 ACM Private CA 簽發\n的私有憑證，需依用途區分使用。\n\n在 CLF-C02 / SAA-C03 中，題目會以「用於 HTTPS 化的服務是什麼」「CloudFront\n用的憑證要在哪個區域簽發」等形式出題。驗證方式 DNS 驗證與電子郵件驗證的差異\n也是常考點，DNS 驗證若與 Route 53 結合，可完成包含自動更新在內的全流程，因此\n實務上推薦採用 DNS 驗證。\n\nHTTP 驗證僅透過 CloudFront 的 Distribution Tenants 功能提供，不支援萬用字元網域；一般仍建議使用 DNS 驗證。\n\n用於整合服務的公開憑證仍不另外收取憑證費用。可匯出的公開憑證與透過 ACME 簽發的公開憑證亦同，但 ACME 與 export-certificate API 呼叫超過每個帳戶的每月免費額度時會計費。Essentials 與 Pro 是選用的組織層級付費憑證管理方案，ACM 的基本簽發、更新及部署不需要訂閱這些方案。Essentials 集中管理跨帳戶、跨區域的 ACM 憑證清冊與操作；Pro 另支援由 AWS Private CA 直接簽發的憑證與憑證授權單位管理。AWS Private CA 的費用另計。AWS Workload Credentials Provider 的端點遙測僅支援指定區域，目前包含東京而不包含臺北，使用前請查核最新的區域支援。",
     "officialDocs": [
       {
         "label": "AWS Certificate Manager (AWS 官方)",
@@ -80,6 +81,14 @@
       {
         "label": "ACM 電子郵件驗證停用時程",
         "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/"
+      },
+      {
+        "label": "ACM 定價與 API 免費額度",
+        "url": "https://aws.amazon.com/certificate-manager/pricing/"
+      },
+      {
+        "label": "ACM Essentials 與 Pro 正式推出",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-certificate-manager-essentials-pro-plans/"
       }
     ],
     "practicalCallout": {
@@ -563,9 +572,9 @@
       "也有助於偵測存取金鑰外洩時的費用激增",
       "限縮帳單資訊的檢視權限"
     ],
-    "updatedAt": "2026-12-11",
+    "updatedAt": "2026-12-28",
     "locale": "zh",
-    "practicalNote": "AWS Budgets 是可對 AWS 利用費用或使用量設定預算，並在超過臨界值時發出通知或\n執行動作的成本管理服務。除了依實績值的警示之外，也能設定依預測值(以目前的\n利用步調至月底會達多少金額)的警示，因此不必等到月底看到帳單才察覺，在月中就\n能偵測到預算超支的徵兆。實務上會用於以下用途：將驗證用帳號的月度預算設為低額\n（例：USD 10）以提早察覺學習期間的非預期費用、在正式帳號中設定服務別預算以偵測特定\n服務的成本暴增、與 Organizations 結合設定組織整體預算以建立全公司成本治理等。\n\n一般預算通知只是提醒，不是花費上限，不會停止資源或計費。用量入帳與通知可能有時間差，收到通知前後仍可能持續產生費用。Budget Actions 需另外設定，可依門檻自動執行或經人工核准，只作用於設定的動作與目標，不是整個帳戶的支出上限。\n\nBudgets 有多種類型。除了成本預算（以金額為基礎）與使用量預算(以時間、GB、\n傳輸量為基礎)之外，也能設定保留執行個體或 Savings Plans 的覆蓋率預算、使用率\n預算。使用含動作的 Budget（Budgets Actions）時，可在超過臨界值時附加 IAM\n政策以停止特定使用者的額外資源建立、停止特定 EC2 等自動處置，但為避免誤觸發\n造成業務影響，在正式環境啟用前先在驗證環境確認行為的運作較為理想。Cost Explorer\n負責成本的分析與趨勢掌握，Budgets 負責以臨界值為基礎的監控與通知，角色分工\n如此。\n\n在 CLF-C02 中，題目會以「偵測 AWS 過度使用的服務是什麼」「不僅依實績值，也能\n以預測值設定警示的服務是什麼」等形式出題。誤答模式中會放入「Cost Explorer\n(負責分析)」「CloudWatch(負責指標監控)」，需區分各自的守備範圍來理解。\nSAA-C03 以後，與 Cost Anomaly Detection（以機器學習偵測成本異常）的區分使用、\n使用 Organizations 集中組織整體預算、含動作的 Budget 的權限設計都會被深入出題。\n\n更正說明（2026-12-11）：釐清低額預算的通知用途與延遲，並區分一般通知與另行設定的 Budget Actions。依據見下方的費用管理與 Budget Actions 官方文件。",
+    "practicalNote": "AWS Budgets 是可對 AWS 利用費用或使用量設定預算，並在超過臨界值時發出通知或\n執行動作的成本管理服務。除了依實績值的警示之外，也能設定依預測值(以目前的\n利用步調至月底會達多少金額)的警示，因此不必等到月底看到帳單才察覺，在月中就\n能偵測到預算超支的徵兆。實務上會用於以下用途：將驗證用帳號的月度預算設為低額\n（例：USD 10）以提早察覺學習期間的非預期費用、在正式帳號中設定服務別預算以偵測特定\n服務的成本暴增、與 Organizations 結合設定組織整體預算以建立全公司成本治理等。\n\n一般預算通知只是提醒，不是花費上限，不會停止資源或計費。用量入帳與通知可能有時間差，收到通知前後仍可能持續產生費用。Budget Actions 需另外設定，可依門檻自動執行或經人工核准，只作用於設定的動作與目標，不是整個帳戶的支出上限。\n\nBudgets 有多種類型。除了成本預算（以金額為基礎）與使用量預算(以時間、GB、\n傳輸量為基礎)之外，也能設定保留執行個體或 Savings Plans 的覆蓋率預算、使用率\n預算。使用含動作的 Budget（Budgets Actions）時，可在超過臨界值時附加 IAM\n政策以停止特定使用者的額外資源建立、停止特定 EC2 等自動處置，但為避免誤觸發\n造成業務影響，在正式環境啟用前先在驗證環境確認行為的運作較為理想。Cost Explorer\n負責成本的分析與趨勢掌握，Budgets 負責以臨界值為基礎的監控與通知，角色分工\n如此。\n\n在 CLF-C02 中，題目會以「偵測 AWS 過度使用的服務是什麼」「不僅依實績值，也能\n以預測值設定警示的服務是什麼」等形式出題。誤答模式中會放入「Cost Explorer\n(負責分析)」「CloudWatch(負責指標監控)」，需區分各自的守備範圍來理解。\nSAA-C03 以後，與 Cost Anomaly Detection（以機器學習偵測成本異常）的區分使用、\n使用 Organizations 集中組織整體預算、含動作的 Budget 的權限設計都會被深入出題。\n\nAmazon Bedrock 另有一項特定用途的 AI 成本預算功能。如果 AWS Organizations 已啟用所有功能及 SCP，管理帳戶就能建立涵蓋全部 Bedrock 模型的帳戶層級預算，並視需要篩選連結帳戶。達到預算的 100% 時，AWS Budgets 透過服務控制政策 (SCP) 封鎖適用成員帳戶新的推論請求。管理帳戶的使用不會遭封鎖，已在執行中的批次推論或 Provisioned Throughput 等工作仍可能繼續。封鎖可能延遲數分鐘，期間的用量仍會計費，因此這不是即時的帳戶整體支出上限。普通預算通知仍不會停止計費。\n\n更正說明（2026-12-11）：釐清低額預算的通知用途與延遲，並區分一般通知與另行設定的 Budget Actions。依據見下方的費用管理與 Budget Actions 官方文件。",
     "officialDocs": [
       {
         "label": "AWS Budgets (AWS 官方)",
@@ -582,6 +591,14 @@
       {
         "label": "設定 Budget Actions（AWS 官方文件）",
         "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html"
+      },
+      {
+        "label": "使用 AI 成本預算封鎖 Amazon Bedrock 用量",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-action-block-bedrock.html"
+      },
+      {
+        "label": "AI 成本治理與封鎖延遲",
+        "url": "https://aws.amazon.com/blogs/aws-cloud-financial-management/ai-cost-governance/"
       }
     ]
   },
