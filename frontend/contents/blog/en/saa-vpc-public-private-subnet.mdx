@@ -17,60 +17,77 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-02"
+updatedAt: "2026-12-28"
 ---
 
 # VPC Public Subnets and Private Subnets for SAA Candidates
 
-To answer networking questions on the SAA exam, you need to understand how a VPC, subnets, route tables, Internet Gateways, and NAT Gateways relate to each other.
+Suppose you want to migrate a public learning website to EC2 without exposing the application servers directly to the internet. Which subnet belongs to each resource? Knowing that a frontend is public and a backend is private is not enough. This original, fictional two-AZ exercise walks through routes, addresses, access rules and connection requirements. The reader should be able to explain both a working connection and its failure modes from the same routing table without provisioning production resources.
 
 ![An internet-facing ALB in public subnets forwards traffic to application targets in private subnets.](/images/blog/saa-vpc-public-private-subnet/subnet-layout.en-240.jpg)
 
-## Summary
+## Read the routes before naming the resources
 
-A Public Subnet hosts resources that need to be reachable from the internet. A Private Subnet hosts resources that should not be reachable directly from outside.
+A VPC is a logically isolated network on AWS. Each subnet belongs to one Availability Zone (AZ), so distributing application servers across two AZs requires separate subnets. For an ordinary IPv4 subnet, AWS reserves the first four and the last address; a /24 usually has 251 assignable addresses out of 256. Different rules can apply to brought-in IPv4 address ranges. See [subnet sizing](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html).
 
-## What is a VPC
+A public subnet has a direct route to an Internet Gateway in its associated route table. A name such as Public does not determine reachability or automatically expose every EC2 instance. An instance communicating directly over public IPv4 normally needs a public IPv4 address or an Elastic IP, applicable security group and network ACL rules, and a route covering the actual destination. That route need not cover every address: a more specific public network route can work for its destinations instead of 0.0.0.0/0. IPv6 requires separate checks for publicly routable IPv6 addresses and appropriate routes. See [Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html).
 
-A VPC is a virtual network you create on AWS. It is the foundation where you place resources such as EC2, RDS, and ALB.
+A private subnet has no direct route to an Internet Gateway. Its resources can still accept connections forwarded by an ALB, initiate outbound connections through other routes, or communicate through private connectivity. An isolated subnet has no routes outside the VPC. Actual security depends on the available path and access rules; allocating a public IPv4 address to an instance in a private subnet does not create a missing internet route.
 
-For a small serverless MVP built only with S3, DynamoDB, Lambda, and API Gateway, you may not need a VPC at all. The contact Lambda on this site only accesses DynamoDB, so a setup without VPC attachment is simpler.
+## Fictional design: readers enter, application servers stay private
 
-## What is a Public Subnet
+Consider a learning API in VPC 10.42.0.0/16. Readers access HTTPS on port 443, applications listen on port 8080, and the application servers need to download updates. The requirement is a two-AZ deployment without public IPs on the EC2 application servers and with the ALB as the only public entry point. This is a worked design exercise, not an observation from this site's production environment.
 
-A Public Subnet is a subnet whose route table has a route to an Internet Gateway. You typically place internet-facing ALBs or bastion-style EC2 instances here.
+| Location | Subnet | Default IPv4 route and role |
+| --- | --- | --- |
+| AZ A public | 10.42.10.0/24 | 0.0.0.0/0 → Internet Gateway; ALB, Zonal NAT Gateway A |
+| AZ B public | 10.42.20.0/24 | 0.0.0.0/0 → Internet Gateway; ALB, Zonal NAT Gateway B |
+| AZ A private | 10.42.110.0/24 | 0.0.0.0/0 → NAT Gateway A; application |
+| AZ B private | 10.42.120.0/24 | 0.0.0.0/0 → NAT Gateway B; application |
 
-Note that placing a resource in a Public Subnet does not automatically expose it to the internet. Public IP assignment, route tables, and security groups all play a role.
+All route tables in this example retain the AWS-provided 10.42.0.0/16 → local route so the ALB can reach its targets by internal address. Routing applies longest-prefix matching, not the default route for every destination. The local route target is not immutable: appropriate route tables can replace it with a supported appliance or endpoint target for traffic inspection and restore it afterward. This exercise has no inspection requirement, so keep the existing local route. See [subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html).
 
-## What is a Private Subnet
+The ALB security group accepts TCP 443 from readers and permits outbound traffic to the applications on 8080. The application security group accepts 8080 only from the ALB security group, including health checks on the same port, and allows the required outbound update requests. Network ACLs must permit the required traffic in both directions, including ephemeral response ports. Security groups are stateful, so responses to permitted connections do not need another rule; ACLs are stateless. Restricting port 8080 to the ALB group rather than every source preserves the intended access boundary. See [ALB security groups](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html).
 
-![A route lets EC2 in a private subnet initiate outbound traffic through a public NAT Gateway and an Internet Gateway.](/images/blog/saa-vpc-public-private-subnet/private-egress.en-240.jpg)
+## Choose an outbound path based on the destination
 
-A Private Subnet holds resources you do not want reachable directly from the internet. Common examples are application servers and RDS databases.
+![IPv4 outbound example: private EC2 initiates a connection through a Zonal NAT Gateway in the public subnet and an Internet Gateway.](/images/blog/saa-vpc-public-private-subnet/private-egress.en-240.jpg)
 
-When an EC2 instance in a Private Subnet needs to make outbound calls (for example, to download updates), you use a NAT Gateway or similar. NAT Gateway tends to add fixed monthly cost, so be careful with it in a personal MVP.
+The figure shows the traditional Zonal NAT Gateway pattern. A public Zonal NAT Gateway in each AZ is placed in a public subnet in that AZ, has an Elastic IP, and uses the Internet Gateway. Private instances initiate connections; this does not let arbitrary hosts on the internet initiate new connections to them.
 
-## Key points the SAA exam asks
+Compare a Regional NAT Gateway: it is a standalone regional resource with its own route table and multi-AZ NAT capability. It does not require a public subnet to host it. If this example changes to a Regional NAT Gateway, both application route tables can point to the same NAT ID while readers still reach the original ALB. Do not treat the diagram's zonal public-subnet layout as a requirement for regional NAT. See [Regional NAT Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html).
 
-- A Public Subnet has a route to an Internet Gateway
-- Resources in a Private Subnet are not directly reachable from the internet
-- A NAT Gateway is used for outbound traffic from a Private Subnet
-- RDS is generally placed in a Private Subnet
-- In a Multi-AZ setup, subnets are also spread across multiple AZs
+If the only required update destinations are S3 or DynamoDB in the same Region, consider a Gateway VPC Endpoint. The relevant service prefix-list route is more specific than the default route, so those requests do not need NAT. Gateway endpoints have no additional hourly or data-processing charge, although the service itself can still incur charges; interface endpoints for other services have their own pricing. For outbound-only public IPv6 connectivity, consider a publicly routable IPv6 address and ::/0 → egress-only Internet Gateway. This prevents unsolicited internet-initiated IPv6 connections. Do not blindly apply the IPv4 NAT design to every outbound requirement. See [routing options](https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html) and [egress-only Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html).
 
-## Practical notes
+NAT charges should be considered before choosing the architecture. NAT Gateway billing includes available hours and processed gigabytes, rather than a fixed monthly charge regardless of throughput. Regional NAT billing has conditions such as the AZs it serves. Compare billable hours by AZ, data processing and applicable data transfer charges. Do not sacrifice a stated two-AZ availability requirement solely to save costs, but if S3 is the only private-host destination, check whether a gateway endpoint removes the need for NAT entirely. Use current pricing for the selected Region from [NAT gateway pricing](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html) and [Amazon VPC pricing](https://aws.amazon.com/vpc/pricing/).
 
-VPC design is hard to change after the fact. Plan CIDR ranges, subnet splits, AZs, route tables, and security groups carefully from the start.
+## Check four expected outcomes
 
-For a beginner working on personal projects, it is safer to avoid unnecessary VPC attachments and NAT Gateways. If you create them for learning, plan the cleanup steps from the beginning.
+Start by checking the actual associated route table for each subnet, not just the main route table. Then review ALB target-group health-check ports, application security groups, paths and network ACL rules. The following is an offline exercise with two positive and two negative expectations; no AWS resources have been tested.
 
-## Related terms
+| Test | Expected outcome |
+| --- | --- |
+| A reader requests the ALB via HTTPS 443 | Response 200 when targets are healthy and certificate and rules are correct |
+| Private EC2 contacts the permitted update destination on TCP 443 | Outbound via the same-AZ NAT, with return traffic delivered to the server |
+| A reader directly connects to private EC2 on port 8080 from the internet | The direct connection cannot succeed |
+| Remove the default NAT route from the AZ A private route table with no other applicable route | Public internet updates fail in AZ A, internal forwarding can continue, AZ B is unaffected by that route change |
 
-- [Amazon VPC](/terms/vpc)
-- [Elastic Load Balancing](/terms/elb)
-- [Amazon RDS](/terms/rds)
+Distinguish DNS errors, a missing network path, and an application that cannot respond. When an ALB target is unhealthy, check the target health-check port and source group rather than temporarily opening all sources. When a private host cannot download updates, inspect its associated route table, NAT-to-internet path and access rules. For a real lab, record exact inputs, route configuration and observed results, and remove unused billable resources. This exercise teaches the reader to isolate failures without discarding the security boundary.
 
-## Read next
+## Learn alongside the networking resources
 
-- [Security Group vs. NACL](/comparisons/security-group-vs-nacl)
-- [Three-Tier Web App in a VPC](/architectures/three-tier-vpc)
+This article is about deciding reachability and the appropriate outbound path, not a complete deployment tutorial. Read [Security Group vs. NACL](/en/comparisons/security-group-vs-nacl) to reason about return traffic, then use [Three-Tier Web App in a VPC](/en/architectures/three-tier-vpc) to check the application and database security groups. A purely static site or a Lambda function only calling DynamoDB might not need a customer-created VPC or attachment to one, so do not keep an unnecessary NAT gateway merely for learning.
+
+## Related Terms
+
+- [Amazon VPC](/en/terms/vpc)
+- [Elastic Load Balancing](/en/terms/elb)
+- [Amazon RDS](/en/terms/rds)
+
+## Corrections
+
+### 2026-12-28
+
+- Corrected and aligned subnet routing guidance: the Japanese edition previously said local route targets cannot be modified, but supported route tables allow replacement and restoration. Internet connectivity depends on the selected destination route, addresses and access rules, not a universal IPv4 default-route requirement. The public-subnet NAT layout is a zonal public NAT pattern; Regional NAT Gateway does not require a public subnet.
+
+Sources: [Subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html) / [Regional NAT Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html) / [Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html).
