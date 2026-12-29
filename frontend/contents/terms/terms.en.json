@@ -2323,9 +2323,9 @@
       "Avoid routine use of AdministratorAccess",
       "Do not commit AWS access keys to GitHub"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-28",
     "locale": "en",
-    "practicalNote": "AWS Identity and Access Management (IAM) is a service for authenticating and authorizing access to AWS resources. By combining the four elements of IAM users, IAM groups, IAM roles, and IAM policies, it controls \"who is allowed to perform which operations against which AWS resources\". IAM policies are written in JSON and specify Action (API operations to allow or deny), Resource (target resources), and Condition (additional conditions).\n\nIAM roles are a mechanism for delegating permissions not directly to IAM users but to AWS services (EC2, Lambda, etc.), other AWS accounts, or external identity federation (SAML / OIDC). For example, when a Lambda function writes an object to S3, instead of hard-coding access keys in the function, you assign an IAM role with PutObject permission for S3 to the Lambda. This reduces the risk of access key leakage and also lowers the operational burden of key rotation.\n\nIn CLF-C02, frequent topics include the differences between the root user and IAM users, the importance of MFA, the principle of least privilege, and permission delegation via IAM roles. From SAA-C03 onward, more advanced design topics are asked, such as designing trust policies for cross-account access, the priority among IAM policies and S3 bucket policies / KMS key policies, and organization-wide single sign-on using IAM Identity Center. IAM itself incurs no additional charges, but permission mistakes can lead to unintended resource creation or unintended API calls that result in billing incidents, so the importance of operational design is high.",
+    "practicalNote": "AWS Identity and Access Management (IAM) is a service for authenticating and authorizing access to AWS resources. By combining the four elements of IAM users, IAM groups, IAM roles, and IAM policies, it controls \"who is allowed to perform which operations against which AWS resources\". IAM policies are written in JSON and specify Action (API operations to allow or deny), Resource (target resources), and Condition (additional conditions).\n\nIAM roles are a mechanism for delegating permissions not directly to IAM users but to AWS services (EC2, Lambda, etc.), other AWS accounts, or external identity federation (SAML / OIDC). For example, when a Lambda function writes an object to S3, instead of hard-coding access keys in the function, you assign an IAM role with PutObject permission for S3 to the Lambda. This reduces the risk of access key leakage and also lowers the operational burden of key rotation.\n\nIn CLF-C02, frequent topics include the differences between the root user and IAM users, the importance of MFA, the principle of least privilege, and permission delegation via IAM roles. From SAA-C03 onward, more advanced design topics are asked, such as designing trust policies for cross-account access, the priority among IAM policies and S3 bucket policies / KMS key policies, and organization-wide single sign-on using IAM Identity Center. IAM itself incurs no additional charges, but permission mistakes can lead to unintended resource creation or unintended API calls that result in billing incidents, so the importance of operational design is high.\n\nIAM Access Analyzer is separate from IAM itself: external access findings are available at no additional charge, while internal and unused access analyzers normally have their own pricing. Since December 11, 2026, an eligible account that turns off IAM role manager receives a one-time, no-cost unused access analyzer for 120 days; the original 90-day offer is extended to 120 days from the analyzer's initial creation date. This applies in commercial AWS Regions. Findings identify unused access, not automatic permission changes. When the offer expires, AWS removes the analyzer and its findings, not the roles or their permissions; self-created unused access analyzers follow standard pricing.\n\nIAM cross-organization delegation and access (CODA) is an opt-in approach for eligible AWS Support plan providers to request scoped, time-bound access to customer accounts (not an alternative to ordinary cross-account roles or GitHub OIDC). Customers approve the scope and duration; roles are deployed through CloudFormation, including StackSets for an organization or organizational units, with temporary AWS STS credentials and CloudTrail audit records. Revoking approval prevents new grants, but existing sessions can remain valid for up to one hour. Review the provider prerequisites before considering enrollment.",
     "officialDocs": [
       {
         "label": "What is AWS Identity and Access Management (AWS Official Documentation)",
@@ -2338,6 +2338,22 @@
       {
         "label": "IAM Security Best Practices (AWS Official Documentation)",
         "url": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/best-practices.html"
+      },
+      {
+        "label": "120-day no-cost analyzer (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/iam-extends-no-cost-analyzer/"
+      },
+      {
+        "label": "IAM Access Analyzer pricing",
+        "url": "https://aws.amazon.com/iam/access-analyzer/pricing/"
+      },
+      {
+        "label": "What is CODA (AWS Official Documentation)",
+        "url": "https://docs.aws.amazon.com/coda/latest/userguide/what-is-coda.html"
+      },
+      {
+        "label": "CODA provider prerequisites",
+        "url": "https://docs.aws.amazon.com/coda/latest/userguide/provider-prerequisites.html"
       }
     ]
   },
@@ -2649,9 +2665,9 @@
       "Require MFA on the management account",
       "Use SCPs to restrict risky regions or services"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-28",
     "locale": "en",
-    "practicalNote": "AWS Organizations is a service for centrally managing multiple AWS accounts as a single organization. Under the organization, organizational units (OUs) can be created, with member accounts placed beneath them. Organizing accounts in a hierarchical structure makes it easier to manage them by purpose (production, staging, sandbox), department, or project.\n\nMajor features include the programmatic creation of new AWS accounts, the use of Service Control Policies (SCPs) to enforce upper-bound access permissions across the entire organization or specific OUs, consolidated billing that aggregates the bills of all member accounts under the management account, and centralized deployment and aggregation of services such as AWS CloudTrail, AWS Config, Security Hub, and GuardDuty across the entire organization.\n\nA typical use case is serving as the foundation for a multi-account strategy used by enterprises and individual developers who operate multiple accounts. For example, production workloads and development or testing workloads can be separated into different accounts, with SCPs structurally preventing access from the development account to production resources. From a pricing perspective, Organizations itself is available at no additional cost, and consolidated billing allows Reserved Instances, Savings Plans, and free tier benefits to be shared and optimized across the entire organization, which simplifies cost management in multi-account operations.",
+    "practicalNote": "AWS Organizations is a service for centrally managing multiple AWS accounts as a single organization. Under the organization, organizational units (OUs) can be created, with member accounts placed beneath them. Organizing accounts in a hierarchical structure makes it easier to manage them by purpose (production, staging, sandbox), department, or project.\n\nMajor features include the programmatic creation of new AWS accounts, the use of Service Control Policies (SCPs) to enforce upper-bound access permissions across the entire organization or specific OUs, consolidated billing that aggregates the bills of all member accounts under the management account, and centralized deployment and aggregation of services such as AWS CloudTrail, AWS Config, Security Hub, and GuardDuty across the entire organization.\n\nA typical use case is serving as the foundation for a multi-account strategy used by enterprises and individual developers who operate multiple accounts. For example, production workloads and development or testing workloads can be separated into different accounts, with SCPs structurally preventing access from the development account to production resources. From a pricing perspective, Organizations itself is available at no additional cost, and consolidated billing allows Reserved Instances, Savings Plans, and free tier benefits to be shared and optimized across the entire organization, which simplifies cost management in multi-account operations.\n\nMulti-party approval (MPA) can optionally protect the primary email address of an Organizations management account. A management-account root user or authorized IAM role initiates the change, verification of the new email starts the approval process, and an approval team using IAM Identity Center must approve it even if root initiated the request. Without approval within 24 hours, the address remains unchanged. The feature is available without additional charge in commercial AWS Regions, supports audit trails, and is not a reason to use root for routine operations.\n\nA self-closed AWS account can now be reopened through self-service during its 90-day post-closure period if there was no outstanding balance at closure and a valid payment method remains on file. Traditional accounts use the root-user console; accounts using the new AWS experience use AWS Settings. A member account closed by its management account must instead be reopened via the management account contacting AWS Support; accounts closed by AWS also require Support. An SCP may prevent a member account from reopening itself, and its management account must be active. Billing resumes after reopening; not all resources necessarily return. Direct self-service is available in commercial AWS Regions, not AWS GovCloud (US) or China.",
     "officialDocs": [
       {
         "label": "What is AWS Organizations (AWS Official Documentation)",
@@ -2660,6 +2676,18 @@
       {
         "label": "AWS Organizations (AWS Official)",
         "url": "https://aws.amazon.com/jp/organizations/"
+      },
+      {
+        "label": "MPA for primary email changes (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/multi-party-approval-primary-email/"
+      },
+      {
+        "label": "Self-service account reopening (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-account-management-self-service-reopening/"
+      },
+      {
+        "label": "Reopening an AWS account (AWS Official Documentation)",
+        "url": "https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-reopening.html"
       }
     ]
   },

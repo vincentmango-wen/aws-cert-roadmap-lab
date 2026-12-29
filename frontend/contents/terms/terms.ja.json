@@ -2323,9 +2323,9 @@
       "AdministratorAccessの常用を避ける",
       "AWSアクセスキーをGitHubにコミットしない"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-28",
     "locale": "ja",
-    "practicalNote": "AWS Identity and Access Management（IAM）は、AWS リソースへのアクセスを認証・認可する\nためのサービスである。IAM ユーザー、IAM グループ、IAM ロール、IAM ポリシーという\n4 つの要素を組み合わせて、「誰が、どの AWS リソースに対して、どの操作を許可されているか」\nを制御する。IAM ポリシーは JSON 形式で記述し、Action（許可・拒否する API 操作）と\nResource（対象リソース）と Condition（追加条件）を指定する。\n\nIAM ロールは、IAM ユーザーに直接付与するのではなく、AWS サービス（EC2、Lambda など）、\n別 AWS アカウント、外部 ID 連携（SAML / OIDC）などに対して権限を委任する仕組みである。\nたとえば Lambda 関数が S3 にオブジェクトを書き込む場合、関数にアクセスキーを直書きする\nのではなく、S3 への PutObject 権限を持つ IAM ロールを Lambda に割り当てて利用する。\nこれによりアクセスキーの漏洩リスクを抑え、キーローテーションの運用負荷も減らせる。\n\nCLF-C02 では root ユーザーと IAM ユーザーの違い、MFA の重要性、最小権限の原則、IAM\nロールによる権限委任が頻出論点となる。SAA-C03 以降ではクロスアカウントアクセスにおける\n信頼ポリシーの設計、IAM ポリシーと S3 バケットポリシー・KMS キーポリシーの優先順位、\nIAM Identity Center を使った組織横断のシングルサインオンなど、より踏み込んだ設計が\n問われる。IAM 自体の利用に追加料金はかからないが、権限ミスによる不要リソース作成や\n意図しない API 呼び出しは課金事故につながるため、運用設計の重要度は高い。",
+    "practicalNote": "AWS Identity and Access Management（IAM）は、AWS リソースへのアクセスを認証・認可する\nためのサービスである。IAM ユーザー、IAM グループ、IAM ロール、IAM ポリシーという\n4 つの要素を組み合わせて、「誰が、どの AWS リソースに対して、どの操作を許可されているか」\nを制御する。IAM ポリシーは JSON 形式で記述し、Action（許可・拒否する API 操作）と\nResource（対象リソース）と Condition（追加条件）を指定する。\n\nIAM ロールは、IAM ユーザーに直接付与するのではなく、AWS サービス（EC2、Lambda など）、\n別 AWS アカウント、外部 ID 連携（SAML / OIDC）などに対して権限を委任する仕組みである。\nたとえば Lambda 関数が S3 にオブジェクトを書き込む場合、関数にアクセスキーを直書きする\nのではなく、S3 への PutObject 権限を持つ IAM ロールを Lambda に割り当てて利用する。\nこれによりアクセスキーの漏洩リスクを抑え、キーローテーションの運用負荷も減らせる。\n\nCLF-C02 では root ユーザーと IAM ユーザーの違い、MFA の重要性、最小権限の原則、IAM\nロールによる権限委任が頻出論点となる。SAA-C03 以降ではクロスアカウントアクセスにおける\n信頼ポリシーの設計、IAM ポリシーと S3 バケットポリシー・KMS キーポリシーの優先順位、\nIAM Identity Center を使った組織横断のシングルサインオンなど、より踏み込んだ設計が\n問われる。IAM 自体の利用に追加料金はかからないが、権限ミスによる不要リソース作成や\n意図しない API 呼び出しは課金事故につながるため、運用設計の重要度は高い。\n\nIAM Access AnalyzerはIAM自体とは区別する。外部アクセスの分析は追加料金なしだが、内部アクセスと未使用アクセスの分析には通常それぞれの料金体系がある。2026年12月11日以降、IAM role managerを無効化した対象アカウントには、1回限り120日間、未使用アクセスのアナライザーが無償で提供される。従来の90日間の対象も、当初のアナライザー作成日から120日間に延長される。対象は商用AWSリージョンであり、検出結果は未使用アクセスを示すだけで、権限は自動で変更しない。期限になるとAWSがアナライザーと検出結果を削除するが、ロールや権限は変更しない。自分で作成した未使用アクセスのアナライザーには通常の料金が適用される。\n\nIAM cross-organization delegation and access（CODA）は、対象AWS Supportプランのプロバイダーが顧客アカウントへの範囲と期限を限定したアクセスを申請できるオプトイン機能である。一般的なクロスアカウントロールやGitHub OIDCの代替ではない。顧客が範囲と期間を承認し、CloudFormationでロールを展開する（組織やOUにはStackSetsを利用可能）。AWS STSの一時認証情報でアクセスし、CloudTrailで監査できる。承認を取り消すと新規の許可は停止するが、既存セッションは最長1時間有効な場合がある。導入前にプロバイダーの前提条件を確認する。",
     "officialDocs": [
       {
         "label": "AWS Identity and Access Management とは（AWS公式ドキュメント）",
@@ -2338,6 +2338,22 @@
       {
         "label": "IAM のセキュリティのベストプラクティス（AWS公式ドキュメント）",
         "url": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/best-practices.html"
+      },
+      {
+        "label": "120日間の無償アナライザー（AWS公式発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/iam-extends-no-cost-analyzer/"
+      },
+      {
+        "label": "IAM Access Analyzerの料金",
+        "url": "https://aws.amazon.com/iam/access-analyzer/pricing/"
+      },
+      {
+        "label": "CODAとは（AWS公式ドキュメント）",
+        "url": "https://docs.aws.amazon.com/coda/latest/userguide/what-is-coda.html"
+      },
+      {
+        "label": "CODAのプロバイダー前提条件",
+        "url": "https://docs.aws.amazon.com/coda/latest/userguide/provider-prerequisites.html"
       }
     ]
   },
@@ -2649,9 +2665,9 @@
       "管理アカウントのMFAを必須にする",
       "SCPで危険なリージョンやサービスを制限できる"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-28",
     "locale": "ja",
-    "practicalNote": "AWS Organizations は、複数の AWS アカウントを 1 つの組織として一元管理するための\nサービスである。組織（Organization）の下に組織単位（OU: Organizational Unit）を\n作成し、その配下にメンバーアカウントを配置できる。アカウントを階層構造で整理する\nことで、用途別（本番・検証・サンドボックス）・部門別・プロジェクト別といった切り口で\n管理しやすくなる。\n\n主要な機能としては、新規 AWS アカウントのプログラム的な作成、サービスコントロール\nポリシー（SCP: Service Control Policy）による組織全体やOU 単位のアクセス権限の\n上限制御、すべてのメンバーアカウントの請求を組織の管理アカウントに集約する一括請求\n（Consolidated Billing）、AWS CloudTrail / AWS Config / Security Hub / GuardDuty\nなどの組織全体への一括展開と集約管理が挙げられる。\n\n典型的なユースケースは、企業や個人開発者が複数アカウントを使い分けるマルチアカウント\n戦略の基盤として用いるケースである。たとえば本番ワークロードと開発・検証ワークロードを\n別アカウントに分離し、SCP で開発アカウントから本番リソースへのアクセスを構造的に\n禁止する、といった統制が組める。料金面では、Organizations 自体は追加料金なしで利用\nでき、一括請求によりリザーブドインスタンスや Savings Plans、無料利用枠が組織全体で\n共有・最適化されるため、複数アカウント運用時のコスト管理が単純化される。",
+    "practicalNote": "AWS Organizations は、複数の AWS アカウントを 1 つの組織として一元管理するための\nサービスである。組織（Organization）の下に組織単位（OU: Organizational Unit）を\n作成し、その配下にメンバーアカウントを配置できる。アカウントを階層構造で整理する\nことで、用途別（本番・検証・サンドボックス）・部門別・プロジェクト別といった切り口で\n管理しやすくなる。\n\n主要な機能としては、新規 AWS アカウントのプログラム的な作成、サービスコントロール\nポリシー（SCP: Service Control Policy）による組織全体やOU 単位のアクセス権限の\n上限制御、すべてのメンバーアカウントの請求を組織の管理アカウントに集約する一括請求\n（Consolidated Billing）、AWS CloudTrail / AWS Config / Security Hub / GuardDuty\nなどの組織全体への一括展開と集約管理が挙げられる。\n\n典型的なユースケースは、企業や個人開発者が複数アカウントを使い分けるマルチアカウント\n戦略の基盤として用いるケースである。たとえば本番ワークロードと開発・検証ワークロードを\n別アカウントに分離し、SCP で開発アカウントから本番リソースへのアクセスを構造的に\n禁止する、といった統制が組める。料金面では、Organizations 自体は追加料金なしで利用\nでき、一括請求によりリザーブドインスタンスや Savings Plans、無料利用枠が組織全体で\n共有・最適化されるため、複数アカウント運用時のコスト管理が単純化される。\n\nOrganizationsの管理アカウントでは、プライマリEメールアドレスの変更にmulti-party approval（MPA）を任意で設定できる。管理アカウントのrootユーザー、または許可されたIAMロールが変更を申請し、新しいEメールの検証後に、IAM Identity Centerを利用する承認チームの審査が始まる。rootからの申請でも承認が必要で、24時間以内に承認されなければアドレスは変わらない。商用AWSリージョンで追加料金なく利用でき、監査証跡が残る。日常の操作にrootを使う理由にはならない。\n\n自分で閉鎖したAWSアカウントは、閉鎖時に未払い残高がなく有効な支払い方法が登録されていれば、閉鎖後90日以内にセルフサービスで再開できる。従来のアカウントはrootユーザーでコンソールを利用し、新しいAWSエクスペリエンスのアカウントはAWS Settingsを利用する。管理アカウントが閉鎖したメンバーアカウントは、管理アカウントからAWS Supportに問い合わせる必要がある。AWSが閉鎖したアカウントもSupportへの問い合わせが必要である。メンバー自身の再開はSCPで制限される場合があり、管理アカウントが有効でなければならない。再開後は課金が再開し、すべてのリソースが復元されるとは限らない。直接のセルフサービスは商用AWSリージョン向けで、AWS GovCloud（US）と中国は対象外である。",
     "officialDocs": [
       {
         "label": "AWS Organizations とは（AWS公式ドキュメント）",
@@ -2660,6 +2676,18 @@
       {
         "label": "AWS Organizations（AWS公式）",
         "url": "https://aws.amazon.com/jp/organizations/"
+      },
+      {
+        "label": "プライマリEメール変更のMPA（AWS公式発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/multi-party-approval-primary-email/"
+      },
+      {
+        "label": "アカウントのセルフサービス再開（AWS公式発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-account-management-self-service-reopening/"
+      },
+      {
+        "label": "AWSアカウントの再開（AWS公式ドキュメント）",
+        "url": "https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-reopening.html"
       }
     ]
   },
