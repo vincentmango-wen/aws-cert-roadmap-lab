@@ -16,7 +16,7 @@ afterAll(() => {
 });
 
 const cases = [
-  ["clf-shared-responsibility-model", "2026-08-02"],
+  ["clf-shared-responsibility-model", "2026-12-29"],
   ["clf-aws-global-infrastructure", "2026-12-24"],
   ["clf-aws-pricing-basics", "2026-12-24"],
   ["clf-iam-basics", "2026-11-21"],
