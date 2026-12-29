@@ -14,7 +14,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-11-20"
-updatedAt: "2026-11-20"
+updatedAt: "2026-12-29"
 ---
 
 # AgentCore tool authorization and Guardrails: deciding what can run and what can be shown
@@ -41,6 +41,14 @@ Customer A asks about Customer B's order. This design verifies identity and owne
 Customer A asks about their own order. Authorization passes, and the read-only tool runs, but its result mistakenly includes an email address. If the AgentCore Gateway policy detects the email through a guardrail and its `suppressOutput` condition matches, the Gateway withholds the entire tool response from the caller. It does not send the shipping status with only the email masked. The assistant says it cannot display the result. The tool already ran and is not rolled back.
 
 An application can separately use Amazon Bedrock Guardrails to mask personal information in a reply. That is not the same as Gateway suppression. Detection is not a guarantee and does not replace least privilege, removing unnecessary fields at the source, or keeping raw results out of logs.
+
+### Alternative: retain the order status while masking the email
+
+For a compatible MCP target, consider a separate policy design using `redactOutput`. Suppose the authorized tool returns the synthetic text `Order ORD-1001: shipped; email: shopper@example.com`. Configure a response-side check for `EMAIL` using Amazon Bedrock Guardrails SensitiveInformation. If that email is detected and can be masked, the caller gets `Order ORD-1001: shipped; email: {EMAIL}`. The useful status is retained unlike the whole-result suppression in the preceding illustration. If the result contains both text and structured content, cover both copies with appropriate data paths in the same check.
+
+This alternative applies to the named MCP tool action: the Gateway evaluates the final tool result or tool error in an SSE stream, or the single JSON response when not streaming. Progress messages, logging notifications, and server requests are not covered by those output policies; prevent sensitive information from entering them at the source. Do not combine `redactOutput` and `suppressOutput` on the same action to try to obtain both masking and blocking: with suppression present, a redaction finding can deny the response rather than mask it. Masking is not authorization; the original backend identity and ownership check still comes first.
+
+The masking check needs to identify the location of sensitive text. The Tokyo example uses Amazon Bedrock Guardrails; check supported Regions, target types, and compatible guardrail checks before applying the design elsewhere. When needed, a registered third-party provider must support the appropriate location-aware check. AgentCore sends the policy-selected content to that provider for processing under the customer’s agreement with the provider; review its terms and handling of data first. See [Screen streamed responses with guardrails](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-streaming.html) and [Third-party guardrail providers](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-third-party-guardrails.html).
 
 ## AIF-C01 takeaway
 
