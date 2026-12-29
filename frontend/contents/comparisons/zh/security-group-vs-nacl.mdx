@@ -101,6 +101,14 @@ Private Subnet
 
 但在 SAA 準備上，這是 VPC 設計的基礎必修。
 
+### 進階補充：個別安全群組的規則上限（MaxRules）
+
+2026 年 12 月 21 日起，支援的網路介面可為每個安全群組設定自己的 MaxRules。上限分別適用於 IPv4 入站、IPv4 出站、IPv6 入站、IPv6 出站；並不新增或移除規則。未採用時，帳戶層預設每方向 60 條、每個 ENI 5 個安全群組，配額可調整。舊方式的兩項配額乘積不得超過 1,000。
+
+所有附加群組皆採用 MaxRules 時，各自上限的合計仍須在 ENI 的規則配額以內，最多 16 個群組不是預設值。例如假設 ENI 配額為 300，三個群組分別設定 20、100、150，合計 270，可再檢查其他條件；若其中仍有群組未設定 MaxRules，就不能用這個算法。混用期間仍按完整帳戶層規則配額計算，且任何個別上限不能高於該配額。完成變更後查核 `MaxRulesUpdate` 為 `modify-complete`，而不是僅看到提交成功。此功能適用於支援的 AWS 資源網路介面，本身不另收費；與 NACL 的比對規則無關。
+
+參考：[MaxRules 設定與遷移](https://docs.aws.amazon.com/vpc/latest/userguide/set-security-group-max-rules.html)、[VPC 配額](https://docs.aws.amazon.com/general/latest/gr/vpc-service.html)、[功能公告](https://aws.amazon.com/about-aws/whats-new/2026/12/custom-rule-limits/)。
+
 ## 常見誤解
 
 ### 錯誤 1：以為 Security Group 可以撰寫拒絕規則

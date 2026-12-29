@@ -4,6 +4,12 @@ import type { ArticleCandidate } from "../../types";
 export function beforeIssue443Corrections(articles: ArticleCandidate[]): ArticleCandidate[] {
   const historical = structuredClone(articles);
   for (const article of historical) {
+    if (article.kind === "comparison" && (article.id === "cmp-006" || article.id === "cmp-008")) {
+      for (const translation of Object.values(article.translations)) {
+        translation.updatedAt = "2026-06-21";
+      }
+      continue;
+    }
     const updatedAt = article.kind === "architecture" && article.id === "arc-010"
       ? "2026-11-17"
       : article.kind === "blog" && (article.id === "blog-024" || article.id === "blog-025") ? "2026-08-20"

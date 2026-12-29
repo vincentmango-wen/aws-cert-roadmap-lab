@@ -3512,9 +3512,9 @@
       "Do not open admin ports to 0.0.0.0/0",
       "Do not place private resources in public subnets"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-29",
     "locale": "en",
-    "practicalNote": "Amazon VPC is a service that creates a logically isolated network space (a virtual private cloud) within an AWS account. The address space is defined by a CIDR block (such as 10.0.0.0/16), within which multiple subnets (public subnets and private subnets) are partitioned and placed per availability zone. Routing between subnets is controlled by route tables, the exit to the internet is provided by an Internet Gateway, and outbound communication from private subnets is realized through a NAT Gateway. By combining these building blocks, a structure similar to on-premises network designs can be reproduced on AWS.\n\nCommunication control is performed in two layers: Security Groups (instance-level, stateful, allow-only rules) and Network ACLs (subnet-level, stateless, supporting both allow and deny rules). Security Groups define, in an allow-list style, where traffic may enter and exit an instance, while Network ACLs handle coarser control at the subnet level. The two are used together, with a common configuration combining fine-grained control via Security Groups and broader blocking via Network ACLs.\n\nIn practice, a typical design builds a three-tier web architecture on a VPC, placing the ALB in public subnets, EC2 or ECS in private subnets, and RDS in database subnets. To connect multiple VPCs, VPC Peering is used, while Transit Gateway aggregates multiple accounts and multiple VPCs, and VPC Endpoints (Gateway type or Interface type) provide private access to AWS services. Creation of the VPC itself, subnets, route tables, the Internet Gateway, Security Groups, and Network ACLs is free of charge, while charges accrue for NAT Gateways, VPC Endpoints, and data transfer. In CLF-C02, the division of roles among the basic VPC components (subnets, route tables, IGW, NAT, Security Groups, Network ACLs) is repeatedly asked.",
+    "practicalNote": "Amazon VPC is a service that creates a logically isolated network space (a virtual private cloud) within an AWS account. The address space is defined by a CIDR block (such as 10.0.0.0/16), within which multiple subnets (public subnets and private subnets) are partitioned and placed per availability zone. Routing between subnets is controlled by route tables, the exit to the internet is provided by an Internet Gateway, and outbound communication from private subnets is realized through a NAT Gateway. By combining these building blocks, a structure similar to on-premises network designs can be reproduced on AWS.\n\nCommunication control is performed in two layers: Security Groups (instance-level, stateful, allow-only rules) and Network ACLs (subnet-level, stateless, supporting both allow and deny rules). Security Groups define, in an allow-list style, where traffic may enter and exit an instance, while Network ACLs handle coarser control at the subnet level. The two are used together, with a common configuration combining fine-grained control via Security Groups and broader blocking via Network ACLs.\n\nIn practice, a typical design builds a three-tier web architecture on a VPC, placing the ALB in public subnets, EC2 or ECS in private subnets, and RDS in database subnets. To connect multiple VPCs, VPC Peering is used, while Transit Gateway aggregates multiple accounts and multiple VPCs, and VPC Endpoints (Gateway type or Interface type) provide private access to AWS services. Creation of the VPC itself, subnets, route tables, the Internet Gateway, Security Groups, and Network ACLs is free of charge, while charges accrue for NAT Gateways, VPC Endpoints, and data transfer. In CLF-C02, the division of roles among the basic VPC components (subnets, route tables, IGW, NAT, Security Groups, Network ACLs) is repeatedly asked.\n\nSince December 21, 2026, supported network interfaces can use a separate MaxRules limit for each security group instead of raising the account-level quota uniformly. Without MaxRules, the default is 60 rules per direction and five security groups per network interface (adjustable). When all attached groups use MaxRules, their limits are summed against the interface rule quota; up to 16 groups is a maximum, not the default. During a mixed migration, groups still count at the account-level rule quota rather than their smaller individual limits. The feature has no additional charge and does not change stateful, allow-only filtering.",
     "officialDocs": [
       {
         "label": "What is Amazon Virtual Private Cloud (AWS Official Documentation)",
@@ -3523,6 +3523,14 @@
       {
         "label": "Amazon Virtual Private Cloud (AWS Official)",
         "url": "https://aws.amazon.com/jp/vpc/"
+      },
+      {
+        "label": "Set security group MaxRules (AWS official documentation)",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/set-security-group-max-rules.html"
+      },
+      {
+        "label": "Per-group rule limits (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/custom-rule-limits/"
       }
     ]
   },
