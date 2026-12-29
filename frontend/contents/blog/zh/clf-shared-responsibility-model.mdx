@@ -16,65 +16,88 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-02"
+updatedAt: "2026-12-29"
 ---
 
 # 寫給初學者的 AWS 責任共擔模型整理
 
-學習 AWS Cloud Practitioner 時，第一個必須掌握的觀念就是責任共擔模型。它的意思並不是「AWS 會幫你顧好所有事情」，而是讓你清楚分辨 AWS 負責哪些範圍、使用者負責哪些範圍的一套思維框架。
+假設你把一個小型商品目錄放到 AWS，發現資料庫中的商品遭到誤刪。硬體沒有故障，網路也正常，但顧客看到的資料少了一筆。此時 AWS 是否應該替你把商品找回來？如果你答不出來，先不要急著背服務名稱。責任共擔模型要幫你分辨誰管理哪一層、誰決定保護條件，以及出事後由誰執行復原。
 
 ![AWS 保護雲端基礎設施，使用者保護資料並管控權限，例如設定 S3 的存取。](/images/blog/clf-shared-responsibility-model/responsibility-split.zh-240.jpg)
 
-## 結論
+## 先分清楚雲端的安全與雲端中的安全
 
-AWS 負責雲端基礎架構本身的安全，使用者則負責自己在雲端上如何設定、如何使用。
+AWS 負責雲端本身的安全（Security OF the Cloud），包括資料中心、實體設備、電力、網路基礎架構與虛擬化層。使用者不需要進入資料中心替實體伺服器更新韌體。使用者負責的是雲端中的安全（Security IN the Cloud），包括資料分類、權限、應用程式、服務選項以及如何驗證設定符合需求。參考 [AWS 責任共擔模型](https://aws.amazon.com/compliance/shared-responsibility-model/)。
 
-簡單來說，AWS 對「雲端的安全 (Security OF the Cloud)」負責，使用者則對「雲端中的安全 (Security IN the Cloud)」負責。
+這兩個責任不是同一件工作由兩方重複執行。以修補程式管理為例，AWS 更新虛擬化層，使用者仍要管理 EC2 執行個體的客體作業系統與應用程式。當應用程式發生漏洞時，即使底層已經更新，也沒有替使用者修正程式碼。相反地，使用者無須管理 AWS 的實體主機。
 
-## AWS 的責任
+官方模型還區分三類統制。繼承的統制是使用者利用 AWS 已提供的實體及環境控制，例如機房門禁。共享統制是雙方各自管理不同層的工作，例如修補、組態管理與安全教育。使用者特有的統制則與個別業務有關，例如決定哪些資料允許公開、使用什麼權限及保留多久。判斷題目時，不要只看某項工作是不是「安全」，而要問是哪一層的安全。
 
-AWS 負責的範圍包括實體資料中心、硬體、網路基礎架構、虛擬化平台等。使用者不需要也不可能進入資料中心去保護伺服器，這些都由 AWS 管理。
-
-舉例來說，實體伺服器故障處理、資料中心的門禁管理、電力與空調管理，都是 AWS 的責任。
-
-## 使用者的責任
-
-使用者的責任包括 IAM 使用者與 IAM 角色的權限設定、S3 儲存貯體的公開設定、EC2 上的 OS 設定、應用程式漏洞處理，以及所儲存資料的管理等。
-
-舉例來說，如果不小心把 S3 儲存貯體設成公開，基本上就是使用者的設定疏失。即使 AWS 安全地維運 S3 這項服務本身，只要使用者設定錯誤，還是會造成資料外洩。
-
-## 責任範圍會隨服務而改變
+## 不同服務的責任矩陣
 
 ![EC2 的客體作業系統由使用者管理，Lambda 的底層作業系統由 AWS 管理。兩者的資料、權限與應用仍由使用者管理。](/images/blog/clf-shared-responsibility-model/service-boundary.zh-240.jpg)
 
-責任共擔模型的特點是：使用者的責任範圍會依使用的服務不同而變化。
+受管服務減少自行維護底層的工作，但不會抹去使用者的責任。下表將初學者常見的服務放在同一個比較基準。限制在一般自管 EC2、一般 S3 儲存貯體、Amazon RDS 和 Lambda；特殊模式要查各服務的文件。
 
-EC2 仍然要由使用者管理 OS 與中介軟體；而 Lambda、DynamoDB 這類受管服務 (Managed Service)，則可以把大部分的伺服器管理工作交給 AWS。
+| 服務 | AWS 管理的主要範圍 | 使用者須決定與驗證的範圍 |
+| --- | --- | --- |
+| Amazon EC2 | 實體基礎建設、虛擬化、主機層 | 客體作業系統修補、應用程式、Security Group、資料 |
+| Amazon S3 | 物件儲存基礎架構、耐久性設計 | 存取權限、版本、保留、生命週期及復原 |
+| Amazon RDS | 一般 RDS 的 OS 維護、引擎維護及自動備份機制 | DB 帳號、網路、維護時段、升級選項、備份保留和復原驗證 |
+| AWS Lambda | 底層運算、作業系統、擴展及受支援執行環境的更新供應 | 程式碼、相依套件、執行角色、更新模式、容器重建與部署 |
 
-這也是考試常考的重點。服務越偏向受管，使用者就越能脫離基礎架構管理，把精力集中在資料、權限、設定與應用程式上。
+選擇服務時，應先列出業務要求，再決定哪些工作交由 AWS 管理。例如小型關聯式商品目錄不需要自行管理 DB 主機作業系統，因而選擇一般 RDS；這並不表示選擇 RDS 後可以略過備份、網路或維護時段等決策。受管服務發生引擎更新時，使用者仍須評估相容性並驗證應用程式。
 
-## 考試重點
+Lambda 也有條件。對受支援的受管執行環境，Auto 模式由 Lambda 套用更新；Function update 模式要由使用者定期更新函式才能取得更新；Manual 模式由使用者決定使用的執行環境版本。使用容器映像時，AWS 提供更新的基礎映像，但使用者須重建並重新部署函式映像；自訂執行環境的修補也不是自動交由 AWS 負責。參考 [Lambda 執行環境更新責任](https://docs.aws.amazon.com/lambda/latest/dg/runtime-management-configure-settings.html)。
 
-Cloud Practitioner 常會從以下幾個角度出題：
+## 合成案例：誤刪之後如何驗證責任分工
 
-- AWS 負責管理資料中心與實體基礎架構
-- 使用者負責管理 IAM、資料與應用程式設定
-- 在 EC2 中，使用者的責任範圍較大，例如 OS 修補
-- 在受管服務中，AWS 負責管理的範圍會擴大
+以下是教學用的假設情境，不表示本站已部署這套資料庫，也不表示 AWS 已實際執行任何操作。假設商品目錄使用一般 RDS DB instance，應用程式在私有網路存取 DB；需求是保留最近七天可用的自動備份，復原時不得覆寫現行資料庫，並且只允許應用程式的 Security Group 連接 DB 連接埠。若有資料損毀或權限錯誤，必須知道如何證明資料可找回，而不是只確認 RDS 狀態為 Available。
 
-## 實務上的注意事項
+| 合成時間／條件 | 資料與動作 | 預期可驗證結果 |
+| --- | --- | --- |
+| 10:00 | 新增商品 ID 101，庫存 8 | 查詢 ID 101 得 8 |
+| 10:15 | 操作者誤刪 101 | 原 DB 查不到該商品 |
+| 選擇 10:14 | 先確認時間位於可還原範圍，再復原到新的 DB instance | 新 DB 預期可查到 101、庫存 8 |
+| 權限負例 | 從未核准的來源嘗試連線新 DB | 存取被阻擋，不應開放所有來源來通過實驗 |
 
-實務上的重點不是「用 AWS 就安全」，而是「有沒有把 AWS 安全地設定好」。特別是 IAM、S3、Security Group、CloudWatch Logs，都是初學者容易出包的地方。
+此案例拒絕兩個替代做法。第一，不使用「RDS 是受管服務」作為不設定備份的理由。一般 RDS DB instance 的保留期可為 0–35 天，0 會關閉自動備份，但有 read replica 的來源 DB instance 不可以設定 0，RDS Custom for Oracle 也不可以設 0；Multi-AZ DB cluster 的限制為 1–35 天，無法關閉自動備份。由 0 改為非 0 或反向變更一般 DB instance 的設定會中斷服務，不能在正式環境隨意切換。依據 [RDS 備份保留期間](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html) 與 [CreateDBInstance 限制](https://docs.aws.amazon.com/cli/latest/reference/rds/create-db-instance.html)。
 
-本網站的設計也遵循這個原則：S3 不直接對外公開，而是透過 CloudFront OAC 提供；GitHub Actions 的 IAM 權限也限縮在 S3 部署與 CloudFront Invalidation 兩項。
+第二，不要直接把復原成品當成正式資料庫。先對照可還原的最早、最晚時間，確認 10:14 位於範圍內，再建立獨立復原目標。檢查資料筆數、商品 ID 及庫存之外，也核對網路與權限設定。復原可能需要時間且新增 DB 會計費，應於取得許可後才執行並在驗證結束後清理測試資源。參考 [RDS 復原至指定時間](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_RestoreDBInstanceToPointInTime.html)。
 
-## 相關用語
+可以先在獲准讀取的測試帳戶檢查現有設定，不需要執行寫入：
 
-- [IAM](/terms/iam)
-- [Amazon S3](/terms/s3)
-- [Amazon CloudFront](/terms/cloudfront)
+```bash
+aws rds describe-db-instances --db-instance-identifier YOUR_DB_INSTANCE \
+  --query 'DBInstances[0].{Retention:BackupRetentionPeriod,Public:PubliclyAccessible,Latest:LatestRestorableTime}'
+aws rds describe-db-clusters --db-cluster-identifier YOUR_MULTI_AZ_CLUSTER \
+  --query 'DBClusters[0].{Retention:BackupRetentionPeriod,Latest:LatestRestorableTime}'
+aws s3api get-bucket-versioning --bucket YOUR_BUCKET_NAME
+```
 
-## 延伸閱讀
+第一個指令應在對應的 DB instance 查到七天保留期、非公開設定及可還原時間；第二個指令只用在存在的 Multi-AZ DB cluster，並比較其保留期是否符合需求，不假裝兩種資源共用同一個限制。第三個則檢查 S3 是否已啟用版本控制。若帳戶缺少權限、資源不存在或結果為空，應先停止檢查並查明原因，不該將其當作已配置或貪圖方便改用管理員權限。
 
-- [IAM 使用者、IAM 角色、IAM 政策有什麼不同](/comparisons/iam-user-vs-role-vs-policy)
-- [來練 AWS Cloud Practitioner 模擬題](/questions)
+## 三個容易混淆的安全邊界
+
+第一，S3 耐久性不等於能恢復所有誤操作。使用者啟用版本控制後，一般不指定版本的刪除會建立刪除標記；若舊版本仍存在，可選擇恢復舊版本。若特定版本已永久刪除或被生命週期淘汰，就無法只靠版本控制找回。複寫也不等於備份；在開啟 delete marker replication 的情況下，刪除標記可能同步到目的儲存貯體。應事先設計保留與復原測試，而非只開功能就宣稱資料受保護。詳見 [S3 版本控制](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html) 與 [刪除標記複寫](https://docs.aws.amazon.com/AmazonS3/latest/userguide/delete-marker-replication.html)。
+
+第二，Security Group 允許來自所有 IPv4 位址的 DB 連接埠，不代表資料庫一定可以從網際網路連線；是否為公開可存取、子網路路由、網路 ACL 與其他通路條件也會影響連線。然而放行範圍過廣仍非合適的最小權限設計。對此案例而言，應只允許應用程式的 Security Group，並確認其他來源無法連線。參考 [RDS 基礎架構安全](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/infrastructure-security.html)。
+
+第三，IAM 授權和日誌內容仍由使用者掌握。讓 Lambda 的執行角色取得管理員權限可能使一次函式漏洞擴大到其他資源；若應用程式把秘密輸出到日誌，使用受管服務也不能自動移除這類資訊。應依操作目的約束權限，並檢查日誌是否含有敏感資料。
+
+## 考試與下一步
+
+讀到 Cloud Practitioner 的情境時，先分類服務是主要提供基礎設施還是受管功能，再辨識題目考的是實體設備、客體 OS、資料、應用程式、權限還是復原。可用性也是設計上的責任分工：AWS 提供 AZ 等隔離的基礎，使用者依需求選擇部署與復原策略，不能把「AWS 提供功能」理解成所有資源都已配置。
+
+- [IAM 使用者、IAM 角色、IAM 政策有什麼不同](/zh/comparisons/iam-user-vs-role-vs-policy)：理解如何區分身分與權限。
+- [Security Group 與 Network ACL](/zh/comparisons/security-group-vs-nacl)：比較連線控制層級。
+- [Amazon RDS](/zh/terms/rds)：將備份、維護與復原的分工連回資料庫服務。
+- [來練 AWS Cloud Practitioner 模擬題](/zh/questions)：練習判斷責任歸屬。
+
+## 更正說明
+
+### 2026-12-29
+
+- 原文將 RDS 的零天保留期概括為通用設定，並未充分區分 S3 版本／複寫的還原條件及 Lambda 執行環境修補責任。一般 DB instance 的零天設定有例外，Multi-AZ DB cluster 不可停用自動備份；S3 復原須確認版本仍存在，複寫不是備份保證；Lambda 更新責任依模式及封裝而異。RDS 網際網路可達性也不只取決於 Security Group。
+
+依據：[RDS 保留期](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html)／[S3 版本控制](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html)／[Lambda 更新責任](https://docs.aws.amazon.com/lambda/latest/dg/runtime-management-configure-settings.html)／[RDS 網路安全](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/infrastructure-security.html)。
