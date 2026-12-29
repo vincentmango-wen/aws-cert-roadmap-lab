@@ -22,7 +22,9 @@ export function beforeIssue443Corrections(articles: ArticleCandidate[]): Article
     for (const translation of Object.values(article.translations)) {
       translation.updatedAt = updatedAt;
       if (translation.correctionNotes) {
-        translation.correctionNotes.entries = translation.correctionNotes.entries.filter((entry) => entry.date !== correctionDate);
+        translation.correctionNotes.entries = translation.correctionNotes.entries.filter((entry) =>
+          entry.date !== correctionDate && !(article.id === "blog-025" && entry.date === "2026-12-29"),
+        );
       }
     }
   }
