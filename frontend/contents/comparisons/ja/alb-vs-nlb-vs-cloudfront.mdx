@@ -21,7 +21,7 @@ tags:
 priority: "high"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-06-21"
+updatedAt: "2026-12-29"
 ---
 
 # ALB・NLB・CloudFrontの違い
@@ -158,6 +158,12 @@ EC2 / ECS
 ```
 
 CloudFrontでキャッシュ・TLS終端・エッジ配信を行い、ALBでアプリケーションへ振り分けます。
+
+### 発展：NLB の QUIC Connection ID 暗号化
+
+NLB は QUIC パススルーに対応し、QUIC/TCP_QUIC ターゲットグループには QUIC 対応のバックエンドが必要である。2026 年 12 月 11 日以降、IPv4 の QUIC または TCP_QUIC ターゲットグループ作成時に CID 暗号化を選択できる。ELB は顧客アカウント内の AWS Secrets Manager に鍵を管理・保存し、バックエンドが鍵を取得して CID のルーティング情報を暗号化する。NLB は CID を復号してターゲットへ振り分けるのであって、QUIC を終端したりアプリケーションデータを復号したりするわけではない。鍵はデフォルトで 7 日ごとにローテーションされ、バックエンドには読み取り権限とローテーションへの対応が必要である。機能自体の追加料金はないが、通常の NLB 料金と Secrets Manager の保存・API 料金は適用される。NLB QUIC が利用可能な商用、GovCloud (US)、中国リージョンで提供される。
+
+これはトランスポート層の発展的なルーティングオプションであり、ALB の HTTP パスルーティングや CloudFront のエッジキャッシュとは別である。参考：[NLB リスナープロトコル](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-listeners.html)、[QUIC CID 暗号化の要件](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/quic-cid-encryption.html)、[機能発表](https://aws.amazon.com/about-aws/whats-new/2026/12/nlb-supports-quic-cid-encryption/)。
 
 ## よくある誤解
 

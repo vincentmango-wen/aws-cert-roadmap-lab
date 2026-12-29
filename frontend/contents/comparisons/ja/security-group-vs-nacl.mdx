@@ -20,7 +20,7 @@ tags:
 priority: "high"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-06-21"
+updatedAt: "2026-12-29"
 ---
 
 # Security Group・Network ACLの違い
@@ -125,6 +125,14 @@ Private Subnet
 LambdaはVPC接続しない前提なので、Security GroupやNetwork ACLを直接設定する場面は少ないです。
 
 ただし、SAA対策ではVPC設計の基礎として必須です。
+
+### 発展：セキュリティグループごとのルール上限（MaxRules）
+
+2026 年 12 月 21 日以降、対応するネットワークインターフェースでは各セキュリティグループに MaxRules を設定できる。上限は IPv4 インバウンド、IPv4 アウトバウンド、IPv6 インバウンド、IPv6 アウトバウンドに個別に適用され、ルール自体の追加や削除は行わない。未設定時のデフォルトは方向ごとに 60 ルール、ENI あたり 5 グループで、調整可能である。従来方式では両クォータの積は 1,000 以下である必要がある。
+
+関連する全グループが MaxRules を使用する場合、各上限の合計は ENI のルールクォータ以内に収める必要があり、最大 16 グループはデフォルトではない。例えば ENI のクォータを 300 と仮定し、3 グループを 20、100、150 に設定すると合計は 270 である。別の条件も確認する必要があり、未設定のグループが残る場合にはこの計算は使えない。混在中は各グループがアカウントレベルのルールクォータ全量を消費し、個別上限もその値を超えられない。変更後は送信成功だけでなく `MaxRulesUpdate` が `modify-complete` になったことを確認する。対応する AWS リソースのインターフェースで利用でき、機能自体の追加料金はない。NACL のルール評価とは別の話である。
+
+参考：[MaxRules の設定と移行](https://docs.aws.amazon.com/vpc/latest/userguide/set-security-group-max-rules.html)、[VPC のクォータ](https://docs.aws.amazon.com/general/latest/gr/vpc-service.html)、[機能発表](https://aws.amazon.com/about-aws/whats-new/2026/12/custom-rule-limits/)。
 
 ## よくある誤解
 

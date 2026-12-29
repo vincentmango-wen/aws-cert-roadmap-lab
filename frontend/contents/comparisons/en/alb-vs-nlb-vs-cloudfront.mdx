@@ -133,6 +133,12 @@ Amazon EC2 / Amazon ECS
 
 CloudFront handles caching, TLS termination, and edge delivery, while ALB routes to the application.
 
+### Advanced note: QUIC connection ID encryption on NLB
+
+NLB supports QUIC passthrough, and QUIC/TCP_QUIC target groups require QUIC-capable backends. Since December 11, 2026, CID encryption can be enabled when creating an IPv4 QUIC or TCP_QUIC target group. ELB manages keys in AWS Secrets Manager in the customer account; backends must retrieve them and encrypt the routing information in their CIDs. NLB decrypts the CID to select the target, not to terminate QUIC or decrypt application data. Keys rotate every seven days by default, so backends need read permission and rotation handling. There is no extra feature charge, but standard NLB and Secrets Manager storage/API charges still apply. It is available in commercial, GovCloud (US), and China Regions where NLB supports QUIC.
+
+This is an advanced transport-layer routing option, not ALB's HTTP path routing or CloudFront's edge caching. References: [NLB listener protocols](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-listeners.html), [QUIC CID encryption requirements](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/quic-cid-encryption.html), [feature announcement](https://aws.amazon.com/about-aws/whats-new/2026/12/nlb-supports-quic-cid-encryption/).
+
 ## Common misconceptions
 
 ### Mistake 1: Treating CloudFront as a load balancer

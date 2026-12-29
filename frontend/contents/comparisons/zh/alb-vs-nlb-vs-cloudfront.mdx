@@ -133,6 +133,12 @@ Amazon EC2 / Amazon ECS
 
 CloudFront 負責快取、TLS 終止、邊緣傳遞，ALB 則負責往應用程式分配流量。
 
+### 進階補充：NLB 的 QUIC Connection ID 加密
+
+NLB 支援 QUIC 直通，QUIC/TCP_QUIC 目標群組需搭配支援 QUIC 的後端。2026 年 12 月 11 日起，可在建立 IPv4 的 QUIC 或 TCP_QUIC 目標群組時選擇 CID 加密。ELB 管理並在客戶帳戶中的 AWS Secrets Manager 儲存金鑰，後端必須讀取金鑰並加密 CID 的路由資訊；NLB 解讀 CID 後選擇目標，而不是終止 QUIC 或解密應用程式資料。金鑰預設每 7 天輪替，後端需要相應讀取權限與輪替處理。此功能不另收費，但仍有一般 NLB 費用及 Secrets Manager 儲存和 API 費用。適用於支援 NLB QUIC 的商業、GovCloud (US) 及中國區域。
+
+這是傳輸層路由的進階選項，不等於 ALB 的 HTTP 路徑路由或 CloudFront 的邊緣快取。參考：[NLB 接聽程式通訊協定](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-listeners.html)、[QUIC CID 加密需求](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/quic-cid-encryption.html)、[功能公告](https://aws.amazon.com/about-aws/whats-new/2026/12/nlb-supports-quic-cid-encryption/)。
+
 ## 常見誤解
 
 ### 誤解 1:把 CloudFront 當成負載平衡器

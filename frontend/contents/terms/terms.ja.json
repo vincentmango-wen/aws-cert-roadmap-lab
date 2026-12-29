@@ -3512,9 +3512,9 @@
       "管理用ポートを0.0.0.0/0に開けない",
       "プライベートリソースはパブリックサブネットに置かない"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-29",
     "locale": "ja",
-    "practicalNote": "Amazon VPC は、AWS アカウント内に論理的に分離されたネットワーク空間（仮想プライベート\nクラウド）を作成するサービスである。CIDR ブロック（例: 10.0.0.0/16）でアドレス空間を\n定義し、その中に複数のサブネット（パブリックサブネット / プライベートサブネット）を\nアベイラビリティゾーン単位で切り分けて配置する。サブネット間のルーティングはルート\nテーブルで制御し、インターネットへの出口は Internet Gateway、プライベートサブネット\nからの外向き通信は NAT Gateway で実現する。これらの構成要素を組み合わせることで、\nオンプレミスのネットワーク設計に近い構造を AWS 上に再現できる。\n\n通信制御は Security Group（インスタンスレベル・ステートフル・許可ルールのみ）と\nNetwork ACL（サブネットレベル・ステートレス・許可と拒否の両方を記述可能）の 2 層で\n行う。Security Group は「このインスタンスにどこから入って来てよいか」「どこへ\n出ていってよいか」を許可型で定義し、Network ACL はサブネット単位での粗い制御を担う。\n両者は併用され、Security Group での細かい制御と Network ACL での包括的な遮断を\n組み合わせる構成が一般的である。\n\n実務では、Web 三層構成（パブリックサブネットに ALB、プライベートサブネットに\nEC2・ECS、データベースサブネットに RDS）を VPC 上に構築する設計が典型的である。\n複数の VPC を接続する場合は VPC Peering、複数アカウント・複数 VPC を集約する場合は\nTransit Gateway、AWS サービスへの閉域アクセスは VPC Endpoint（Gateway 型 / Interface\n型）を使う。VPC 本体・サブネット・ルートテーブル・Internet Gateway・Security Group・\nNetwork ACL の作成自体は無料で、NAT Gateway・VPC Endpoint・データ転送量に課金が\n発生する。CLF-C02 では VPC の基本構成要素（サブネット・ルートテーブル・IGW・NAT・\nSecurity Group・Network ACL）の役割分担が繰り返し問われる。",
+    "practicalNote": "Amazon VPC は、AWS アカウント内に論理的に分離されたネットワーク空間（仮想プライベート\nクラウド）を作成するサービスである。CIDR ブロック（例: 10.0.0.0/16）でアドレス空間を\n定義し、その中に複数のサブネット（パブリックサブネット / プライベートサブネット）を\nアベイラビリティゾーン単位で切り分けて配置する。サブネット間のルーティングはルート\nテーブルで制御し、インターネットへの出口は Internet Gateway、プライベートサブネット\nからの外向き通信は NAT Gateway で実現する。これらの構成要素を組み合わせることで、\nオンプレミスのネットワーク設計に近い構造を AWS 上に再現できる。\n\n通信制御は Security Group（インスタンスレベル・ステートフル・許可ルールのみ）と\nNetwork ACL（サブネットレベル・ステートレス・許可と拒否の両方を記述可能）の 2 層で\n行う。Security Group は「このインスタンスにどこから入って来てよいか」「どこへ\n出ていってよいか」を許可型で定義し、Network ACL はサブネット単位での粗い制御を担う。\n両者は併用され、Security Group での細かい制御と Network ACL での包括的な遮断を\n組み合わせる構成が一般的である。\n\n実務では、Web 三層構成（パブリックサブネットに ALB、プライベートサブネットに\nEC2・ECS、データベースサブネットに RDS）を VPC 上に構築する設計が典型的である。\n複数の VPC を接続する場合は VPC Peering、複数アカウント・複数 VPC を集約する場合は\nTransit Gateway、AWS サービスへの閉域アクセスは VPC Endpoint（Gateway 型 / Interface\n型）を使う。VPC 本体・サブネット・ルートテーブル・Internet Gateway・Security Group・\nNetwork ACL の作成自体は無料で、NAT Gateway・VPC Endpoint・データ転送量に課金が\n発生する。CLF-C02 では VPC の基本構成要素（サブネット・ルートテーブル・IGW・NAT・\nSecurity Group・Network ACL）の役割分担が繰り返し問われる。\n\n2026 年 12 月 21 日以降、対応するネットワークインターフェースでは、セキュリティグループごとに MaxRules を設定できる。全グループに一律のアカウントレベルのクォータを引き上げる必要はない。MaxRules 未設定時のデフォルトは方向ごとに 60 ルール、インターフェースあたり 5 グループ（調整可能）。関連する全グループが MaxRules を使用する場合も、各上限の合計はインターフェースのルールクォータ内に収める必要があり、最大 16 グループはデフォルトではない。新旧方式が混在する間はアカウントレベルのクォータで計算され、低い個別上限でクォータを節約することはできない。機能自体の追加料金はなく、ステートフル・許可のみという動作は変わらない。",
     "officialDocs": [
       {
         "label": "Amazon Virtual Private Cloud とは（AWS公式ドキュメント）",
@@ -3523,6 +3523,14 @@
       {
         "label": "Amazon Virtual Private Cloud（AWS公式）",
         "url": "https://aws.amazon.com/jp/vpc/"
+      },
+      {
+        "label": "セキュリティグループの MaxRules（AWS公式）",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/set-security-group-max-rules.html"
+      },
+      {
+        "label": "個別ルール上限の発表（AWS公式）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/custom-rule-limits/"
       }
     ]
   },

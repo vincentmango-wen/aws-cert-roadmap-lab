@@ -101,6 +101,14 @@ AWS Lambda is not connected to a VPC in this design, so there are few situations
 
 That said, for SAA preparation they are essential as part of the fundamentals of VPC design.
 
+### Advanced note: per-security-group rule limits (MaxRules)
+
+Since December 21, 2026, supported network interfaces can use a custom MaxRules value per security group. The limit applies separately to IPv4 inbound, IPv4 outbound, IPv6 inbound, and IPv6 outbound; changing it does not add or remove rules. Without MaxRules, the account-level defaults are 60 rules per direction and five security groups per ENI, adjustable; the product of the two legacy quotas cannot exceed 1,000.
+
+When all attached groups use MaxRules, the sum of their configured limits must fit the ENI rule quota, and up to 16 groups is a maximum, not the default. For example, assume an ENI quota of 300: three groups sized at 20, 100, and 150 total 270, subject to other requirements. This calculation is not valid while any attached group still lacks MaxRules. During a mixed migration, each group consumes the full account-level rule quota and no custom limit can exceed that quota. After changing it, verify `MaxRulesUpdate` is `modify-complete`, not merely that the request was accepted. The feature applies to supported AWS resource network interfaces at no extra charge; it does not change NACL rule evaluation.
+
+References: [Configure and migrate MaxRules](https://docs.aws.amazon.com/vpc/latest/userguide/set-security-group-max-rules.html), [VPC quotas](https://docs.aws.amazon.com/general/latest/gr/vpc-service.html), [feature announcement](https://aws.amazon.com/about-aws/whats-new/2026/12/custom-rule-limits/).
+
 ## Common misconceptions
 
 ### Mistake 1: Thinking that security groups can have deny rules
