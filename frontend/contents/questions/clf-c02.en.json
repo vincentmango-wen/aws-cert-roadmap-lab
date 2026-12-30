@@ -15119,54 +15119,55 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "hard",
-    "question": "An RDS application has a standby and a 20-minute RTO. The database recovers after 8 minutes, but dependent services remain disconnected. What verifies its RTO?",
+    "question": "A catalog API calls Lambda for essential product data and an optional recommendation function. Recommendations time out, but product data is healthy and valid. How should the API preserve its core function?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Accept the standby configuration as proof"
+        "text": "Wait indefinitely for both dependency responses"
       },
       {
         "choiceId": "B",
-        "text": "Measure time until successful end-to-end transactions during recovery"
+        "text": "Return valid product data and omit unavailable recommendations"
       },
       {
         "choiceId": "C",
-        "text": "Increase database storage before testing"
+        "text": "Retry recommendations before every core response until they succeed"
       },
       {
         "choiceId": "D",
-        "text": "Review hourly database pricing only"
+        "text": "Return stale unverified product data instead of the healthy result"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Measure elapsed time until successful end-to-end service restoration and compare with 20 minutes. A recovered database alone does not prove the application meets RTO.",
+    "explanation": "Graceful degradation treats the optional recommendation dependency as soft. Return valid product data with recommendations marked unavailable rather than failing the entire request or inventing results.",
     "choiceExplanations": {
-      "A": "Configuration does not measure downstream service recovery.",
-      "B": "Correct. End-to-end testing measures elapsed time until business service restoration.",
-      "C": "Storage size alone does not validate reconnection behavior.",
-      "D": "Pricing review cannot establish a recovery time."
+      "A": "Waiting indefinitely sacrifices the catalog's core response deadline.",
+      "B": "Correct. Graceful degradation preserves the essential functionality with an explicit partial response.",
+      "C": "Unbounded mandatory retries keep the optional dependency a hard dependency.",
+      "D": "Replacing valid essential data violates the correctness requirement."
     },
-    "practicalNote": "Choose a representative test environment and define a synthetic operation that exercises the database and downstream components. Record when interruption begins, when dependencies reconnect, and when the complete business operation succeeds again.\n\nA healthy database endpoint may not mean that customers can use the application. Connection pools, application retries and data consistency may affect recovery. Treat their behavior as part of the drill and update the runbook using observed evidence rather than assumptions. Repeat the drill after material changes.",
+    "practicalNote": "Separate the catalog's minimum valid response from enhancements. In a non-production test, simulate only a recommendation timeout and check that the main product details still meet the required response deadline and correctness criteria. Expose a clear indicator that recommendations are unavailable.\n\nTest the opposite failure as well: if essential product data becomes unavailable, the service may need to return an explicit error instead of treating the missing information as valid. Monitor failures of optional dependencies independently and restore full functionality when healthy. Keep degraded behavior simple and regularly exercised.",
     "officialDocs": [
       {
         "label": "AWS official documentation",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/test-reliability.html"
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp01.html"
       }
     ],
     "relatedServices": [
-      "ec2",
-      "rds"
+      "lambda",
+      "api-gateway",
+      "cloudwatch"
     ],
     "relatedTerms": [
-      "ec2",
-      "rds"
+      "lambda",
+      "api-gateway"
     ],
     "relatedComparisons": [
-      "multi-az-vs-read-replica"
+      "api-gateway-vs-alb-vs-cloudfront"
     ],
     "tags": [
-      "high-availability",
-      "well-architected"
+      "well-architected",
+      "high-availability"
     ],
     "published": true,
     "createdAt": "2026-12-30",

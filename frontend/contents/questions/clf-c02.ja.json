@@ -15131,54 +15131,55 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "hard",
-    "question": "RDSアプリにはスタンバイと20分のRTOがあります。8分でDBが復旧しても依存サービスはまだ接続できません。RTOを確認する方法はどれですか。",
+    "question": "カタログAPIはLambdaで必須の商品データと任意の推薦を取得します。推薦はタイムアウトしますが商品データは正常で有効です。中核機能を維持するにはどうしますか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "スタンバイ構成だけを証拠とする"
+        "text": "両方の依存先の応答を無期限に待つ"
       },
       {
         "choiceId": "B",
-        "text": "復旧訓練で業務トランザクションが成功するまでの時間を測定する"
+        "text": "有効な商品情報を返し利用できない推薦は省略する"
       },
       {
         "choiceId": "C",
-        "text": "試験前にDBストレージを増やす"
+        "text": "毎回中核応答の前に推薦が成功するまで再試行"
       },
       {
         "choiceId": "D",
-        "text": "DBの時間単価のみ確認する"
+        "text": "正常な結果の代わりに古い未検証の商品情報を返す"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "業務サービス全体が正常に復旧するまでの時間を測定し、20分と比較します。DBの復旧だけではアプリのRTO達成を証明できません。",
+    "explanation": "グレースフルデグラデーションで任意の推薦をソフト依存として扱います。有効な商品データを返し推薦は利用不可と示し、要求全体の失敗や結果の捏造を避けます。",
     "choiceExplanations": {
-      "A": "構成だけでは下流サービスの復旧を測定できません。",
-      "B": "正解。エンドツーエンド試験で業務サービス復旧までの実時間を測れます。",
-      "C": "ストレージ容量だけでは再接続動作を検証できません。",
-      "D": "価格の確認では復旧時間を証明できません。"
+      "A": "無期限の待機はカタログの中核応答期限を損ないます。",
+      "B": "正解。縮退動作は部分応答で必須機能を維持します。",
+      "C": "上限のない必須再試行は任意機能をハード依存のままにします。",
+      "D": "有効な必須データを置換すると正確性要件に反します。"
     },
-    "practicalNote": "代表性のある試験環境を選び、データベースと下流コンポーネントを通る合成業務処理を用意します。中断開始時刻、依存サービスが再接続した時刻、業務処理全体が再成功した時刻を記録します。本番影響を避けるため復旧手順も準備します。\n\nDBエンドポイントが正常でも顧客がアプリを利用できるとは限りません。接続プール、アプリの再試行、データ整合性が復旧に影響するため、訓練の対象に含めます。想定ではなく観察結果に基づいて手順書を更新し、再試験可能にします。重要な変更後は再訓練します。",
+    "practicalNote": "商品の最小有効応答と付加機能を分離します。非本番で推薦だけのタイムアウトを模擬し、主要な商品情報が応答期限と正確性要件を引き続き満たすことを確認します。推薦は利用不可であると明示し、完全な結果を取得できたと誤解させないようにします。\n\n逆の障害も試験します。必須の商品データが利用できない場合、欠落した情報を有効とみなさず明示的なエラーを返す必要がある場合があります。任意の依存機能の障害を独立して監視し、正常化後に完全機能を復元します。縮退経路を単純に保ち定期的に検証します。",
     "officialDocs": [
       {
         "label": "AWS公式資料",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/test-reliability.html"
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp01.html"
       }
     ],
     "relatedServices": [
-      "ec2",
-      "rds"
+      "lambda",
+      "api-gateway",
+      "cloudwatch"
     ],
     "relatedTerms": [
-      "ec2",
-      "rds"
+      "lambda",
+      "api-gateway"
     ],
     "relatedComparisons": [
-      "multi-az-vs-read-replica"
+      "api-gateway-vs-alb-vs-cloudfront"
     ],
     "tags": [
-      "high-availability",
-      "well-architected"
+      "well-architected",
+      "high-availability"
     ],
     "published": true,
     "createdAt": "2026-12-30",

@@ -15123,54 +15123,55 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "hard",
-    "question": "RDS 應用程式有待命資源及 20 分鐘 RTO。資料庫於 8 分鐘恢復，但相依服務仍未連線。哪項做法可驗證 RTO？",
+    "question": "目錄 API 呼叫 Lambda 取得必要商品資料及選用推薦功能。推薦逾時但商品資料正常有效。API 應如何維持核心功能？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "以待命組態作為成功證明"
+        "text": "無限期等待兩項相依功能回應"
       },
       {
         "choiceId": "B",
-        "text": "演練復原並量測恢復成功完成交易所需時間"
+        "text": "傳回有效商品資料並略過不可用的推薦"
       },
       {
         "choiceId": "C",
-        "text": "在測試前提高資料庫儲存容量"
+        "text": "每次核心回應前重試推薦直到成功"
       },
       {
         "choiceId": "D",
-        "text": "只檢查資料庫每小時單價"
+        "text": "以過期未驗證商品資料取代正常結果"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "量測至端到端服務成功恢復的經過時間，再與 20 分鐘比較。資料庫已恢復不等於應用程式符合 RTO。",
+    "explanation": "優雅降級將選用的推薦功能視為軟性相依。傳回有效商品資料並標示推薦暫不可用，而非整筆請求失敗或虛構結果。",
     "choiceExplanations": {
-      "A": "組態本身沒有量測下游服務復原。",
-      "B": "正確。端到端測試能量測至業務服務復原的實際耗時。",
-      "C": "僅增加儲存容量無法驗證重新連線行為。",
-      "D": "費用檢查無法證明復原所需時間。"
+      "A": "無限期等待會犧牲目錄核心功能的回應期限。",
+      "B": "正確。優雅降級以明確的部分回應保留必要功能。",
+      "C": "無上限的強制重試仍讓選用功能成為硬性相依。",
+      "D": "替換有效必要資料會違反正確性需求。"
     },
-    "practicalNote": "選擇具代表性的測試環境，設計一項合成業務操作以涵蓋資料庫與下游元件。記錄中斷起始時間、各相依元件重新連線的時間，以及完整業務操作重新成功的時間。演練之前先準備清理及回復程序，避免干擾正式服務。\n\n資料庫端點健康不代表客戶一定能正常使用應用程式。連線池、應用程式重試及資料一致性都可能影響復原，因此將它們的行為納入演練。使用實際觀察結果更新操作手冊，並確認下一次測試可重現，避免只依據假設判斷。重大變更後再演練一次。",
+    "practicalNote": "區分商品目錄的最低有效回應與附加功能。在非正式環境單獨模擬推薦功能逾時，檢查主要商品資料仍符合必要的回應期限與正確性條件。應在畫面或回應中清楚標示暫時無法提供推薦，而非讓使用者誤認為已取得完整推薦結果。\n\n也應測試相反情況：必要商品資料不可用時，服務可能需要回傳明確錯誤而不是將遺漏資料視為有效。獨立監控選用相依功能的失敗，等恢復健康後再提供完整功能。維持簡單且定期演練的降級路徑，不能為了維持回應而忽略必要的正確性。",
     "officialDocs": [
       {
         "label": "AWS 官方文件",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/test-reliability.html"
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp01.html"
       }
     ],
     "relatedServices": [
-      "ec2",
-      "rds"
+      "lambda",
+      "api-gateway",
+      "cloudwatch"
     ],
     "relatedTerms": [
-      "ec2",
-      "rds"
+      "lambda",
+      "api-gateway"
     ],
     "relatedComparisons": [
-      "multi-az-vs-read-replica"
+      "api-gateway-vs-alb-vs-cloudfront"
     ],
     "tags": [
-      "high-availability",
-      "well-architected"
+      "well-architected",
+      "high-availability"
     ],
     "published": true,
     "createdAt": "2026-12-30",
