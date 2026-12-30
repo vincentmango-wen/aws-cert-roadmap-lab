@@ -1189,9 +1189,9 @@
       "Do not trust user IDs taken from the request body",
       "Verify identity using JWT-verified claims"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-30",
     "locale": "en",
-    "practicalNote": "Amazon Cognito is a fully managed service for adding **user authentication and authorization infrastructure** to web and mobile applications. It has two main components with different roles.\n\n**User Pool** is an authentication directory that manages user sign-up, sign-in, password reset, and MFA. After successful authentication, it issues JWTs (ID token / access token / refresh token) and returns them to the client. When combined with API Gateway's JWT Authorizer, authentication checks for requests reaching Lambda can be performed at the gate stage.\n\n**Identity Pool (formerly: Federated Identities)** issues temporary AWS credentials (essentially IAM role credentials) to authenticated users (authenticated via Cognito User Pool or external IdPs such as Google or Facebook). It is used in configurations where users access S3 buckets or DynamoDB tables directly (e.g., direct SDK calls from a Mobile SDK).\n\nA critical implementation note: when verifying ownership of personal data returned from an API, use the JWT claim `sub` (subject). The `userId` included in the request body or URL path can be tampered with and must not be used as a trusted identifier. Only claims verified by a Lambda Authorizer or JWT Authorizer must be used in the backend's authorization logic — this design is essential.\n\nCLF-C02 asks about Cognito as \"the service used for application user authentication\" or \"the managed service that handles user login\". SAA-C03 covers the distinction between User Pool and Identity Pool, JWT Authorizer integration with API Gateway, and the design of external IdP federation.",
+    "practicalNote": "Amazon Cognito is a fully managed service for adding **user authentication and authorization infrastructure** to web and mobile applications. It has two main components with different roles.\n\n**User Pool** is an authentication directory that manages user sign-up, sign-in, password reset, and MFA. After successful authentication, it issues JWTs (ID token / access token / refresh token) and returns them to the client. When combined with API Gateway's JWT Authorizer, authentication checks for requests reaching Lambda can be performed at the gate stage.\n\n**Identity Pool (formerly: Federated Identities)** issues temporary AWS credentials (essentially IAM role credentials) to authenticated users (authenticated via Cognito User Pool or external IdPs such as Google or Facebook). It is used in configurations where users access S3 buckets or DynamoDB tables directly (e.g., direct SDK calls from a Mobile SDK).\n\nA critical implementation note: when verifying ownership of personal data returned from an API, use the JWT claim `sub` (subject). The `userId` included in the request body or URL path can be tampered with and must not be used as a trusted identifier. Only claims verified by a Lambda Authorizer or JWT Authorizer must be used in the backend's authorization logic — this design is essential.\n\nCLF-C02 asks about Cognito as \"the service used for application user authentication\" or \"the managed service that handles user login\". SAA-C03 covers the distinction between User Pool and Identity Pool, JWT Authorizer integration with API Gateway, and the design of external IdP federation.\n\n**Further reading — shared managed login branding:** On December 22, 2026, AWS added support for reusing a managed login branding style across up to 100 app clients in the same user pool. For example, separate web and mobile app clients can share the same sign-in appearance; changing that style affects all assigned clients. Terms-of-use and privacy-policy documents can also be shared. The feature applies where managed login is available, not to branding across user pools or to the classic hosted UI.",
     "officialDocs": [
       {
         "label": "Amazon Cognito (AWS Official)",
@@ -1204,6 +1204,14 @@
       {
         "label": "Amazon Cognito User Pools (AWS Official Documentation)",
         "url": "https://docs.aws.amazon.com/ja_jp/cognito/latest/developerguide/cognito-user-pools.html"
+      },
+      {
+        "label": "Shared managed login branding (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/cognito-shared-branding/"
+      },
+      {
+        "label": "AssociateManagedLoginBranding (AWS API reference)",
+        "url": "https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AssociateManagedLoginBranding.html"
       }
     ]
   },
@@ -3378,9 +3386,9 @@
       "Do not commit production secrets to Git",
       "Configure IAM permissions and logging when using Session Manager"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-30",
     "locale": "en",
-    "practicalNote": "AWS Systems Manager (SSM) is a suite of services for integrated operational management of AWS resources and on-premises servers. Rather than being a single service, it is provided as a collection of multiple capabilities, including Parameter Store, Session Manager, Run Command, Patch Manager, State Manager, and Automation. By installing the SSM Agent on EC2 instances or on-premises servers, each server becomes a manageable target for these capabilities.\n\nThe most commonly used features in practice are as follows. Parameter Store manages configuration values, connection strings, and encrypted secrets in a hierarchical structure, allowing retrieval from Lambda or EC2 (it is cheaper than Secrets Manager and is well suited to configuration values that are not sensitive secrets). Session Manager provides terminal access to EC2 without SSH keys or open inbound ports, eliminating the need for bastion hosts. Run Command allows scripts or commands to be executed simultaneously against multiple EC2 instances and is used to automate routine operational tasks. Patch Manager handles OS patching, and State Manager manages configuration drift.\n\nPricing varies by capability, with the Standard tier of Session Manager, Run Command, and Parameter Store available at no cost (Advanced Parameter Store and on-premises management extensions are paid). In CLF-C02, Systems Manager as a whole is asked as a suite of operational management services, with Parameter Store-based configuration management and Session Manager's SSH-less access being especially frequent topics. The choice between Secrets Manager and Parameter Store (Secrets Manager when high confidentiality and automatic rotation are required, Parameter Store when cost is the priority and plaintext or SecureString management is sufficient) is also worth keeping organized for quicker elimination of choices.",
+    "practicalNote": "AWS Systems Manager (SSM) is a suite of services for integrated operational management of AWS resources and on-premises servers. Rather than being a single service, it is provided as a collection of multiple capabilities, including Parameter Store, Session Manager, Run Command, Patch Manager, State Manager, and Automation. By installing the SSM Agent on EC2 instances or on-premises servers, each server becomes a manageable target for these capabilities.\n\nThe most commonly used features in practice are as follows. Parameter Store manages configuration values, connection strings, and encrypted secrets in a hierarchical structure, allowing retrieval from Lambda or EC2 (it is cheaper than Secrets Manager and is well suited to configuration values that are not sensitive secrets). Session Manager provides terminal access to EC2 without SSH keys or open inbound ports, eliminating the need for bastion hosts. Run Command allows scripts or commands to be executed simultaneously against multiple EC2 instances and is used to automate routine operational tasks. Patch Manager handles OS patching, and State Manager manages configuration drift.\n\nPricing varies by capability, with the Standard tier of Session Manager, Run Command, and Parameter Store available at no cost (Advanced Parameter Store and on-premises management extensions are paid). In CLF-C02, Systems Manager as a whole is asked as a suite of operational management services, with Parameter Store-based configuration management and Session Manager's SSH-less access being especially frequent topics. The choice between Secrets Manager and Parameter Store (Secrets Manager when high confidentiality and automatic rotation are required, Parameter Store when cost is the priority and plaintext or SecureString management is sufficient) is also worth keeping organized for quicker elimination of choices.\n\n**Further reading — Quick Setup:** AWS Systems Manager Quick Setup uses preconfigured automation templates to help standardize service and resource settings. With AWS Organizations, eligible configurations can be deployed across multiple accounts and AWS Regions. On December 23, 2026, AWS expanded Quick Setup to 15 additional Regions, including Asia Pacific (Taipei). Verify the chosen configuration type, permissions, and supported Regions before deployment; the expansion does not imply that every configuration is available in every Region.",
     "officialDocs": [
       {
         "label": "What is AWS Systems Manager (AWS Official Documentation)",
@@ -3389,6 +3397,14 @@
       {
         "label": "AWS Systems Manager (AWS Official)",
         "url": "https://aws.amazon.com/jp/systems-manager/"
+      },
+      {
+        "label": "Quick Setup Region expansion (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/systems-manager-quick-setup-15-regions/"
+      },
+      {
+        "label": "AWS Systems Manager Quick Setup (AWS documentation)",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-quick-setup.html"
       }
     ]
   },

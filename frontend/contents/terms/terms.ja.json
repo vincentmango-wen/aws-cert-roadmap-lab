@@ -1189,9 +1189,9 @@
       "ユーザーIDをリクエストBodyから信用しない",
       "JWT検証済みのclaimsを使って本人確認する"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-30",
     "locale": "ja",
-    "practicalNote": "Amazon Cognito は、Web アプリやモバイルアプリに**ユーザー認証・認可基盤**を追加するための\nフルマネージドサービスである。主要な構成要素は 2 つあり、役割が異なる。\n\n**User Pool** は、ユーザーのサインアップ・サインイン・パスワードリセット・MFA を管理する\n認証ディレクトリである。認証成功後に JWT（ID トークン / アクセストークン / リフレッシュ\nトークン）を発行し、クライアントに返す。API Gateway の JWT Authorizer と組み合わせると、\nLambda に届くリクエストの認証チェックをゲート段階で行える。\n\n**Identity Pool（旧称: フェデレーション ID）** は、認証済みユーザー（Cognito User Pool や\nGoogle / Facebook などの外部 IdP で認証）に対して一時的な AWS 認証情報（IAM ロール\n相当のアクセスキー）を払い出す。S3 バケットや DynamoDB テーブルへユーザーが直接\nアクセスする構成（Mobile SDK からの直接 SDK 呼び出しなど）で使われる。\n\n実装上の重要な注意点として、API から返す個人データの所有権確認には JWT クレームの\n`sub`（subject）を使う。リクエスト Body や URL パスに含まれる `userId` は改ざん可能\nであるため、信頼できる識別子として使ってはならない。Lambda オーソライザーや JWT\nAuthorizer で検証済みのクレームのみをバックエンドの認可ロジックに使う設計が必須\nである。\n\nCLF-C02 では「アプリのユーザー認証に使うサービスはどれか」「ユーザーログインを\n管理するマネージドサービスはどれか」として問われる。SAA-C03 では User Pool と\nIdentity Pool の使い分け、API Gateway との JWT Authorizer 連携、外部 IdP フェデレー\nションの設計が問われる。",
+    "practicalNote": "Amazon Cognito は、Web アプリやモバイルアプリに**ユーザー認証・認可基盤**を追加するための\nフルマネージドサービスである。主要な構成要素は 2 つあり、役割が異なる。\n\n**User Pool** は、ユーザーのサインアップ・サインイン・パスワードリセット・MFA を管理する\n認証ディレクトリである。認証成功後に JWT（ID トークン / アクセストークン / リフレッシュ\nトークン）を発行し、クライアントに返す。API Gateway の JWT Authorizer と組み合わせると、\nLambda に届くリクエストの認証チェックをゲート段階で行える。\n\n**Identity Pool（旧称: フェデレーション ID）** は、認証済みユーザー（Cognito User Pool や\nGoogle / Facebook などの外部 IdP で認証）に対して一時的な AWS 認証情報（IAM ロール\n相当のアクセスキー）を払い出す。S3 バケットや DynamoDB テーブルへユーザーが直接\nアクセスする構成（Mobile SDK からの直接 SDK 呼び出しなど）で使われる。\n\n実装上の重要な注意点として、API から返す個人データの所有権確認には JWT クレームの\n`sub`（subject）を使う。リクエスト Body や URL パスに含まれる `userId` は改ざん可能\nであるため、信頼できる識別子として使ってはならない。Lambda オーソライザーや JWT\nAuthorizer で検証済みのクレームのみをバックエンドの認可ロジックに使う設計が必須\nである。\n\nCLF-C02 では「アプリのユーザー認証に使うサービスはどれか」「ユーザーログインを\n管理するマネージドサービスはどれか」として問われる。SAA-C03 では User Pool と\nIdentity Pool の使い分け、API Gateway との JWT Authorizer 連携、外部 IdP フェデレー\nションの設計が問われる。\n\n**発展学習：マネージドログインのブランディング共有。** 2026 年 12 月 22 日、AWS は同一 User Pool 内の最大 100 個のアプリクライアント（app clients）で、マネージドログインのブランディングスタイルを共有できる機能を追加した。例えば Web 用とモバイル用のアプリクライアントで同じログイン画面の外観を使用でき、共有スタイルの変更は割り当て先すべてに反映される。利用規約やプライバシーポリシーの文書も共有できる。マネージドログインが利用可能な環境が対象であり、User Pool をまたぐ共有や従来のホスト型 UI のブランディングには適用されない。",
     "officialDocs": [
       {
         "label": "Amazon Cognito（AWS公式）",
@@ -1204,6 +1204,14 @@
       {
         "label": "Amazon Cognito ユーザープール（AWS公式ドキュメント）",
         "url": "https://docs.aws.amazon.com/ja_jp/cognito/latest/developerguide/cognito-user-pools.html"
+      },
+      {
+        "label": "マネージドログインのブランディング共有（AWS 発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/cognito-shared-branding/"
+      },
+      {
+        "label": "AssociateManagedLoginBranding（AWS API リファレンス）",
+        "url": "https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AssociateManagedLoginBranding.html"
       }
     ]
   },
@@ -3378,9 +3386,9 @@
       "本番秘密情報をGitに置かない",
       "Session Manager利用時はIAM権限とログ出力を設定する"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-30",
     "locale": "ja",
-    "practicalNote": "AWS Systems Manager（SSM）は、AWS リソースとオンプレミスサーバーの運用管理を統合\n的に行うサービス群である。単一のサービスではなく、Parameter Store・Session Manager・\nRun Command・Patch Manager・State Manager・Automation など複数の機能（Capability）\nの集合体として提供される。EC2 インスタンスや オンプレサーバーに SSM Agent を導入する\nことで、これらの機能から各サーバーを管理対象として扱えるようになる。\n\n実務でよく使われる機能は次の通りである。Parameter Store は設定値・接続文字列・\n暗号化済みシークレットを階層構造で管理し、Lambda や EC2 から取得できる（Secrets\nManager より安価で、機密情報を扱わない設定値に向く）。Session Manager は SSH キーや\nインバウンドポート開放なしに EC2 へターミナル接続できる仕組みで、踏み台サーバー\nを不要にする。Run Command は複数の EC2 に対して一斉にスクリプトやコマンドを実行\nできる仕組みで、定型運用作業の自動化に使われる。Patch Manager は OS パッチ適用、\nState Manager は構成ドリフト管理を担う。\n\n料金は機能ごとに異なり、Session Manager・Run Command・Parameter Store の Standard\nティアは無料で利用できる（Advanced Parameter Store やオンプレ管理拡張は有料）。\nCLF-C02 では Systems Manager 全体が「運用管理サービス群」として問われ、特に\nParameter Store による設定値管理と Session Manager による SSH 不要接続が頻出\n論点となる。Secrets Manager との使い分け（機密性が高く自動ローテーションが必要なら\nSecrets Manager、コスト優先で平文・SecureString での管理で十分なら Parameter Store）\nも整理しておくと選択肢の絞り込みが速くなる。",
+    "practicalNote": "AWS Systems Manager（SSM）は、AWS リソースとオンプレミスサーバーの運用管理を統合\n的に行うサービス群である。単一のサービスではなく、Parameter Store・Session Manager・\nRun Command・Patch Manager・State Manager・Automation など複数の機能（Capability）\nの集合体として提供される。EC2 インスタンスや オンプレサーバーに SSM Agent を導入する\nことで、これらの機能から各サーバーを管理対象として扱えるようになる。\n\n実務でよく使われる機能は次の通りである。Parameter Store は設定値・接続文字列・\n暗号化済みシークレットを階層構造で管理し、Lambda や EC2 から取得できる（Secrets\nManager より安価で、機密情報を扱わない設定値に向く）。Session Manager は SSH キーや\nインバウンドポート開放なしに EC2 へターミナル接続できる仕組みで、踏み台サーバー\nを不要にする。Run Command は複数の EC2 に対して一斉にスクリプトやコマンドを実行\nできる仕組みで、定型運用作業の自動化に使われる。Patch Manager は OS パッチ適用、\nState Manager は構成ドリフト管理を担う。\n\n料金は機能ごとに異なり、Session Manager・Run Command・Parameter Store の Standard\nティアは無料で利用できる（Advanced Parameter Store やオンプレ管理拡張は有料）。\nCLF-C02 では Systems Manager 全体が「運用管理サービス群」として問われ、特に\nParameter Store による設定値管理と Session Manager による SSH 不要接続が頻出\n論点となる。Secrets Manager との使い分け（機密性が高く自動ローテーションが必要なら\nSecrets Manager、コスト優先で平文・SecureString での管理で十分なら Parameter Store）\nも整理しておくと選択肢の絞り込みが速くなる。\n\n**発展学習：Quick Setup。** AWS Systems Manager Quick Setup は、あらかじめ用意された自動化テンプレートによってサービスやリソースの設定を標準化する機能である。AWS Organizations と組み合わせれば、対応する設定を複数のアカウントや AWS リージョンに展開できる。2026 年 12 月 23 日、AWS はアジアパシフィック（台北）を含む 15 の追加リージョンで Quick Setup の提供を開始した。展開前に設定タイプ、権限、対応リージョンを確認すること。この拡大は、すべての設定がすべてのリージョンで利用可能であることを意味しない。",
     "officialDocs": [
       {
         "label": "AWS Systems Manager とは（AWS公式ドキュメント）",
@@ -3389,6 +3397,14 @@
       {
         "label": "AWS Systems Manager（AWS公式）",
         "url": "https://aws.amazon.com/jp/systems-manager/"
+      },
+      {
+        "label": "Quick Setup のリージョン拡大（AWS 発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/systems-manager-quick-setup-15-regions/"
+      },
+      {
+        "label": "AWS Systems Manager Quick Setup（AWS 公式ドキュメント）",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-quick-setup.html"
       }
     ]
   },
