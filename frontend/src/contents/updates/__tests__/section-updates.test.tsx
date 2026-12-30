@@ -33,6 +33,7 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
       // Historical landing-page fixtures predate these undated first-deployment notices.
       // Keep the fixture focused without changing how the live archive renders it.
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-27") rows.delete("clf-c02-193-242");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-30") rows.delete("clf-c02-243-292");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-17") rows.delete("issue-496-amplify");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("clf-c02-143-192");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-20") rows.delete("issue-547-rds");
