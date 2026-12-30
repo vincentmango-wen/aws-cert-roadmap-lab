@@ -16,65 +16,118 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-11-21"
+updatedAt: "2026-12-30"
 ---
 
 # IAM Basics for AWS Cloud Practitioner
 
-IAM is the permission management service in AWS. It is important for both Cloud Practitioner and SAA exams, and it is the foundation for using AWS safely.
+Imagine a contact-form function that must write new records to one database table but must not read or delete other records. How should a developer give it access without embedding credentials in the application? This guide introduces AWS Identity and Access Management (IAM) by separating the identity that makes a request, the authentication method, and the policy that authorizes the request. By the end, you can explain how a role and two different types of policy work together, and check a narrowly scoped permission design without writing anything to a live table.
 
 ## Summary
 
 ![User: an identity in an account. Group: manage users as a set. Role: assume an identity temporarily.](/images/blog/clf-iam-basics/identity-types.en-240.jpg)
 
-IAM controls "who" can do "what" on "which resources". Beginners should first understand the difference between IAM users, IAM groups, IAM roles, and IAM policies.
+Think of four building blocks. An IAM user is an identity in an AWS account. An IAM group collects users for permission management. An IAM role is an identity that trusted principals can assume using temporary credentials. A policy describes what access is allowed or denied. A group is not a principal that can sign in or assume a role; it is a way to organize permissions for its members. IAM roles exist until changed or removed, but the credentials issued for a role session expire. See [IAM concepts](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html) and [IAM principals](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html).
 
 ## IAM User
 
-An IAM user is an identity in an AWS account that can have long-lived credentials, such as a password or access keys. For everyday human access, avoid the root user and prefer federation through an identity provider, for example with IAM Identity Center, to assume an IAM role using temporary credentials.
+An IAM user can have long-lived credentials such as a console password or access keys; it does not need to have both. Do not make a user for every person by default. For normal human access, prefer federation through an identity provider such as AWS IAM Identity Center, which provides temporary credentials. Workloads should also use temporary role credentials instead of copying an employee's access key into application configuration. Only choose long-lived credentials for specific use cases that cannot use temporary credentials. If necessary, limit the permissions, remove unused keys and do not share them.
 
-Use long-lived credentials only when a specific use case cannot use temporary credentials. If required, enforce least privilege, enable MFA where available, and remove unused access keys.
+The AWS account root user is the account's powerful identity, not an IAM user or role. Reserve root access for tasks that require it, protect its sign-in with multi-factor authentication (MFA), and avoid creating root access keys. See [IAM security best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html) and [root user best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html). Enabling MFA protects sign-in, but it does not automatically make API requests signed with long-lived access keys MFA-protected. For IAM users, protected programmatic access requires a supported MFA-authenticated temporary session and the applicable policy conditions; federated sign-in can use the identity provider's authentication context rather than assuming that every session includes `aws:MultiFactorAuthPresent`. See [MFA-protected API access](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_configure-api-require.html).
 
 ## IAM Group
 
-An IAM group lets you manage permissions for multiple users together. In personal projects, you rarely need groups, but in team development you can separate them into categories such as "developers" and "operations".
+If a legacy setup uses three IAM users who need the same read access to a development resource, attach an identity-based policy to an IAM group and manage membership rather than copying the policy to each user. A group has no login credentials and cannot be used as the principal in a role trust policy. In a federated setup, use the identity provider or IAM Identity Center's groups and permission sets instead. Do not give a function an IAM group or a person's long-lived credentials.
 
 ## IAM Role
 
-An IAM role is an identity that can be assumed temporarily. For workloads accessing AWS, prefer IAM roles with temporary credentials instead of keeping long-lived access keys in code.
-
-For example, when Lambda writes to DynamoDB, you attach DynamoDB PutItem permissions to the Lambda execution role. When you deploy to AWS from GitHub Actions, you can also use a setup that assumes an IAM role via OIDC.
+A role has no permanent user password or access keys. A trust policy identifies the principals allowed to assume it and the appropriate AWS Security Token Service (AWS STS) action. A permissions policy specifies which operations the assumed role can perform. For example, the service principal for an AWS Lambda event function can assume an execution role using `sts:AssumeRole`. For a GitHub Actions deployment using OpenID Connect (OIDC), the trusted federated principal, token conditions and `sts:AssumeRoleWithWebIdentity` action are different; a Lambda trust policy cannot be reused as an OIDC trust policy. Keep the two concerns separate rather than assuming that permission to assume a role gives permission to every service. See [IAM roles](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) and the [Lambda execution role guide](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html).
 
 ## IAM Policy
 
-An IAM policy is a JSON document that defines which actions are allowed or denied. You specify fields such as Action, Resource, and Effect.
+An identity-based policy is attached to users, groups or roles. Its typical permission statement uses `Effect`, `Action`, and `Resource`, with optional `Condition`. It does not contain a `Principal` element; the permission applies to the attached user or role, or to the members of the attached group. A resource-based policy is attached to a supported resource, for example an Amazon Simple Storage Service (Amazon S3) bucket. It specifies which principal may access the resource and under what circumstances. A role's trust policy is a resource-based policy for the role itself, so it identifies the `Principal` and appropriate STS action without a `Resource` element. See [policy types](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_identity-vs-resource.html) and [policy validation checks](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-reference-policy-checks.html).
 
-The important point is to avoid using `*` too casually. Limit the policy to only the services, actions, and resources that you actually need.
+For an ordinary role session, a request lacking an applicable allow is implicitly denied. An applicable explicit deny overrides an allow. In the general same-account evaluation of identity-based and resource-based policies, an applicable allow can come from either type, while boundaries, session policies, organizational policies, trust and cross-account rules can change the result. Do not infer a final permission from a single attachment. See [policy evaluation logic](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html) for the detailed cases. Use exact actions and resource identifiers whenever supported; some actions require `Resource: "*"`, so a wildcard is not inherently a policy defect. Review the action's supported resource types rather than expanding all permissions to avoid an error.
 
 ## Principle of Least Privilege
 
-![Lambda assumes its execution role. Allow DynamoDB PutItem only for this task. Limit access to the intended table.](/images/blog/clf-iam-basics/narrow-permissions.en-240.jpg)
+![Lambda assumes an execution role; its example DynamoDB business permission allows PutItem only on the target table. This is not the complete set of execution-role permissions.](/images/blog/clf-iam-basics/narrow-permissions.en-240.jpg)
 
-Least privilege means granting only the permissions required for the task. On this site, Lambda is granted only DynamoDB PutItem, and GitHub Actions is granted only the permissions needed for S3 sync and CloudFront invalidation.
+The illustration shows the database operation, not all permissions required by a Lambda execution role. Least privilege means granting the necessary permissions for a particular task and resource, including infrastructure permissions the function actually needs. Logging is a separate requirement, not a reason to grant broad DynamoDB access.
+
+## Worked exercise: a single-table writer
+
+Suppose a hypothetical Lambda event function records a contact submission in an existing Amazon DynamoDB table named `DemoContacts`. The function should be able to use `PutItem` on that table only. It must not read or delete items through this policy or write to a second table named `DemoAudit`. This is an illustrative same-account authorization design with synthetic resource names and placeholders, not a description of any deployed project or a performed cloud test. The examples below show only this specific Lambda's trust policy and database permissions.
+
+**1. Who can assume the role?** Attach the following trust policy to the execution role, then associate that role with the Lambda function. This policy lets the Lambda service assume the role; it does not grant any DynamoDB operation.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"Service": "lambda.amazonaws.com"},
+    "Action": "sts:AssumeRole"
+  }]
+}
+```
+
+**2. What can the assumed role do?** Attach a separate identity-based permissions policy to the role. Replace the placeholders with the intended AWS Region and account in a separately authorized lab. The table ARN is scoped to one table; no human user's access key is required in the function.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": "dynamodb:PutItem",
+    "Resource": "arn:aws:dynamodb:<REGION>:<ACCOUNT_ID>:table/DemoContacts"
+  }]
+}
+```
+
+The [DynamoDB table policy guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/iam-policy-specific-table-indexes.html) illustrates table-level resource scoping. This example narrows the action further to the single business operation. It is not a complete execution-role configuration. If the function delivers logs to Amazon CloudWatch Logs, its execution role also needs the applicable `logs:CreateLogGroup` (when the group must be created), `logs:CreateLogStream`, and `logs:PutLogEvents` permissions. An example of basic logging permissions is the `AWSLambdaBasicExecutionRole` managed policy. Review the actual log group and use the narrowest appropriate resources; see [Lambda logging requirements](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html) and [custom log groups](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-loggroups.html). Permission for an external service to invoke the function is a separate matter again.
+
+Access authorization alone does not validate a contact submission or guarantee a successful write. For instance, `PutItem` can replace an existing item with the same primary key; use a suitable condition expression if the application must avoid an overwrite. The table and its configuration must also be available. See [PutItem](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_PutItem.html). None of those requirements justifies granting `dynamodb:*` without checking what the function actually does.
+
+### Check the policy, not the production table
+
+Use the [IAM policy simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html) in custom-policy mode with the example database policy, substituting valid synthetic ARNs. Assume the role session has been established and there are no other grants, explicit denies, session restrictions, boundaries, or organization-level restrictions. Then enter the following action/resource pairs and compare the expected authorization results:
+
+| Simulated request | Expected authorization |
+| --- | --- |
+| `dynamodb:PutItem` on `DemoContacts` | Allowed |
+| `dynamodb:PutItem` on `DemoAudit` | Implicitly denied |
+| `dynamodb:GetItem` or `dynamodb:DeleteItem` on `DemoContacts` | Implicitly denied |
+| `dynamodb:PutItem` on `DemoContacts` with an additional applicable explicit Deny | Explicitly denied |
+
+The last row means adding a temporary matching Deny statement to the simulated input, not changing a real role. Separately inspect the trust policy: the Lambda service is the specified trusted service, while an unrelated service such as Amazon EC2 is not. The custom permissions simulation does not test whether the role can actually be assumed. These are expected authorization outcomes, not observed results and not evidence of successful writes. The simulator does not submit a service request and can differ from live authorization, particularly in advanced policy combinations. Validate the real configuration separately in an authorized test environment if implementation is required.
+
+### Avoid the administrator-permission shortcut
+
+If a function gets AccessDenied, first determine which principal and operation are failing, and inspect the expected target ARN and applicable policies. Check trust configuration if role assumption fails; check log permissions if execution succeeds but logs are missing, remembering logs can also be delayed. If an applicable explicit deny exists, adding a broader allow does not remove it. Granting administrator privileges to silence the error allows unrelated actions and makes the original cause harder to diagnose. Resolve the missing or conflicting permission instead, then repeat the positive and negative checks. Do not test deletion against live business data simply to prove a denial.
 
 ## Key Points for the Exam
 
-- Do not use the root user for daily work
-- Enable MFA
-- Define permissions with IAM policies
-- Prefer federation and temporary credentials for people, and IAM roles with temporary credentials for workloads
-- The principle of least privilege is essential
+Read a scenario in three steps. First ask whether the actor is a human, a workload or an external system, so you can identify the authentication path. Next ask which specific action and resource the actor needs, then choose the appropriate policy type and scope. Finally consider other applicable policies and whether a proposed mechanism really improves credential protection. MFA and least privilege tackle different problems; one does not replace the other.
+
+- Prefer human federation and temporary role sessions; reserve long-lived credentials for exceptions and avoid routine root use.
+- Use IAM groups to organize IAM-user permissions, not as authenticated principals.
+- A role's trust policy determines who may assume it; permissions policies and applicable controls determine what it can do.
+- Check grants and denials in context. Scope database permissions separately from logging and invocation requirements.
+
+For independent study, the [CLF-C02 exam guide](https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html) describes security and compliance knowledge. Focus on the decision boundaries above rather than assuming every IAM policy syntax detail is an exam requirement.
 
 ## Related Terms
 
-- [IAM](/terms/iam)
-- [AWS Lambda](/terms/lambda)
-- [Amazon DynamoDB](/terms/dynamodb)
+- [IAM](/en/terms/iam)
+- [AWS Lambda](/en/terms/lambda)
+- [Amazon DynamoDB](/en/terms/dynamodb)
 
 ## Recommended Next Reads
 
-- [Differences between IAM users, IAM roles, and IAM policies](/comparisons/iam-user-vs-role-vs-policy)
-- [Secure AWS deployment with GitHub OIDC](/blog/github-actions-oidc-deploy)
+- [Differences between IAM users, IAM roles, and IAM policies](/en/comparisons/iam-user-vs-role-vs-policy)
+- [CLF-C02 practice questions](/en/questions/clf) — try question `clf-010` to identify the purpose of an IAM role.
+- [Secure AWS deployment with GitHub OIDC](/en/blog/github-actions-oidc-deploy)
 
 ## Corrections
 
@@ -83,3 +136,9 @@ Least privilege means granting only the permissions required for the task. On th
 - Corrected the everyday access recommendation: prefer federation and temporary credentials for people rather than defaulting to IAM users, and IAM roles for workloads. Reserve long-lived credentials for cases that cannot use temporary credentials.
 
 Reference: [AWS IAM security best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html).
+
+### 2026-12-30
+
+- The earlier descriptions did not clearly distinguish identity-based permissions policies from resource-based policies and presented the example's database permission as the execution role's full permissions. Policies can be identity-based or attached to supported resources; a role trust policy identifies the trusted principal and appropriate STS action (such as `sts:AssumeRole` for Lambda), without a `Resource` element. Separate permissions policies and other applicable policies determine authorized operations. `dynamodb:PutItem` is the example's database permission only; delivery of Lambda logs to CloudWatch Logs requires the necessary logging permissions.
+
+References: [IAM policy types](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_identity-vs-resource.html) / [IAM policy validation checks](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-reference-policy-checks.html) / [Lambda execution role](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html) / [Lambda logging](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html).

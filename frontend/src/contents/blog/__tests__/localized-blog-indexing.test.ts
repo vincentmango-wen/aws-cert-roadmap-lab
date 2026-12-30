@@ -19,7 +19,7 @@ const cases = [
   ["clf-shared-responsibility-model", "2026-12-29"],
   ["clf-aws-global-infrastructure", "2026-12-24"],
   ["clf-aws-pricing-basics", "2026-12-24"],
-  ["clf-iam-basics", "2026-11-21"],
+  ["clf-iam-basics", "2026-12-30"],
   ["clf-monitoring-cloudwatch-basics", "2026-12-20"],
   ["saa-multi-az-high-availability", "2026-12-27"],
   ["saa-vpc-public-private-subnet", "2026-12-28"],
