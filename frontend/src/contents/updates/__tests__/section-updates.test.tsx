@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import * as articleSources from "../article-sources";
 import JaArchitectures from "@/app/(site)/architectures/page";
 import EnArchitectures from "@/app/(site)/en/architectures/page";
 import ZhArchitectures from "@/app/(site)/zh/architectures/page";
@@ -295,6 +296,18 @@ const blogPages = [
 ] as const;
 
 it.each(blogPages)("renders the two localized %s blog updates between the hero and full list", (locale, prefix, heading, listHeading, Page) => {
+  // Restore only blog-009 to its recorded Dec 11 snapshot. The Dec 30 revision
+  // did not yet exist; preserve the historical Nov 21 correction.
+  const historical = structuredClone(articleSources.readArticleCandidates());
+  const blog009 = historical.find(({ kind, id }) => kind === "blog" && id === "blog-009");
+  for (const translation of Object.values(blog009?.translations ?? {})) {
+    translation.updatedAt = "2026-11-21";
+    if (translation.correctionNotes) {
+      translation.correctionNotes.entries = translation.correctionNotes.entries.filter(({ date }) => date === "2026-11-21");
+    }
+  }
+  const readHistory = vi.spyOn(articleSources, "readArticleCandidates").mockReturnValue(historical);
+  onTestFinished(() => { readHistory.mockRestore(); });
   const html = renderToStaticMarkup(createElement(Page));
   const region = sectionMarkup(html);
   const dates = getDictionary(locale).updates.dates;
