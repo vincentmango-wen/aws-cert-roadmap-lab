@@ -61,6 +61,25 @@ describe.each(["en", "zh", "ja"] as const)("%s approved blog indexing", (locale)
   });
 });
 
+it.each(["en", "zh", "ja"] as const)("keeps blog-001's original public date after the quiet editorial revision in %s", (locale) => {
+  const slug = "aws-cloud-practitioner-roadmap";
+  const loaded = loadBlogContent(locale, slug);
+  expect(loaded?.frontmatter).toMatchObject({ postId: "blog-001", publishedAt: "2026-06-01", updatedAt: "2026-12-30", noIndex: false });
+  expect(createBlogDetailMetadataInput(locale, slug)).toMatchObject({ publishedTime: "2026-06-01", modifiedTime: "2026-12-30" });
+  expect(parseCorrectionNotes(loaded?.content ?? "", locale)).toMatchObject({ entries: [], errors: [] });
+  const path = (locale === "ja" ? "" : `/${locale}`) + `/blog/${slug}`;
+  const route = sitemap().find((entry) => new URL(entry.url).pathname === path);
+  expect(route).toBeDefined();
+  expect(new Date(route!.lastModified!).toISOString().slice(0, 10)).toBe("2026-12-30");
+  const articles = readArticleCandidates();
+  const article = articles.find((entry) => entry.kind === "blog" && entry.id === "blog-001");
+  expect(article?.publicUpdatesDate).toBe("2026-06-01");
+  const inventory = aggregateUpdates({ articles, announcements: [], today: "2026-12-30", isPublicPath: (target, language) => isPublicUpdatesPath(target, language, articles) });
+  expect(inventory.itemsByLocale[locale].filter((entry) => entry.id === "blog:blog-001")).toMatchObject([
+    { date: "2026-06-01", publishedAt: "2026-06-01", eventKind: "new", dateLabel: "published", changeNotes: { status: "not-applicable" } },
+  ]);
+});
+
 it("retains 81 prior blog URLs and 12 localized URLs for Lambda, sign-in, Cluster, and S3 Tables", () => {
   const entries = sitemap().filter((entry) => new URL(entry.url).pathname.includes("/blog/"));
   const priorSlug = "agentcore-guardrails-vs-tool-authorization";

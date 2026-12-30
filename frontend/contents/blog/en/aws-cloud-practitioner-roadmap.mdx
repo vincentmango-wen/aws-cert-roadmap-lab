@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-01"
+updatedAt: "2026-12-30"
 ---
 
 # How to Study for AWS Cloud Practitioner
@@ -34,7 +34,7 @@ Cover these five areas in order first:
 4. Pricing, billing, and support
 5. Practice questions to check your understanding
 
-Cloud Practitioner is not a deep architecture exam.
+Cloud Practitioner (CLF-C02) is not a deep architecture exam. The [official AWS CLF-C02 exam guide](https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html) emphasizes cloud fundamentals, use cases, security and costs. Coding, architecture design, troubleshooting, implementation and load testing are outside the exam’s job-task scope. Hands-on practice below is optional learning beyond the exam.
 
 It checks whether you understand what AWS can do, which service is used for what purpose, and the basics of pricing and security.
 
@@ -49,10 +49,12 @@ The main reasons to use the cloud are:
 | Lower upfront cost | No need to buy physical servers in advance |
 | Quick to start | You can create the resources you need in a short time |
 | Easy to scale | You can expand your setup as traffic grows |
-| Pay-as-you-go | You pay only for what you use |
+| Pay-as-you-go | Usage-based pricing is available for most services; check the specific pricing model |
 | Global reach | You can use Regions around the world |
 
 Once you understand this mindset, the roles of EC2, S3, Lambda, DynamoDB, and other services become easier to remember.
+
+Usage-based pricing does not mean that zero traffic always means zero cost. Stored data, provisioned capacity and spending commitments can still generate charges. Check the pricing units and Free Tier eligibility for each service in the [AWS pricing model overview](https://aws.amazon.com/pricing/).
 
 ## Overview of the Exam Scope
 
@@ -62,12 +64,12 @@ The main exam domains are:
 
 | Domain | What You Learn |
 |---|---|
-| Cloud Concepts | Benefits of the cloud, scalability, availability |
-| Security and Compliance | Shared responsibility model, IAM, MFA, encryption |
-| Cloud Technology and Services | EC2, S3, RDS, Lambda, VPC, and more |
-| Billing, Pricing, and Support | Free Tier, billing, support plans, cost management |
+| Cloud Concepts (24%) | Benefits of the cloud, scalability, availability |
+| Security and Compliance (30%) | Shared responsibility model, IAM, MFA, encryption |
+| Cloud Technology and Services (34%) | EC2, S3, RDS, Lambda, VPC, and more |
+| Billing, Pricing, and Support (12%) | Free Tier, billing, support plans, cost management |
 
-Studying these four domains separately helps you keep your knowledge organized.
+Studying these four domains separately helps you keep your knowledge organized. The percentages describe the official guide’s scored content weights, not a direct conversion into correct answers or a passing probability. For a fictional ten-hour first review, assign 2 hours to cloud concepts, 3 hours to security, 3.5 hours to core services and 1.5 hours to billing and support, including time to review mistakes in each block. If your security reasoning is strong but your billing answers repeatedly miss the conditions, spend more of the next review on billing instead of guessing from the domain weights.
 
 ## Learning Order
 
@@ -91,7 +93,7 @@ In AWS, security responsibilities are divided between AWS and the customer.
 
 AWS is responsible for the cloud infrastructure itself.
 
-The customer is responsible for configuration, data, account management, access permissions, and more.
+The customer is responsible for configuration, data, account management, access permissions, and more. The boundary depends on the service: customers patch the guest OS on EC2, while AWS manages the underlying S3 infrastructure and customers remain responsible for their data and access configuration. See the [AWS shared responsibility model](https://aws.amazon.com/compliance/shared-responsibility-model/).
 
 For example, if you set an S3 bucket to public by mistake, that is the customer's responsibility.
 
@@ -138,11 +140,27 @@ For example, CloudWatch, CloudTrail, and AWS Config are often confused.
 
 Comparing services like this makes it easier to eliminate wrong choices.
 
+### A fictional exercise: recover the condition missed in a wrong answer
+
+Imagine a small test environment where someone modified EC2 security group rules yesterday through the AWS Management Console. You need to identify the identity that performed the operation without changing any resources. Which fits best: CloudWatch, CloudTrail or AWS Config? This is an independently written hypothetical exercise, not an official exam question, and it requires no AWS resources to be created.
+
+Suppose you initially choose CloudWatch because it stores logs. The missed condition is who performed the operation. The evidence needed is an audit record of API activity, not application health. Choose CloudTrail and inspect management event history in the Region where the event occurred, checking the action, timestamp and identity. A missing event in the wrong Region or time range does not prove that no change happened. AWS Config can provide configuration history when recording is configured and evaluate configurations with rules, but that is distinct from identifying who performed the API operation.
+
+| Question to answer | Choice | Expected evidence |
+|---|---|---|
+| Who changed a security group rule? | AWS CloudTrail | Management event in the correct Region |
+| Did CPU exceed a configured threshold? | Amazon CloudWatch | Relevant metric and configured alarm |
+| Is the configuration compliant with a rule? | AWS Config | Recorded resource configuration and evaluation of an enabled rule |
+
+Record the first mistake: initially chose CloudWatch; overlooked identity and API activity; need an audit record. Revisit the [AWS monitoring service decision guide](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/monitoring-on-aws-how-to-choose.html) and [CloudTrail event history documentation](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html). Compare the [CloudTrail](/en/terms/cloudtrail), [CloudWatch](/en/terms/cloudwatch) and [AWS Config](/en/terms/aws-config) glossary entries, explaining the rejected alternatives rather than memorizing the table.
+
+On the next day, try three different hypothetical cases without looking at your earlier answer: identify the caller that changed an IAM policy via API; check whether CPU crossed a threshold; evaluate configuration against an enabled rule. The expected choices are CloudTrail, CloudWatch and AWS Config respectively. Mark the concepts understood only if you can explain all three choices and their evidence. These are expected exercise results, not observed AWS test results or an exam score. Use any remaining mistakes to guide the next review.
+
 ## Deepen Your Understanding Through Hands-On Practice
 
 Studying only for the exam is fine, but building a simple website gives you a deeper understanding.
 
-For example, this site uses the following setup:
+For example, combine services described on this site into a small hypothetical contact-form website. Separate delivery, request entry, processing, persistence and monitoring. This is a worked learning design, not a claim that every service below is currently deployed.
 
 | AWS Service | Role |
 |---|---|
@@ -155,7 +173,9 @@ For example, this site uses the following setup:
 | IAM | Managing permissions |
 | AWS Budgets | Monitoring billing |
 
-These services often appear on the Cloud Practitioner exam.
+Check the design before deploying: S3 stores files and CloudFront delivers them. If the requirement is only to read static content, reject the unnecessary API, Lambda function and database. Add those services when form submissions are needed. If you implement the optional exercise, review service pricing and eligibility, access controls and cleanup first. Ordinary AWS Budgets alerts may be delayed and are not immediate hard spending caps, so verify remaining resources and charges after a lab; see [AWS Budgets best practices](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html). Do not create resources solely to complete this learning example.
+
+These services illustrate CLF-C02 use cases, not predictions of exam questions.
 
 When you actually use them, you learn not just words, but the situations in which each service is used.
 
@@ -173,10 +193,10 @@ After that, you can move on to design patterns when you prepare for SAA.
 
 On this site, we recommend studying in the following order:
 
-1. Review the main services in the [AWS Glossary](/terms)
-2. Understand the differences between similar services in [Service Comparisons](/comparisons)
-3. Check your understanding with [Practice Questions](/questions)
-4. See how services connect to each other in [Architecture Diagrams](/architectures)
+1. Review the main services in the [AWS Glossary](/en/terms)
+2. Understand the differences between similar services in [Service Comparisons](/en/comparisons)
+3. Check your understanding with [CLF practice questions](/en/questions/clf)
+4. See how services connect to each other in [Architecture Diagrams](/en/architectures)
 
 ## Summary
 
