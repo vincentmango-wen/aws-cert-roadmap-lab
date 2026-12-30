@@ -14510,53 +14510,54 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "easy",
-    "question": "A team repeatedly creates identical EC2 training stacks. Which operational practice makes the resource setup reproducible?",
+    "question": "Before its first Lambda release, a team imagines possible failures and documents mitigations. Which operational excellence principle does this exercise illustrate?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Record only screenshots"
+        "text": "Learn only from past operational failures"
       },
       {
         "choiceId": "B",
-        "text": "Define the stack with CloudFormation templates"
+        "text": "Anticipate failure"
       },
       {
         "choiceId": "C",
-        "text": "Increase the EC2 instance size"
+        "text": "Measure only infrastructure spending"
       },
       {
         "choiceId": "D",
-        "text": "Purchase a longer compute commitment"
+        "text": "Delay planning until after production deployment"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Treat infrastructure as code so reviewed definitions can be reused consistently instead of relying on manual console steps.",
+    "explanation": "Anticipating failure means proactively identifying possible failure scenarios and planning mitigations before an incident occurs.",
     "choiceExplanations": {
-      "A": "Screenshots document a state but cannot recreate resources automatically.",
-      "B": "Correct. Versioned templates provide repeatable resource definitions.",
-      "C": "Compute size does not establish consistent deployment steps.",
-      "D": "A pricing commitment does not define a resource configuration."
+      "A": "The team is considering failures before the first release.",
+      "B": "Correct. A pre-mortem identifies and mitigates potential failure scenarios.",
+      "C": "Spending measurement alone does not identify operational failure scenarios.",
+      "D": "Preparing after deployment misses the proactive failure-planning opportunity."
     },
-    "practicalNote": "For a training stack, describe the instance class, subnet and dependencies in a template. Keep the template in version control and record a successful build from a clean account context.\n\nCheck permissions, parameters, Region and quotas separately; merely storing a template does not make deployment succeed. Test removal of temporary resources as well, so a repeatable build does not accumulate unused infrastructure. Store the resolved parameter values with the run record.",
+    "practicalNote": "For a synthetic function release, invite the owners of upstream and downstream systems to imagine the release failed. Identify possible causes such as a missing permission or downstream timeout. Record which warning signals would indicate the problem and how each cause could be handled.\n\nThe exercise is a pre-mortem, not a report of an incident that already happened. Test mitigations in a safe environment and review the procedures whenever the workload changes materially. A possible failure list is not proof that all risks were eliminated; retain the known residual risks.",
     "officialDocs": [
       {
         "label": "AWS official documentation",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/ops-operations-as-code.html"
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/ops-design-principles.html"
       }
     ],
     "relatedServices": [
-      "cloudformation",
-      "ec2"
+      "lambda",
+      "cloudwatch"
     ],
     "relatedTerms": [
-      "cloudformation"
+      "lambda",
+      "cloudwatch"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
-      "deployment",
-      "well-architected"
+      "well-architected",
+      "operations"
     ],
     "published": true,
     "createdAt": "2026-12-30",
@@ -14804,27 +14805,27 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "hard",
-    "question": "Two teams process identical jobs. One cuts its hourly EC2 rate but doubles retries. Which two measurements help determine whether total workload efficiency improved?",
+    "question": "Existing software licenses are tied to physical CPU cores. An EC2 migration must support compliant bring-your-own-license (BYOL) placement and hardware visibility. Which two actions are appropriate?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Total cost per completed successful job"
+        "text": "Evaluate EC2 Dedicated Hosts for physical host visibility"
       },
       {
         "choiceId": "B",
-        "text": "Only the advertised instance hourly price"
+        "text": "Assume shared tenancy exposes the physical host's licensed cores"
       },
       {
         "choiceId": "C",
-        "text": "Successful completion time and deadline attainment"
+        "text": "Verify the licensing terms before using BYOL"
       },
       {
         "choiceId": "D",
-        "text": "Number of AWS Regions listed in the console"
+        "text": "Assume all existing licenses automatically transfer to AWS"
       },
       {
         "choiceId": "E",
-        "text": "Only the count of submitted jobs"
+        "text": "Treat a compute discount as the software license entitlement"
       }
     ],
     "questionType": "multiple",
@@ -14832,35 +14833,39 @@
       "A",
       "C"
     ],
-    "explanation": "Compare cost per successful outcome and quality or completion time. Lower infrastructure price alone does not prove that the workload delivers better value.",
+    "explanation": "Evaluate Dedicated Hosts for visibility and control of physical placement, and first verify that the software license permits the planned cloud use. Dedicated hardware alone does not establish license entitlement.",
     "choiceExplanations": {
-      "A": "Correct. Unit cost includes the cost of retrying failed work.",
-      "B": "Hourly price excludes the extra consumption caused by retries.",
-      "C": "Correct. Service delivery quality must accompany the cost comparison.",
-      "D": "Region count does not measure these jobs' efficiency.",
-      "E": "Submissions may include jobs that never complete successfully."
+      "A": "Correct. Dedicated Hosts provide visibility and control over physical instance placement.",
+      "B": "Ordinary shared tenancy is not the dedicated physical host visibility mechanism.",
+      "C": "Correct. License portability depends on applicable terms and software eligibility.",
+      "D": "Existing licenses may have cloud restrictions or eligibility conditions.",
+      "E": "Pricing discounts do not establish rights to use third-party software."
     },
-    "practicalNote": "Use successful jobs as the unit of output and include compute time for retries in the cost assigned to those jobs. Track jobs that miss deadlines separately; the two measurements should describe the same period and traffic mix.\n\nIf a new configuration lowers unit cost but fails the service objective, it is not a successful optimization for this case. Keep the original baseline, record the cost and quality trade-off, and choose a repeatable workload benchmark before any further change. Compare results over the same business interval.",
+    "practicalNote": "Ask the license owner to identify the contract, covered versions, physical-core rules and any cloud restrictions. Compare the required physical host visibility with the EC2 tenancy options, and use synthetic sizing examples before committing to real capacity or licensing expenditure.\n\nWhen a Dedicated Host is suitable, record its inventory and instance placement for license reporting. AWS Config can support tracking configuration changes, but the organization remains responsible for interpreting the contract. Compare BYOL with license-included options and verify continued compliance when workload placement changes.",
     "officialDocs": [
       {
         "label": "AWS official documentation",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/design-principles.html"
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html"
+      },
+      {
+        "label": "AWS official documentation",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-BYOL.html"
       }
     ],
     "relatedServices": [
       "ec2",
-      "cloudwatch"
+      "aws-config"
     ],
     "relatedTerms": [
       "ec2",
-      "cloudwatch"
+      "aws-config"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
-      "cost-optimization",
-      "well-architected"
+      "pricing",
+      "compliance"
     ],
     "published": true,
     "createdAt": "2026-12-30",
@@ -14931,54 +14936,54 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "A reporting service tolerates host failure and must keep serving when an entire Availability Zone fails. Both servers currently occupy the same subnet. What design change addresses the larger failure scope?",
+    "question": "A company has a cloud migration platform but teams lack skills to operate EC2 and Lambda. It needs workforce training and role development. Which AWS CAF perspective directly addresses this gap?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Distribute resources across independent Availability Zones"
+        "text": "People perspective"
       },
       {
         "choiceId": "B",
-        "text": "Create more servers in the same subnet"
+        "text": "Platform perspective"
       },
       {
         "choiceId": "C",
-        "text": "Increase the size of both existing servers"
+        "text": "Governance perspective"
       },
       {
         "choiceId": "D",
-        "text": "Extend log retention in the same zone"
+        "text": "Security perspective"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "Use application resources in independent Availability Zones and plan state and traffic failover. Two hosts in one subnet still share the same zonal failure domain.",
+    "explanation": "The people perspective addresses workforce transformation, skills development and organizational change, helping teams develop the capabilities needed to adopt the cloud.",
     "choiceExplanations": {
-      "A": "Correct. Independent zones reduce shared exposure to a zonal failure.",
-      "B": "A subnet belongs to one Availability Zone.",
-      "C": "Larger servers still cease serving if their zone fails.",
-      "D": "Retaining logs does not provide alternate serving capacity."
+      "A": "Correct. Workforce transformation and skills are direct people-perspective capabilities.",
+      "B": "Platform concerns the technical environment rather than the primary skill gap.",
+      "C": "Governance coordinates benefits and risks, not the main workforce transformation focus.",
+      "D": "Security focuses on confidentiality, integrity and availability controls."
     },
-    "practicalNote": "List which application components occupy each Availability Zone, including the data layer. Verify that another zone has sufficient capacity, a valid request path and access to the data that must remain available. Simply counting servers does not prove zonal resilience.\n\nFor a controlled recovery exercise, simulate loss of one zone in an isolated environment and verify end-to-end service transactions. Record recovery time, data behavior and remaining failure dependencies; stateful volumes and their recovery need explicit design as well. Record the available capacity after failover.",
+    "practicalNote": "Start with a capability assessment for the staff who will own the migrated workload. For example, assess whether an operator can identify EC2 resource states and diagnose basic Lambda invocation failures in a disposable lab. Define role responsibilities and a realistic learning plan rather than relying on job titles.\n\nPeople readiness is different from the existence of a working technical platform. Measure practical task outcomes and establish escalation paths for gaps, then reassess before delegating new operational duties. Track training outcomes with workload owners to ensure new skills can actually be applied.",
     "officialDocs": [
       {
         "label": "AWS official documentation",
-        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html"
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/overview-aws-cloud-adoption-framework/foundational-capabilities.html"
       }
     ],
     "relatedServices": [
       "ec2",
-      "ebs"
+      "lambda"
     ],
     "relatedTerms": [
       "ec2",
-      "ebs"
+      "lambda"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
-      "availability",
-      "availability-zone"
+      "cloud-concepts",
+      "migration"
     ],
     "published": true,
     "createdAt": "2026-12-30",
@@ -16498,54 +16503,54 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "normal",
-    "question": "An ECS service maintains a desired count of three tasks. One task stops unexpectedly, and capacity remains available. What does the ECS service scheduler try to do?",
+    "question": "A new Amazon Linux EC2 instance uses a standard AMI. An owner needs an initialization script at first boot without creating a custom AMI. Which launch parameter fits?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Start a replacement task to restore the desired count"
+        "text": "EC2 user data"
       },
       {
         "choiceId": "B",
-        "text": "Permanently reduce the configured desired count"
+        "text": "The EBS volume type"
       },
       {
         "choiceId": "C",
-        "text": "Delete the task definition"
+        "text": "The security group's description"
       },
       {
         "choiceId": "D",
-        "text": "Convert every task into an EC2 instance"
+        "text": "An instance's primary private IPv4 address"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "The service scheduler attempts to maintain the desired task count by replacing stopped tasks, assuming it can launch a suitable replacement.",
+    "explanation": "EC2 user data can provide a shell script or cloud-init directives to configure a compatible Linux instance at launch. By default, the initialization runs on the first launch boot cycle.",
     "choiceExplanations": {
-      "A": "Correct. The service attempts to maintain the requested number of tasks.",
-      "B": "The stop alone does not change the desired count setting.",
-      "C": "A stopped task does not require removing its task definition.",
-      "D": "Tasks are launched according to the configured ECS service, not converted."
+      "A": "Correct. User data supplies launch-time initialization instructions.",
+      "B": "Volume type controls storage characteristics rather than bootstrap scripts.",
+      "C": "A description field does not execute commands inside an instance.",
+      "D": "Address assignment provides network identity rather than initialization."
     },
-    "practicalNote": "Use an isolated service with a small desired count and a known test image. Stop a single test task and record when a replacement reaches the expected healthy state. Check that suitable capacity, permissions and image access are available before interpreting an unsuccessful replacement.\n\nA replacement task does not necessarily preserve local ephemeral state. Store required durable state appropriately and validate application readiness and load balancer health separately. Maintaining a desired count is not proof that every business operation is successful. Retain the task stop reason and replacement event.",
+    "practicalNote": "Use a simple synthetic bootstrap that writes a non-sensitive marker or configures a test application setting. Launch a disposable instance and check the expected marker plus initialization logs, confirming the script ran and the intended configuration is actually present.\n\nAvoid embedding credentials in user data and use approved runtime identity instead. The default first-boot behavior should not be confused with executing on every reboot; check cloud-init configuration if persistent initialization is required. Keep the versioned bootstrap script with the deployment definition.",
     "officialDocs": [
       {
         "label": "AWS official documentation",
-        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html"
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html"
       }
     ],
     "relatedServices": [
-      "ecs",
-      "elb"
+      "ec2",
+      "auto-scaling"
     ],
     "relatedTerms": [
-      "ecs",
-      "elb"
+      "ec2",
+      "auto-scaling"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
       "compute",
-      "load-balancer"
+      "deployment"
     ],
     "published": true,
     "createdAt": "2026-12-30",
@@ -17048,54 +17053,60 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "easy",
-    "question": "An EC2 Linux instance accesses an Amazon EFS file system using its mount target. Which protocol is used for this file access?",
+    "question": "A company wants centralized scheduled backups and retention rules for supported EBS volumes and EFS file systems. Which AWS service provides backup plans for these resources?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "DNS"
+        "text": "Amazon Route 53"
       },
       {
         "choiceId": "B",
-        "text": "SMTP"
+        "text": "Amazon CloudWatch"
       },
       {
         "choiceId": "C",
-        "text": "S3 GetObject API"
+        "text": "AWS Certificate Manager"
       },
       {
         "choiceId": "D",
-        "text": "Network File System (NFS)"
+        "text": "AWS Backup"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "EFS provides file access using the NFS protocol, including supported NFS version 4 variants. It is not an S3 object API.",
+    "explanation": "AWS Backup centrally manages backup plans that define backup scheduling and retention for assigned supported resources, including eligible EBS and EFS resources.",
     "choiceExplanations": {
-      "A": "DNS resolves names rather than providing file access.",
-      "B": "SMTP handles email transfer, not mounted file systems.",
-      "C": "GetObject retrieves objects rather than mounting an EFS file system.",
-      "D": "Correct. EFS supports file access through NFS."
+      "A": "Route 53 manages DNS rather than centralized backup plans.",
+      "B": "CloudWatch provides monitoring rather than resource backup plans.",
+      "C": "Certificate Manager manages certificates rather than EBS and EFS backups.",
+      "D": "Correct. AWS Backup defines resource backup plans centrally."
     },
-    "practicalNote": "Use an isolated file system and a supported Linux client to test mount and file operations. Check the mount target's network connectivity and relevant security group rules, along with client permissions. Record the effective mount configuration rather than assuming storage availability guarantees access.\n\nFor shared files, validate behavior when multiple clients access the same synthetic directory using the application's expected permissions. Compare block and object storage alternatives separately: familiar filesystem paths and object keys are different application interfaces. Test file read and write permissions separately.",
+    "practicalNote": "Define the required backup schedule and retention durations for each resource type, then confirm that AWS Backup supports the intended features in the selected Region. Assign only the intended test resources to a test plan, and inspect backup jobs and their recovery point details.\n\nA successful backup job does not prove that application recovery meets requirements. Separately test restoration with synthetic data and verify its resulting integrity. Review vault permissions, retention settings and costs before extending the plan to production; avoid deleting prior recovery points without approval.",
     "officialDocs": [
       {
         "label": "AWS official documentation",
-        "url": "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html"
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/about-backup-plans.html"
+      },
+      {
+        "label": "AWS official documentation",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html"
       }
     ],
     "relatedServices": [
-      "efs",
-      "ec2"
+      "aws-backup",
+      "ebs",
+      "efs"
     ],
     "relatedTerms": [
-      "efs",
-      "ec2"
+      "aws-backup",
+      "ebs",
+      "efs"
     ],
     "relatedComparisons": [
       "s3-vs-ebs-vs-efs"
     ],
     "tags": [
       "storage",
-      "networking"
+      "operations"
     ],
     "published": true,
     "createdAt": "2026-12-30",

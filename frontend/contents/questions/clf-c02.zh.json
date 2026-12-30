@@ -14514,53 +14514,54 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "easy",
-    "question": "團隊反覆建立相同的 EC2 訓練環境。哪項營運做法能讓資源設定可重現？",
+    "question": "團隊首次發布 Lambda 前，預想可能的故障並記錄緩解措施。此演練體現哪項營運卓越原則？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "只記錄畫面截圖"
+        "text": "只從過去營運故障學習"
       },
       {
         "choiceId": "B",
-        "text": "使用 CloudFormation 範本定義環境"
+        "text": "預期可能的故障"
       },
       {
         "choiceId": "C",
-        "text": "提高 EC2 執行個體規格"
+        "text": "只量測基礎設施支出"
       },
       {
         "choiceId": "D",
-        "text": "購買更長期的運算用量承諾"
+        "text": "延後至正式部署後才規劃"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "將基礎設施設定寫成程式碼，重複使用經審核的定義，而不是依賴人工主控台步驟。",
+    "explanation": "預期故障意指在事件發生前主動辨識可能失敗情境，並規劃適當的緩解措施。",
     "choiceExplanations": {
-      "A": "截圖能記錄狀態，卻無法自動重建資源。",
-      "B": "正確。版本化範本提供可重複使用的資源定義。",
-      "C": "運算規格無法建立一致的部署步驟。",
-      "D": "用量承諾不會定義資源的組態。"
+      "A": "團隊在首次發布以前考慮故障。",
+      "B": "正確。事前演練辨識並緩解潛在故障情境。",
+      "C": "支出量測本身不會辨識營運故障情境。",
+      "D": "部署後才準備錯失預先規劃故障的機會。"
     },
-    "practicalNote": "以訓練環境為例，先將執行個體規格、子網路與相依資源納入範本，透過版本控制追蹤每次修改。讓另一位操作人員以相同範本在乾淨的環境建立資源，核對實際輸出與預期設定。\n\n範本不代表所有帳戶都一定可以部署。請另外確認權限、參數、區域及配額，再驗證刪除測試資源的程序。若能重複建立卻無法安全撤除，閒置費用仍可能持續累積。以實際演練確認建立與拆除流程，而非只看文件。在執行紀錄中保存已解析的參數值，以便定位不同環境間的差異。",
+    "practicalNote": "針對合成函數發布，邀請上下游系統負責人預想發布已失敗。識別可能原因，例如缺少權限或下游逾時。記錄哪些警示訊號可指出問題，以及各個原因適用的應對方式。在首次發布之前先確認團隊有能力執行這些處理。\n\n此演練為事前驗屍（pre-mortem），而非已發生事件的事後報告。在安全環境測試緩解措施，每當工作負載重大變更時重新審查相關程序。可能故障清單本身不證明全部風險都已消除，亦須保留已知殘餘風險與責任歸屬。",
     "officialDocs": [
       {
         "label": "AWS 官方文件",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/ops-operations-as-code.html"
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/ops-design-principles.html"
       }
     ],
     "relatedServices": [
-      "cloudformation",
-      "ec2"
+      "lambda",
+      "cloudwatch"
     ],
     "relatedTerms": [
-      "cloudformation"
+      "lambda",
+      "cloudwatch"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
-      "deployment",
-      "well-architected"
+      "well-architected",
+      "operations"
     ],
     "published": true,
     "createdAt": "2026-12-30",
@@ -14808,27 +14809,27 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "hard",
-    "question": "兩個團隊處理相同工作。其一降低 EC2 時價卻讓重試次數倍增。哪兩項量測有助判斷整體工作負載效率是否改善？",
+    "question": "既有軟體授權綁定實體 CPU 核心。遷移 EC2 須支援合規的自備授權及硬體可見性。哪兩項行動適當？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "每筆成功完成工作的總成本"
+        "text": "評估 EC2 Dedicated Hosts 取得實體主機可見性"
       },
       {
         "choiceId": "B",
-        "text": "僅執行個體公告時價"
+        "text": "假設共用租用會顯示主機授權核心"
       },
       {
         "choiceId": "C",
-        "text": "成功完成時間及期限達成率"
+        "text": "自備授權前驗證許可條款"
       },
       {
         "choiceId": "D",
-        "text": "主控台列出的 AWS 區域數"
+        "text": "假設所有既有授權都自動移轉到 AWS"
       },
       {
         "choiceId": "E",
-        "text": "僅提交的工作總數"
+        "text": "將運算折扣視為軟體授權資格"
       }
     ],
     "questionType": "multiple",
@@ -14836,35 +14837,39 @@
       "A",
       "C"
     ],
-    "explanation": "比較每筆成功成果的成本及完成品質或時間。只降低基礎設施單價不能證明工作負載提供更高價值。",
+    "explanation": "評估 Dedicated Hosts 以取得實體放置的可見性及控制，並先核對軟體授權允許預定的雲端使用。僅使用專用硬體無法證明授權資格。",
     "choiceExplanations": {
-      "A": "正確。單位成本納入失敗工作重試的費用。",
-      "B": "時價未反映重試所增加的資源用量。",
-      "C": "正確。比較成本時也必須核對服務成果品質。",
-      "D": "區域總數無法量測這批工作的效率。",
-      "E": "提交次數可能包含從未成功完成的工作。"
+      "A": "正確。Dedicated Hosts 提供實體執行個體放置的可見性及控制。",
+      "B": "一般共用租用不是專用實體主機可見性機制。",
+      "C": "正確。授權可移轉性取決於適用條款及軟體資格。",
+      "D": "既有授權可能有雲端限制或資格條件。",
+      "E": "價格折扣不能建立使用第三方軟體的權利。"
     },
-    "practicalNote": "以成功完成的工作作為成果單位，將重試所消耗的運算時間納入相關成本。另外記錄未能在期限內完成的工作，並確保兩組量測使用相同時間區間及流量組合。若只比較單價或提交次數，可能把重試當成完成成果。\n\n若新組態降低單位成本卻無法滿足服務目標，就不能視為這個情境的成功最佳化。保留原有基準資料，記錄成本及品質的取捨，再選用可重現的工作負載測試進行下一次調整。也不要將一次偶然低流量的結果推論至所有情境。使用相同業務區間比較各項結果。",
+    "practicalNote": "請授權負責人確認合約、涵蓋的軟體版本、實體核心計算規則及任何雲端限制。將所需實體主機可見性與 EC2 租用選項比較，實際承諾容量或支付授權費之前先用合成規格資料試算，並釐清現有授權是否能移轉。\n\n若適合使用 Dedicated Host，記錄主機清冊及執行個體放置以供授權報告。AWS Config 可支援追蹤組態變更，但合約解讀仍由組織負責。將自備授權與含授權方案比較，工作負載放置變更時也要再次驗證是否符合許可條件。",
     "officialDocs": [
       {
         "label": "AWS 官方文件",
-        "url": "https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/design-principles.html"
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html"
+      },
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-BYOL.html"
       }
     ],
     "relatedServices": [
       "ec2",
-      "cloudwatch"
+      "aws-config"
     ],
     "relatedTerms": [
       "ec2",
-      "cloudwatch"
+      "aws-config"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
-      "cost-optimization",
-      "well-architected"
+      "pricing",
+      "compliance"
     ],
     "published": true,
     "createdAt": "2026-12-30",
@@ -14935,54 +14940,54 @@
     "category": "Cloud Concepts",
     "domain": "Cloud Concepts",
     "difficulty": "normal",
-    "question": "報表服務可容忍單一主機故障，但不能因整個可用區域故障而停機。兩台伺服器在同一子網路，哪項變更能因應較大的故障範圍？",
+    "question": "公司已有雲端遷移平台，但團隊欠缺 EC2 與 Lambda 操作技能，需要人員培訓及職責發展。AWS CAF 哪項觀點直接處理此缺口？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "將資源分散至獨立可用區域"
+        "text": "人員觀點"
       },
       {
         "choiceId": "B",
-        "text": "在相同子網路建立更多伺服器"
+        "text": "平台觀點"
       },
       {
         "choiceId": "C",
-        "text": "提高現有兩台伺服器的規格"
+        "text": "治理觀點"
       },
       {
         "choiceId": "D",
-        "text": "延長同一可用區域的日誌保留期"
+        "text": "安全觀點"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "在獨立可用區域配置應用程式資源，並規劃狀態與流量容錯移轉。同一子網路內的兩台主機仍共用相同區域性故障範圍。",
+    "explanation": "人員觀點處理人才轉型、技能發展及組織變革，協助團隊建立採用雲端所需的能力。",
     "choiceExplanations": {
-      "A": "正確。獨立可用區域可降低共用區域性故障的風險。",
-      "B": "每個子網路僅屬於一個可用區域。",
-      "C": "可用區域故障仍可能使更大的主機停止服務。",
-      "D": "保留日誌無法提供替代的服務容量。"
+      "A": "正確。人才轉型及技能是人員觀點直接涵蓋的能力。",
+      "B": "平台涵蓋技術環境而非主要技能缺口。",
+      "C": "治理協調效益與風險，而非主要人才轉型工作。",
+      "D": "安全著重機密性、完整性及可用性的控制。"
     },
-    "practicalNote": "盤點各應用程式元件所在的可用區域，資料層也要納入。確認另一個可用區域有足夠的處理容量、有效的請求路徑及必要資料的存取能力。不要只統計伺服器數量就宣告具備可用區域容錯能力，也要確認相依元件。\n\n在隔離環境進行受控復原演練，模擬失去一個可用區域並驗證端到端服務交易。記錄恢復耗時、資料行為及剩餘故障相依關係。具狀態的磁碟及其復原方式也須明確設計，不可假定只增加第二台主機就能保留所有資料。記錄容錯移轉後剩餘可用容量。",
+    "practicalNote": "先對承接遷移工作負載的人員進行能力評估。例如於可棄置實驗環境檢查操作人員是否能辨識 EC2 資源狀態，以及診斷基本 Lambda 叫用問題。定義負責角色的工作範圍及合理學習計畫，不要僅依職稱判斷人員已具備相應能力。\n\n人才準備程度不同於技術平台已可正常運作。應量測實際操作成果，針對能力缺口建立升級處理管道，並於委派新的營運工作前重新評估。與工作負載負責人共同追蹤培訓成果，確保學到的技能確實能用於日常營運。",
     "officialDocs": [
       {
         "label": "AWS 官方文件",
-        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html"
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/overview-aws-cloud-adoption-framework/foundational-capabilities.html"
       }
     ],
     "relatedServices": [
       "ec2",
-      "ebs"
+      "lambda"
     ],
     "relatedTerms": [
       "ec2",
-      "ebs"
+      "lambda"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
-      "availability",
-      "availability-zone"
+      "cloud-concepts",
+      "migration"
     ],
     "published": true,
     "createdAt": "2026-12-30",
@@ -16502,54 +16507,54 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "normal",
-    "question": "ECS 服務維持三個任務的期望數量。一個任務非預期停止且仍有可用容量。ECS 服務排程器會嘗試做什麼？",
+    "question": "新的 Amazon Linux EC2 執行個體使用標準 AMI。負責人需要在首次開機執行初始化腳本而不建立自訂 AMI。哪項啟動參數適合？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "啟動替代任務以恢復期望數量"
+        "text": "EC2 使用者資料（User data）"
       },
       {
         "choiceId": "B",
-        "text": "永久降低已設定的期望任務數量"
+        "text": "EBS 磁碟區類型"
       },
       {
         "choiceId": "C",
-        "text": "刪除任務定義"
+        "text": "安全群組描述欄位"
       },
       {
         "choiceId": "D",
-        "text": "將每個任務轉換成 EC2 執行個體"
+        "text": "執行個體主要私有 IPv4 位址"
       }
     ],
     "correctChoiceId": "A",
-    "explanation": "服務排程器會嘗試替換已停止的任務以維持期望數量，前提是可以啟動合適的替代任務。",
+    "explanation": "EC2 使用者資料可提供 Shell 腳本或 cloud-init 指令以在啟動時設定相容的 Linux 執行個體。預設於首次啟動週期執行初始化。",
     "choiceExplanations": {
-      "A": "正確。服務嘗試維持要求的任務數量。",
-      "B": "單次任務停止不會變更期望數量設定。",
-      "C": "任務停止不需要移除任務定義。",
-      "D": "任務依 ECS 服務組態啟動，不會被轉換。"
+      "A": "正確。使用者資料提供啟動時的初始化指令。",
+      "B": "磁碟區類型控制儲存特性而非初始化腳本。",
+      "C": "描述欄位不會在執行個體內執行指令。",
+      "D": "位址配置提供網路身分而非初始化功能。"
     },
-    "practicalNote": "使用期望數量較少且採用已知測試映像的隔離服務。停止一個測試任務，記錄替代任務何時到達預期健康狀態。若替換未成功，應先核對適當容量、權限及映像存取是否可用，而非直接認定服務排程器沒有運作。\n\n替代任務不一定會保留原本的本機暫存狀態。應為需要持久保存的狀態選擇適當儲存方式，並獨立驗證應用程式就緒及負載平衡健康狀態。維持期望任務數並不等於每項業務操作都成功，仍需端到端檢查。保留任務停止原因及替代任務的事件紀錄以利排查。",
+    "practicalNote": "以簡單的合成初始化腳本寫入非敏感標記或設定測試應用程式。啟動可棄置的執行個體後核對預期標記及初始化日誌，確認腳本確實執行且預期組態已存在。啟動成功並不代表應用程式初始化一定成功，須另行驗證其結果。\n\n避免將憑證寫入使用者資料，應使用已核准的執行期間身分。預設首次開機行為不代表每次重新啟動都會執行；若需持續初始化，確認 cloud-init 的相關組態。將具版本的初始化腳本與部署定義共同保存，以便比較變更及重新建置。",
     "officialDocs": [
       {
         "label": "AWS 官方文件",
-        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html"
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html"
       }
     ],
     "relatedServices": [
-      "ecs",
-      "elb"
+      "ec2",
+      "auto-scaling"
     ],
     "relatedTerms": [
-      "ecs",
-      "elb"
+      "ec2",
+      "auto-scaling"
     ],
     "relatedComparisons": [
       "aws-compute-ec2-lambda-ecs"
     ],
     "tags": [
       "compute",
-      "load-balancer"
+      "deployment"
     ],
     "published": true,
     "createdAt": "2026-12-30",
@@ -17052,54 +17057,60 @@
     "category": "Cloud Technology and Services",
     "domain": "Cloud Technology and Services",
     "difficulty": "easy",
-    "question": "EC2 Linux 執行個體透過掛載目標存取 Amazon EFS 檔案系統。此檔案存取使用哪種通訊協定？",
+    "question": "公司要為支援的 EBS 磁碟區與 EFS 檔案系統集中設定排程備份及保留規則。哪個 AWS 服務提供備份計畫？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "DNS 名稱解析"
+        "text": "Amazon Route 53"
       },
       {
         "choiceId": "B",
-        "text": "SMTP 郵件傳輸"
+        "text": "Amazon CloudWatch"
       },
       {
         "choiceId": "C",
-        "text": "S3 GetObject API"
+        "text": "AWS Certificate Manager"
       },
       {
         "choiceId": "D",
-        "text": "網路檔案系統（NFS）"
+        "text": "AWS Backup 備份服務"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "EFS 使用 NFS 通訊協定提供檔案存取，包含支援的 NFS 第 4 版變體。它不是 S3 物件 API。",
+    "explanation": "AWS Backup 集中管理備份計畫，為已指派的受支援資源定義備份排程及保留，包含符合條件的 EBS 與 EFS 資源。",
     "choiceExplanations": {
-      "A": "DNS 負責名稱解析而非提供檔案存取。",
-      "B": "SMTP 處理郵件傳輸而非掛載檔案系統。",
-      "C": "GetObject 取得物件，不掛載 EFS 檔案系統。",
-      "D": "正確。EFS 支援透過 NFS 進行檔案存取。"
+      "A": "Route 53 管理 DNS 而非集中式備份計畫。",
+      "B": "CloudWatch 提供監控而非資源備份計畫。",
+      "C": "Certificate Manager 管理憑證而非 EBS 與 EFS 備份。",
+      "D": "正確。AWS Backup 集中定義資源備份計畫。"
     },
-    "practicalNote": "使用隔離檔案系統及支援的 Linux 用戶端測試掛載及檔案操作。核對掛載目標的網路連線、相關安全群組規則及用戶端權限。記錄實際使用的掛載組態，避免假設儲存服務可用就能保證特定用戶端必然能夠正常存取。\n\n共用檔案情境中，應以多個用戶端依應用程式預期權限存取相同合成目錄，驗證其行為。另行比較區塊儲存及物件儲存的替代作法；熟悉的檔案系統路徑與物件金鑰屬於不同的應用程式介面，不宜直接替換。分開驗證讀取及寫入的檔案權限。",
+    "practicalNote": "為各資源類型定義必要的備份排程及保留期間，再確認選擇的區域支援 AWS Backup 的預定功能。僅將指定測試資源指派至測試計畫，檢查備份工作結果及其復原點詳細資料。避免將其他業務資料誤納入測試備份排程。\n\n成功的備份工作並不證明應用程式復原符合需求。應另外使用合成資料測試還原並確認結果完整性。將計畫擴大至正式環境前，審查保存庫權限、保留設定及費用；不能未經核准便移除先前復原點，也要記錄實際還原耗時。",
     "officialDocs": [
       {
         "label": "AWS 官方文件",
-        "url": "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html"
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/about-backup-plans.html"
+      },
+      {
+        "label": "AWS 官方文件",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html"
       }
     ],
     "relatedServices": [
-      "efs",
-      "ec2"
+      "aws-backup",
+      "ebs",
+      "efs"
     ],
     "relatedTerms": [
-      "efs",
-      "ec2"
+      "aws-backup",
+      "ebs",
+      "efs"
     ],
     "relatedComparisons": [
       "s3-vs-ebs-vs-efs"
     ],
     "tags": [
       "storage",
-      "networking"
+      "operations"
     ],
     "published": true,
     "createdAt": "2026-12-30",
