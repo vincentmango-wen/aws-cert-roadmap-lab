@@ -41,6 +41,7 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
     rows.delete("issue-618-lambda-pricing");
     rows.delete("issue-618-fargate-pricing");
     rows.delete("issue-626-ebs-adaptive-volume-pricing");
+    rows.delete("issue-649-aif-nova-canvas-retirement");
     return rows;
   });
   for (const Component of [Page, Home]) {
