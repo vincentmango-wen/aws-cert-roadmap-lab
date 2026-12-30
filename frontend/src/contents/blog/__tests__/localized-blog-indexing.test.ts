@@ -35,7 +35,7 @@ const cases = [
   ["aws-budgets-cost-guardrail", "2026-12-28"],
   ["github-actions-oidc-deploy", "2026-12-17"],
   ["serverless-contact-api-flow", "2026-12-20"],
-  ["lambda-cloudwatch-logs-check", "2026-12-12"],
+  ["lambda-cloudwatch-logs-check", "2026-12-29"],
 ] as const;
 
 describe.each(["en", "zh", "ja"] as const)("%s approved blog indexing", (locale) => {
