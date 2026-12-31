@@ -28,8 +28,19 @@ test('workflow is manual only, with read-only auth, fixed invocation, and no rea
   assert.match(yaml,/^permissions:\n  contents: read\n\n/m);
   assert.match(yaml,/^    if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/master' && github\.repository == 'vincentmango-wen\/aws-cert-roadmap-lab'$/m);
   assert.match(yaml,/persist-credentials: false/);
-  assert.match(yaml,/node-version: '20\.20\.2'/);
-  assert.equal([...yaml.matchAll(/^\s*(?:- )?run: (.+)$/gm)].map(m=>m[1]).join('\n'),'node scripts/release/benchmark-canary.mjs\nnode --test scripts/release/__tests__/benchmark-canary.test.mjs');
+  assert.match(yaml,/node-version: 22\.24\.0/);
+  const exactGuard = [
+    '      - name: Verify exact Node.js and npm versions',
+    '        run: |',
+    '          node --version',
+    '          npm --version',
+    '          test "$(node --version)" = v22.24.0',
+    '          test "$(npm --version)" = 10.9.9',
+    '',
+  ].join('\n');
+  assert.ok(yaml.includes(exactGuard), 'must check the exact runtime before the synthetic canary');
+  const canaryOnly = yaml.replace(exactGuard, '');
+  assert.equal([...canaryOnly.matchAll(/^\s*(?:- )?run: (.+)$/gm)].map(m=>m[1]).join('\n'),'node scripts/release/benchmark-canary.mjs\nnode --test scripts/release/__tests__/benchmark-canary.test.mjs');
   assert.equal([...yaml.matchAll(/^\s*(?:- )?uses: (.+)$/gm)].map(m=>m[1]).length,2);
   for (const m of yaml.matchAll(/^\s*(?:- )?uses: (.+)$/gm)) assert.match(m[1],/^actions\/(?:checkout|setup-node)@[a-f0-9]{40}$/);
   assert.doesNotMatch(yaml,/secrets\.|vars\.|NEXT_PUBLIC|id-token|persist-credentials: true|(^|\s)(push|pull_request|schedule|workflow_call|cache|environment):|upload-artifact|download-artifact|aws-actions|aws s3|CloudFront|::add-mask|\$\{\{/im);
