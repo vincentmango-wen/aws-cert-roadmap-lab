@@ -16021,54 +16021,56 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "easy",
-    "question": "病院は AWS Backup のバックアップボールトに復旧ポイントを保管しています。計画した猶予期間を過ぎたら、復旧ポイントが残っている間はルートユーザーも保持期間を短縮できないようにします。どの設定が要件を満たしますか？",
+    "question": "東京リージョンの Application Load Balancer は、許可された直接アクセスと CloudFront からのトラフィックを受け付けています。CloudFront のキャッシュヒット時も含めて、両方の入口に HTTP リクエストのポリシーを適用する必要があります。AWS WAF をどのように構成すべきですか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "ガバナンスモードで Vault Lock を設定する"
+        "text": "東京の一つのリージョナル Web ACL を両方のリソースに関連付ける"
       },
       {
         "choiceId": "B",
-        "text": "コンプライアンスモードで Vault Lock を設定する"
+        "text": "us-east-1 の CloudFront スコープの ACL を CloudFront に、東京のリージョナル ACL を ALB に関連付ける"
       },
       {
         "choiceId": "C",
-        "text": "バックアップ担当者に読み取り専用 IAM ポリシーを付与する"
+        "text": "リージョナル ACL だけを関連付け、キャッシュヒットも ALB に届くと仮定する"
       },
       {
         "choiceId": "D",
-        "text": "AWS マネージドキーによる暗号化を有効化する"
+        "text": "両方の Web ACL の代わりに Shield Standard を有効にする"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "正解。猶予期間後、復旧ポイントが残る場合はロックを変更できません。不可逆となる猶予期間の終了前に、保持期間と復旧要件を確認します。",
+    "explanation": "正解。CloudFront はグローバルスコープを使用し、ALB は同じリージョンの WAF リソースを必要とします。同等のポリシーを別々に管理して両経路を検証します。CloudFront のキャッシュヒットはリージョンのロードバランサーまで届きません。",
     "choiceExplanations": {
-      "A": "十分な権限を持つユーザーはガバナンスロックを解除できます。",
-      "B": "正解。猶予期間後、復旧ポイントが残る場合はロックを変更できません。",
-      "C": "このポリシーはすべての特権プリンシパルを制限しません。",
-      "D": "暗号化は機密性を守りますが保持期間を強制しません。"
+      "A": "リージョナル ACL は CloudFront ディストリビューションには関連付けられません。",
+      "B": "正解。CloudFront はグローバルスコープを使用し、ALB は同じリージョンの WAF リソースを必要とします。",
+      "C": "キャッシュヒットは ALB へのリクエストなしで応答される場合があります。",
+      "D": "Shield Standard は基本的な DDoS 緩和を提供し、個別の HTTP ルールを代替できません。"
     },
-    "practicalNote": "不可逆となる猶予期間の終了前に、保持期間と復旧要件を確認します。コンプライアンスモードで Vault Lock を設定する：正解。猶予期間後、復旧ポイントが残る場合はロックを変更できません。\n\n検証用ボールトで承認済みの短い保持期間のバックアップを作成します。猶予期間とライフサイクルを確認してから早期削除が拒否されることを検証し、本番用バックアップを実験で不可逆にロックしないようにします。\n\nガバナンスモードで Vault Lock を設定する：十分な権限を持つユーザーはガバナンスロックを解除できます。バックアップ担当者に読み取り専用 IAM ポリシーを付与する：このポリシーはすべての特権プリンシパルを制限しません。AWS マネージドキーによる暗号化を有効化する：暗号化は機密性を守りますが保持期間を強制しません。",
+    "practicalNote": "同等のポリシーを別々に管理して両経路を検証します。CloudFront のキャッシュヒットはリージョンのロードバランサーまで届きません。us-east-1 の CloudFront スコープの ACL を CloudFront に、東京のリージョナル ACL を ALB に関連付ける：正解。CloudFront はグローバルスコープを使用し、ALB は同じリージョンの WAF リソースを必要とします。\n\n隔離したテスト用ディストリビューションとリージョナル ALB で、許可と拒否の合成リクエストを各一件確認し、関連付け、WAF メトリクス、アクセス記録を比較します。キャッシュヒットと転送されたリクエストを区別し、CloudFront の保護をリージョナル入口の保護と同一視しません。\n\n東京の一つのリージョナル Web ACL を両方のリソースに関連付ける：リージョナル ACL は CloudFront ディストリビューションには関連付けられません。リージョナル ACL だけを関連付け、キャッシュヒットも ALB に届くと仮定する：キャッシュヒットは ALB へのリクエストなしで応答される場合があります。両方の Web ACL の代わりに Shield Standard を有効にする：Shield Standard は基本的な DDoS 緩和を提供し、個別の HTTP ルールを代替できません。",
     "officialDocs": [
       {
         "label": "AWS documentation",
-        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html"
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html"
       }
     ],
     "relatedServices": [
-      "aws-backup",
-      "iam"
+      "waf",
+      "cloudfront",
+      "elb"
     ],
     "relatedTerms": [
-      "aws-backup",
-      "backup"
+      "waf",
+      "cloudfront",
+      "elb"
     ],
     "relatedComparisons": [
-      "s3-vs-ebs-vs-efs"
+      "waf-vs-shield-standard-vs-shield-advanced"
     ],
     "tags": [
-      "aws-backup",
-      "compliance"
+      "waf",
+      "security"
     ],
     "published": true,
     "createdAt": "2026-12-31",
@@ -18805,53 +18807,52 @@
     "category": "Cost-Optimized Architectures",
     "domain": "Design Cost-Optimized Architectures",
     "difficulty": "normal",
-    "question": "単一リージョンの Aurora クラスターは I/O 集約型です。同じ月間使用量で、Standard のコンピューティングとストレージが540米ドル、I/O が360米ドル、I/O-Optimized のコンピューティングとストレージが780米ドルと見積もられます。どの構成がこれらの料金を削減できますか？",
+    "question": "Kinesis Data Streams のオンデマンド Standard ストリームに月間 600 GB が書き込まれます。二つのコンシューマーがそれぞれ 600 GB と 200 GB を読み取り、一つ目は追加で 150 GB を再処理します。これらの読み取り量はすべて課金対象であり、1 GB 当たり 0.04 米ドルと仮定し、他の料金を除外します。読み取り料金はいくらと見積もるべきですか。",
     "choices": [
       {
         "choiceId": "A",
-        "text": "I/O-Optimized に360米ドルが加算されるため Aurora Standard"
+        "text": "最初に書き込んだ 600 GB に対して 24 米ドル"
       },
       {
         "choiceId": "B",
-        "text": "540米ドルは780米ドル未満なので Aurora Standard"
+        "text": "二つのコンシューマー分だけで再処理を除く 32 米ドル"
       },
       {
         "choiceId": "C",
-        "text": "どちらも合計900米ドルのため同じ"
+        "text": "再処理の読み取り量だけで 6 米ドル"
       },
       {
         "choiceId": "D",
-        "text": "Aurora I/O-Optimized が780米ドルで Standard の900米ドルより安い"
+        "text": "950 GB の読み取りに対して 38 米ドル"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "正解。提示された同一使用量の見積もりでは120米ドルを削減できます。ワークロードごとの実際のコンピューティング、ストレージ、I/O 料金を比較してください。すべての負荷で節約できるとは限りません。",
+    "explanation": "正解。600、200、150 GB を合計し、0.04 を掛けると 38 米ドルになります。書き込み量と読み取り量を別々に計上し、各コンシューマーによる実際の読み取りと再処理を合計します。この単価は架空のもので、現在のリージョン料金ではありません。",
     "choiceExplanations": {
-      "A": "I/O-Optimized では通常の読み書き I/O が個別課金されません。",
-      "B": "比較に Standard の I/O 料金360米ドルが含まれていません。",
-      "C": "I/O-Optimized は通常 I/O の追加料金なしで780米ドルと見積もられます。",
-      "D": "正解。提示された同一使用量の見積もりでは120米ドルを削減できます。"
+      "A": "書き込み量は全コンシューマーが実際に読み取った量とは異なります。",
+      "B": "再処理で読み取る追加の 150 GB も料金見積もりに含める必要があります。",
+      "C": "この演習では両コンシューマーの通常の読み取りも課金対象です。",
+      "D": "正解。600、200、150 GB を合計し、0.04 を掛けると 38 米ドルになります。"
     },
-    "practicalNote": "ワークロードごとの実際のコンピューティング、ストレージ、I/O 料金を比較してください。すべての負荷で節約できるとは限りません。Aurora I/O-Optimized が780米ドルで Standard の900米ドルより安い：正解。提示された同一使用量の見積もりでは120米ドルを削減できます。\n\n同じコンピューティングとストレージの前提で代表的な1か月の実測 I/O を取得します。実リージョン料金で両構成を再計算し、負荷変更後も再比較して判断を更新します。\n\nI/O-Optimized に360米ドルが加算されるため Aurora Standard：I/O-Optimized では通常の読み書き I/O が個別課金されません。540米ドルは780米ドル未満なので Aurora Standard：比較に Standard の I/O 料金360米ドルが含まれていません。どちらも合計900米ドルのため同じ：I/O-Optimized は通常 I/O の追加料金なしで780米ドルと見積もられます。",
+    "practicalNote": "書き込み量と読み取り量を別々に計上し、各コンシューマーによる実際の読み取りと再処理を合計します。この単価は架空のもので、現在のリージョン料金ではありません。950 GB の読み取りに対して 38 米ドル：正解。600、200、150 GB を合計し、0.04 を掛けると 38 米ドルになります。\n\n合成の月次見積表を用意し、各コンシューマーと再処理を別行に記載します。実際の計量ルールを適用した書き込み量と読み取り量を記録し、ストリーム時間、保持、その他の料金は分けます。読者数や再処理頻度が変わったら再計算します。\n\n最初に書き込んだ 600 GB に対して 24 米ドル：書き込み量は全コンシューマーが実際に読み取った量とは異なります。二つのコンシューマー分だけで再処理を除く 32 米ドル：再処理で読み取る追加の 150 GB も料金見積もりに含める必要があります。再処理の読み取り量だけで 6 米ドル：この演習では両コンシューマーの通常の読み取りも課金対象です。",
     "officialDocs": [
       {
         "label": "AWS documentation",
-        "url": "https://aws.amazon.com/rds/aurora/pricing/"
+        "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
       }
     ],
     "relatedServices": [
-      "aurora",
-      "rds"
+      "kinesis"
     ],
     "relatedTerms": [
-      "aurora",
+      "kinesis",
       "cost-management"
     ],
     "relatedComparisons": [
-      "multi-az-vs-read-replica"
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
     ],
     "tags": [
-      "aurora",
+      "kinesis",
       "cost"
     ],
     "published": true,

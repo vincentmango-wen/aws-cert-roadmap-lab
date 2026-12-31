@@ -16021,54 +16021,56 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "easy",
-    "question": "一家醫院將復原點保存在 AWS Backup 保存庫。規劃的寬限期結束後，只要保存庫仍有復原點，即使根使用者也不得縮短保留期限。何種設定符合要求？",
+    "question": "東京區域的 Application Load Balancer 同時接受經核准的直接流量與 CloudFront 流量。兩個入口都必須執行 HTTP 請求政策，即使 CloudFront 命中快取也一樣。AWS WAF 應如何設定？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "以治理模式套用 Vault Lock"
+        "text": "將東京區域的一份 Web ACL 同時關聯兩個資源"
       },
       {
         "choiceId": "B",
-        "text": "以合規模式套用 Vault Lock"
+        "text": "將 us-east-1 的 CloudFront 範圍 ACL 關聯 CloudFront，並將東京的區域型 ACL 關聯 ALB"
       },
       {
         "choiceId": "C",
-        "text": "為備份操作員附加唯讀 IAM 政策"
+        "text": "只關聯區域型 ACL，假設快取請求仍會到達 ALB"
       },
       {
         "choiceId": "D",
-        "text": "啟用 AWS 受管金鑰加密"
+        "text": "啟用 Shield Standard 取代兩個 Web ACL"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "正確。寬限期結束後，保存庫有復原點時鎖定不可變更。應在不可逆的寬限期結束前確認保留期限與復原需求。",
+    "explanation": "正確。CloudFront 使用全域範圍，ALB 則需要與自己同區域的 WAF 資源。分別維護兩處等效的政策並驗證兩條路徑；CloudFront 快取命中時不會抵達區域負載平衡器。",
     "choiceExplanations": {
-      "A": "具備授權的使用者仍可移除治理鎖定。",
-      "B": "正確。寬限期結束後，保存庫有復原點時鎖定不可變更。",
-      "C": "此政策無法約束全部高權限身分。",
-      "D": "加密保護資料機密性而非強制保留期限。"
+      "A": "區域型 ACL 不能關聯 CloudFront 分佈。",
+      "B": "正確。CloudFront 使用全域範圍，ALB 則需要與自己同區域的 WAF 資源。",
+      "C": "快取命中時可能直接回應，不會到達 ALB。",
+      "D": "Shield Standard 提供基本 DDoS 防護，不能取代自訂 HTTP 規則。"
     },
-    "practicalNote": "應在不可逆的寬限期結束前確認保留期限與復原需求。以合規模式套用 Vault Lock：正確。寬限期結束後，保存庫有復原點時鎖定不可變更。\n\n先以核准的短保留期建立合成備份，檢查寬限期與生命週期，再於測試保存庫驗證提前刪除會被拒絕。不要以正式備份試驗不可逆鎖定。\n\n以治理模式套用 Vault Lock：具備授權的使用者仍可移除治理鎖定。為備份操作員附加唯讀 IAM 政策：此政策無法約束全部高權限身分。啟用 AWS 受管金鑰加密：加密保護資料機密性而非強制保留期限。",
+    "practicalNote": "分別維護兩處等效的政策並驗證兩條路徑；CloudFront 快取命中時不會抵達區域負載平衡器。將 us-east-1 的 CloudFront 範圍 ACL 關聯 CloudFront，並將東京的區域型 ACL 關聯 ALB：正確。CloudFront 使用全域範圍，ALB 則需要與自己同區域的 WAF 資源。\n\n在隔離的測試分佈與區域 ALB 各執行一個合成允許與拒絕請求，核對 ACL 關聯、WAF 指標與存取紀錄，區分快取命中以及實際轉送的請求。不要把 CloudFront 的防護當成區域入口也受保護的證據。\n\n將東京區域的一份 Web ACL 同時關聯兩個資源：區域型 ACL 不能關聯 CloudFront 分佈。只關聯區域型 ACL，假設快取請求仍會到達 ALB：快取命中時可能直接回應，不會到達 ALB。啟用 Shield Standard 取代兩個 Web ACL：Shield Standard 提供基本 DDoS 防護，不能取代自訂 HTTP 規則。",
     "officialDocs": [
       {
         "label": "AWS documentation",
-        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html"
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html"
       }
     ],
     "relatedServices": [
-      "aws-backup",
-      "iam"
+      "waf",
+      "cloudfront",
+      "elb"
     ],
     "relatedTerms": [
-      "aws-backup",
-      "backup"
+      "waf",
+      "cloudfront",
+      "elb"
     ],
     "relatedComparisons": [
-      "s3-vs-ebs-vs-efs"
+      "waf-vs-shield-standard-vs-shield-advanced"
     ],
     "tags": [
-      "aws-backup",
-      "compliance"
+      "waf",
+      "security"
     ],
     "published": true,
     "createdAt": "2026-12-31",
@@ -18805,53 +18807,52 @@
     "category": "Cost-Optimized Architectures",
     "domain": "Design Cost-Optimized Architectures",
     "difficulty": "normal",
-    "question": "單一區域 Aurora 叢集為 I/O 密集工作負載。相同每月用量的估算為 Standard 運算與儲存 540 美元及 I/O 360 美元；I/O-Optimized 運算與儲存合計 780 美元。何種配置可降低這些費用？",
+    "question": "一個 Kinesis Data Streams 隨需 Standard 串流每月接收 600 GB。兩個讀取端各讀取 600 GB 與 200 GB，第一個讀取端另重讀 150 GB。假設以上讀取量皆為計費量，每 GB 單價為 0.04 美元，忽略其他費用。團隊應估列多少讀取費用？",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Aurora Standard，因 I/O-Optimized 另收 360 美元 I/O 費"
+        "text": "24 美元，只計最初寫入的 600 GB"
       },
       {
         "choiceId": "B",
-        "text": "Aurora Standard，因 540 美元低於 780 美元"
+        "text": "32 美元，只計兩個讀取端且不含重讀"
       },
       {
         "choiceId": "C",
-        "text": "兩者皆可，總費用同為 900 美元"
+        "text": "6 美元，只計重讀流量"
       },
       {
         "choiceId": "D",
-        "text": "Aurora I/O-Optimized 為 780 美元而 Standard 為 900 美元"
+        "text": "38 美元，計入 950 GB 的讀取量"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "正確。依題目估算，相同工作負載可少支出 120 美元。應比較工作負載的實際運算、儲存費率及 I/O，並非所有工作負載都保證省錢。",
+    "explanation": "正確。兩個讀取端與重讀共計 600 加 200 加 150 GB，乘以 0.04 得 38 美元。將讀取與寫入資料量分開計費，並加總各讀取端的實際讀取量及重讀。本題使用假設單價，不代表現行區域報價。",
     "choiceExplanations": {
-      "A": "I/O-Optimized 不另收一般讀寫 I/O 費。",
-      "B": "此比較遺漏 Standard 的 360 美元 I/O 費。",
-      "C": "I/O-Optimized 估算為 780 美元且無額外一般 I/O 費。",
-      "D": "正確。依題目估算，相同工作負載可少支出 120 美元。"
+      "A": "寫入量不等於所有讀取端的實際讀取量。",
+      "B": "重讀的額外 150 GB 也必須納入費用估算。",
+      "C": "本題中兩個讀取端的正常讀取同樣需要計費。",
+      "D": "正確。兩個讀取端與重讀共計 600 加 200 加 150 GB，乘以 0.04 得 38 美元。"
     },
-    "practicalNote": "應比較工作負載的實際運算、儲存費率及 I/O，並非所有工作負載都保證省錢。Aurora I/O-Optimized 為 780 美元而 Standard 為 900 美元：正確。依題目估算，相同工作負載可少支出 120 美元。\n\n取代表性月份且維持相同運算及儲存假設，取得實際 I/O 用量。依實際區域費率重算兩種模式，工作負載變動後再次比較以避免過時決策。\n\nAurora Standard，因 I/O-Optimized 另收 360 美元 I/O 費：I/O-Optimized 不另收一般讀寫 I/O 費。Aurora Standard，因 540 美元低於 780 美元：此比較遺漏 Standard 的 360 美元 I/O 費。兩者皆可，總費用同為 900 美元：I/O-Optimized 估算為 780 美元且無額外一般 I/O 費。",
+    "practicalNote": "將讀取與寫入資料量分開計費，並加總各讀取端的實際讀取量及重讀。本題使用假設單價，不代表現行區域報價。38 美元，計入 950 GB 的讀取量：正確。兩個讀取端與重讀共計 600 加 200 加 150 GB，乘以 0.04 得 38 美元。\n\n建立合成月度成本表，為每個讀取端及重讀分別建立資料列。依實際計費單位核對寫入與讀取量，將串流時數、保留與其他費用另外列出。讀取端數量或重讀頻率變動時重新估算，以避免用過時的用量假設。\n\n24 美元，只計最初寫入的 600 GB：寫入量不等於所有讀取端的實際讀取量。32 美元，只計兩個讀取端且不含重讀：重讀的額外 150 GB 也必須納入費用估算。6 美元，只計重讀流量：本題中兩個讀取端的正常讀取同樣需要計費。",
     "officialDocs": [
       {
         "label": "AWS documentation",
-        "url": "https://aws.amazon.com/rds/aurora/pricing/"
+        "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
       }
     ],
     "relatedServices": [
-      "aurora",
-      "rds"
+      "kinesis"
     ],
     "relatedTerms": [
-      "aurora",
+      "kinesis",
       "cost-management"
     ],
     "relatedComparisons": [
-      "multi-az-vs-read-replica"
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
     ],
     "tags": [
-      "aurora",
+      "kinesis",
       "cost"
     ],
     "published": true,

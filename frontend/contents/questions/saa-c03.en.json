@@ -16021,54 +16021,56 @@
     "category": "Secure Architectures",
     "domain": "Design Secure Architectures",
     "difficulty": "easy",
-    "question": "A hospital retains recovery points in an AWS Backup vault. Once a planned grace period ends, even the account root user must not shorten their retention while the recovery points remain. Which vault configuration meets the requirement?",
+    "question": "A Tokyo Application Load Balancer accepts an approved direct route and traffic from CloudFront. Both entry points must enforce an HTTP request policy even when CloudFront serves cached content. How should AWS WAF be configured?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Apply Vault Lock in governance mode"
+        "text": "Associate one Tokyo regional web ACL with both resources"
       },
       {
         "choiceId": "B",
-        "text": "Apply Vault Lock in compliance mode"
+        "text": "Associate a CloudFront-scope ACL created in us-east-1 with CloudFront and a Tokyo regional ACL with the ALB"
       },
       {
         "choiceId": "C",
-        "text": "Attach a read-only IAM policy to the backup operator"
+        "text": "Attach only the regional ACL and rely on cached requests reaching the ALB"
       },
       {
         "choiceId": "D",
-        "text": "Enable encryption with an AWS managed key"
+        "text": "Enable Shield Standard instead of deploying either web ACL"
       }
     ],
     "correctChoiceId": "B",
-    "explanation": "Correct. After grace time the lock is immutable while recovery points remain. Check retention and recovery requirements before the irreversible grace period ends.",
+    "explanation": "Correct. CloudFront uses its global scope and the ALB requires resources in its own Region. Maintain equivalent policies separately and verify the two routes; a CloudFront cache hit does not reach the regional load balancer.",
     "choiceExplanations": {
-      "A": "Authorized users can remove a governance lock.",
-      "B": "Correct. After grace time the lock is immutable while recovery points remain.",
-      "C": "That policy does not constrain every privileged principal.",
-      "D": "Encryption protects data confidentiality, not retention enforcement."
+      "A": "A regional ACL cannot be associated with a CloudFront distribution.",
+      "B": "Correct. CloudFront uses its global scope and the ALB requires resources in its own Region.",
+      "C": "Cache hits can be served without a request to the ALB.",
+      "D": "Shield Standard provides baseline DDoS mitigation, not custom HTTP rules."
     },
-    "practicalNote": "Check retention and recovery requirements before the irreversible grace period ends. Apply Vault Lock in compliance mode: Correct. After grace time the lock is immutable while recovery points remain.\n\nBefore enabling compliance mode in a test vault, create a disposable backup with a short approved retention period. During the grace period, verify the duration and inspect a simulated early deletion denial; never lock permanent production backups as an experiment.\n\nApply Vault Lock in governance mode: Authorized users can remove a governance lock. Attach a read-only IAM policy to the backup operator: That policy does not constrain every privileged principal. Enable encryption with an AWS managed key: Encryption protects data confidentiality, not retention enforcement.",
+    "practicalNote": "Maintain equivalent policies separately and verify the two routes; a CloudFront cache hit does not reach the regional load balancer. Associate a CloudFront-scope ACL created in us-east-1 with CloudFront and a Tokyo regional ACL with the ALB: Correct. CloudFront uses its global scope and the ALB requires resources in its own Region.\n\nWith an isolated test distribution and regional ALB, review one synthetic positive and one denied request against each ACL. Compare access and WAF logs or metrics for the expected association, distinguishing a cache hit from a forwarded request; do not treat CloudFront protection as proof of regional coverage.\n\nAssociate one Tokyo regional web ACL with both resources: A regional ACL cannot be associated with a CloudFront distribution. Attach only the regional ACL and rely on cached requests reaching the ALB: Cache hits can be served without a request to the ALB. Enable Shield Standard instead of deploying either web ACL: Shield Standard provides baseline DDoS mitigation, not custom HTTP rules.",
     "officialDocs": [
       {
         "label": "AWS documentation",
-        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html"
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html"
       }
     ],
     "relatedServices": [
-      "aws-backup",
-      "iam"
+      "waf",
+      "cloudfront",
+      "elb"
     ],
     "relatedTerms": [
-      "aws-backup",
-      "backup"
+      "waf",
+      "cloudfront",
+      "elb"
     ],
     "relatedComparisons": [
-      "s3-vs-ebs-vs-efs"
+      "waf-vs-shield-standard-vs-shield-advanced"
     ],
     "tags": [
-      "aws-backup",
-      "compliance"
+      "waf",
+      "security"
     ],
     "published": true,
     "createdAt": "2026-12-31",
@@ -18805,53 +18807,52 @@
     "category": "Cost-Optimized Architectures",
     "domain": "Design Cost-Optimized Architectures",
     "difficulty": "normal",
-    "question": "A single-Region Aurora cluster has an I/O-heavy workload. For the same monthly workload, measured estimates are USD 540 for Standard compute and storage plus USD 360 for I/O, versus USD 780 for I/O-Optimized compute and storage. Which configuration lowers these costs?",
+    "question": "A Kinesis Data Streams On-demand Standard stream receives 600 GB of data monthly. Two consumers read 600 GB and 200 GB respectively, and the first replays another 150 GB. Assume these are billable read volumes, at USD 0.04 per GB and ignore all other charges. What read cost should the team estimate?",
     "choices": [
       {
         "choiceId": "A",
-        "text": "Aurora Standard because I/O-Optimized adds USD 360 in I/O charges"
+        "text": "USD 24 for the 600 GB originally written"
       },
       {
         "choiceId": "B",
-        "text": "Aurora Standard because USD 540 is less than USD 780"
+        "text": "USD 32 for both consumers without replay"
       },
       {
         "choiceId": "C",
-        "text": "Either because both configurations total USD 900"
+        "text": "USD 6 for the replay volume only"
       },
       {
         "choiceId": "D",
-        "text": "Aurora I/O-Optimized at USD 780 instead of Standard at USD 900"
+        "text": "USD 38 for 950 GB of reads"
       }
     ],
     "correctChoiceId": "D",
-    "explanation": "Correct. The stated cost estimates give a USD 120 reduction for the same workload. Compare actual workload-specific compute and storage rates as well as I/O; savings are not guaranteed for every workload.",
+    "explanation": "Correct. The two consumers and the replay read 600 plus 200 plus 150 GB; multiplying by 0.04 gives USD 38. Charge data read independently of data written, and count each consumer's actual read volume and subsequent replay. The example uses a hypothetical rate, not a current Region quote.",
     "choiceExplanations": {
-      "A": "I/O-Optimized does not charge ordinary read and write I/O separately.",
-      "B": "This comparison omits the Standard configuration's USD 360 I/O charge.",
-      "C": "The I/O-Optimized estimate is USD 780 without separate ordinary I/O charges.",
-      "D": "Correct. The stated cost estimates give a USD 120 reduction for the same workload."
+      "A": "Input volume is not the volume read by all consumers.",
+      "B": "The extra 150 GB read during replay must also be budgeted.",
+      "C": "Normal reads from both consumers are billable in this exercise.",
+      "D": "Correct. The two consumers and the replay read 600 plus 200 plus 150 GB; multiplying by 0.04 gives USD 38."
     },
-    "practicalNote": "Compare actual workload-specific compute and storage rates as well as I/O; savings are not guaranteed for every workload. Aurora I/O-Optimized at USD 780 instead of Standard at USD 900: Correct. The stated cost estimates give a USD 120 reduction for the same workload.\n\nUse one representative month with stable compute and storage assumptions and extract measured I/O usage. Recalculate both configurations at the actual Region's rates and repeat the comparison after a workload change to avoid a stale decision.\n\nAurora Standard because I/O-Optimized adds USD 360 in I/O charges: I/O-Optimized does not charge ordinary read and write I/O separately. Aurora Standard because USD 540 is less than USD 780: This comparison omits the Standard configuration's USD 360 I/O charge. Either because both configurations total USD 900: The I/O-Optimized estimate is USD 780 without separate ordinary I/O charges.",
+    "practicalNote": "Charge data read independently of data written, and count each consumer's actual read volume and subsequent replay. The example uses a hypothetical rate, not a current Region quote. USD 38 for 950 GB of reads: Correct. The two consumers and the replay read 600 plus 200 plus 150 GB; multiplying by 0.04 gives USD 38.\n\nBuild a synthetic monthly worksheet with one row for each consumer and a separate replay row. Record billable input and output volumes after applying the actual pricing meter, then add applicable stream hours, retention, and other charges on separate lines. Recalculate when the reader count or replay frequency changes.\n\nUSD 24 for the 600 GB originally written: Input volume is not the volume read by all consumers. USD 32 for both consumers without replay: The extra 150 GB read during replay must also be budgeted. USD 6 for the replay volume only: Normal reads from both consumers are billable in this exercise.",
     "officialDocs": [
       {
         "label": "AWS documentation",
-        "url": "https://aws.amazon.com/rds/aurora/pricing/"
+        "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
       }
     ],
     "relatedServices": [
-      "aurora",
-      "rds"
+      "kinesis"
     ],
     "relatedTerms": [
-      "aurora",
+      "kinesis",
       "cost-management"
     ],
     "relatedComparisons": [
-      "multi-az-vs-read-replica"
+      "kinesis-data-streams-vs-data-firehose-vs-msk"
     ],
     "tags": [
-      "aurora",
+      "kinesis",
       "cost"
     ],
     "published": true,
