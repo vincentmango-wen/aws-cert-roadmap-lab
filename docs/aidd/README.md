@@ -4,7 +4,7 @@
 
 ## 執行前
 
-使用 Node **22.13.0** 和 npm **10.9.2**（隨該 Node 版本）。不修改部署環境或另一份 pnpm lockfile。先確認工作區／既有變更並使用隔離 checkout。契約位於 `docs/aidd/task.json`，profile 位於 `tools/aidd/profile.json`；新任務必須由使用者批准契約與唯一任務 ID，不能重命名原任務來重置額度。 任務歸屬與獨立額度依下方已核准規則辦理；PR 與其對應 issue 視為同一任務。
+使用 Node **22.24.0** 和 npm **10.9.9**（隨該 Node 版本）。不修改部署環境或另一份 pnpm lockfile。先確認工作區／既有變更並使用隔離 checkout。契約位於 `docs/aidd/task.json`，profile 位於 `tools/aidd/profile.json`；新任務必須由使用者批准契約與唯一任務 ID，不能重命名原任務來重置額度。 任務歸屬與獨立額度依下方已核准規則辦理；PR 與其對應 issue 視為同一任務。
 
 本機驗證清除任意繼承環境，只保留基本 OS 路徑及明列的 CI、telemetry 設定；不記錄完整環境或憑證。含實際 dotenv 的驗證工作區會受阻。此 profile 不重現遠端 API/site/analytics 環境，Windows 通過不代表 Ubuntu CI 通過或可部署。
 

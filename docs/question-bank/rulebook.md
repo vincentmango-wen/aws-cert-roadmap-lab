@@ -105,7 +105,7 @@ for textual Markdown links and count the contents, not the backticks, of
 inline code.
 
 - **JA/ZH:** Normalize NFC, remove whitespace (including newlines) and count
-  visible Unicode graphemes using Node 22.13.0's `Intl.Segmenter`. Visible
+  visible Unicode graphemes using Node 22.24.0's `Intl.Segmenter`. Visible
   punctuation, numbers, and Latin terms count.
 - **EN:** Normalize NFC and count letter/number word tokens; keep internal
   apostrophes, hyphens and periods in single words, such as `Multi-AZ`,
