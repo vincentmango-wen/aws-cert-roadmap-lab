@@ -1,0 +1,97 @@
+# Lambda synchronous, asynchronous, or event source mapping: choose who owns the retry
+
+## Selection at a glance
+
+A document portal has three tasks: a staff member needs a preview now, an exported thumbnail summary can finish later, and an existing queue contains files awaiting checks. All three can use AWS Lambda, but treating them as one invocation pattern makes errors hard to recover. Start with two questions: does the requester need the actual result before continuing, and where does an event wait before execution? The answers determine who should handle repeated work and where an operator can find failures.
+
+![A synchronous caller waits for Lambda's reply, an asynchronous caller hands the event to Lambda's internal queue before processing, and an event source mapping polls an existing queue or stream before invoking Lambda.](/images/comparisons/lambda-invocation-modes/event-paths.en-240.jpg)
+
+- An interactive preview that needs the result belongs on a synchronous invocation path.
+- A direct background request that needs only immediate acceptance can use asynchronous invocation, with separate completion tracking.
+- A workload already stored in Amazon SQS or DynamoDB Streams should use the appropriate event source mapping rather than pretending those records are ordinary asynchronous Invoke calls.
+
+Editorial responsibility: [AWS Cert Roadmap Lab](/about). This original hypothetical exercise uses synthetic document identifiers; the results below are expectations to verify, not results observed in a deployed AWS account.
+
+## Comparison table
+
+| Decision | Synchronous | Asynchronous | Event source mapping |
+| --- | --- | --- | --- |
+| How execution begins | Direct `Invoke` with `RequestResponse`, or a synchronous service integration | Direct `Invoke` with `Event`, or a supported asynchronous trigger | Lambda-managed poller reads an existing queue or stream and invokes a batch |
+| What the caller receives | Function response or error details in the direct Invoke response | Successful acceptance status 202, not the function result | Producer receives the source service's response, not a worker's result |
+| Where pending work waits | Caller waits for the response | Lambda's internal asynchronous event queue | SQS queue or stream; source and mapping settings matter |
+| Retry responsibility for function errors | Calling application or invoking service | Lambda's asynchronous error-handling settings | Source-specific behavior, plus event source mapping settings |
+| Failure recovery | Inspect error details and retry only when safe | On-failure destination or function DLQ, if configured | SQS redrive policy or stream mapping failure handling, as appropriate |
+| Useful application evidence | Business request ID, response, execution error | Job ID, completion state, invocation record | Business ID, source record ID, failed batch information |
+
+## Beginner context
+
+### Separate the transport from the business outcome
+
+For the direct Lambda Invoke API, `RequestResponse` holds the request open until the function returns or times out. A successful API request uses HTTP 200, but a function error can still be reported in the `FunctionError` field and error payload. Do not use HTTP 200 alone to mark the business task successful. A caller disconnecting during a long function execution is also not proof that the work stopped. Read the actual status and payload contract in the [Lambda Invoke API](https://docs.aws.amazon.com/lambda/latest/api/API_Invoke.html).
+
+The HTTP response exposed by a service integration can differ from the direct Invoke response. For example, API Gateway can relay a failed Lambda invocation to the client as an error; it does not retry the Lambda invocation for the client. A correctly formatted response from the function can instead carry an application-selected error status. See [API Gateway's handling of Lambda errors](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway-errors.html). This is why a client should distinguish an invocation failure, an application validation failure, and an outcome that is still unknown after a timeout.
+
+In asynchronous invocation, a successful Invoke request returns 202 when Lambda accepts the event into its own processing queue. That is a handoff, not confirmation that the handler ran, that a file was saved, or that a result was produced. By default, Lambda retries function/runtime errors up to two additional times; capacity throttles and service errors use a different backoff process, by default for up to six hours, subject to event age. Duplicate delivery is possible even without a function error. Configure the maximum event age and retry attempts deliberately rather than assuming every failure is retried exactly twice. See [asynchronous error and retry behavior](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html).
+
+A destination can send an invocation record for success or final failure to a supported endpoint, including request and response details. A function dead-letter queue stores the original discarded event instead of the complete invocation record; it is not a success destination. Amazon S3 is one example of a destination supported for failure only. Destination delivery also has its own permissions, size and error conditions; monitor `DestinationDeliveryFailures` instead of assuming a configured destination always receives every record. See [retaining asynchronous invocation records](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html). The destination configuration fields are `OnSuccess` and `OnFailure`, independent of maximum retry attempts and event age.
+
+### An asynchronous application does not always use asynchronous Invoke
+
+A producer can send a message to SQS and continue immediately, so the overall application is asynchronous. However, the Lambda resource called the event source mapping reads that source with managed pollers and invokes the function with records in a batch. The producer has not called Lambda using `InvocationType=Event`. The queue or stream has its own retention and delivery semantics, and its consumer configuration determines how the records are retried. See [processing queue and stream records](https://docs.aws.amazon.com/lambda/latest/dg/invocation-eventsourcemapping.html).
+
+For a standard SQS source, the visibility timeout is the interval that makes a received message temporarily invisible. On a failed ordinary batch, successful records in the same batch can also be delivered again. If partial batch responses are enabled and the handler returns valid failed message identifiers instead of throwing, the failed records can be retried without unnecessarily retrying the successful records. SQS's redrive policy governs movement to its dead-letter queue. Do not apply SQS's visibility timer to a DynamoDB stream: failed batches can hold up progress on an affected shard, and stream mappings expose their own retry, age and destination controls. The [DynamoDB mapping parameters](https://docs.aws.amazon.com/lambda/latest/dg/services-ddb-params.html) apply to that source, not universally to every mapping.
+
+Security and cost also follow the path. The direct caller needs permission to invoke the specific function; an SQS mapping needs an execution role with the appropriate source queue permissions, and a customer-managed encrypted source can require decryption permission. A destination also needs the relevant delivery permission. Prefer scoped resources; do not solve a delivery failure with a broad wildcard grant. Retried function executions, queue requests, retained data and log ingestion can incur charges. Use the [Lambda pricing page](https://aws.amazon.com/lambda/pricing/) and the [SQS pricing page](https://aws.amazon.com/sqs/pricing/) when estimating a particular workload and Region. None of these modes guarantees exactly-once business effects.
+
+## Exam guide and decision cues
+
+The DVA-C03 guide places synchronous versus asynchronous patterns in skill 1.1.2, Lambda event lifecycles and errors in 1.2.3, and integrations using event source mappings and destinations in 1.2.4. Do not memorize those identifiers instead of the behavior: identify the immediate consumer of the result, the location of pending work, and the component that notices a transient or permanent failure. If the question states that work already arrives in a queue or stream, look for the source-specific mechanism before reaching for asynchronous invocation settings.
+
+## How to choose in practice
+
+Consider a single fictional document portal in one AWS Region using small payloads and three distinct business tasks. The following configuration table deliberately separates the retry settings. It is an inspectable learning fixture, not a deployment recipe or a claim about an actual system.
+
+| Case | Synthetic input and settings | Expected positive check | Expected negative check |
+| --- | --- | --- | --- |
+| Preview | S-101, direct `RequestResponse`, requested page count 3 | Response has `pageCount: 3`, no `FunctionError` | Force handler validation exception; inspect `FunctionError` instead of treating HTTP 200 as success |
+| Background export | A-202, direct `Event`, `MaximumRetryAttempts=2`, `MaximumEventAgeInSeconds=3600`, success to EventBridge, failure to a standard SQS destination | GET status remains pending after 202; the later success record can mark the matching job complete | Force persistent function exception; no success mark; after permitted attempts or expiration, expect the configured failure record if delivery succeeds |
+| Queued checks | Q-301 and Q-302 in standard SQS, function timeout 10 seconds, visibility timeout 60 seconds, no batching window, batch size 2, `maxReceiveCount=5`, `ReportBatchItemFailures` enabled | Return only Q-302's message ID on failure; Q-301 is acknowledged for deletion, Q-302 remains retryable | Throw a batch exception instead; the whole batch is treated as failed, even if one business update already succeeded |
+
+### First check: preview
+
+Invoke the preview handler with S-101 and a valid three-page document descriptor. The caller cannot show the preview until it receives the page count. An asynchronous 202 would leave this particular interface without the needed result, so use the synchronous path. Repeat the fixture with a deliberately invalid descriptor and inspect the error field and payload, not a status code alone. The application may reject invalid input without retrying. If a transient failure or disconnect leaves the outcome uncertain, look up the business ID before resubmitting any side-effecting request.
+
+### Second check: export
+
+Submit A-202 and let a separate job status view show that processing is pending. The user no longer needs an open connection for the export itself. Attach a standard SQS destination for final failure and EventBridge for success, with scoped permissions; consume the invocation records and update a durable job record by job ID, guarding against duplicate updates. The example retry limit is two and the age limit one hour, both configurable on the asynchronous invocation; they are not a guarantee that exactly three executions occur. See [asynchronous invocation configuration](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-configuring.html). A deliberately failing handler should not mark A-202 complete; observe the failure path and the destination delivery metric. If the destination itself fails, leave the job unknown or pending investigation rather than infer an export result from 202.
+
+### Third check: queued file validations
+
+Place Q-301 and Q-302 into the source queue; assume for this exercise that the two records are delivered together and Q-302 alone fails. A batch-size setting is an upper bound, not a promise that every invocation has exactly two records. Use a ten-second function timeout and sixty-second queue visibility timeout without a batching window, following AWS's [SQS mapping configuration recommendations](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html). Give the function only the required queue access. Set the source queue redrive policy's maximum receive count to five and enable partial batch responses on the mapping. In a synthetic batch where the message ID of the failed item is Q-302, the result is:
+
+```json
+{"batchItemFailures":[{"itemIdentifier":"Q-302"}]}
+```
+
+The returned value contains the SQS message ID, not an unrelated business identifier. The fixture uses the same label for both only to simplify inspection. The good record is eligible for deletion; the failed record can become visible again after the visibility interval and may ultimately move to the source queue's DLQ under its redrive policy. Enablement of `ReportBatchItemFailures` is required; returning this JSON without that option does not activate partial handling. If the handler throws instead, the whole batch is a failure. See [SQS partial batch error handling](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html). Even on the successful path, design the document update to recognize a repeated business ID.
+
+The check is different for DynamoDB Streams: consult the mapping's retry and maximum record age settings and the stream's ordering/retention behavior, rather than cloning the SQS configuration. A repeatedly failing record can delay progress on its shard. Watch the iterator age metric as well as function errors to detect a stalled consumer. Evidence of a successful invocation does not replace checking the effect on the corresponding document.
+
+## Common misconceptions
+
+- **All triggers have two retries.** Two additional attempts is the default for function errors on asynchronous invocation. The direct synchronous caller owns its retry decision, while queue and stream mappings have their own mechanisms.
+- **A 202 means completed.** It means that Lambda accepted the asynchronous event. Prove the result separately with a business state or invocation record.
+- **A function DLQ stores the return payload.** The discarded input event and the complete invocation record differ. Configure a supported destination when the invocation outcome is needed, and check delivery failures.
+- **Batch success means an update happens exactly once.** A repeated event can reach the consumer despite a prior successful execution. Store and check a stable business key when applying side effects.
+- **An SQS source is just `InvocationType=Event`.** It is the source queue and event source mapping that own delivery and retry. Check their visibility, redrive and batch settings instead of tuning Lambda's internal queue.
+
+## Summary
+
+Use synchronous invocation when the actual result must return to the current caller. Use asynchronous invocation for accepted background work and track completion independently. Use a source mapping when work already resides in a queue or stream, and apply the selected source's error-handling rules. To rehearse the decision, review the [Lambda glossary](/terms/lambda) and then follow the [SQS and Lambda processing architecture](/architectures/sqs-lambda-async-processing) to trace the queue, mapping and function boundary. The [SNS, SQS and EventBridge comparison](/comparisons/sns-vs-sqs-vs-eventbridge) helps when the outstanding decision is the messaging service itself rather than the invocation path.
+
+## Official AWS references
+
+- [Lambda invocation methods](https://docs.aws.amazon.com/lambda/latest/dg/lambda-invocation.html)
+- [Retry behavior by invocation method](https://docs.aws.amazon.com/lambda/latest/dg/invocation-retries.html)
+- [SQS source queue dead-letter and redrive policy](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html)
+- [DVA-C03 Domain 1 skills and scope](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain1.html)
