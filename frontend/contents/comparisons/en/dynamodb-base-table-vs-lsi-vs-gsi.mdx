@@ -1,0 +1,103 @@
+# DynamoDB base table, LSI, or GSI: choose by query keys and read consistency
+
+## Selection at a glance
+
+A manufacturer records quality samples from several laboratories. An operator opening a known sample needs its latest confirmed result immediately. A laboratory supervisor needs its own samples in collection-time order, including recently committed changes. A central reviewer needs a queue of assigned samples across laboratories but can tolerate a briefly delayed list. All three tasks use the same DynamoDB data, yet they require different lookup keys and different freshness guarantees. Choosing an index merely because it is faster does not resolve these requirements.
+
+![In this example, the base table uses LabId and SampleId; the LSI retains LabId but uses CollectedAt, and both allow strong reads. The GSI uses ReviewBucket and ReviewDueAt and supports eventual reads only.](/images/comparisons/dynamodb-base-table-vs-lsi-vs-gsi/query-keys.en-240.jpg)
+
+- If the full primary key is known, use the base table instead of adding another index.
+- If range queries need a different sort key within the same partition key and can be anticipated at table creation, consider a local secondary index (LSI).
+- If a different access pattern needs another grouping across the existing partitions, consider a global secondary index (GSI), but account for eventual consistency and index write costs.
+
+Editorial responsibility: [AWS Cert Roadmap Lab](/about). This original hypothetical exercise uses invented sample IDs and ordered values in one AWS Region; all results are expectations to verify, not observed AWS measurements.
+
+## Comparison table
+
+| Decision | Base table | Local secondary index (LSI) | Global secondary index (GSI) |
+| --- | --- | --- | --- |
+| Search key | Existing table primary key | Same partition key, alternate sort key | May use different or same partition key and optional sort key |
+| When defined | Table creation | At table creation only; cannot add or delete later | At creation or online later; can delete |
+| Read consistency | Eventual default, strong optional | Eventual default, strong optional | Eventual only |
+| Query result fields | Item attributes | Projected fields; nonprojected fields can be fetched from table | Projected fields only; explicit separate base read if needed |
+| Capacity | Base table | Uses base table read/write capacity | Separate provisioned read/write capacity; inherits capacity mode |
+| Principal risk | Poor key distribution or inappropriate scan | Item collection size limit: 10 GB per partition key value | Lag, write/storage overhead, hot index keys and index backpressure |
+
+See [AWS's secondary index comparison](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html) for these boundaries. The word global in GSI describes the index's reach over the table's partitions, not replication to multiple Regions.
+
+## Beginner context
+
+Begin with the actual key condition rather than the fields displayed on screen. GetItem needs the complete base table primary key, while Query specifies the selected table or index partition key and can refine the sort key with a range. The result is ordered within the selected partition key, not globally across every grouping. Scan reads items across its target table or index. A filter is applied after items are read, so changing the filter does not turn a scan into a targeted key lookup. A query can return an empty filtered page and still have a LastEvaluatedKey; keep paginating when required. Changing ProjectionExpression alone does not reduce the evaluated item size used to calculate read capacity. See the [Query API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html) and [Query capacity guidance](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Other.html).
+
+An LSI stays within the base table's partition-key grouping but provides another sort order. It must be defined while creating the table. For a table with an LSI, the 10 GB item collection bound includes the base items and every LSI entry sharing one partition key value, not the entire table. If one laboratory might grow beyond that limit, choose a different partitioning pattern at design time and plan how to query multiple groups. Strong consistency does not fix poor distribution or this storage limit. See [Local secondary indexes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html).
+
+A GSI can regroup items into another partition space. The example uses ordinary single-attribute keys for readability; current [GSI documentation](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html) also describes multi-attribute keys, with up to four attributes in the partition key and four in the sort key. All partition-key components must be matched by equality, and sort-key conditions follow the defined order from the left. Do not assume a GSI is restricted to one attribute per key. Do not assume that this recent feature is a separately confirmed exam topic either.
+
+DynamoDB maintains secondary indexes as it changes the table; the application never writes directly to an index. A GSI updates asynchronously. If an index is added online, existing data is backfilled, so monitor the index lifecycle and capacity before switching readers to it; check that the index is ACTIVE. In provisioned mode, an insufficient GSI write allowance can throttle the base table's writes even when the table itself has spare provisioned capacity. A GSI inherits the base table's capacity mode and table class but has separate provisioned read and write settings. Do not infer independent capacity mode or a zero write cost. See [online GSI operations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.OnlineOps.html) and the GSI guide.
+
+### Projection is a storage decision, not only a display decision
+
+KEYS_ONLY keeps the table keys and index keys. INCLUDE adds named nonkey attributes, and ALL copies all item attributes. Choose which data must be available from the index versus a subsequent base read. An LSI can automatically fetch requested nonprojected attributes from the table, with extra latency and read capacity. A GSI Query or Scan cannot make that automatic fetch; use projected fields or fetch the selected item separately using the base table key already projected into the GSI. GetItem and BatchGetItem do not accept an index as their lookup target.
+
+An index can be sparse when some table items lack its key attributes. This is useful for a queue where only samples awaiting review have the review keys. It is not a filter applied after reading an entire index; inactive records have no corresponding index entry. A freshly removed key can nevertheless leave a stale GSI entry until synchronization completes. See [sparse index design](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-indexes-general-sparse-indexes.html).
+
+A successful write acknowledgment means the base table write succeeded. Eventual reads might not reflect that change immediately. An optional strongly consistent read of the base table or LSI reflects successful prior writes, but does not lock out future concurrent changes or make a multiitem query an atomic snapshot. A GSI only supports eventual reads; a request with ConsistentRead set to true is unsupported. For a known primary key, read strongly from the base table. A strong read of a returned candidate cannot discover a new index member missing from a stale GSI list. See [DynamoDB read consistency](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html). Multi-Region global tables instead have their own MREC and MRSC modes; this single-Region example does not assume any cross-Region consistency guarantee.
+
+## Exam guide and decision cues
+
+DVA-C03 Domain 1 Task 1.3 skill 1.3.4 directly covers configuring DynamoDB keys, attributes, indexes, query/scan operations and read consistency; skill 1.3.2 provides datastore-selection context. Start with the access pattern, then assess whether the index can be created when needed and whether a delayed list is acceptable. The words global and local are not enough to decide. Read the [official DVA-C03 Domain 1 guide](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain1.html); the following example is original practice material, not an official exam question.
+
+## How to choose in practice
+
+Assume a new single-Region QualitySamples table, no concurrent writes during the immediate confirmation, and deliberately modest item collections. The following numbers are synthetic ordered values, not timestamps of actual work. ReviewBucket separates assigned review work into B01 and B02. In a production model, ensure adequate key cardinality and distribution; listing every bucket would require multiple queries and a merge.
+
+| Sample | LabId | SampleId | CollectedAt | ReviewBucket | ReviewDueAt | Result | ReviewerNote |
+| --- | --- | --- | ---: | --- | ---: | --- | --- |
+| A17 | LAB-A | S-017 | 100 | B01 | 170 | PENDING | note-A17 |
+| A18 | LAB-A | S-018 | 110 | absent | absent | PASS | note-A18 |
+| B03 | LAB-B | S-301 | 105 | B01 | 160 | PENDING | note-B03 |
+| C02 | LAB-C | S-401 | 112 | B02 | 165 | PENDING | note-C02 |
+
+| Lookup path | Configuration | Expected use |
+| --- | --- | --- |
+| Base table | LabId PK, SampleId SK | Open a known sample |
+| CollectedIndex LSI | LabId PK, CollectedAt SK, INCLUDE Result | Per-lab time range |
+| ReviewIndex GSI | ReviewBucket PK, ReviewDueAt SK, INCLUDE Result | Assigned cross-lab review list |
+
+### A known item and an immediate, complete list are different requirements
+
+First, update LAB-A/S-017 Result to RETEST while keeping its assigned review keys. After the successful response, call GetItem on QualitySamples with both keys and ConsistentRead=true. With no intervening writes the expected result is RETEST. A normal eventual read could temporarily return PENDING; an HTTP success from the write is not proof that the GSI has already converged. Compare the two paths without assuming that a fixed sleep proves freshness.
+
+Second, send Query to CollectedIndex with LabId=LAB-A and CollectedAt BETWEEN 100 AND 110, ConsistentRead=true. The expected results are S-017 then S-018 in ascending collection order, regardless of which review bucket is assigned. A request for ReviewerNote, deliberately not projected, fetches the matching full item from the base table in addition to the index read. A projected-fields-only query avoids that fetch. The LSI cannot group all laboratories into a single key condition, so it fails the cross-lab review-list requirement.
+
+Third, send Query to ReviewIndex with ReviewBucket=B01, eventual consistency. After convergence, under the unchanged assigned keys, expect LAB-B/S-301 (160) then LAB-A/S-017 (170); A18 is absent because it has no review keys, and S-401 is in B02. Setting ConsistentRead=true is a negative exercise: the GSI does not support that option. If the reviewer opens S-017, strongly read the known base key to see the current result. If its review keys have been removed after review, a conditional action on the base table can avoid processing stale candidates again.
+
+Checking base items from the GSI cannot discover newly assigned items that the GSI has not yet indexed. If a requirement demands an immediately complete review list across laboratories, this GSI is not a sufficient solution; the application needs a different authoritative data model with suitable consistent read paths, possibly a separately maintained transactional access path, and an explicit decision about snapshot semantics. If the product accepts a delayed queue with immediate item confirmation, retain the GSI and show the distinction. In either design authenticate the caller and authorize table and index access for the intended operations; a partition key or index partition is not an authorization boundary. Limit access to ReviewerNote and don't grant access to every index just to suppress an access error.
+
+### Estimate units before selecting projection
+
+In a separate numerical exercise assume one standard, nontransactional write of a new review item and one matching item per read, no filters, no concurrent modifications, and provisioned capacity. For simplicity assume a 2.5 KiB base item, 0.7 KiB LSI entry and 0.6 KiB GSI entry, including relevant attributes. The table write rounds up to 3 WCU; the LSI update adds 1 WCU from the table. The GSI update adds 1 WCU from the index's own allocation. Total consumed units are 5 WCU, split as 4 table and 1 GSI, not a monthly bill. An update that does not affect the GSI entry requires no additional GSI write; changing an indexed key can require deleting the old entry and inserting the new one.
+
+With one matching item, a strongly consistent LSI query for projected fields consumes 1 RCU from the table. Requesting the nonprojected ReviewerNote makes an additional base item fetch, another 1 RCU, for 2 RCU total. A GSI eventual query of the projected entry consumes 0.5 RCU from the GSI; a subsequent exact strongly consistent GetItem consumes 1 RCU from the table. The total 1.5 consumed RCU across those pools does not provide a strongly consistent whole list. For larger index queries, round the summed evaluated entry size to the 4 KiB boundary; account for each additional LSI item fetch separately. This is why displaying fewer attributes is not necessarily cheaper, and why projected fields, write activity and read freshness have to be considered together. Use ReturnConsumedCapacity=INDEXES in a sandbox verification to distinguish which resource consumes units. In on-demand mode the corresponding requests use request units rather than provisioned capacity. Actual monthly charges depend on capacity mode, Region, rates, index storage and workload; review [DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/) before estimating dollars. Inspect table and index throttling and consumed capacity separately rather than treating table-only metrics as proof of health.
+
+## Common misconceptions
+
+- **All indexes can be added later.** An LSI must be designed at table creation; a GSI can be created later, but backfill and workload effects need planning.
+- **A strong GSI query fixes a stale list.** It is unsupported. Read a known key strongly from the table, or rethink the access path for a complete immediate list.
+- **A GSI always has different keys and each key is just one attribute.** The example has an alternate grouping; a GSI may use the same partition-key attribute, and modern GSI schemas can combine multiple attributes.
+- **An index automatically retrieves any field.** LSI table fetches cost extra; GSI only returns projected attributes. Choose projection based on actual reads, and price the writes and stored data as well.
+- **10 GB is the table's maximum size.** It applies to the item collection for one partition-key value when the table uses an LSI. Monitor combined table and LSI data and redesign if growth demands it.
+- **A table with spare capacity cannot throttle because of an index.** A provisioned GSI with insufficient write capacity can backpressure the table. Check the index-specific settings and distribution.
+
+## Summary
+
+Identify the lookup key, the order required within its group, whether the schema is new or already exists and whether the reader needs a known item or a complete current set. Use the base table for known keys, LSI for an alternate sort within the same group where its lifecycle and size fit, and GSI for a different grouping when eventual consistency is acceptable. Pick projection and capacity after defining that read contract. Review [the DynamoDB glossary](/terms/dynamodb), then try [DVA-005: choosing an index for another access pattern](/en/questions/dva-005) and [DVA-008: correcting the strong-read path](/en/questions/dva-008). These practices help distinguish selection of an index from the consistency of its data.
+
+## Official AWS references
+
+- [Secondary indexes and their differences](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html)
+- [Using global secondary indexes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html)
+- [Using local secondary indexes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html)
+- [Read consistency models](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html)
+- [DynamoDB pricing and capacity modes](https://aws.amazon.com/dynamodb/pricing/)
+- [DVA-C03 Domain 1 exam guide](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain1.html)

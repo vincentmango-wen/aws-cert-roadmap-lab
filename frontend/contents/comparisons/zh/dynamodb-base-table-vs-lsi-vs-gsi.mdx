@@ -1,0 +1,103 @@
+# DynamoDB 基礎資料表、LSI、GSI 怎麼選？先辨認查詢鍵與一致性需求
+
+## 選擇重點
+
+製造業的品質檢驗系統需要從不同實驗室取得樣本資料。操作人員希望立即開啟已知樣本的最新確認結果，實驗室主管需要按照採集時間列出自己負責的樣本，中央複核人員則需要跨實驗室列出分派到特定群組的待處理工作，並能接受清單短暫延遲。這三個工作都在 DynamoDB 進行，但查詢使用的鍵和資料新鮮度要求不同。只為了加快查詢而添加索引，無法回答到底要依照哪個欄位分組、使用哪種一致性模式，以及寫入後缺少資料時應去哪裡查證。
+
+![範例中基礎資料表使用 LabId 和 SampleId，LSI 保留 LabId 並改用 CollectedAt，兩者可選強一致讀取；GSI 使用 ReviewBucket 和 ReviewDueAt，只支援最終一致讀取。](/images/comparisons/dynamodb-base-table-vs-lsi-vs-gsi/query-keys.zh-240.jpg)
+
+- 已知完整主索引鍵時，通常直接從基礎資料表取得資料，不必再建立一個索引。
+- 建表前已確定要在相同分割區索引鍵內使用不同排序欄位進行範圍查詢，可評估本機次要索引（LSI）。
+- 希望依不同的存取模式重新分組，跨原本的分割區查詢資料，可評估全域次要索引（GSI），但要考量最終一致性和索引寫入成本。
+
+本文由 [AWS Cert Roadmap Lab](/about) 維護。以下是單一 AWS 區域的原創假想練習，資料與識別碼均為合成範例；說明的是可以驗證的預期結果，不是實際 AWS 帳戶的測量結果。
+
+## 比較表
+
+| 判斷項目 | 基礎資料表 | LSI | GSI |
+| --- | --- | --- | --- |
+| 可使用的鍵 | 既有主索引鍵 | 相同分割區索引鍵、不同排序索引鍵 | 分割區索引鍵可相同或不同，排序索引鍵可選 |
+| 建立時機 | 建立資料表時 | 僅限建立資料表時，之後不能新增或刪除 | 可隨建表建立或線上新增、刪除 |
+| 讀取一致性 | 預設最終一致，可選強一致 | 預設最終一致，可選強一致 | 僅最終一致 |
+| 查詢可取得欄位 | 資料項目的屬性 | 投影屬性；其他欄位可從基礎資料表取得 | 僅投影屬性；其他欄位需另外讀基礎資料表 |
+| 容量 | 資料表容量 | 與基礎資料表共用讀寫容量 | 隨資料表容量模式；佈建模式下有自己的讀寫容量 |
+| 主要風險 | 鍵分布不均、不必要的掃描 | 每個分割區索引鍵值的項目集合有 10 GB 限制 | 同步延遲、額外寫入與儲存、熱鍵、索引造成寫入節流 |
+
+各項比較依據為 [AWS 次要索引說明](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html)。此處的全域是指索引能橫跨資料表的分割區重新組織資料，不等於跨 AWS 區域複寫。
+
+## 入門說明
+
+從實際的查詢條件開始思考，而不是只看畫面想顯示哪些欄位。GetItem 必須使用基礎資料表的完整主索引鍵；Query 則需要指定所選資料表或索引的分割區索引鍵，可以再加上排序索引鍵的範圍條件。它會在指定的分割區索引鍵值內按照排序索引鍵回傳資料，並不是替所有群組提供一次全域排序。Scan 需要讀取資料表或索引範圍內的資料，FilterExpression 在讀取資料後才套用，因此修改篩選條件並不等於縮小實際讀取的範圍。一個 Query 頁面可能因為篩選後沒有符合資料而回傳空結果，但仍然存在 LastEvaluatedKey，需要按照需求繼續取得後續頁面。ProjectionExpression 只限制回傳欄位，不會單憑這項設定減少計算讀取容量時所評估的資料大小。參考 [Query API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html) 及 [Query 的容量和分頁說明](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Other.html)。
+
+LSI 保留基礎資料表的分割區索引鍵，但提供另一種排序方式。它必須與資料表同時建立，因此若目前的表沒有 LSI，不能事後直接補上一個。對具有 LSI 的表而言，10 GB 限制適用於單一分割區索引鍵值的項目集合，包含基礎資料表的項目和所有相關 LSI 項目，而不是整張表的大小。如果某個實驗室累積的樣本和索引資料可能超出限制，在設計階段就應重新考慮資料分組方式，並規劃如何查詢多個群組。選用強一致讀取也不會解決熱鍵或這項儲存限制。參考 [LSI 官方說明](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html)。
+
+GSI 能按照另一組鍵將項目分布到自己的分割區空間。本篇範例為便於理解，各鍵使用單一屬性；目前 [GSI 官方文件](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html) 也說明多屬性索引鍵，分割區索引鍵和排序索引鍵各可由最多四個屬性組成。查詢時所有分割區索引鍵組成屬性都必須以相等條件指定，排序索引鍵則要按定義順序由左至右使用。不要將本篇簡化的設計誤解為 GSI 的鍵永遠只能有一個屬性，也不將新功能宣稱為已個別確認的考試題材。
+
+DynamoDB 在寫入基礎資料表時自動維護次要索引，應用程式不會直接寫入索引。GSI 的更新是非同步的，如果在線上新增索引，必須等既有資料回填等程序完成，並觀察容量及索引狀態，確認 ACTIVE 才切換查詢。佈建容量模式下，GSI 的寫入容量不足可能讓原本基礎資料表的寫入也受到節流，即使資料表本身還有剩餘的佈建容量。GSI 的容量模式及資料表類別和基礎資料表一致，但在佈建模式下擁有不同的讀寫容量設定。參考 [GSI 線上操作](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.OnlineOps.html) 和 GSI 官方文件。
+
+### 投影是儲存設計，不只是畫面顯示
+
+KEYS_ONLY 保留基礎資料表的主索引鍵和索引本身的鍵；INCLUDE 額外投影指定非鍵屬性；ALL 則投影所有項目屬性。要根據實際查詢需要決定哪些資料放在索引中，哪些資料可以稍後另外取得。若 LSI 的查詢要求未投影欄位，DynamoDB 可自動從基礎資料表讀取這些欄位，但會增加延遲及讀取容量。GSI 的 Query 或 Scan 無法自動取得未投影欄位，應只查詢已投影欄位，或使用 GSI 已投影的基礎資料表主索引鍵另外取得資料。GetItem 和 BatchGetItem 不支援直接從次要索引取得資料項目。
+
+當某些資料項目缺少索引所需的鍵屬性時，索引可以是稀疏的。例如只有等待複核的樣本有複核分組鍵及到期時間，完成樣本就不需要保存在複核清單的索引中。這不是先讀取整個索引再套用篩選，而是該項目本身不在索引中。不過刪除索引鍵後，舊的 GSI 項目仍可能在非同步更新期間暫時出現。參考 [稀疏索引設計](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-indexes-general-sparse-indexes.html)。
+
+寫入成功回應代表基礎資料表的寫入已成功。最終一致讀取可能暫時看不到剛才的更新，基礎資料表及 LSI 可以選用強一致讀取反映成功完成的先前寫入，但不會阻止之後的並行修改，也不代表整個多項目查詢具有交易式快照。GSI 只支援最終一致，不能對其 Query 設定 ConsistentRead=true。已知完整主索引鍵時可以改為基礎資料表的強一致 GetItem，但逐筆驗證清單中的項目並無法找出尚未同步到 GSI 的新項目。參考 [DynamoDB 讀取一致性](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html)。跨區域全域資料表另有 MREC 與 MRSC 模式，本篇單一區域範例不使用跨區域一致性保證。
+
+## 考綱與判斷重點
+
+DVA-C03 第一領域 Task 1.3 的技能 1.3.4 涵蓋 DynamoDB 的鍵、屬性、索引、查詢與掃描，以及讀取一致性模式；技能 1.3.2 提供依存取模式選擇資料儲存服務的背景。讀題時先確定查詢鍵，再判斷索引是否能在需要的階段建立，以及讀者是否可以接受清單稍後才反映最新更新。不能只看服務名稱中有 local 或 global 就決定。請參考 [DVA-C03 第一領域官方考綱](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain1.html)，以下的情境為原創學習範例，並非官方考題。
+
+## 實務選型
+
+假設新建立單一區域的 QualitySamples 資料表，立即確認期間沒有其他並行寫入，且項目集合規模適中。表中的時間欄位以合成數字表示順序，並非實際採集時間。ReviewBucket 將複核工作分派到 B01 或 B02 群組，正式資料模型需要驗證鍵的基數及分布；若要列出所有群組的工作，則需要對多個群組發出查詢後合併結果。
+
+| 樣本 | LabId | SampleId | CollectedAt | ReviewBucket | ReviewDueAt | Result | ReviewerNote |
+| --- | --- | --- | ---: | --- | ---: | --- | --- |
+| A17 | LAB-A | S-017 | 100 | B01 | 170 | PENDING | note-A17 |
+| A18 | LAB-A | S-018 | 110 | 無此屬性 | 無此屬性 | PASS | note-A18 |
+| B03 | LAB-B | S-301 | 105 | B01 | 160 | PENDING | note-B03 |
+| C02 | LAB-C | S-401 | 112 | B02 | 165 | PENDING | note-C02 |
+
+| 路徑 | 設定 | 預期用途 |
+| --- | --- | --- |
+| 基礎資料表 | LabId 為 PK、SampleId 為 SK | 開啟指定樣本 |
+| CollectedIndex LSI | LabId 為 PK、CollectedAt 為 SK，INCLUDE Result | 單一實驗室的時間範圍 |
+| ReviewIndex GSI | ReviewBucket 為 PK、ReviewDueAt 為 SK，INCLUDE Result | 已分派的跨實驗室複核清單 |
+
+### 已知樣本的立即確認與完整清單是兩種不同需求
+
+首先將 LAB-A 的 S-017 的 Result 更新為 RETEST，仍等待複核，因此保留原有分派鍵。收到寫入成功後，使用完整主索引鍵對 QualitySamples 呼叫 GetItem，指定 ConsistentRead=true。在沒有後續寫入的條件下，預期取得 RETEST。若僅使用最終一致讀取，有可能暫時仍看見 PENDING。不能因為寫入 API 回報成功就判斷所有 GSI 項目均已更新，也不能設定固定等待時間就聲稱取得了最新資料。
+
+接著對 CollectedIndex 進行 Query，指定 LabId=LAB-A 和 CollectedAt BETWEEN 100 AND 110，並設定 ConsistentRead=true。預期結果按照採集時間遞增，依序取得 S-017、S-018，不取決於複核分派群組。如果查詢要求未投影的 ReviewerNote，系統還會額外讀取基礎資料表中的完整項目；只讀取投影欄位就不需要這次取回。LSI 無法使用單一分割區索引鍵條件將所有實驗室的資料組合在一起，因此不符合跨實驗室清單需求。
+
+第三步，對 ReviewIndex 進行 Query，指定 ReviewBucket=B01，使用最終一致讀取。資料同步完成後，在分派鍵維持不變的條件下，按順序預期取得 LAB-B/S-301（160），以及 LAB-A/S-017（170）；A18 不具備複核鍵所以不在索引中，S-401 屬於 B02。把 ConsistentRead 設為 true 是反面練習，GSI 不支援這個選項。如果複核者開啟 S-017，應該以已知基礎鍵進行強一致讀取確認當前結果。如果複核完成後移除這個項目的複核鍵，GSI 的舊項目可能短暫存在；在基礎資料表進行有條件的操作可避免再次複核過期候選項目。
+
+只驗證 GSI 清單已回傳的資料項目，不能找到尚未被索引的新分派工作。如果業務需要在寫入後立即取得跨實驗室完整的複核清單，單靠這個 GSI 無法滿足需求，必須採用其他可權威讀取的資料模型，例如透過交易方式維護另外的查詢路徑，並根據需要決定快照一致性的要求。若產品接受延遲清單與即時樣本確認兩者分離，則維持 GSI 設計並清楚呈現差別。所有設計都必須先驗證使用者身分，再依對應資料表及索引授予必要的讀寫權限，不能把分割區索引鍵或索引視為存取授權界線，也不能只為消除權限錯誤就授予所有索引和 ReviewerNote 欄位的廣泛讀取權限。
+
+### 用容量單位檢驗投影選擇
+
+另做一個純數字練習：使用佈建容量，非交易式標準寫入一個新複核項目，每次讀取只有一個相符項目，沒有篩選和並行更新。假設基礎資料項目大小為 2.5 KiB，LSI 項目 0.7 KiB、GSI 項目 0.6 KiB，均包含相關屬性及鍵。基礎資料表寫入向上取整需 3 WCU，LSI 寫入再從資料表的容量消耗 1 WCU。GSI 則從自身的容量消耗 1 WCU，合計消耗 5 WCU，其中資料表 4 WCU、GSI 1 WCU，並非每月的實際帳單。不影響 GSI 項目的基礎資料表更新不會額外消耗該索引的寫入容量；索引鍵變動則可能需要刪除舊項目及寫入新項目。
+
+只有一個相符項目時，強一致 LSI 查詢僅投影欄位消耗資料表 1 RCU；要求未投影的 ReviewerNote 會另外讀完整基礎項目，再消耗 1 RCU，合計 2 RCU。相對地，GSI 的最終一致查詢消耗索引 0.5 RCU，隨後精確強一致 GetItem 消耗資料表 1 RCU，共 1.5 RCU，但這不等同取得強一致的完整清單。當索引查詢包含更多項目時，應合計所評估索引項目的大小後按 4 KiB 向上取整，額外 LSI 基礎項目讀取需另按每個項目計算。因此不能只看畫面顯示欄位變少就假設讀取容量更少，也不能忽略投影對寫入和儲存的影響。可在沙盒檢查中指定 ReturnConsumedCapacity=INDEXES 觀察各資源的消耗量。隨需容量模式則以讀寫請求單位計價，而非佈建容量；實際月費取決於容量模式、區域費率、索引儲存及工作負載，請參考 [DynamoDB 官方定價](https://aws.amazon.com/dynamodb/pricing/)。也應分別觀察資料表和索引的容量及節流，不應只靠基礎資料表的指標判定整體是否健康。
+
+## 常見誤解
+
+- **所有索引都能日後補建。** LSI 必須在建立資料表時設計，GSI 可日後新增，但要規劃回填及工作負載影響。
+- **GSI 開啟強一致就能取得即時清單。** GSI 不支援強一致讀取，已知鍵應從資料表強一致讀取；若要求完整即時清單就要改變資料模型。
+- **GSI 一定用不同分割區索引鍵，而且只能用一個屬性。** 本文只是以另一種分組為例；GSI 可以使用相同分割區索引鍵屬性，目前也支援多屬性索引鍵。
+- **索引能自動取回任意欄位。** LSI 額外取回資料需付出讀取成本，GSI 只能讀取投影屬性；依實際查詢需求選擇投影並考量資料寫入和儲存。
+- **10 GB 是整張資料表的限制。** 這是具有 LSI 的資料表中，單一分割區索引鍵值的項目集合限制，應將基礎資料與所有 LSI 項目納入判斷。
+- **基礎資料表容量足夠就不可能因索引節流。** GSI 在佈建模式的寫入容量不足可能影響整張表的寫入，應個別檢查索引容量與鍵分布。
+
+## 總結
+
+先確定查詢時已知哪些索引鍵、需要怎樣的排序、是否仍在建表階段、讀者要的是已知項目還是完整即時資料集合。如果已知主索引鍵，優先直接讀取基礎資料表；相同分組內要改用不同排序欄位，且建立時機和項目集合限制都符合需求，可選 LSI；不同分組且接受最終一致清單時可選 GSI。確定查詢契約後，再決定投影及容量。建議先複習 [DynamoDB 用語](/terms/dynamodb)，再練習 [DVA-005：不同存取模式的索引選擇](/zh/questions/dva-005) 及 [DVA-008：修正強一致讀取路徑](/zh/questions/dva-008)，分清楚索引的選擇與資料的一致性。
+
+## AWS 官方參考
+
+- [次要索引及其差異](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html)
+- [使用全域次要索引](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html)
+- [使用本機次要索引](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html)
+- [讀取一致性模式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html)
+- [DynamoDB 定價及容量模式](https://aws.amazon.com/dynamodb/pricing/)
+- [DVA-C03 第一領域官方考綱](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain1.html)
