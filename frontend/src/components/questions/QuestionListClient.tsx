@@ -34,6 +34,7 @@ type QuestionListClientProps = {
   questions: Question[];
   locale: Locale;
   categories?: readonly QuestionCategory[];
+  domainFilterLabels?: { label: string; all: string };
 };
 
 const randomListScope = {
@@ -67,6 +68,7 @@ export function QuestionListClient({
   questions,
   locale,
   categories = LEGACY_QUESTION_CATEGORIES,
+  domainFilterLabels,
 }: QuestionListClientProps) {
   const labels = getDictionary(locale).questions;
   const randomScopeId = useId();
@@ -170,7 +172,7 @@ export function QuestionListClient({
               htmlFor="question-category-filter"
               className="block text-sm font-semibold text-slate-900"
             >
-              {labels.categoryLabel}
+              {domainFilterLabels?.label ?? labels.categoryLabel}
             </label>
             <select
               id="question-category-filter"
@@ -181,7 +183,7 @@ export function QuestionListClient({
               }}
               className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
             >
-              <option value="all">{labels.allCategoriesLabel}</option>
+              <option value="all">{domainFilterLabels?.all ?? labels.allCategoriesLabel}</option>
               {categories.map((category) => (
                 <option key={category} value={category}>
                   {labels.categoryLabels[category]}

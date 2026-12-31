@@ -2,6 +2,7 @@ import { ExamTag } from "@/components/certifications/ExamTag";
 import { QuestionHeroTotal } from "@/components/questions/QuestionHeroTotal";
 import heroStyles from "@/components/questions/QuestionHero.module.css";
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
+import { DvaQuestionCard } from "../../questions/dva-page-data";
 import { AifQuestionCard } from "../../questions/aif-page-data";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -17,13 +18,14 @@ const LOCALE = "en" as const;
 export const metadata: Metadata = createPageMetadata({
   title: "AWS Practice Questions",
   description:
-    "Practice AWS Cloud Practitioner (CLF-C02), Solutions Architect Associate (SAA-C03), and AI Practitioner (AIF-C01) exam topics with explanations and related AWS services.",
+    "Practice original multiple-choice questions for AWS Cloud Practitioner (CLF-C02), Solutions Architect Associate (SAA-C03), AI Practitioner (AIF-C01), and Developer Associate (DVA-C03), with explanations.",
   path: "/en/questions",
   keywords: [
     "AWS practice questions",
     "CLF-C02",
     "SAA-C03",
     "AIF-C01",
+    "DVA-C03",
     "Cloud Practitioner",
     "Solutions Architect Associate",
   ],
@@ -44,8 +46,7 @@ export default function EnglishQuestionsPage() {
           AWS Practice Questions
         </h1>
         <p className={`${heroStyles.intro} mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg`}>
-          Practice multiple-choice questions for AWS Cloud Practitioner
-          (CLF-C02), Solutions Architect Associate (SAA-C03), and AI Practitioner (AIF-C01).
+          Practice original multiple-choice questions for AWS Cloud Practitioner (CLF-C02), Solutions Architect Associate (SAA-C03), AI Practitioner (AIF-C01), and Developer Associate (DVA-C03), with explanations.
         </p>
 
         <QuestionHeroTotal count={totalQuestions} locale={LOCALE} />
@@ -62,7 +63,7 @@ export default function EnglishQuestionsPage() {
 
       <SectionUpdates section="questions" locale="en" />
 
-      <section className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <section className="mt-10 grid gap-5 md:grid-cols-2">
         <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -114,6 +115,7 @@ export default function EnglishQuestionsPage() {
             Go to SAA questions
           </Link>
         </article>
+        <DvaQuestionCard locale="en" />
         <AifQuestionCard locale="en" />
       </section>
 

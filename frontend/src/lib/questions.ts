@@ -37,6 +37,10 @@ export const QUESTION_CATEGORY_DESCRIPTIONS: Record<QuestionCategory, string> = 
   "Applications of Foundation Models": "基盤モデルの活用を確認します。",
   "Guidelines for Responsible AI": "責任あるAIの指針を確認します。",
   "Security, Compliance, and Governance for AI Solutions": "AIソリューションのセキュリティ、コンプライアンス、ガバナンスを確認します。",
+  "Development with AWS Services": "AWSサービスを活用したアプリケーション開発を確認します。",
+  Security: "認証、認可、暗号化、AIサービスの保護を確認します。",
+  "Testing and Deployment": "テスト、デプロイ、開発ワークフローを確認します。",
+  "Troubleshooting and Optimization": "トラブルシューティング、監視、パフォーマンスと最適化を確認します。",
 };
 
 /**
@@ -66,7 +70,9 @@ export const AIF_QUESTION_CATEGORIES: QuestionCategory[] = [
   "Security, Compliance, and Governance for AI Solutions",
 ];
 
-export const QUESTION_CATEGORIES = [...LEGACY_QUESTION_CATEGORIES, ...AIF_QUESTION_CATEGORIES];
+export const DVA_QUESTION_CATEGORIES: QuestionCategory[] = ["Development with AWS Services", "Security", "Testing and Deployment", "Troubleshooting and Optimization"];
+
+export const QUESTION_CATEGORIES = [...LEGACY_QUESTION_CATEGORIES, ...AIF_QUESTION_CATEGORIES, ...DVA_QUESTION_CATEGORIES];
 
 export const QUESTION_DIFFICULTIES: QuestionDifficulty[] = [
   "easy",

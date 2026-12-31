@@ -1,3 +1,4 @@
+import { getDvaBank } from "@/contents/questions/dva-bank";
 import type { Locale } from "@/i18n/locales";
 import facts from "./facts.json";
 import copy from "./copy.json";
@@ -86,7 +87,9 @@ export function getCertificationGuides(locale: Locale): readonly CertificationGu
       guideUrl: guideUrl(fact.guide),
       previousGuideUrl: fact.previousGuideUrl ?? (fact.oldGuide ? guideUrl(fact.oldGuide) : undefined),
       extraSourceUrl: fact.extra,
-      localHref: fact.local ? `${locale === "ja" ? "" : `/${locale}`}/questions/${fact.local}` : undefined,
+      localHref: id === "developer-associate" && getDvaBank(locale).length >= 50
+        ? `${locale === "ja" ? "" : `/${locale}`}/questions/dva`
+        : fact.local ? `${locale === "ja" ? "" : `/${locale}`}/questions/${fact.local}` : undefined,
       versions,
     };
   });

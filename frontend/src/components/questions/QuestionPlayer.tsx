@@ -72,6 +72,7 @@ function getExamListPath(
   locale: QuestionPlayerLocale,
 ): string {
   if (exam === "AIF-C01") return localizePath(locale, "/questions/aif");
+  if (exam === "DVA-C03") return localizePath(locale, "/questions/dva");
   if (exam === "SAA-C03") {
     return localizePath(locale, "/questions/saa");
   }
@@ -83,6 +84,7 @@ function getExamLabel(
   labels: QuestionPlayerLabels,
 ): string {
   if (exam === "AIF-C01") return labels.aifLabel;
+  if (exam === "DVA-C03") return labels.dvaLabel;
   return exam === "SAA-C03" ? labels.saaLabel : labels.clfLabel;
 }
 

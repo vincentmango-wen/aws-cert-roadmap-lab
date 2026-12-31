@@ -1,4 +1,4 @@
-export type ExamCode = "CLF-C02" | "SAA-C03" | "AIF-C01";
+export type ExamCode = "CLF-C02" | "SAA-C03" | "AIF-C01" | "DVA-C03";
 
 export type QuestionDifficulty = "easy" | "normal" | "hard";
 
@@ -15,7 +15,11 @@ export type QuestionCategory =
   | "Fundamentals of GenAI"
   | "Applications of Foundation Models"
   | "Guidelines for Responsible AI"
-  | "Security, Compliance, and Governance for AI Solutions";
+  | "Security, Compliance, and Governance for AI Solutions"
+  | "Development with AWS Services"
+  | "Security"
+  | "Testing and Deployment"
+  | "Troubleshooting and Optimization";
 
 export type SingleChoiceId = "A" | "B" | "C" | "D";
 export type ChoiceId = SingleChoiceId | "E";

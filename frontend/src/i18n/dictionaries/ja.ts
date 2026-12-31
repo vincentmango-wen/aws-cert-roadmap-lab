@@ -51,7 +51,11 @@ export type QuestionCategoryKey =
   | "Fundamentals of GenAI"
   | "Applications of Foundation Models"
   | "Guidelines for Responsible AI"
-  | "Security, Compliance, and Governance for AI Solutions";
+  | "Security, Compliance, and Governance for AI Solutions"
+  | "Development with AWS Services"
+  | "Security"
+  | "Testing and Deployment"
+  | "Troubleshooting and Optimization";
 
 export type QuestionsDictionary = {
   breadcrumbHome: string;
@@ -435,6 +439,10 @@ export const jaDictionary: UiDictionary = {
       "Applications of Foundation Models": "基盤モデルの活用",
       "Guidelines for Responsible AI": "責任あるAIの指針",
       "Security, Compliance, and Governance for AI Solutions": "AIソリューションのセキュリティ、コンプライアンス、ガバナンス",
+      "Development with AWS Services": "AWSサービスを使った開発",
+      "Security": "セキュリティ",
+      "Testing and Deployment": "テストとデプロイ",
+      "Troubleshooting and Optimization": "トラブルシューティングと最適化",
     },
     allCategoriesLabel: "すべてのカテゴリ",
     allDifficultiesLabel: "すべての難易度",
