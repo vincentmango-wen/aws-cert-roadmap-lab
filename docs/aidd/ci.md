@@ -1,6 +1,6 @@
 # Lightweight AIDD CI
 
-`AIDD CI` runs a single Ubuntu job with Node 22.13.0, matching the current frontend CI and pilot profile. It uses only Node built-ins and Git available on the runner. It does not install frontend dependencies or execute the full pilot profile.
+`AIDD CI` runs a single Ubuntu job with Node 22.24.0, matching the current frontend CI and pilot profile. It uses only Node built-ins and Git available on the runner. It does not install frontend dependencies or execute the full pilot profile.
 
 ## Scope and triggers
 
@@ -24,7 +24,7 @@ Only `contents: read`; checkout does not persist credentials. No secrets, comman
 
 ## Validation status and task boundary
 
-Local validation uses Node 22.13.0 on Windows in a fresh worktree with no `frontend/node_modules`. It checks the YAML structure/trigger cases, executes the embedded configuration check (including invalid disposable JSON cases), checks syntax, and runs fixtures. Local results are not Ubuntu/GitHub Actions results; runner provisioning, event delivery and cancellation still require an authorized remote run.
+Local validation should use Node 22.24.0 and npm 10.9.9 on Windows in a fresh worktree with no `frontend/node_modules`. It checks the YAML structure/trigger cases, executes the embedded configuration check (including invalid disposable JSON cases), checks syntax, and runs fixtures. Local results are not Ubuntu/GitHub Actions results; runner provisioning, event delivery and cancellation still require an authorized remote run.
 
 This task has a separate contract in `tasks/lightweight-ci.json` and local evidence in `tmp/aidd-ci-evidence/`; it does not reset or overwrite the original pilot's three repairs. No Harness or product behavior changes are included.
 
