@@ -175,6 +175,42 @@ export function MarkdownContent({
           );
         }
 
+        // Only standalone, locale-matching figures from the comparison asset tree may become images.
+        const imageMatch = block.match(
+          /^!\[([^\]\r\n]+)\]\((\/images\/comparisons\/[a-z0-9-]+\/[a-z0-9-]+\.(en|ja|zh))-240\.jpg\)$/,
+        );
+
+        if (imageMatch?.[1].trim() && imageMatch[3] === locale) {
+          const [, alt, imageBase] = imageMatch;
+          return (
+            <figure key={`image-${blockIndex}`} className="-mx-4 my-7 sm:mx-auto">
+              <picture>
+                <source
+                  media="(min-width: 680px)"
+                  srcSet={`${imageBase}-560.jpg 2x`}
+                  width={560}
+                  height={220}
+                />
+                <source
+                  media="(min-width: 360px)"
+                  srcSet={`${imageBase}-288.jpg 2x`}
+                  width={288}
+                  height={292}
+                />
+                <img
+                  src={`${imageBase}-240.jpg`}
+                  alt={alt}
+                  loading="lazy"
+                  decoding="async"
+                  width={240}
+                  height={320}
+                  className="mx-auto block h-auto w-[240px] min-[360px]:w-[288px] min-[680px]:w-[560px]"
+                />
+              </picture>
+            </figure>
+          );
+        }
+
         const headingMatch = block.match(/^(#{1,4})\s+(.+)$/);
 
         if (headingMatch && lines.length === 1) {
