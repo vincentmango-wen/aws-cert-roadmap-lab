@@ -80,7 +80,7 @@ it.each(["en", "zh", "ja"] as const)("keeps blog-001's original public date afte
   ]);
 });
 
-it("retains 81 prior blog URLs and 12 localized URLs for Lambda, sign-in, Cluster, and S3 Tables", () => {
+it("retains 81 prior blog URLs and 15 localized URLs for Lambda, sign-in, Cluster, S3 Tables, and concurrency", () => {
   const entries = sitemap().filter((entry) => new URL(entry.url).pathname.includes("/blog/"));
   const priorSlug = "agentcore-guardrails-vs-tool-authorization";
   const priorPaths = [`/blog/${priorSlug}`, `/en/blog/${priorSlug}`, `/zh/blog/${priorSlug}`];
@@ -97,8 +97,10 @@ it("retains 81 prior blog URLs and 12 localized URLs for Lambda, sign-in, Cluste
   const s3TablesSlug = "s3-tables-replication-cloudwatch-metrics";
   const s3TablesPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${s3TablesSlug}`);
   const paths = entries.map((entry) => new URL(entry.url).pathname);
+  const concurrencySlug = "lambda-concurrency-reserved-provisioned-sqs";
+  const concurrencyPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${concurrencySlug}`);
   const existingPaths = paths.filter((pathname) =>
-    !newPaths.includes(pathname) && !signInPaths.includes(pathname) && !clusterPaths.includes(pathname) && !s3TablesPaths.includes(pathname),
+    !newPaths.includes(pathname) && !signInPaths.includes(pathname) && !clusterPaths.includes(pathname) && !s3TablesPaths.includes(pathname) && !concurrencyPaths.includes(pathname),
   );
   expect(existingPaths.filter((pathname) => pathname.endsWith(`/${priorSlug}`)).sort()).toEqual(priorPaths.sort());
   expect(existingPaths.filter((pathname) => !priorPaths.includes(pathname))).toHaveLength(78);
@@ -107,8 +109,9 @@ it("retains 81 prior blog URLs and 12 localized URLs for Lambda, sign-in, Cluste
   expect(paths.filter((pathname) => pathname.endsWith(`/${signInSlug}`)).sort()).toEqual(signInPaths.sort());
   expect(paths.filter((pathname) => pathname.endsWith(`/${clusterSlug}`)).sort()).toEqual(clusterPaths.sort());
   expect(paths.filter((pathname) => pathname.endsWith(`/${s3TablesSlug}`)).sort()).toEqual(s3TablesPaths.sort());
-  expect(entries).toHaveLength(93);
-  expect(new Set(entries.map((entry) => entry.url)).size).toBe(93);
+  expect(paths.filter((pathname) => pathname.endsWith(`/${concurrencySlug}`)).sort()).toEqual(concurrencyPaths.sort());
+  expect(entries).toHaveLength(96);
+  expect(new Set(entries.map((entry) => entry.url)).size).toBe(96);
   expect(createPageMetadata({ title: "Private", description: "Private", path: "/en/private", noIndex: true }).robots)
     .toMatchObject({ index: false, follow: true });
   expect(createPageMetadata(createBlogDetailMetadataInput("zh", "not-a-real-article")).robots)
