@@ -89,9 +89,14 @@ several choices if it directly explains each relevant behavior.
 Populate **all four** of `relatedServices`, `relatedTerms`,
 `relatedComparisons` and `tags`. Keep their IDs/values identical across the
 three records and verify they resolve against the repository's existing
-service, glossary, comparison and tag data in all locales. If relevant
-trilingual content does not exist, replace the candidate or propose the
-missing material separately; never fill a field with an unrelated reference.
+service, glossary, comparison and tag data in all locales. A comparison link
+must directly explain the tested learning objective. If no such site comparison
+exists, `relatedComparisons` may be an empty array, but include the directly
+relevant AWS official documentation for each locale in `officialDocs`
+(`zh_tw`, `ja_jp`, and English; use English only when that documentation
+is unavailable in the corresponding language). List missing comparison
+topics separately; never fill a field with an unrelated reference. Other
+relationship fields retain their existing requirements.
 See [#486][486] / [#487][487], the [SAA authoring template](../seo/saa-c03-question-authoring-template.md)
 and [#513][513]. This is not a retroactive requirement.
 
@@ -119,9 +124,14 @@ inline code.
 | SAA-C03 | ja | 65–240 | 2–85 | 45–220 | 18–140 |
 | SAA-C03 | zh | 50–185 | 2–65 | 35–180 | 14–110 |
 | SAA-C03 | en | 24–80 | 1–27 | 14–75 | 6–45 |
+| DVA-C03 | ja | 65–240 | 2–85 | 45–220 | 18–140 |
+| DVA-C03 | zh | 50–185 | 2–65 | 35–180 | 14–110 |
+| DVA-C03 | en | 24–80 | 1–27 | 14–75 | 6–45 |
 | AIF-C01 | ja | 35–155 | 2–65 | 22–125 | 12–75 |
 | AIF-C01 | zh | 26–125 | 2–55 | 16–100 | 10–62 |
 | AIF-C01 | en | 15–60 | 1–25 | 8–45 | 4–28 |
+
+DVA-C03 temporarily uses the same hard length boundaries as SAA-C03, as approved for #669.
 
 The SAA Japanese scenario-writing targets (150–205 characters for stems,
 45–75 per option, [#435][435] / [#459][459]) are guidance, not hard limits.

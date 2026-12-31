@@ -1,3 +1,4 @@
+import { getDvaBank } from "@/contents/questions/dva-bank";
 import type { MetadataRoute } from "next";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -96,6 +97,11 @@ function getStaticRoutes(): SitemapRouteInput[] {
       changeFrequency: "weekly",
     },
     {
+      pathname: "/questions/dva",
+      priority: 0.8,
+      changeFrequency: "weekly",
+    },
+    {
       pathname: "/questions/aif",
       priority: 0.8,
       changeFrequency: "weekly",
@@ -180,7 +186,7 @@ function getQuestionRoutes(): SitemapRouteInput[] {
 
   const aifQuestions = readRequiredJsonArray<QuestionContent>("questions/aif-c01.ja.json");
 
-  return [...clfQuestions, ...saaQuestions, ...aifQuestions]
+  return [...clfQuestions, ...saaQuestions, ...aifQuestions, ...getDvaBank("ja")]
     .filter((question) => question.published !== false)
     .filter((question) => isNonEmptyString(question.questionId))
     .map((question) => ({

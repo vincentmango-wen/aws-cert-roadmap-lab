@@ -2,6 +2,7 @@ import { ExamTag } from "@/components/certifications/ExamTag";
 import { QuestionHeroTotal } from "@/components/questions/QuestionHeroTotal";
 import heroStyles from "@/components/questions/QuestionHero.module.css";
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
+import { DvaQuestionCard } from "./dva-page-data";
 import { AifQuestionCard } from "./aif-page-data";
 import { getPublishedQuestionsByLocale } from "./question-detail-data";
 import type { Metadata } from "next";
@@ -41,9 +42,7 @@ export default function QuestionsPage() {
           AWS模擬問題
         </h1>
         <p className={`${heroStyles.intro} mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg`}>
-          AWS Cloud PractitionerとSolutions Architect
-          Associateの理解度を確認できる問題集です。CLF-C02でAWSの基礎を固め、
-          SAA-C03でアーキテクチャ設計を、AIF-C01でAI・機械学習と生成AIの基礎を確認できます。
+          AWS Cloud Practitioner（CLF-C02）、Solutions Architect Associate（SAA-C03）、AI Practitioner（AIF-C01）、Developer Associate（DVA-C03）のオリジナル問題で、理解度を確認できます。
         </p>
 
         <QuestionHeroTotal count={questions.length} locale={"ja"} />
@@ -60,7 +59,7 @@ export default function QuestionsPage() {
 
       <SectionUpdates section="questions" locale="ja" />
 
-      <section className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <section className="mt-10 grid gap-5 md:grid-cols-2">
         <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -112,6 +111,7 @@ export default function QuestionsPage() {
             SAA問題を解き始める
           </Link>
         </article>
+        <DvaQuestionCard locale="ja" />
         <AifQuestionCard locale="ja" />
       </section>
 

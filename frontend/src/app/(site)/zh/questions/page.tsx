@@ -2,6 +2,7 @@ import { ExamTag } from "@/components/certifications/ExamTag";
 import { QuestionHeroTotal } from "@/components/questions/QuestionHeroTotal";
 import heroStyles from "@/components/questions/QuestionHero.module.css";
 import { SectionUpdates } from "@/components/updates/SectionUpdates";
+import { DvaQuestionCard } from "../../questions/dva-page-data";
 import { AifQuestionCard } from "../../questions/aif-page-data";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -17,13 +18,14 @@ const LOCALE = "zh" as const;
 export const metadata: Metadata = createPageMetadata({
   title: "AWS 模擬題",
   description:
-    "練習 AWS Cloud Practitioner（CLF-C02）、Solutions Architect Associate（SAA-C03）與 AI Practitioner（AIF-C01）模擬題，附解題解析。",
+    "練習 AWS Cloud Practitioner（CLF-C02）、Solutions Architect Associate（SAA-C03）、AI Practitioner（AIF-C01）與 Developer Associate（DVA-C03）的原創選擇題，附解題解析。",
   path: "/zh/questions",
   keywords: [
     "AWS 模擬題",
     "CLF-C02",
     "SAA-C03",
     "AIF-C01",
+    "DVA-C03",
     "Cloud Practitioner",
     "Solutions Architect Associate",
   ],
@@ -44,8 +46,7 @@ export default function ChineseQuestionsPage() {
           AWS 模擬題
         </h1>
         <p className={`${heroStyles.intro} mt-5 max-w-3xl text-base leading-8 text-slate-200 md:text-lg`}>
-          練習 AWS Cloud Practitioner（CLF-C02）、Solutions Architect
-          Associate（SAA-C03）與 AI Practitioner（AIF-C01）的選擇題。
+          練習 AWS Cloud Practitioner（CLF-C02）、Solutions Architect Associate（SAA-C03）、AI Practitioner（AIF-C01）與 Developer Associate（DVA-C03）的原創選擇題，附解題解析。
         </p>
 
         <QuestionHeroTotal count={totalQuestions} locale={LOCALE} />
@@ -62,7 +63,7 @@ export default function ChineseQuestionsPage() {
 
       <SectionUpdates section="questions" locale="zh" />
 
-      <section className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <section className="mt-10 grid gap-5 md:grid-cols-2">
         <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -112,6 +113,7 @@ export default function ChineseQuestionsPage() {
             前往 SAA 模擬題
           </Link>
         </article>
+        <DvaQuestionCard locale="zh" />
         <AifQuestionCard locale="zh" />
       </section>
 

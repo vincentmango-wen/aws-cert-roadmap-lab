@@ -1,3 +1,4 @@
+import { getDvaBank } from "@/contents/questions/dva-bank";
 import rawAifQuestionsJa from "../../../../contents/questions/aif-c01.ja.json";
 import rawAifQuestionsEn from "../../../../contents/questions/aif-c01.en.json";
 import rawAifQuestionsZh from "../../../../contents/questions/aif-c01.zh.json";
@@ -74,6 +75,7 @@ export function getQuestionsByLocale(
   return [
     ...questionsByLocale[locale].clf,
     ...questionsByLocale[locale].saa,
+    ...getDvaBank(locale),
     ...questionsByLocale[locale].aif,
   ];
 }
@@ -98,6 +100,10 @@ export function getPublishedSaaQuestionsByLocale(
   return getSaaQuestionsByLocale(locale).filter(
     (question) => question.published,
   );
+}
+
+export function getPublishedDvaQuestionsByLocale(locale: QuestionDetailLocale): Question[] {
+  return getDvaBank(locale);
 }
 
 export function getPublishedAifQuestionsByLocale(locale: QuestionDetailLocale): Question[] {
@@ -146,8 +152,10 @@ export function getAdjacentQuestionIds(
   nextQuestionId: string | null;
 } {
   const allPublished = getPublishedQuestionsByLocale(locale);
-  const isAif = allPublished.find((question) => question.questionId === questionId)?.exam === "AIF-C01";
-  const publishedQuestions = allPublished.filter((question) => (question.exam === "AIF-C01") === isAif);
+  const exam = allPublished.find((question) => question.questionId === questionId)?.exam;
+  const publishedQuestions = allPublished.filter((question) =>
+    exam === "AIF-C01" || exam === "DVA-C03" ? question.exam === exam :
+      question.exam === "CLF-C02" || question.exam === "SAA-C03");
   const currentIndex = publishedQuestions.findIndex(
     (question) => question.questionId === questionId,
   );
@@ -203,6 +211,10 @@ export function createSaaQuestionsListPath(
   return createLocalizedQuestionPath(locale, "/questions/saa");
 }
 
+export function createDvaQuestionsListPath(locale: QuestionDetailLocale): `/${string}` {
+  return createLocalizedQuestionPath(locale, "/questions/dva");
+}
+
 export function createAifQuestionsListPath(locale: QuestionDetailLocale): `/${string}` {
   return createLocalizedQuestionPath(locale, "/questions/aif");
 }
@@ -223,7 +235,7 @@ function truncateDescription(text: string, maxLength: number): string {
 }
 
 export function getQuestionCategoryDisplayLabel(locale: QuestionDetailLocale, question: Question): string {
-  return question.exam === "AIF-C01"
+  return question.exam === "AIF-C01" || question.exam === "DVA-C03"
     ? getDictionary(locale).questions.categoryLabels[question.category]
     : question.category;
 }
@@ -282,7 +294,7 @@ export function createQuestionDetailMetadataInput(
         ...(question.tags ?? []),
       ],
       modifiedTime: question.updatedAt,
-      enableLanguageAlternates: question.exam === "AIF-C01",
+      enableLanguageAlternates: question.exam === "AIF-C01" || question.exam === "DVA-C03",
     };
   }
 
@@ -304,7 +316,7 @@ export function createQuestionDetailMetadataInput(
         ...(question.tags ?? []),
       ],
       modifiedTime: question.updatedAt,
-      enableLanguageAlternates: question.exam === "AIF-C01",
+      enableLanguageAlternates: question.exam === "AIF-C01" || question.exam === "DVA-C03",
     };
   }
 
@@ -325,6 +337,6 @@ export function createQuestionDetailMetadataInput(
       ...(question.tags ?? []),
     ],
     modifiedTime: question.updatedAt,
-    enableLanguageAlternates: question.exam === "AIF-C01",
+    enableLanguageAlternates: question.exam === "AIF-C01" || question.exam === "DVA-C03",
   };
 }
