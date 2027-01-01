@@ -2299,7 +2299,7 @@
     "choiceExplanations": {
       "A": "AWS Config 進行的是資源設定變更歷程的記錄，以及設定是否符合所定規則的評估，屬於設定合規的領域，通訊內容或憑證不當使用等威脅的偵測並非其對象。",
       "B": "CloudTrail 僅記錄 API 操作，不具備從該記錄中判定威脅的功能。若要偵測則另需分析機制。GuardDuty 即將此 CloudTrail 日誌作為輸入之一加以利用。",
-      "C": "Amazon Inspector 為持續掃描軟體弱點與未預期網路可達性的弱點管理服務。雖能找出已知的 CVE，但無法偵測實際正在進行中的可疑通訊或憑證濫用。",
+      "C": "Amazon Inspector 是持續評估軟體套件弱點的弱點管理服務，且僅為 EC2 執行個體產生網路可達性類型的偵測結果。雖能找出已知的 CVE，但無法偵測實際正在進行中的可疑通訊或憑證濫用。",
       "D": "正解。只要啟用即可開始日誌擷取與威脅偵測，偵測結果可經由 Security Hub 或 EventBridge 串接至通知與自動因應。"
     },
     "relatedServices": [
@@ -2322,8 +2322,8 @@
     ],
     "published": true,
     "createdAt": "2026-07-31",
-    "updatedAt": "2026-07-31",
-    "practicalNote": "Amazon GuardDuty 為偵測 AWS 帳戶內「進行中威脅」的受管威脅偵測服務。作為輸入的資料來源（CloudTrail 管理事件、CloudTrail S3 資料事件、VPC 流量日誌、Route 53 解析器 DNS 查詢日誌、EKS 稽核日誌等）由 GuardDuty 於 AWS 端直接擷取，因此使用者不需要啟用日誌、轉送至 S3 或建置分析平台。偵測結果以 Finding 形式附帶嚴重性（Low / Medium / High）輸出，並以 EventBridge 事件觸發，可串接至 SNS 通知或以 Lambda 自動隔離。\n\n與相似服務的職責分工相當重要。Amazon Inspector 負責掃描 EC2、ECR 映像、Lambda 函式的軟體弱點（CVE）與未預期網路可達性的「弱點管理」;AWS Config 負責資源設定變更歷程與規則合規評估的「設定合規」;AWS CloudTrail 負責 API 操作的「記錄」;Amazon Macie 則負責 S3 內機密資料的「發現與分類」。GuardDuty 的不同之處在於以這些日誌為輸入，判定與已知惡意 IP、網域的通訊，來自異常區域的 API 呼叫，以及來自 EC2 的加密貨幣挖礦通訊等行為。在多帳戶環境中，可與 AWS Organizations 整合，從委派管理員帳戶一次為所有成員帳戶啟用。\n\nSAA-C03 中，「可疑活動的偵測」「遭入侵的憑證」「惡意軟體通訊」「不需代理程式且希望立即開始」等需求下，GuardDuty 即為正解。誤答則排列出 Inspector(弱點掃描)、Config(設定評估)、CloudTrail（僅記錄）等，皆可從「不進行偵測」這點加以區別。若希望彙整偵測結果以單一介面檢視，則搭配 AWS Security Hub，亦為進階的出題方向。",
+    "updatedAt": "2027-01-01",
+    "practicalNote": "Amazon GuardDuty 為偵測 AWS 帳戶內「進行中威脅」的受管威脅偵測服務。作為輸入的資料來源（CloudTrail 管理事件、CloudTrail S3 資料事件、VPC 流量日誌、Route 53 解析器 DNS 查詢日誌、EKS 稽核日誌等）由 GuardDuty 於 AWS 端直接擷取，因此使用者不需要啟用日誌、轉送至 S3 或建置分析平台。偵測結果以 Finding 形式附帶嚴重性（Low / Medium / High）輸出，並以 EventBridge 事件觸發，可串接至 SNS 通知或以 Lambda 自動隔離。\n\n與相似服務的職責分工相當重要。Amazon Inspector 負責弱點管理，可檢查符合條件的 EC2 執行個體、ECR 映像、Lambda 函式的軟體套件弱點（CVE）；網路可達性類型的偵測結果僅適用於 EC2 執行個體。AWS Config 負責資源設定變更歷程與規則合規評估的「設定合規」;AWS CloudTrail 負責 API 操作的「記錄」;Amazon Macie 則負責 S3 內機密資料的「發現與分類」。GuardDuty 的不同之處在於以這些日誌為輸入，判定與已知惡意 IP、網域的通訊，來自異常區域的 API 呼叫，以及來自 EC2 的加密貨幣挖礦通訊等行為。在多帳戶環境中，可與 AWS Organizations 整合，從委派管理員帳戶一次為所有成員帳戶啟用。\n\nSAA-C03 中，「可疑活動的偵測」「遭入侵的憑證」「惡意軟體通訊」「不需代理程式且希望立即開始」等需求下，GuardDuty 即為正解。誤答則排列出 Inspector(弱點掃描)、Config(設定評估)、CloudTrail（僅記錄）等，皆可從「不進行偵測」這點加以區別。若希望彙整偵測結果以單一介面檢視，則搭配 AWS Security Hub，亦為進階的出題方向。",
     "officialDocs": [
       {
         "label": "Amazon GuardDuty(AWS 官方)",
@@ -2336,6 +2336,10 @@
       {
         "label": "Amazon Inspector(AWS 官方)",
         "url": "https://aws.amazon.com/inspector/"
+      },
+      {
+        "label": "Inspector 偵測結果類型 (AWS 官方文件)",
+        "url": "https://docs.aws.amazon.com/zh_tw/inspector/latest/user/findings-types.html"
       }
     ]
   },

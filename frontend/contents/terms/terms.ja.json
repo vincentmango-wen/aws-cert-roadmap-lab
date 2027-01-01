@@ -2412,9 +2412,9 @@
       "検出結果を放置しない運用ルールを決める",
       "重大度の高い脆弱性から修正する"
     ],
-    "updatedAt": "2026-06-07",
+    "updatedAt": "2027-01-01",
     "locale": "ja",
-    "practicalNote": "Amazon Inspector は、Amazon EC2 インスタンス、Amazon ECR に保存されたコンテナイメージ、\nAWS Lambda 関数に対して、脆弱性および予期しないネットワーク到達可能性を継続的に検出\nするマネージド型の脆弱性管理サービスである。サービスを有効化すると対象リソースが自動的に\n検出され、CVE データベースを基準としたソフトウェア脆弱性の検出が継続的に実行される。\n検出結果は重大度（Critical / High / Medium / Low / Informational）付きで提示され、\nSecurity Hub や Amazon EventBridge を経由した通知・自動対応に連携できる。\n\nECR コンテナイメージスキャンでは、イメージプッシュ時の単発スキャンに加え、登録済み\nイメージに対する継続的スキャンが可能であり、新規 CVE が公開された際にも遡って影響範囲を\n把握できる。Lambda 関数のスキャンでは、関数コードと依存ライブラリの脆弱性が検出対象と\nなる。EC2 のスキャンには SSM エージェントとの連携が必要であり、エージェント未導入の\nインスタンスはスキャン対象外となる。\n\n試験文脈では GuardDuty との役割の違いがよく問われる。GuardDuty は「環境の不審な操作・\n通信を検知する」のに対し、Inspector は「リソースの脆弱性そのものを検出する」という違い\nがある。コンテナ運用では ECR の標準スキャン（Basic scanning）と Inspector の拡張スキャン\n（Enhanced scanning）の使い分けも問われやすい。料金はスキャン対象のリソース数と\nスキャン頻度に応じた従量課金で、MVP では費用対効果を確認したうえで導入を判断する運用が\n一般的である。",
+    "practicalNote": "Amazon Inspector は、条件を満たす Amazon EC2 インスタンス、Amazon ECR のコンテナイメージ、AWS Lambda 関数のソフトウェアパッケージ脆弱性を評価するマネージド型の脆弱性管理サービスである。ネットワーク到達可能性の検出結果は EC2 インスタンスに限られる。サービスを有効化すると対象リソースが自動的に\n検出され、CVE データベースを基準としたソフトウェア脆弱性の検出が継続的に実行される。\n検出結果は重大度（Critical / High / Medium / Low / Informational）付きで提示され、\nSecurity Hub や Amazon EventBridge を経由した通知・自動対応に連携できる。\n\nECR コンテナイメージスキャンでは、イメージプッシュ時の単発スキャンに加え、登録済み\nイメージに対する継続的スキャンが可能であり、新規 CVE が公開された際にも遡って影響範囲を\n把握できる。Lambda 標準スキャンは条件を満たす関数とレイヤーのアプリケーション依存パッケージを検査する。独自のアプリケーションコードの脆弱性を調べるには、標準スキャンを先に有効化し、オプションの Lambda コードスキャンも有効化する必要があり、それぞれがサポートするランタイムと対象条件を満たす必要がある。EC2 のパッケージ脆弱性スキャンには二つの方式がある。エージェントベースの方式は AWS Systems Manager (SSM) Agent でソフトウェアインベントリを収集する。ハイブリッドスキャンモードでは、SSM 管理外、インベントリなし、または古いインベントリの状態にある適格な EC2 インスタンスに対し、Amazon EBS スナップショットを用いるエージェントレス方式も利用できる。SSM Agent がないだけで必ず対象外になるわけではなく、スキャンモードと対象条件を確認する必要がある。\n\n試験文脈では GuardDuty との役割の違いがよく問われる。GuardDuty は「環境の不審な操作・\n通信を検知する」のに対し、Inspector は「リソースの脆弱性そのものを検出する」という違い\nがある。コンテナ運用では ECR の標準スキャン（Basic scanning）と Inspector の拡張スキャン\n（Enhanced scanning）の使い分けも問われやすい。料金はスキャン対象のリソース数と\nスキャン頻度に応じた従量課金で、MVP では費用対効果を確認したうえで導入を判断する運用が\n一般的である。",
     "officialDocs": [
       {
         "label": "Amazon Inspector とは（AWS公式ドキュメント）",
@@ -2423,6 +2423,22 @@
       {
         "label": "Amazon Inspector（AWS公式）",
         "url": "https://aws.amazon.com/jp/inspector/"
+      },
+      {
+        "label": "EC2 のスキャン方式 (AWS 公式ドキュメント)",
+        "url": "https://docs.aws.amazon.com/ja_jp/inspector/latest/user/scanning-ec2.html"
+      },
+      {
+        "label": "Lambda スキャン (AWS 公式ドキュメント)",
+        "url": "https://docs.aws.amazon.com/ja_jp/inspector/latest/user/scanning-lambda.html"
+      },
+      {
+        "label": "Inspector の検出結果タイプ (AWS 公式ドキュメント)",
+        "url": "https://docs.aws.amazon.com/ja_jp/inspector/latest/user/findings-types.html"
+      },
+      {
+        "label": "サポート対象の OS とプログラミング言語 (AWS 公式ドキュメント)",
+        "url": "https://docs.aws.amazon.com/ja_jp/inspector/latest/user/supported.html"
       }
     ]
   },
