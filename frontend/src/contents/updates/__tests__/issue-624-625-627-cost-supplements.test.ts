@@ -29,5 +29,5 @@ it.each(["en", "ja", "zh"] as const)("keeps the approved pricing and cost-contro
   expect(acm.updatedAt).toBe("2026-12-28");
   expect(budgets.updatedAt).toBe("2026-12-28");
   expect(article).toContain('publishedAt: "2026-06-01"');
-  expect(article).toContain('updatedAt: "2026-12-28"');
+  expect(article).toContain('updatedAt: "2027-01-01"');
 });

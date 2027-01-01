@@ -17,14 +17,14 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-12-28"
+updatedAt: "2027-01-01"
 ---
 
 # AWS無料枠でポートフォリオを作る方法
 
 ## 結論
 
-AWSでポートフォリオを作るなら、最初はサーバーレス構成がおすすめです。
+初めてポートフォリオを公開するために、わずかなページを表示するだけの常時稼働サーバーを運用したくない場合、まず無料利用枠の適用資格を確認し、動的な機能が本当に必要かを考えましょう。本稿では、サーバーレスを優先する段階的な設計を提案します。
 
 理由は、常時起動サーバーを持たずに済むため、個人開発でもコストを抑えやすいからです。
 
@@ -39,7 +39,7 @@ AWSでポートフォリオを作るなら、最初はサーバーレス構成�
 | 権限管理 | IAM |
 | 課金監視 | AWS Budgets |
 
-この構成は、Cloud PractitionerやSAAの学習内容とも相性がよいです。
+この構成は、Cloud PractitionerやSAAの学習内容とも相性がよいです。サービス選択と無料利用枠の適用資格は別々に検討し、サーバーレスだからといって料金が発生しないとは限りません。
 
 ## AWS無料枠で作れる構成
 
@@ -81,7 +81,7 @@ Next.jsを静的出力すると、HTML、CSS、JavaScript、画像が生成さ�
 
 ただし、S3バケットを直接公開するのは避けます。
 
-このサイトでは、CloudFront経由で配信する前提です。
+この構成では、CloudFront 経由で配信します。OAC には S3 静的ウェブサイトエンドポイントではなく、通常の S3 オリジンを使います。S3 のブロックパブリックアクセスを有効にし、指定された CloudFront ディストリビューションに必要な読み取りだけを許可するバケットポリシーを別途設定して、OAC でオリジンリクエストに署名します。OAC 自体が S3 を自動的に非公開にするわけではありません。[S3 オリジンへのアクセス制限](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)を参照してください。
 
 ### Amazon CloudFront
 
@@ -100,7 +100,7 @@ CloudFrontを使うと、以下のメリットがあります。
 
 Lambdaは、問い合わせフォームの処理に使います。
 
-サーバーを常時起動せず、リクエストが来たときだけ処理が実行されます。
+この例ではオンデマンドの Lambda Event Functions がリクエストに応じて処理し、常時稼働するアプリケーションサーバーは不要です。ただし、Provisioned Concurrency を有効にすると設定期間に料金が発生します。[Lambda の料金](https://aws.amazon.com/jp/lambda/pricing/)を参照してください。
 
 個人開発の問い合わせフォームのように、アクセス頻度が低い処理と相性がよいです。
 
@@ -110,7 +110,7 @@ API Gatewayは、フロントエンドからLambdaを呼び出す入口です。
 
 問い合わせフォームで送信ボタンを押すと、フロントエンドからAPI GatewayへPOSTリクエストを送ります。
 
-API GatewayがLambdaを呼び出し、LambdaがDynamoDBへ保存します。
+API Gateway が Lambda を呼び出し、Lambda が DynamoDB へ保存します。ブラウザーから異なるオリジンの API にアクセスする場合、CORS で想定するオリジンに制限しますが、CORS は認証や認可ではなく、ブラウザー以外のクライアントからの直接呼び出しは防げません。適切なサーバー側の入力検証と濫用対策、必要に応じた実際の認可の設定を行います。[HTTP API の CORS](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-cors.html)、[HTTP API のアクセス制御](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-access-control.html)、[スロットリング](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-throttling.html)を参照してください。
 
 ### Amazon DynamoDB
 
@@ -130,28 +130,45 @@ Paidプランや旧制度のアカウントでは、適用特典の範囲外の�
 
 | サービス | 注意点 |
 |---|---|
-| EC2 | 起動したままだと時間課金が発生する |
+| EC2 | 稼働期間に料金が発生し得る。AMI の OS などにより時間未満の利用は秒単位の場合がある。[EC2 の料金](https://aws.amazon.com/jp/ec2/pricing/on-demand/)を参照 |
 | RDS | 小さな構成でも固定費になりやすい |
 | NAT Gateway | 作成しただけで費用が発生しやすい |
 | ALB | 常時利用料金が発生しやすい |
 | CloudWatch Logs | ログを無期限保存すると蓄積課金につながる |
-| CloudFront | 大量アクセスや大容量画像で転送料が増える |
+| CloudFront | 従量課金では大量アクセスや大容量画像が費用を増やし得る。定額プランの対象項目は超過料金がない |
 
-今回のMVPでは、EC2、RDS、NAT Gateway、ALBは使いません。
+今回のMVPでは、EC2、RDS、NAT Gateway、ALBは使いません。CloudFront の Free 定額プランと AWS アカウントの Free プランは別のものです。定額プランには月間の公開利用目安があり、対象のトラフィックが超過しても超過料金はありません。ただし、継続的に大幅な超過があれば配信性能が調整されることがあります。対象外のサービスや独立したリソースは別に見積もり、必要な機能と適用資格を確認しましょう。[CloudFront の料金](https://aws.amazon.com/jp/cloudfront/pricing/)と[定額プランの説明](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)を参照してください。
+
+## 段階的な小さなポートフォリオでプラン選択を確かめる
+
+ここで扱うのは架空の設計演習であり、本サイトの請求書、実際の設定、実測結果ではありません。学習者は独自ドメインを使わず、一か月間の公開静的サイトで要件を確かめると仮定します。まず、自分のアカウントでプランと利用できるサービスを確認します。Free プランの場合は、残りクレジットが十分で残り日数も計画期間をカバーするかを確かめます。Paid プランや旧制度のアカウントの場合は、新規顧客向けクレジットを前提にしません。[AWS のプラン選択ガイド](https://docs.aws.amazon.com/ja_jp/awsaccountbilling/latest/aboutv2/free-tier-plans.html)によれば、Free プランが終了するとアカウントやリソースへのアクセスを失い、データの保持は 90 日間です。必要な内容は期限前にエクスポートし、展示期間を延ばすためだけにそのままアップグレードせず、変更を検討するなら先に再見積もりし、自分が許容できる費用かを確かめます。
+
+| 確認項目 | 架空の条件と見積もり | 採用・延期する機能 |
+|---|---|---|
+| 第 1 段階：静的閲覧 | 月間の閲覧 500 回、毎回 6 個のオブジェクト（平均 100 KB）を取得 | S3、CloudFront。API やデータベースはまだ作らない |
+| 第 2 段階：動的フォーム | 受け入れ確認後、正常なフォーム送信 20 件を別途見積もる | 対象サービスと費用を確認してから API Gateway、Lambda、DynamoDB を利用 |
+| 選択理由 | 常時起動サーバーも有料の事前割り当て容量も不要 | EC2、RDS は先に使わない |
+
+ブラウザーキャッシュなし、再試行やその他のリクエストなしと仮定すると、500 × 6 = 3,000 回の CloudFront の読み取りリクエスト、約 300 MB のデータ転送（十進単位、プロトコルのオーバーヘッドを含まない）です。キャッシュヒットなら S3 オリジンへのリクエストを一部削減できるため、閲覧回数をそのまま S3 の読み取り回数に換算できません。この試算だけで請求額は決まりません。選んだ CloudFront の料金体系や既存の使用量と [S3 の料金](https://aws.amazon.com/jp/s3/pricing/)（ストレージやリクエストなど）を先に比較します。第 2 段階では、[API Gateway](https://aws.amazon.com/jp/api-gateway/pricing/)、[Lambda](https://aws.amazon.com/jp/lambda/pricing/)、[DynamoDB](https://aws.amazon.com/jp/dynamodb/pricing/)、[CloudWatch](https://aws.amazon.com/jp/cloudwatch/pricing/) のリクエスト、実行、書き込み、保存、ログの費用も見積もります。20 件は正常なフォーム送信の想定数であり、公開 API の課金対象リクエストの上限ではありません。静的な利用量が少なくても、構成全体の無料利用を保証するものではありません。
+
+第 1 段階では架空の学習資料だけを公開します。CloudFront から既存のトップページに HTTPS でアクセスすれば HTTP 200 が返り、同じ非公開 S3 オブジェクトへの匿名の直接アクセスは HTTP 403 になる想定です。後者が成功するなら次の段階に進まず、ブロックパブリックアクセス、オリジンの種類、バケットポリシーを調べます。
+
+第 2 段階で POST /contact を加えるなら、公開フォームの CORS を認可の代わりにしません。架空の正常データで指定テーブルへの 1 件の保存が成功し、必須項目の欠落や事前に定めた長さの超過なら API に直接送信した場合もサーバー側の検証で HTTP 400 を返し、PutItem を呼ばない設計にします。Lambda には指定テーブルへの必要な書き込みとログの権限だけを付与し、特定の利用者に制限する入口なら実際の API 認可を別に設定します。実際の連絡先は演習では保存せず、保存期間と濫用対策を考えましょう。API のルートレベルのスロットリングはベストエフォートの目標であり、保証された上限ではありません。いずれも期待する受け入れ結果であり、実施済みの試験結果ではありません。
+
+予算通知は先に設定し、実際の操作では Billing の費用と使用量も確認します。対象外、クレジット不足、想定外の請求、予想費用の超過があれば、通知を待たず新しい機能の追加を止めます。展示終了前にソースコードと必要なデータを保存し、不要になった API、テーブル、Lambda、ログ、静的配信のリソース（CloudFront ディストリビューションと S3 オブジェクトを含む）を片付け、その後も費用の発生を確認します。本稿では実際のリソースの作成・停止・削除を行っていません。
 
 ## 実装ステップ
 
 実装の流れは以下です。
 
-1. Next.jsで静的サイトを作る
-2. `npm run build` で静的ファイルを生成する
-3. S3バケットを作成する
-4. S3へ静的ファイルをアップロードする
-5. CloudFront Distributionを作成する
-6. CloudFront OACでS3を非公開にする
-7. 問い合わせ用にAPI Gateway、Lambda、DynamoDBを作る
-8. AWS Budgetsで課金アラートを設定する
-9. READMEに構成図と設計意図を書く
+1. アカウントのプラン、クレジット、期限と費用見積もりを確認する。リソース作成前に AWS Budgets の費用通知と手動で確認・停止する条件を設定する。通常の通知には遅延があり、リソースを停止・削除する代わりにはならない。[AWS Budgets の説明](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-managing-costs.html)
+2. Next.js で静的サイトを作り、`npm run build` で静的ファイルを生成する。
+3. 通常の S3 バケットを作り、ブロックパブリックアクセスを有効にする。
+4. 架空の静的ファイルを非公開の S3 へアップロードする。
+5. 通常の S3 オリジンを持つ CloudFront ディストリビューションを作り、OAC、バケットポリシー、HTTPS を設定し、公開サイトと非公開オリジンのアクセス境界を確かめる。
+6. 静的サイトと費用設定の受け入れ確認後、フォーム用の API Gateway、Lambda、DynamoDB を追加するか判断する。
+7. 利用条件に合わせて入力検証、必要な認可、スロットリング、最小権限を設定し、正常・異常リクエストの結果を確かめる。
+8. README に架空の構成図、見積もり、選択理由、確認方法、データの保存と片付け方を記録する。
 
 この流れで作れば、単なる画面だけのポートフォリオではなく、AWS構成まで説明できる作品になります。
 
@@ -168,8 +185,8 @@ Paidプランや旧制度のアカウントでは、適用特典の範囲外の�
 | なぜLambdaか | 問い合わせ処理は常時起動不要 |
 | なぜDynamoDBか | 小規模な問い合わせ保存に合う |
 | なぜRDSを使わないか | MVPでは固定費と管理負荷が重い |
-| どう課金事故を防ぐか | AWS Budgetsを最初に設定する |
-| どう安全にするか | IAM最小権限、S3非公開、CORS制限 |
+| どう費用リスクを下げるか | AWS Budgets を先に設定し、請求・使用量を確認、必要な停止や削除を行う |
+| どうセキュリティリスクを下げるか | IAM 最小権限、非公開 S3 と OAC、サーバー側検証と必要な API 認可。CORS はブラウザーのクロスオリジン制御 |
 
 ## まとめ
 
@@ -181,7 +198,18 @@ API Gateway、Lambda、DynamoDBを組み合わせれば、サーバーレスAPI�
 
 この構成なら、Cloud Practitionerの知識を実装に変換しながら、SAAにつながる設計力も身につけられます。
 
+## さらに学ぶ
+
+- [S3 + CloudFront 静的サイト構成](/architectures/static-site-s3-cloudfront)：公開サイトと非公開オリジンのリクエスト・権限境界を確認する。
+- [AWS Budgets の用語解説](/terms/aws-budgets)：費用通知が有効な場面と、実際の支出上限との違いを理解する。
+
 ## 訂正内容
+
+### 2027-01-01
+
+- コストとセキュリティ対策の適用範囲を訂正しました。通常の AWS Budgets の通知には遅延があり、リソースの停止や削除の代わりにはなりません。CORS は認証ではなく、ブラウザーを介さない API の直接呼び出しを防げません。CloudFront の従量課金と定額プランでは料金体系が異なります。OAC には通常の S3 オリジンを使い、非公開アクセスの設定とバケットポリシーも別途必要です。
+
+参照資料：[AWS Budgets のコスト管理](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-managing-costs.html)、[HTTP API の CORS](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-cors.html)、[HTTP API のアクセス制御](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-access-control.html)、[CloudFront の定額プラン](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)、[S3 オリジンへのアクセス制限](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)。
 
 ### 2026-11-09
 

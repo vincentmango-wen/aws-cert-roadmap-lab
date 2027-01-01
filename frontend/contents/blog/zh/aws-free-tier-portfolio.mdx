@@ -17,18 +17,18 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-12-28"
+updatedAt: "2027-01-01"
 ---
 
 # 如何用 AWS 免費方案打造作品集
 
 ## 結論
 
-要在 AWS 上製作作品集，一開始建議採用 Serverless 架構。
+想公開第一份作品集，又不希望為了展示幾個頁面而維護一台常駐伺服器，可以先檢查帳戶是否適用免費方案，再決定是否使用動態功能。本文建議採用 Serverless 優先的階段式設計。
 
 原因在於不需要持續啟動的伺服器，即使是個人開發也比較容易控制成本。
 
-本網站採用如下的架構配置。
+本文的作品集設計採用如下架構。
 
 | 用途 | AWS 服務 |
 |---|---|
@@ -39,7 +39,7 @@ updatedAt: "2026-12-28"
 | 權限管理 | IAM |
 | 費用監控 | AWS Budgets |
 
-這個架構與 Cloud Practitioner 及 SAA 的學習內容也相當契合。
+這個架構與 Cloud Practitioner 及 SAA 的學習內容也相當契合。服務選擇和免費方案資格必須分開評估；不是選了 Serverless 就不會發生費用。
 
 ## 可用 AWS 免費方案打造的架構
 
@@ -81,7 +81,7 @@ S3 用於儲存靜態檔案。
 
 不過，應避免直接公開 S3 bucket。
 
-本網站採用的是透過 CloudFront 進行發布的方式。
+此設計採用 CloudFront 進行發布。OAC 必須使用一般 S3 來源，而非 S3 靜態網站端點。保持 S3 封鎖公開存取，另以儲存貯體政策只授予指定 CloudFront 分佈所需的讀取權限，並讓 OAC 簽署來源請求。設定 OAC 本身不會自動使 S3 非公開。詳見 [S3 來源存取控制](https://docs.aws.amazon.com/zh_tw/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)。
 
 ### Amazon CloudFront
 
@@ -100,7 +100,7 @@ CloudFront 是用來將網站快速分發給使用者的 CDN。
 
 Lambda 用於處理聯絡表單。
 
-不需要持續啟動伺服器，只有在收到請求時才會執行處理。
+本例採用按需執行的 Lambda Event Functions，不必持續啟動應用伺服器；若啟用 Provisioned Concurrency，配置期間仍會產生費用。參考 [Lambda 定價](https://aws.amazon.com/tw/lambda/pricing/)。
 
 像個人開發的聯絡表單這種存取頻率較低的處理，Lambda 非常合適。
 
@@ -110,7 +110,7 @@ API Gateway 是從前端呼叫 Lambda 的入口。
 
 當使用者在聯絡表單按下送出按鈕時，前端會向 API Gateway 發送 POST 請求。
 
-API Gateway 會呼叫 Lambda,Lambda 再將資料儲存到 DynamoDB。
+API Gateway 會呼叫 Lambda，Lambda 再將資料儲存到 DynamoDB。若瀏覽器跨來源存取 API，使用 CORS 限制預期的來源；它不是身分驗證或授權，非瀏覽器客戶端仍可直接嘗試呼叫 API。需要適當的伺服器端輸入驗證、濫用防護，並視需求設定實際授權機制。詳見 [HTTP API 的 CORS](https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/http-api-cors.html)、[HTTP API 存取控制](https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/http-api-access-control.html)與[限流說明](https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/http-api-throttling.html)。
 
 ### Amazon DynamoDB
 
@@ -130,28 +130,45 @@ Paid 方案或舊制帳戶超出適用優惠的用量可能收費。Free 方案�
 
 | 服務 | 注意事項 |
 |---|---|
-| EC2 | 持續啟動會產生時數計費 |
+| EC2 | 執行期間可能產生費用；依 AMI 作業系統等條件，部分時段可按秒計費，詳見 [EC2 定價](https://aws.amazon.com/tw/ec2/pricing/on-demand/) |
 | RDS | 即使是小規模架構也容易變成固定費用 |
 | NAT Gateway | 光是建立就容易產生費用 |
 | ALB | 容易產生持續性的使用費用 |
 | CloudWatch Logs | 紀錄無期限保存會累積費用 |
-| CloudFront | 大量存取或大容量圖片會增加傳輸費用 |
+| CloudFront | 按量計費時大量存取或大容量圖片可能增加費用；定額方案則不收取其涵蓋項目的超額費用 |
 
-本次的 MVP 不會使用 EC2、RDS、NAT Gateway、ALB。
+本次的 MVP 不會使用 EC2、RDS、NAT Gateway、ALB。CloudFront Free 定額方案與 AWS 帳戶的 Free 方案是不同概念。定額方案有公開的每月使用額度，即使涵蓋的流量超額也不另外收取超額費用，但持續大幅超出額度時，傳遞效能可能調整。未涵蓋的服務或獨立資源仍須另外估價，並確認所需功能與申請資格。參考 [CloudFront 定價](https://aws.amazon.com/tw/cloudfront/pricing/)及[定額方案說明](https://docs.aws.amazon.com/zh_tw/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)。
+
+## 以階段式小型作品集驗證方案選擇
+
+以下是合成規劃練習，不是本網站的帳單、正式設定或已執行的實測。假設學習者先以一個月的公開靜態作品集驗證需求，不使用自訂網域，已在自己的帳戶確認方案與可用服務。若是 Free 方案，還須確認剩餘抵用額足夠且剩餘天數涵蓋計畫期間；若是 Paid 或舊制帳戶，不把新客戶抵用額當成既定折扣。依 [AWS 方案指南](https://docs.aws.amazon.com/zh_tw/awsaccountbilling/latest/aboutv2/free-tier-plans.html)，Free 方案到期會失去帳戶與資源的存取權，資料僅保留 90 天，應在期限前匯出需要保留的內容，不為了延長展示時間就直接升級。若考慮升級，先重新估價並確認自己能接受的費用。
+
+| 檢查項目 | 合成條件及估算 | 採用或延後的功能 |
+|---|---|---|
+| 第一階段：靜態瀏覽 | 每月 500 次瀏覽，每次下載 6 個物件（平均 100 KB） | S3、CloudFront；不先建立 API 或資料庫 |
+| 第二階段：動態表單 | 驗收後另估 20 筆聯絡表單的正常提交 | 確認資格與費用後才啟用 API Gateway、Lambda、DynamoDB |
+| 取捨 | 不需要常駐伺服器，也不依賴付費預先配置容量 | 先不使用 EC2 或 RDS |
+
+在不使用瀏覽器快取、沒有重試或額外請求的假設下，500 × 6 = 3,000 次 CloudFront 讀取請求，傳送資料約 300 MB（十進位單位，不含協定額外負擔）。CloudFront 快取命中可避免部分 S3 來源請求，因此不可將每次瀏覽都換算為一次 S3 讀取，更不能直接將此估算視為實際帳單。先對照所選 CloudFront 計費模式、目前用量與 [S3 定價](https://aws.amazon.com/tw/s3/pricing/)（儲存、請求等）。第二階段若開放表單，還要評估 [API Gateway](https://aws.amazon.com/tw/api-gateway/pricing/)、[Lambda](https://aws.amazon.com/tw/lambda/pricing/)、[DynamoDB](https://aws.amazon.com/tw/dynamodb/pricing/) 和 [CloudWatch](https://aws.amazon.com/tw/cloudwatch/pricing/) 的請求、運算、寫入、儲存與日誌費用；20 筆是預期正常表單數量，不是公開 API 的可計費呼叫上限。即使靜態用量很低，也不能因此保證整體方案零費用。
+
+第一階段只公開合成學習資料。預期從 CloudFront 以 HTTPS 請求已存在的首頁可得 HTTP 200，但直接匿名讀取同一個 S3 私有物件應為 HTTP 403。若後者成功就先停下，檢查封鎖公開存取、來源種類與儲存貯體政策，再考慮下一階段。
+
+第二階段增加 POST /contact 時，公開表單不能把 CORS 當成授權層。正常合成資料應依設計成功寫入指定資料表一筆記錄；缺少必填欄位或超過預先定義長度的資料，即使直接送出 API 請求，也應由伺服器端驗證回傳 HTTP 400，且不呼叫 PutItem。只授予 Lambda 對指定資料表的必要寫入與日誌權限，若入口本來應限制特定身分，另設定真正的 API 授權機制。本練習不需要儲存真實聯絡資訊，並應規劃資料保存期限及濫用防護；API 路由限流是盡力而為的設定目標，不是保證上限。這些均為預期驗收結果，而非已執行的測試。
+
+預算通知要先設定，實際操作仍須查看 Billing 中的費用和用量；若資格不符、抵用額不足、出現意外計費或超出自己的成本預期，就停止新增功能，不是等警示寄到才處理。展示結束前保存作品集原始碼及所需資料，再清理不再需要的 API、資料表、Lambda、日誌與靜態發布資源，包含 CloudFront 分佈及 S3 物件；之後核對費用是否仍有累積。本文未建立、停用或刪除任何資源。
 
 ## 實作步驟
 
 實作的流程如下。
 
-1. 使用 Next.js 製作靜態網站
-2. 執行 `npm run build` 產生靜態檔案
-3. 建立 S3 bucket
-4. 將靜態檔案上傳到 S3
-5. 建立 CloudFront Distribution
-6. 使用 CloudFront OAC 將 S3 設為非公開
-7. 為聯絡表單建立 API Gateway、Lambda、DynamoDB
-8. 在 AWS Budgets 設定費用警示
-9. 在 README 寫上架構圖與設計意圖
+1. 查核帳戶方案、抵用額、有效期限與成本估算，在建立資源前設定 AWS Budgets 費用警示及人工停查條件。一般通知可能延遲，不能代替停止或清理資源。[AWS Budgets 說明](https://docs.aws.amazon.com/zh_tw/cost-management/latest/userguide/budgets-managing-costs.html)
+2. 使用 Next.js 製作靜態網站，再執行 `npm run build` 產生靜態檔案。
+3. 建立一般 S3 儲存貯體，保持封鎖公開存取。
+4. 將合成的靜態檔案上傳到私有 S3。
+5. 建立 CloudFront 分佈，使用一般 S3 來源，設定 OAC、儲存貯體政策和 HTTPS，確認公開網站與私有來源的權限邊界。
+6. 驗收靜態網站與成本設定後，再決定是否建立聯絡表單所需的 API Gateway、Lambda、DynamoDB。
+7. 依使用情境設定輸入驗證、必要的授權、限流及最小權限。核對正常與異常請求的結果。
+8. 在 README 寫上合成架構圖、估算與設計意圖，以及確認、保留資料和收尾的方式。
 
 按照這個流程製作，就不會只是單純呈現畫面的作品集，而是能完整說明 AWS 架構的作品。
 
@@ -168,8 +185,8 @@ Paid 方案或舊制帳戶超出適用優惠的用量可能收費。Free 方案�
 | 為何選 Lambda | 聯絡表單處理不需要持續啟動 |
 | 為何選 DynamoDB | 適合小規模的聯絡表單儲存 |
 | 為何不用 RDS | MVP 階段固定費用與管理負擔過重 |
-| 如何防止費用事故 | 一開始就設定 AWS Budgets |
-| 如何確保安全 | IAM 最小權限、S3 非公開、CORS 限制 |
+| 如何降低費用風險 | 先設定 AWS Budgets、定期核對帳務與用量，必要時停止或清理資源 |
+| 如何降低安全風險 | IAM 最小權限、私有 S3 搭配 OAC、伺服器端驗證及必要的 API 授權；CORS 僅用於瀏覽器跨來源控制 |
 
 ## 總結
 
@@ -181,7 +198,18 @@ Paid 方案或舊制帳戶超出適用優惠的用量可能收費。Free 方案�
 
 採用這個架構，可以一邊將 Cloud Practitioner 的知識轉換為實作，一邊培養通往 SAA 的設計能力。
 
+## 延伸學習
+
+- [S3 + CloudFront 靜態網站架構](/zh/architectures/static-site-s3-cloudfront)：確認公開網站與私有來源的請求及權限邊界。
+- [AWS Budgets 名詞解說](/zh/terms/aws-budgets)：確認費用通知何時適用，以及它與真正支出上限的差異。
+
 ## 更正說明
+
+### 2027-01-01
+
+- 更正成本與安全防護的適用範圍：一般 AWS Budgets 通知可能延遲，不能代替停止或清理資源；CORS 不是身分驗證，也不能阻止非瀏覽器直接呼叫 API。CloudFront 按量計費與定額方案的費用規則不同；使用 OAC 時應選一般 S3 來源，並另行設定非公開存取及儲存貯體政策。
+
+依據：[AWS Budgets 成本管理](https://docs.aws.amazon.com/zh_tw/cost-management/latest/userguide/budgets-managing-costs.html)、[HTTP API 的 CORS](https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/http-api-cors.html)、[HTTP API 存取控制](https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/http-api-access-control.html)、[CloudFront 定額方案](https://docs.aws.amazon.com/zh_tw/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)、[S3 來源存取控制](https://docs.aws.amazon.com/zh_tw/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)。
 
 ### 2026-11-09
 
