@@ -2969,5 +2969,2911 @@
       "C",
       "E"
     ]
+  },
+  {
+    "questionId": "dva-051",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "ある帳票照合アプリケーションは、バージョニングを有効にした S3 バケットへ帳票をアップロードする際にバージョン ID を記録する。その後、同じオブジェクトキーに別の帳票がアップロードされた。保存済みのオブジェクトを変更せず、元の帳票を読み取るにはどのリクエストを使用すればよいか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "バケット名とキーだけを指定して GetObject を呼び出す。"
+      },
+      {
+        "choiceId": "B",
+        "text": "最新オブジェクトを別の監査用プレフィックスにコピーする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "記録したバージョン ID とキーを指定して GetObject を呼び出す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "オブジェクトキーをプレフィックスに指定して ListObjectsV2 を呼び出す。"
+      }
+    ],
+    "explanation": "以前のバージョンにも個別にアクセスできる。対象バージョンの取得権限があれば、GetObject で記録済みのバージョン ID を指定し、現在のオブジェクトを変更せず元の帳票を取得できる。",
+    "choiceExplanations": {
+      "A": "バージョン ID を指定しない取得リクエストでは現在のバージョンが選択される。",
+      "B": "現在のオブジェクトをコピーしても後から登録した帳票しか得られない。",
+      "C": "バージョン ID で対象を直接指定するため、復元や書き換えが不要である。",
+      "D": "オブジェクトの一覧はキーなどの情報であり、過去の帳票の内容を返さない。"
+    },
+    "practicalNote": "監査記録にはバケット名、完全なオブジェクトキー、バージョン ID をセットで保存する。ファイル名や URL だけでは、承認済みの内容と現在の内容が同じであることを保証できない。過去バージョンを取得する実行ロールの権限についても確認しておく。\n\nバージョニングを有効にした隔離テスト用バケットの同じキーに、内容が異なる二つの合成帳票を順番にアップロードする。返却された両方のバージョン ID を記録し、SDK で最初のバージョンを指定して読み取る。内容と ID が記録に一致することを確かめた後、現在のバージョンも読み取り、二番目の帳票がそのまま取得できることを検証する。",
+    "officialDocs": [
+      {
+        "label": "S3 オブジェクトバージョンの取得",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/RetrievingObjectVersions.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-052",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "センサーのダッシュボードでは、deviceId をパーティションキー、数値型のタイムスタンプをソートキーとする DynamoDB テーブルを使用している。特定のデバイスについて最新五件だけが必要で、そのデータ量は一ページのレスポンスに収まる。追加フィルターは不要である。取得量とクライアント側の並べ替えを減らすにはどうすべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "対象のパーティションを ScanIndexForward=false、Limit=5 で Query する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "テーブル全体を Scan してタイムスタンプ順に並べ替える。"
+      },
+      {
+        "choiceId": "C",
+        "text": "対象のパーティションを昇順、Limit=5 で Query する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "パーティションキーだけを指定し、GetItem で五件要求する。"
+      }
+    ],
+    "explanation": "Query は指定パーティションの数値ソートキーを順にたどる。降順に取得して上限を五件にすれば、設問の条件ではパーティション全体を取得せずに最新の測定値を得られる。",
+    "choiceExplanations": {
+      "A": "数値タイムスタンプの降順で読み取れば最新五件を直接選択できる。",
+      "B": "全件スキャンでは他のデバイスの項目も読み、追加の絞り込みと並べ替えが必要になる。",
+      "C": "昇順では最新ではなく最も古いタイムスタンプから選択される。",
+      "D": "GetItem は完全なプライマリキーを必要とし、一つの項目を取得する。"
+    },
+    "practicalNote": "数値順で時系列を扱う場合はソートキーを Number 型として保持し、キー条件には対象デバイスの ID を指定する。データ量の上限によってページ分割が必要になった場合は、返却された継続情報を使う。設定した上限まで常に件数が返るとは仮定しないこと。\n\n合成データとしてデバイス A の測定値を十二件、デバイス B の測定値も数件作成する。A を降順、Limit=5 でクエリし、得られたタイムスタンプ五件が A の最新五件と完全に一致したことを確認する。さらに、測定値が五件未満のデバイスを用意し、取得終了時に他のデバイスの項目を誤って読み取らないことを回帰テストに追加する。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB Query のソート順とキー条件",
+        "url": "https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/Query.KeyConditionExpressions.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-053",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "キュー内の処理を完了させるツールが Amazon SQS の ReceiveMessage を呼び出している。MaxNumberOfMessages は十件で、ショートポーリングを使用している。処理がまだ完了していないのに、レスポンスには三件しか含まれていない。キューを早まって空と判断しないため、ツールはどう動作すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "十件未満のレスポンスを処理終了とみなす。"
+      },
+      {
+        "choiceId": "B",
+        "text": "MaxNumberOfMessages を百件に増やし、バッチを満たす。"
+      },
+      {
+        "choiceId": "C",
+        "text": "十件未満のレスポンスが返るたびにキュー自体を削除する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "取得済みメッセージを処理し、設定済みの完了条件を満たすまで受信を続ける。"
+      }
+    ],
+    "explanation": "MaxNumberOfMessages は返却件数の上限であって、保証された件数ではない。ショートポーリングは利用可能なメッセージの一部だけを返すことがあるため、短いバッチだけではキューが空であると判断できない。",
+    "choiceExplanations": {
+      "A": "取得数が上限未満でも他のメッセージが残っていないとはいえない。",
+      "B": "ReceiveMessage で最大件数を百件に設定することはできない。",
+      "C": "キューを削除すると未処理の作業が失われ、処理が完了するわけではない。",
+      "D": "要求した件数は上限にすぎないので、続けて受信するのが適切である。"
+    },
+    "practicalNote": "受信ツールは各レスポンスを独立して処理し、対応する作業が正常に終了してからメッセージを削除する。ロングポーリングは不要な空のレスポンスを減らせるが、作業の完了にはアプリケーションで定めた明確な条件が必要である。一回の受信件数だけで終了を判断しないようにする。\n\n既知のジョブ ID を含むテストデータを用意し、三件、ゼロ件、七件の順にレスポンスが返る状況を模擬する。対象ジョブが要件どおり処理され、空のレスポンスを受け取っても誤って完了扱いにならず、設定した完了条件でのみ終了することを検証する。本番キューを削除したり、一時的に取得できないメッセージを存在しないと判断したりしないこと。",
+    "officialDocs": [
+      {
+        "label": "SQS ReceiveMessage API（英語）",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_ReceiveMessage.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-054",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "複数のテナントから認証済みリクエストを受け付ける Lambda Event Function がある。繰り返しの初期化を減らすため、SDK クライアントをハンドラー外で初期化している。一方、実行環境の再利用時にモジュールレベルの変数が前のテナントのリクエストデータを保持することが判明した。最適化を維持し、情報漏えいを解消する変更はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "テナントデータを /tmp のファイルに保存し、ウォーム呼び出しで再利用する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "SDK クライアントはハンドラー外に残し、リクエストデータはハンドラー内のローカル変数に格納する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "SDK クライアントを再初期化し、モジュールレベルのテナント変数は残す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "プロビジョンドコンカレンシーを設定し、テナントデータをハンドラー外に保持する。"
+      }
+    ],
+    "explanation": "一つの実行環境が複数回のリクエストを処理する場合がある。クライアントの再利用は有効だが、セキュリティに関わるリクエストデータは呼び出し単位に限定し、共用の可変状態に保存してはならない。",
+    "choiceExplanations": {
+      "A": "実行環境が再利用される場合には /tmp のファイルも残る可能性がある。",
+      "B": "クライアントを再利用しながらテナント固有の状態を呼び出し単位に限定できる。",
+      "C": "クライアントを再初期化しても共有テナント変数は解消されない。",
+      "D": "プロビジョンドコンカレンシーは事前初期化であり、呼び出しごとの環境分離ではない。"
+    },
+    "practicalNote": "モジュールレベルの宣言と /tmp 配下のファイルに、リクエストごとに異なるデータが保存されていないか確認する。情報の分離や処理の正しさをコールドスタートに依存させない。認可情報をハンドラーへ明示的に渡し、補助関数には必要なテナントデータだけを引数として渡す。\n\n二つの異なる合成テナントのリクエストを同じハンドラーのインスタンスに連続して入力する。最初の呼び出しが成功する場合と失敗する場合をそれぞれ試し、二回目のレスポンスおよび下流サービスへのリクエストに最初のテナントの情報が混入しないことを検証する。同時に、SDK クライアントが再利用されることも確認する。",
+    "officialDocs": [
+      {
+        "label": "AWS 公式ドキュメント：lambda",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/best-practices.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-055",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "アーカイブ用のアップローダーは Amazon S3 へのマルチパートアップロードで大きなバイナリファイルを保存している。現在、最後に返された ETag をローカルのファイル全体の MD5 ハッシュと比較して完全性を確認している。アップロードは正常でも照合に失敗する場合がある。開発者は検証方法をどう変更すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "すべてのマルチパート ETag をファイル全体の MD5 とみなす。"
+      },
+      {
+        "choiceId": "B",
+        "text": "マルチパートでアップロードしたオブジェクトの完全性検証を無効にする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "サポートされる明示的なチェックサムを使用し、その種類に応じて検証する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ETag を最初にアップロードしたパートのハッシュ値のみと比較する。"
+      }
+    ],
+    "explanation": "マルチパートアップロードの最終 ETag はオブジェクト全体の MD5 と一致する保証がない。サポートされるチェックサムアルゴリズムと全体または複合の方式を利用することで、完全性を明示的に検証できる。",
+    "choiceExplanations": {
+      "A": "マルチパートオブジェクトに対してこの前提は成立しない。",
+      "B": "検証を無効にすると破損データを検出する要件を満たさない。",
+      "C": "チェックサムを明示すれば ETag を全体の MD5 とみなす必要がなくなる。",
+      "D": "最初のパートだけのハッシュでは残りの内容を検証できない。"
+    },
+    "practicalNote": "マルチパートアップロードで使用可能なチェックサムアルゴリズムと種類を選び、期待するチェックサムの値を記録する。オブジェクト全体のチェックサムとパートから組み立てる複合チェックサムは区別し、対応する方式で値を計算して照合する。アップロード成功と完全性の確認は別々に判断すること。\n\n隔離したテストバケットに合成ファイルを複数のパートでアップロードし、指定方式のチェックサムを検証する。次に意図的に変更したテストファイルを使い、期待値との差異を検出できることを確認する。アップロード完了だけで検証済みにならず、ETag とファイル全体の MD5 が異なるだけでは破損と判断しないことも確かめる。",
+    "officialDocs": [
+      {
+        "label": "S3 アップロードの整合性チェック",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/checking-object-integrity-upload.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-056",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "会員登録のインポート処理が DynamoDB の BatchWriteItem で新しい会員を登録している。複数のインポートが同時実行される場合も、既存会員の上書きは禁止されている。それぞれの登録は独立しており、バッチ全体のトランザクションは不要である。この制約を保証する書き込み方法はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "主キー属性の attribute_not_exists 条件付き PutItem を会員ごとに実行する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "BatchWriteItem の各 PutRequest に ConditionExpression を指定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "GetItem で存在を確認してから条件なしの BatchWriteItem を実行する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "BatchWriteItem で ReturnConsumedCapacity を有効にし、消費量を調べる。"
+      }
+    ],
+    "explanation": "BatchWriteItem は個々の書き込みに対して条件式をサポートしない。条件付き PutItem は書き込みと存在確認を一体で実施でき、同時実行においても既存の会員を上書きしないことを保証できる。",
+    "choiceExplanations": {
+      "A": "書き込みと条件評価が一体で実行されるため、上書きを防止できる。",
+      "B": "個別の書き込みに条件式を指定する機能は BatchWriteItem にない。",
+      "C": "読み取りの直後に別の処理が同じキーへ先に書き込む可能性がある。",
+      "D": "容量の情報を返しても既存項目の上書きの可否は変化しない。"
+    },
+    "practicalNote": "書き込み用ヘルパーで主キーの定義と条件式を一緒に管理する。条件不成立は会員の重複などの競合を意味するため、一時的な通信エラーと区別し、安易に無条件の操作へ切り替えない。事前の読み取りだけでは書き込みとの間に起きる競合を防止できない点にも注意する。\n\n合成テーブルに一件の既存会員を用意し、もう一つの新規会員キーへ二つのリクエストを同時に送信する。既存会員の内容が変更されず、新規キーでは一件の登録だけが成功することを確認する。拒否されたリクエストについても、競合として報告され、重複登録や別の無条件の上書きが発生しないことを検証する。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB BatchWriteItem API（英語）",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-057",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "プロデューサーは八件の合成注文イベントを一つの SendMessageBatch リクエストで SQS FIFO キューへ送信する。HTTP レスポンスは 200 だが、一時的なサービスエラーによって個別エントリの二件が失敗した。不要な再送を回避し、FIFO の重複排除期間内に再試行する。取るべき行動はどれか。二つ選択せよ。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "HTTP ステータスが 200 のためバッチ全体を成功と扱う。"
+      },
+      {
+        "choiceId": "B",
+        "text": "エントリ単位の成功と失敗の結果を確認する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "八件すべてに新しい重複排除 ID を割り当てて再送する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "一時的に失敗したエントリだけを元の重複排除 ID で再試行する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "すべてのエントリを失敗扱いにして宛先キューを削除する。"
+      }
+    ],
+    "explanation": "バッチ全体の HTTP リクエストが成功しても個別エントリが失敗する場合がある。エントリごとの結果を記録し、再試行可能な失敗だけを FIFO の重複排除期間内に元の ID で再送する。",
+    "choiceExplanations": {
+      "A": "リクエスト全体のステータスでは個別の成功を保証できない。",
+      "B": "個別結果から受理済みと修正または再試行が必要な項目を識別できる。",
+      "C": "新しい重複排除 ID は別の送信となり、成功済みの処理まで繰り返す危険がある。",
+      "D": "元の ID で対象の失敗だけを再試行すれば重複排除の動作を維持できる。",
+      "E": "キューの削除は未処理メッセージを破壊し、失敗した送信を回復しない。"
+    },
+    "practicalNote": "バッチレスポンスのエントリを元の業務イベント ID と対応させ、HTTP ステータスだけを成功判定に使わない。サービスの一時的な障害と、修正が必要な送信者側のエラーは区別すること。再送時は元の重複排除 ID を保持し、FIFO の重複排除期間の範囲にも注意する。コンシューマーの冪等性も引き続き必要となる。\n\n六件成功、二件が再試行可能な失敗となる合成バッチレスポンスを作り、生成された再試行リクエストに二件の元イベントと元の ID だけが含まれることを確認する。さらに形式不正など修正が必要なエントリを模擬し、無制限に再試行しないこと、成功済みの項目や宛先キューに影響を与えないことをテストする。",
+    "officialDocs": [
+      {
+        "label": "SQS SendMessageBatch API（英語）",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SendMessageBatch.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-058",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "パブリッシャーは JSON 形式の出荷通知を SNS トピックへ送信している。あるサブスクリプションでは、本文内の region プロパティが east である通知だけを受け取る必要がある。パブリッシャーはメッセージ属性を追加できないが、本文は有効な JSON オブジェクトである。開発者はどのように設定すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "フィルターポリシーのスコープを MessageBody に設定し、region を照合する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "MessageAttributes をスコープにして存在しない region 属性を照合する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "region が east 以外の購読リクエストを拒否するトピックポリシーを作成する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "SNS の配信再試行ポリシーで各 JSON フィールドを検査する。"
+      }
+    ],
+    "explanation": "サブスクリプションのフィルターポリシースコープが MessageBody の場合、SNS は JSON の本文を評価できる。パブリッシャーがメッセージ属性を追加しなくても、既存の本文プロパティに基づいて振り分けられる。",
+    "choiceExplanations": {
+      "A": "MessageBody スコープでは必要な JSON フィールドを直接評価できる。",
+      "B": "本文にしか存在しない値はメッセージ属性のフィルターでは照合できない。",
+      "C": "トピックのアクセスポリシーは主体とアクションを制御し、本文の振り分けは行わない。",
+      "D": "再試行ポリシーは配信の再試行を制御し、メッセージ内容の照合は行わない。"
+    },
+    "practicalNote": "コンシューマーごとのサブスクリプションに適切なフィルターポリシーを設定し、スコープを明示する。テストには実際に使用する本文構造に合わせた合成 JSON を使用し、文字列にシリアライズされた値を内部のオブジェクトと混同しない。フィルターポリシーの変更が反映されるまでの時間も考慮する。\n\nregion が east、west、設定なしの三種類の合成通知を配信し、変更反映後に対象サブスクリプションへ一致する通知だけが届くことを確認する。他のサブスクリプションについても独立した設定どおりにルーティングされることを検証する。不一致が見つかった場合は、フィルターのスコープ、ポリシーと本文構造を比較してから修正する。",
+    "officialDocs": [
+      {
+        "label": "SNS メッセージフィルタリング",
+        "url": "https://docs.aws.amazon.com/ja_jp/sns/latest/dg/sns-message-filtering.html"
+      }
+    ],
+    "relatedServices": [
+      "sns"
+    ],
+    "relatedTerms": [
+      "sns"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sns",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-059",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "Lambda の S3 イベントハンドラーは英字だけのキーを持つファイルを問題なく取得できる。空白を含むキーのオブジェクトがアップロードされた際、イベントのキーをそのまま GetObject に渡すと NoSuchKey が返る。対象オブジェクトの存在は確認済みである。開発者が行うべき修正はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "GetObject を呼び出す前にキーをバケット名に置き換える。"
+      },
+      {
+        "choiceId": "B",
+        "text": "イベント発生時刻を GetObject のキーに使用する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "イベントの URL エンコードされたキーをデコードしてから GetObject を呼び出す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "S3 バージョニングを有効にし、エンコードされたキーを新バージョンに対応させる。"
+      }
+    ],
+    "explanation": "S3 イベント通知に含まれるオブジェクトキーは URL エンコードされている。SDK リクエストを構築する前に適切な規則でデコードし、空白などの文字を実際のオブジェクトキーに一致させる。",
+    "choiceExplanations": {
+      "A": "バケット名だけではバケット内の目的オブジェクトを指定できない。",
+      "B": "イベント発生時刻は元のオブジェクトキーではない。",
+      "C": "デコードすることでイベントに含まれる値を実際のキーへ戻せる。",
+      "D": "バージョニングはバージョンを保持する機能で、キーのエンコードを修正しない。"
+    },
+    "practicalNote": "S3 のイベント通知に適した URL デコード処理を使い、空白を表すプラス記号の扱いにも注意する。実際のキーに含まれるプラス記号がエンコードされている場合もあり、復元した値を再度デコードすると本来のキーが変わってしまう可能性がある。通知を解析してから SDK リクエストを構築する。\n\n空白、リテラルのプラス記号、パーセントエンコードのように見える文字列を含む合成キーを用意し、それぞれの通知イベントをテスト入力とする。ハンドラーが SDK に渡すキーを記録して元の値と一致することを確認し、バケット全体をリストしたり構成を変更したりせず対象オブジェクトを取得できることを検証する。",
+    "officialDocs": [
+      {
+        "label": "S3 イベント通知の構造",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/notification-content-structure.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "s3",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-060",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "REST API は API Gateway の Lambda プロキシ統合を使用している。Lambda ハンドラーは statusCode に 200 を設定したオブジェクトを返すが、body 自体も JSON オブジェクトになっている。関数の呼び出しは成功する一方、クライアントには 502 が返る。クライアントへ JSON 文書を返すにはどの変更が必要か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "statusCode を省略して本文のオブジェクトだけを返す。"
+      },
+      {
+        "choiceId": "B",
+        "text": "statusCode を文字列に変換し、body はオブジェクトのままにする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "JSON レスポンスを自動的に置換するステージ変数を設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "レスポンス本文を JSON 文字列へシリアライズし、数値型の statusCode を保持する。"
+      }
+    ],
+    "explanation": "REST API の Lambda プロキシ統合では body は文字列でなければならない。本文を JSON 文字列として格納し、数値型の HTTP ステータスコードと適切なヘッダーを返せば、二重エンコードをせず契約を満たせる。",
+    "choiceExplanations": {
+      "A": "本文だけでは必要なプロキシレスポンスの構造が不足する。",
+      "B": "プロキシ統合は数値型の statusCode と文字列型の body を必要とする。",
+      "C": "ステージ変数は Lambda の不正な出力形式を修正する機能ではない。",
+      "D": "本文の型を満たしながら指定した HTTP ステータスを維持できる。"
+    },
+    "practicalNote": "Lambda プロキシレスポンスの形式を API インターフェースの契約として扱う。構造化データの JSON シリアライズは一度だけ行い、必要に応じて application/json の Content-Type を返す。Lambda の実行が成功しても API Gateway が正しい出力として処理できるとは限らず、不正な形式に起因する 502 を業務処理の成功とみなさないこと。\n\n正常応答とアプリケーションエラーの合成テストを作成し、ハンドラーの返却形式を検証する。さらに実際の統合テストでクライアントから見えるステータスと JSON 本文を確認し、body にオブジェクトを返す負のテストで元の問題も再現しておく。",
+    "officialDocs": [
+      {
+        "label": "API Gateway Lambda プロキシ統合",
+        "url": "https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-061",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "スポーツイベント用のアプリケーションは DynamoDB の各イベント項目に数値型の来場者カウンターを保持している。独立した複数の呼び出し元が同時に一回ずつ加算する。設問では再試行を行わないものとする。前の値を読み取らず、更新の取りこぼしを防ぐにはどの操作を使用すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "数値カウンターに ADD 式を指定した UpdateItem を実行する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "GetItem 後に加算した項目を条件なしの PutItem で書き込む。"
+      },
+      {
+        "choiceId": "C",
+        "text": "Query で項目を取得しクライアントで計算した値に置き換える。"
+      },
+      {
+        "choiceId": "D",
+        "text": "推測した次のカウンターを格納する BatchWriteItem で項目全体を置き換える。"
+      }
+    ],
+    "explanation": "アトミックカウンターの更新はサービス側で現在の数値属性を加算する。同じ古い値を読み取った複数のクライアントによる更新の上書きを避けられる。設問では再試行による二重加算は対象外である。",
+    "choiceExplanations": {
+      "A": "ADD は事前読み取りなしで数値属性をアトミックに更新できる。",
+      "B": "同時に読み取った呼び出し元が同じ次の値を計算し、別の加算を失わせることがある。",
+      "C": "クエリは後続の条件なしの置換による更新の取りこぼしを防がない。",
+      "D": "推測した値による置換は現在値のアトミックな加算ではない。"
+    },
+    "practicalNote": "アトミック加算は同時書き込みによる更新の取りこぼしを解決するが、リクエストの重複を解消する機能ではない。実際の呼び出し元が結果不明の応答後に再試行する場合には、業務カウンターに適した冪等性の設計を行い、無条件に加算を繰り返さないようにする。\n\n初期値ゼロの合成イベントカウンターを作成し、既知の件数の独立した加算を再試行なしで同時実行する。最後の値が成功した操作数と一致することを確認する。さらに、書き込み後に応答が届かなかった場合も別個に模擬し、業務上の期待結果を整理してから再試行ポリシーの設計に進む。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB の項目とアトミックカウンター",
+        "url": "https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/WorkingWithItems.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-062",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "カタログ読み取りアプリケーションは、アクセス権限のある S3 バケットから参照画像を取得してキャッシュし、レスポンスの ETag も保存している。次に本文をダウンロードする前に、オブジェクトが変更されたか確認したい。バケットのアクセス制御は変更しない。開発者はどのリクエストを送信すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "保存した ETag を If-Match に指定した PUT を送信する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "保存した ETag を If-None-Match に指定した GetObject を送信する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "保存した ETag をオブジェクトのバージョン ID として GetObject に渡す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "保存した ETag をプレフィックスに設定して ListObjectsV2 を実行する。"
+      }
+    ],
+    "explanation": "GetObject の If-None-Match は、オブジェクトの ETag が指定値と異なる場合に内容を取得する条件である。変更がない場合は未変更を示す応答となり、既存のキャッシュを引き続き使用できる。",
+    "choiceExplanations": {
+      "A": "PUT は書き込み操作であり、キャッシュ内容の条件付き読み取りではない。",
+      "B": "条件付き読み取りにより現在のオブジェクトの ETag と保存済みの値を比較できる。",
+      "C": "ETag と S3 のバージョン ID は別々の識別情報である。",
+      "D": "プレフィックスで一覧を取得してもこのオブジェクトの条件付き取得にはならない。"
+    },
+    "practicalNote": "キャッシュしたデータと一緒に検証用の情報を保存する。未変更を示すレスポンスを受け取ったら既存のキャッシュ内容を使用し、新規の空ファイルとして保存しない。キャッシュの識別にもバケット名とオブジェクトキーを含め、異なるオブジェクト間で同じ値を無条件に流用しないようにする。\n\n合成参照画像を読み取って ETag を保存し、オブジェクトを変更しない状態で条件付き読み取りを実行する。キャッシュ済みの内容が保持されることを確認した後、権限を付与済みのテスト用処理で対象オブジェクトを変更する。次の条件付き読み取りでは更新された内容を取得できることを確認する。",
+    "officialDocs": [
+      {
+        "label": "S3 の条件付き読み取り",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/conditional-reads.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-063",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "設備予約サービスが予約状態を DynamoDB の項目に格納している。二人の担当者が同時に PENDING を読み取り、それぞれ ACCEPTED と CANCELLED への変更を送信できる。PENDING からの最初の遷移だけを成功させ、他方には競合として応答したい。どの実装が要件を満たすか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "強力な整合性のある読み取りを行った後、条件なしに更新する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "条件なしの UpdateItem を実行して、返却された旧状態を後から比較する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "いずれかの担当者が変更を送るたびに項目へ TTL を設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "現在の状態が PENDING であることを条件とした UpdateItem を実行する。"
+      }
+    ],
+    "explanation": "条件付き更新では書き込み時の属性値を評価する。一件目により状態が PENDING ではなくなれば、二件目は条件不成立となるため、成功済みの遷移を上書きせず競合として応答できる。",
+    "choiceExplanations": {
+      "A": "強力な整合性のある読み取りは読み取り後の更新を禁止するロックではない。",
+      "B": "条件なしで更新した後に旧状態を調べても、上書き自体を防止できない。",
+      "C": "TTL は非同期の期限切れ処理であり、アトミックな状態遷移ではない。",
+      "D": "状態の条件評価と遷移が一体で実行されるため上書きを防止できる。"
+    },
+    "practicalNote": "業務で許可される状態遷移を一箇所で管理し、条件式の不成立を競合として明確に処理する。担当者には現在の状態を改めて読み取って判断するよう案内する。以前画面に表示された状態は書き込み時も最新である証拠ではないため、クライアントの古い値を条件なしの更新に使わないこと。\n\nPENDING の合成予約を用意し、二つの独立した呼び出し元から承認とキャンセルの要求を同時に送信する。一件だけが成功し、もう一件が想定する競合レスポンスを返すことと、成功した状態遷移が保持されることを検証する。要求の順序を入れ替えた場合も試し、両方の結果をテストする。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB の条件式",
+        "url": "https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-064",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "Lambda Event Function は非同期呼び出しされたジョブを処理している。再試行回数を使い切った際、オペレーターは調査のため元のイベントだけでなく呼び出しの応答と失敗時の情報を保持したい。別の再処理ツールは同じ業務ジョブを安全に処理し直す必要がある。どの対策が要件を満たすか。二つ選択せよ。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "サポートされる非同期呼び出しの失敗時送信先に SQS キューを指定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "デッドレターキューを設定し、関数の応答ペイロードも格納されると仮定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "同じ業務ジョブ ID を維持し、再処理を冪等に設計する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "失敗を記録せず、失敗した関数から HTTP ステータス 200 を返す。"
+      },
+      {
+        "choiceId": "E",
+        "text": "失敗した各ジョブの再実行時に新しい業務識別子を発行する。"
+      }
+    ],
+    "explanation": "非同期呼び出しの失敗時送信先にはリクエストとレスポンスの情報を含む呼び出しレコードを送れる。前回の試行で一部の処理が完了している可能性があるため、再処理にはアプリケーションレベルの冪等性も必要である。",
+    "choiceExplanations": {
+      "A": "失敗時送信先は調査に必要な呼び出しレコードを保持できる。",
+      "B": "Lambda のデッドレターキューは元イベントを保持し、完全な呼び出しレコードではない。",
+      "C": "同じ業務 ID を維持すると、前回の試行を識別して安全に再処理できる。",
+      "D": "成功を返せば失敗が隠れ、調査に必要な失敗情報を保持できない。",
+      "E": "新たな識別子では同じ業務ジョブとして認識する仕組みが損なわれる。"
+    },
+    "practicalNote": "直接の非同期呼び出しの送信先とイベントソースマッピングのエラー処理を区別する。送信先に呼び出しレコードを配信するための権限を確認し、配信失敗も監視する。再処理ツールでは元の業務識別子を維持し、過去の処理が完了していた場合の扱いを一貫させる。\n\n隔離したテスト環境で途中結果を保存した後に意図的に失敗する合成ハンドラーを作り、設定された再試行が尽きるまで実行する。失敗時送信先のレコードから調査に必要な応答と情報を確認し、同じ業務ジョブ ID を使って二回再処理する。業務効果が一度だけ生じ、調査用のレコードが引き続き保持されることを検証する。",
+    "officialDocs": [
+      {
+        "label": "Lambda 非同期呼び出しのレコード",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/invocation-async-retain-records.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "sqs"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "lambda-invocation-modes"
+    ],
+    "tags": [
+      "lambda",
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ]
+  },
+  {
+    "questionId": "dva-065",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "独自の Kinesis Data Streams コンシューマーは、あるシャードで最後に正常処理したシーケンス番号をチェックポイントに保存する。ストリームの保持期間内に再起動した際、処理済みのチェックポイントレコード自体は再処理せず、その直後から再開したい。シャードは変更されていない。どのイテレータータイプと位置を指定するか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "TRIM_HORIZON を指定し、最も古い利用可能なレコードから開始する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "最後に正常処理した番号を AT_SEQUENCE_NUMBER で指定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "最後に正常処理した番号を AFTER_SEQUENCE_NUMBER で指定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "LATEST を指定し、以後に到着するレコードのみを処理する。"
+      }
+    ],
+    "explanation": "AFTER_SEQUENCE_NUMBER は指定したチェックポイントレコードの後ろから読み取りを開始する。対象レコードが保持期間内でシャードが同じなら、チェックポイントの再読や以後の保持レコードの読み飛ばしを防いで再開できる。",
+    "choiceExplanations": {
+      "A": "TRIM_HORIZON は保持中の処理済みレコードまで読み取る場合がある。",
+      "B": "AT_SEQUENCE_NUMBER は指定番号のレコードそのものから読み取りを始める。",
+      "C": "チェックポイントのレコード直後にイテレーターの位置を設定できる。",
+      "D": "LATEST では再起動前に到着した未処理レコードを飛ばす可能性がある。"
+    },
+    "practicalNote": "対応する業務処理が成功してからシーケンス番号を保存し、チェックポイントにはストリームとシャードの識別情報も関連付ける。受信しただけで未処理の番号を完了として記録しない。保持期間の経過やシャードの変更については別に処理し、以前取得したイテレーターが永続的に有効とは仮定しない。\n\n合成テストストリームの一つのシャードで最初の三件を処理し、三件目の番号を保存してコンシューマーを停止する。後続レコードが保持されている状態で保存位置から新たにイテレーターを取得する。再開後の最初のレコードが四件目であり、以後のレコードに欠落がなく、三件目を再開位置として指定していないことを確認する。",
+    "officialDocs": [
+      {
+        "label": "Kinesis GetShardIterator API（英語）",
+        "url": "https://docs.aws.amazon.com/kinesis/latest/APIReference/API_GetShardIterator.html"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [
+      "kinesis"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kinesis",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-066",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "EC2 上の Node.js サービスは AWS SDK for JavaScript v3 のデフォルト認証情報プロバイダーチェーンを使う。インスタンスには意図した IAM ロールが設定されているが、プロセスには古い AWS アクセスキーの環境変数が残っており、リクエストに想定外の認証情報が使われる。新たなアクセスキーを保存せず、ロールを利用するにはどうすべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "別の IAM ユーザーを作成し、アプリケーション設定にそのキーを格納する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "競合する認証情報の環境変数を削除してデフォルトプロバイダーチェーンを使う。"
+      },
+      {
+        "choiceId": "C",
+        "text": "古いキーで成功するまでインスタンスロールの権限を拡張する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "インスタンスロールの ARN を AWS_SECRET_ACCESS_KEY に設定する。"
+      }
+    ],
+    "explanation": "SDK のプロバイダーチェーンはインスタンスプロファイルより先に環境変数の認証情報を選択する場合がある。不要な情報源を除去し、他の優先度の高い情報源で上書きされていないことを確認すれば、ロールの一時認証情報を利用できる。",
+    "choiceExplanations": {
+      "A": "新たな長期キーを作れば不要な認証情報の管理方式が残る。",
+      "B": "上書きしていた情報源を除去すれば意図したインスタンス認証情報を取得できる。",
+      "C": "別のキーで署名されたリクエストにロールの権限変更は適用されない。",
+      "D": "IAM ロールの ARN はリクエスト署名に使用するシークレットアクセスキーではない。"
+    },
+    "practicalNote": "デプロイ済みプロセスが参照する認証情報の設定を監査する際、値そのものをログに出力してはならない。どの情報源が設定されているかとその目的だけを調べる。実行プラットフォームのロールと SDK がサポートするプロバイダーによって短期認証情報の更新を管理する。\n\n隔離テスト環境で認証情報の競合を模擬し、不要な情報源を取り除く前後で実際に使用される呼び出し元主体を確認する。キーの値は記録せず、必要な識別結果だけを検証する。その後、期待したロールの最小権限で許可されたテスト用 API 操作が成功することを確かめる。",
+    "officialDocs": [
+      {
+        "label": "JavaScript SDK 認証情報プロバイダーチェーン",
+        "url": "https://docs.aws.amazon.com/ja_jp/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "iam",
+      "ec2"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "iam",
+      "ec2",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-067",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "サービスは SigV4 による S3 の PUT 用署名付き URL を発行し、署名対象の Content-Type に application/pdf を指定している。ブラウザは変更していない URL を用いるが、Content-Type に application/octet-stream を指定したため SignatureDoesNotMatch が返る。URL は期限内で他の認可条件も有効である。修正方法はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "署名時と同一の値を Content-Type ヘッダーに指定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "署名検証を回避するためバケットをパブリックにする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "アップロード前に URL の署名用クエリパラメータを削除する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "PUT 用の同じ署名付き URL を GET リクエストに使用する。"
+      }
+    ],
+    "explanation": "SigV4 は署名対象のヘッダー値を含めてリクエストの構成要素を署名する。異なるヘッダー値を送れば元の署名と一致しないため、ブラウザはサービスが署名時に用いた Content-Type と同じ値を指定する必要がある。",
+    "choiceExplanations": {
+      "A": "署名時のヘッダー値にそろえることで元のリクエストと一致させられる。",
+      "B": "パブリックアクセスの変更では署名済みリクエストの不一致は修正できない。",
+      "C": "パラメータの削除は署名付き URL の認可情報を壊してしまう。",
+      "D": "HTTP メソッドも署名対象であり、このように任意に変更できない。"
+    },
+    "practicalNote": "署名対象の HTTP メソッドとヘッダーをアップロード時の契約として扱う。認証済みクライアントへ URL と必要なヘッダーをセットで返し、署名値の入った完全な URL はログに保存しない。署名エラーが起きた場合は実際に送信されたヘッダーを確認する。\n\n隔離テストバケットに対して合成 PDF 用の短い有効期限の署名付き URL を作成する。想定の Content-Type のリクエストと別の値のリクエストを送信し、前者は成功する一方で後者は拒否されることを検証する。検証のためにバケットの公開設定や既存のアクセス権限を緩和する必要はない。",
+    "officialDocs": [
+      {
+        "label": "S3 の署名付き URL",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/using-presigned-url.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-068",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "データ取り込み用コーディネーターが、後からローカルで暗号化する下流ワーカー向けの暗号化済みデータキーを準備する。コーディネーターは対称 KMS キーによるデータキー生成を要求できるが、平文のデータキーを受け取ってはならない。どの KMS 操作を選ぶべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "KMS キー ARN を復号して平文キーを取得する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "GenerateDataKey を使い、返された両形式をジョブ記録に保存する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ジョブ識別子を暗号化し、その暗号文をデータキーに使用する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "GenerateDataKeyWithoutPlaintext で暗号化されたデータキーを取得して保存する。"
+      }
+    ],
+    "explanation": "GenerateDataKeyWithoutPlaintext は新たに生成した対称データキーの暗号化形式のみを返し、平文形式を返さない。後で認可済みの下流ワーカーがローカル暗号化を行う前に、暗号化済みデータキーを復号できる。",
+    "choiceExplanations": {
+      "A": "キー ARN は識別子であり、暗号学的なキー情報を含む暗号文ではない。",
+      "B": "GenerateDataKey は平文のデータキーも返すため要件に反する。",
+      "C": "ジョブ ID の暗号文は新たに生成された対称データキーではない。",
+      "D": "この操作は暗号化済みの形式のみを返し、役割分離の要件を満たす。"
+    },
+    "practicalNote": "データキーを準備する権限と実際に使用する権限をワークロードの認可設計で分ける。コーディネーターはデータキー生成に必要な権限のみを持ち、別の要件がない限り復号権限を付与しない。暗号化済みのデータキーは関連するジョブと暗号化メタデータに対応させて保持する。\n\n隔離した合成ワークフローでデータキー準備時の応答に平文データキーのフィールドがないことを確認する。暗号化された形式だけを認可済みテストワーカーへ渡し、復号して目的のローカル暗号化を実行できることを検証する。コーディネーターのログや保存済みジョブ情報に平文キーが含まれないことも確認する。",
+    "officialDocs": [
+      {
+        "label": "KMS GenerateDataKeyWithoutPlaintext API（英語）",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_GenerateDataKeyWithoutPlaintext.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [
+      "kms"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-069",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "認証情報のローテーション障害を調査するため、認可済みのサポートツールで Secrets Manager の以前のラベル付きバージョンを確認する必要がある。現在のバージョンはアプリケーションが利用中で、AWSCURRENT と AWSPREVIOUS の両方が存在する。通常のリクエストが取得するバージョンを変更せずに調査するにはどの方法を選ぶか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "取得前に AWSCURRENT ラベルを以前のバージョンへ移動する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "現在のシークレットバージョンを削除して残った値を取得する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "VersionStage に AWSPREVIOUS を指定して GetSecretValue を呼び出す。"
+      },
+      {
+        "choiceId": "D",
+        "text": "同名のシークレットを以前の値で新規作成する。"
+      }
+    ],
+    "explanation": "GetSecretValue はステージングラベルで対象のバージョンを選択できる。AWSPREVIOUS を明示して読み取れば、AWSCURRENT を変更せず、通常のアプリケーションの取得バージョンにも影響を与えない。",
+    "choiceExplanations": {
+      "A": "現在のラベルを移動するとアプリケーションが選択するバージョンが変わる。",
+      "B": "バージョンの削除は不要であり、シークレットの状態を変更してしまう。",
+      "C": "指定したラベルの以前のバージョンだけを変更なしで読み取れる。",
+      "D": "新規作成は書き込み操作であり既存バージョンの読み取りではない。"
+    },
+    "practicalNote": "ステージングラベルはバージョンを選択するための識別情報であり、調査ツールへの広範なアクセス権を意味しない。ツールを必要なテスト用シークレットに制限し、シークレットの値をログに記録しない。ローテーションの経緯を確認する間は、アプリケーションに影響するラベルを変更しないこと。\n\n隔離環境で現在と以前のラベルを持つ合成シークレットを作成する。認可済みのツールで AWSPREVIOUS を明示して読み取った後、通常の方法で現在のバージョンを取得する。各取得結果が想定したバージョンに対応し、ラベルの割り当てと値が調査前後で変化していないことを確認する。",
+    "officialDocs": [
+      {
+        "label": "Secrets Manager のバージョンとステージングラベル",
+        "url": "https://docs.aws.amazon.com/ja_jp/secretsmanager/latest/userguide/whats-in-a-secret.html"
+      }
+    ],
+    "relatedServices": [
+      "secrets-manager"
+    ],
+    "relatedTerms": [
+      "secrets-manager"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "secrets-manager",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-070",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "アプリケーションには単一の S3 プレフィックスの読み取りだけが必要である。開発者が提案されたアイデンティティポリシーを確認すると、Effect が Allow、NotAction が s3:DeleteObject、Resource が * のステートメントがあり、他の権限はない。デプロイ前に指摘すべき問題はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "NotAction により自動的に S3 の読み取り専用リクエストに限定される。"
+      },
+      {
+        "choiceId": "B",
+        "text": "広範なリソース範囲で DeleteObject 以外の適用可能な操作を許可するため、必要な操作とリソースだけを明示すべきである。"
+      },
+      {
+        "choiceId": "C",
+        "text": "NotAction は DeleteObject と全非 S3 操作の明示的な拒否を意味する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "Resource * は当該ロールが作成したリソースに限定する。"
+      }
+    ],
+    "explanation": "Allow と NotAction の組み合わせは、列挙された操作を除く適用可能な操作に一致する。Resource が * のため単一プレフィックスの読み取り要件より広い。必要な操作とリソースを指定した明示的な許可に変更するべきである。",
+    "choiceExplanations": {
+      "A": "NotAction は指定された操作を対象から除外するもので、読み取り専用を意味しない。",
+      "B": "動作の補集合が不要な操作まで許可しかねないため、明示的に対象を限定する。",
+      "C": "除外した操作はこのステートメントで許可されないが明示的拒否とは異なる。",
+      "D": "Resource * は当該ロールが作成したリソースに限定する指定ではない。"
+    },
+    "practicalNote": "ポリシーレビューでは Action の列挙か NotAction の補集合かを識別する。Effect、Resource、Condition とあわせて評価し、削除操作が一つ除外されていても他のすべての操作が安全だとは考えない。実際のアプリケーションが必要とする操作と対象リソースを整理し、S3 バケットとオブジェクトの ARN の違いにも注意する。\n\n合成ポリシーのレビューまたは承認された隔離権限テストで、元の広範な提案と限定読み取りポリシーを比較する。対象プレフィックスの必要な読み取りと、無関係の操作およびリソースへのアクセスについて期待する評価結果を検証する。問題を示すために本番に広範なポリシーを適用しない。",
+    "officialDocs": [
+      {
+        "label": "IAM NotAction ポリシー要素",
+        "url": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/reference_policies_elements_notaction.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam",
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "iam",
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-071",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "カスタム API が Cognito ユーザープールのアクセストークンを受け付ける。現在のミドルウェアは JWT をデコードしただけでクレームを信頼している。改ざんされたトークン、期限切れトークン、別のアプリケーションクライアント向けに発行されたトークンを拒否するには、どの検証方法を実装すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "信頼するプールの JWKS で署名を検証し、発行者、期限、token_use、期待する client_id を確認する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "デコードしたトークンにユーザー名があれば許可する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "JWT ヘッダーのキー ID とアプリケーションの公開クライアント ID を比較する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "有効期限が現在より後のクレームを持つトークンをすべて許可する。"
+      }
+    ],
+    "explanation": "デコードは暗号学的な署名検証ではない。信頼するキーによって署名を確認し、期待する発行者、アクセストークンの種類、クライアント ID と有効期限を確認してからクレームを信頼する必要がある。",
+    "choiceExplanations": {
+      "A": "署名と発行者、クライアント、種類、有効期限をそれぞれ検証できる。",
+      "B": "署名未検証のユーザー名クレームは送信者が書き換えている可能性がある。",
+      "C": "署名キーの ID はアプリケーションのクライアント識別子と同一ではない。",
+      "D": "署名が不正なトークンであっても有効期限のクレームは偽造できる。"
+    },
+    "practicalNote": "メンテナンスされている JWT 検証ライブラリを利用し、信頼できる設定に期待する Cognito ユーザープール、クライアント、トークンの種類を指定する。未検証のトークンから信頼先を決めない。公開署名キーのキャッシュとローテーション時の更新の仕組みを確認し、必要なアクセス認可は別に実施する。\n\n認可済みの合成ユーザーの正常なトークン、改ざんしたペイロード、期限切れトークン、別のクライアント向けの有効なトークンでテスト API を呼び出す。期待するトークンだけが受理され、拒否された要求に保護データを返さないことと、元のトークンをログに記録しないことを確認する。",
+    "officialDocs": [
+      {
+        "label": "Cognito JWT の検証",
+        "url": "https://docs.aws.amazon.com/ja_jp/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html"
+      }
+    ],
+    "relatedServices": [
+      "cognito"
+    ],
+    "relatedTerms": [
+      "cognito"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cognito",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-072",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "hard",
+    "question": "S3 バケットから同一アカウントの Lambda Event Function へ直接オブジェクト通知を配信する。関数のリソースポリシーでは指定バケットとその所有アカウントからの通知だけを許可する必要がある。関数の実行ロールでは一つの入力プレフィックスの GetObject のみが必要である。どの二つの変更が要件を満たすか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ソースの条件なしで s3.amazonaws.com に任意の関数の呼び出しを許可する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "実行ロールに全バケットに対する s3:GetObject を追加する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "S3 サービス主体に呼び出しを許可し、SourceArn と SourceAccount で承認済みのソースに制限する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "S3 サービス主体を Lambda 実行ロールの信頼先プリンシパルにする。"
+      },
+      {
+        "choiceId": "E",
+        "text": "実行ロールでは指定済み入力オブジェクトのプレフィックスへの s3:GetObject だけを許可する。"
+      }
+    ],
+    "explanation": "Lambda のリソースポリシーは S3 サービスが関数を呼び出す権限を制御し、ソース条件を付けると混乱した代理の問題や予期しないバケット名の再利用に対処できる。実行ロールは関数からの GetObject の権限を制御し、対象オブジェクトの ARN を限定する。",
+    "choiceExplanations": {
+      "A": "サービス主体への制限なしの許可では通知元を限定できない。",
+      "B": "全バケットに対する読み取り権限は必要範囲を超えている。",
+      "C": "ソースの ARN と所有アカウントの条件で承認済みの通知元に制限できる。",
+      "D": "Lambda 実行ロールが信頼するのは Lambda サービスであり、イベントの発行元ではない。",
+      "E": "対象プレフィックスのオブジェクト ARN に限定すれば必要な読み取りだけを許可できる。"
+    },
+    "practicalNote": "関数を呼び出す権限と、関数のコードが実行時に使う権限を分けて管理する。直接通知する S3 サービス主体は Lambda のリソースポリシーで必要な範囲だけ許可し、発信元を条件で限定する。実行ロールは関数のデータ操作に必要なアクションとリソース範囲で定義する。\n\n隔離環境で承認済みと未承認の通知元を模擬した合成バケットを用意し、承認済みの通知だけが指定関数に到達することを確認する。続いて関数のテスト実行環境で許可済みの入力オブジェクトと別プレフィックスのオブジェクトの読み取りを確認し、必要なアクセスだけが成功することを検証する。",
+    "officialDocs": [
+      {
+        "label": "Lambda リソースベースポリシー",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/access-control-resource-based.html"
+      },
+      {
+        "label": "混乱する代理問題",
+        "url": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/confused-deputy.html"
+      },
+      {
+        "label": "Lambda 実行ロール",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/lambda-intro-execution-role.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "lambda",
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam",
+      "lambda",
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "iam",
+      "lambda",
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-073",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "ビルドホストは東京リージョンで aws ecr get-login-password を使って Docker を ECR プライベートレジストリに認証している。同じリージョナルトークンを台北リージョンのレジストリへのプッシュに再利用すると認証に失敗した。ホストロールは台北で必要な権限を持っている。どの変更でリージョナル認証の制約に対応できるか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "台北で新しい ECR リージョナルパスワードを取得し、Docker を台北のレジストリに認証する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "東京のリージョナルパスワードをパーティション内のすべてのレジストリで使用する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ホストロールに無関係な S3 の権限を追加する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "恒久的な IAM ユーザーのパスワードを作成して Docker に渡す。"
+      }
+    ],
+    "explanation": "GetAuthorizationToken または get-login-password が発行する ECR のリージョナルトークンは発行リージョンで十二時間有効である。宛先のリージョンでトークンを取得する必要があり、それ自体が呼び出し元の権限を拡大するわけではない。",
+    "choiceExplanations": {
+      "A": "台北で発行されたリージョナルトークンは宛先レジストリのリージョンに対応する。",
+      "B": "リージョナルトークンはパーティション全域で使えるトークンではない。",
+      "C": "S3 の権限は ECR のリージョナル認証の制約とは無関係である。",
+      "D": "恒久的な IAM ユーザーパスワードは Docker レジストリの認証情報ではない。"
+    },
+    "practicalNote": "ECR のリージョナルトークンと、別の API や認可で取得するグローバルトークンを区別する。ビルド設定に宛先レジストリのアカウントとリージョンを記録し、必要に応じてその対象用の認証情報を取得する。調査のためにパスワードやトークンをログへ出力せず、権限の拡張も行わない。\n\n承認された隔離テストで二つのリージョンのテスト用レジストリを使用し、発行元リージョンのトークンだけでは別のレジストリのリージョナル認証に対応できないことを確認する。その後宛先リージョンで認証トークンを取得し、必要な範囲での認証に成功することと、元のロールやリポジトリの権限を変更していないことを検証する。",
+    "officialDocs": [
+      {
+        "label": "ECR プライベートレジストリ認証",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonECR/latest/userguide/registry_auth.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr"
+    ],
+    "relatedTerms": [
+      "ecr"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecr",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-074",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "企業は既存の外部テキスト生成サービスを利用しており、モデル自体は変更できない。バックエンドは生成テキストをユーザーに表示する前に、設定済み Amazon Bedrock Guardrail で評価する必要がある。ただし Bedrock の基盤モデルを追加で呼び出してはならない。どの実装が要件を満たすか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "外部サービスが生成する各回答に対して Bedrock 基盤モデルを再度呼び出す。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Cognito アイデンティティプールに外部サービスを接続してフィルタリングする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ApplyGuardrail に生成テキストと適切な OUTPUT ソースを指定し、介入結果を処理する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ユーザー入力だけを元のモデルに送り、応答が必ず安全であると仮定する。"
+      }
+    ],
+    "explanation": "ApplyGuardrail は基盤モデル推論とは独立して、渡されたテキストを設定済みガードレールに基づき評価できる。生成テキストには OUTPUT を指定し、評価結果を処理してからユーザーへ配信する。",
+    "choiceExplanations": {
+      "A": "独立したテキスト評価のため別の基盤モデルを呼び出す必要はない。",
+      "B": "アイデンティティプールは AWS 認証情報を提供するもので、生成文を評価しない。",
+      "C": "ApplyGuardrail は追加の基盤モデル呼び出しなしで出力を評価できる。",
+      "D": "入力のみを処理しても生成された出力の安全性は保証されない。"
+    },
+    "practicalNote": "テキスト生成と独立したポリシー評価を分離して管理する。承認済みのガードレール識別子とバージョンを使用し、評価対象の生成テキストを出力として指定する。介入時および評価処理が失敗した場合のアプリケーション動作を定義し、サービスエラーを未評価の出力を配信してよい根拠にしない。\n\n模擬生成サービスから合成の許可済みレスポンスとテストポリシーに違反するレスポンスを取得し、追加のモデル推論なしで評価を実行する。許可された出力だけがクライアントへ届くこと、介入時には規定の動作となること、評価エラー時は未評価の出力の配信が明確に停止されることを確認する。",
+    "officialDocs": [
+      {
+        "label": "Bedrock ApplyGuardrail API",
+        "url": "https://docs.aws.amazon.com/ja_jp/bedrock/latest/userguide/guardrails-use-independent-api.html"
+      }
+    ],
+    "relatedServices": [
+      "bedrock"
+    ],
+    "relatedTerms": [
+      "bedrock"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "bedrock",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-075",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "Lambda API が顧客データを処理している。障害調査のためリクエスト識別子と機密性のない結果を記録したいが、顧客の生データが CloudWatch Logs に取り込まれること自体を禁止する。開発者はリクエスト全体をログに書いてからロググループのデータ保護ポリシーを使うことを提案した。取り込み禁止の要件を満たす変更はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "全リクエスト本文を保持し、アナリストへすべてのマスク解除を許可する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ロググループの保持期間を一日に設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ロガーを変更せず、リクエスト本文全体へのデータ保護マスキングポリシーを設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "明示的に許可した診断項目だけを記録し、ログ出力前に機密情報を取り除く。"
+      }
+    ],
+    "explanation": "CloudWatch Logs のデータ保護機能は取り込まれた機密データをマスクできるが、元データが一切取り込まれないことを意味しない。厳格な取り込み禁止要件には、アプリケーションのログ出力前に機密データを除去する対策が必要である。",
+    "choiceExplanations": {
+      "A": "マスク解除権限を付与すると値を閲覧でき、取り込みも防止できない。",
+      "B": "保持期間の短縮は後で削除する方式であり、取り込みを防止する制御ではない。",
+      "C": "取り込まれた内容のマスキングでは一切記録しない要件を満たさない。",
+      "D": "許可されたフィールドに限定し先に除去すれば、機密内容がログへ入ることを防げる。"
+    },
+    "practicalNote": "診断ログのスキーマは、合成リクエスト識別子、結果、および機密性を除去したエラー分類などの許可リストで定義する。例外のシリアライズやサードパーティのミドルウェアも調べること。明示的に記録していないリクエスト内容が、例外出力に含まれていることがある。\n\n機密フィールドを表すマーカー値を含む合成リクエストをロガーへ入力し、実際に出力されたログを検査する。マーカーが出力に含まれず、診断識別子が引き続き障害調査に使えることを確認する。エラーと再試行の経路もテストし、禁止されたペイロードが例外時に出力されないことを検証する。",
+    "officialDocs": [
+      {
+        "label": "CloudWatch Logs の機密データマスキング",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-076",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "アップローダーの PutObject リクエストには public-read の定義済み ACL が含まれている。宛先の S3 汎用バケットは Bucket owner enforced を使用しており、呼び出し元には既に書き込み権限がある。AccessControlListNotSupported が返るが、バケットは非公開のまま ACL を無効に維持したい。どの変更を行うべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ACL が有効な所有権モードに変更して public-read を保持する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "アップロードの ACL パラメータを削除し、既に承認されたポリシーで制御する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "定義済み ACL を受け付けさせるためバケットを公開する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "PutObjectAcl 権限を追加して public-read の送信を続ける。"
+      }
+    ],
+    "explanation": "Bucket owner enforced では ACL が無効になり、サポートされない ACL リクエストは拒否される。PutObject の ACL 指定を省略すれば、非公開の所有権設定を保ち、バケットポリシーと IAM ポリシーによる書き込み制御を利用できる。",
+    "choiceExplanations": {
+      "A": "ACL の有効化は保持すべき所有権設定の条件に反する。",
+      "B": "非対応の ACL を省略することでバケットを変更せずポリシーベースのアップロードができる。",
+      "C": "公開はプライバシー要件に反し、無効化された ACL を有効にするものではない。",
+      "D": "権限を追加してもサポート外の ACL 操作は対応可能にならない。"
+    },
+    "practicalNote": "既存 SDK のアップロードヘルパーにデフォルトの ACL 項目が残っていないか確認する。ACL を使用しない場合は関連するリソースポリシーとアイデンティティポリシーで認可を管理する。呼び出しロールの書き込み権限が必要なバケットとオブジェクトの範囲に限定されていることも確認する。\n\nBucket owner enforced が設定された非公開の隔離バケットに対し、旧 ACL を指定した合成オブジェクトのアップロードを試し、同じ問題を再現する。次に ACL の指定なしでアップロードし、成功することと匿名アクセスが拒否されることを確かめる。テスト中は所有権と公開アクセスの設定を変更しない。",
+    "officialDocs": [
+      {
+        "label": "S3 オブジェクト所有権と ACL",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/about-object-ownership.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-077",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "一時的な処理用ワーカーは範囲を限定した KMS グラントを通じて対称キーを利用していた。処理が終わったため、キーの所有者はその委任された権限だけを取り除く必要がある。キーを無効化せず他のグラントにも影響を与えてはならない。所有者に必要な権限がある場合、どの操作を実行するか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "グラント ID と KMS キー識別子で対象のグラントを取り消す。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ワーカーの権限を失効させるため KMS キーの削除をスケジュールする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "次のワーカーが開始するまで KMS キーを無効にする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "同じワーカー向けにより多くの操作を許可する別のグラントを作成する。"
+      }
+    ],
+    "explanation": "特定の KMS グラントを取り消すと、そのグラントが提供する権限を削除できる。キーを無効にしたり削除したりする必要はなく、グラントを個別に識別することで他の利用者へのキー全体の影響を避けられる。",
+    "choiceExplanations": {
+      "A": "RevokeGrant はグラント ID により特定の委任権限を対象にできる。",
+      "B": "キーの削除予約は当該グラントだけでなくキーや他の利用者に影響する。",
+      "C": "キーを無効にすれば必要範囲を超える利用が阻止されてしまう。",
+      "D": "より広いグラントの追加では既存グラントの委任権限は削除されない。"
+    },
+    "practicalNote": "一時的なジョブのライフサイクルにキー識別子とグラント ID を記録し、不要になったグラントだけを確実に識別できるようにする。別のポリシーによって同じ主体に権限が与えられていないかも確認する。一つのグラントを取り消しても他のすべての権限を取り除くことにはならない。\n\n隔離環境のテストキーとテスト用グランティーを用いて、範囲限定のグラントで合成暗号化処理が成功することを確認する。そのグラントを取り消し、結果の整合性が反映されるまでの時間を考慮して再テストする。別の権限を持つテスト主体の利用が引き続き可能であることも確認する。",
+    "officialDocs": [
+      {
+        "label": "KMS グラント",
+        "url": "https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/grants.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [
+      "kms"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-078",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "hard",
+    "question": "同一 AWS アカウント内のアプリケーションロールは Lambda 関数の prod エイリアスだけを呼び出す必要がある。関数コードは一つの DynamoDB テーブルを読み取る。呼び出し元と関数には必要な権限がなく、他の適用ポリシーは提案する操作を許可も拒否もしていない。最小権限を満たす二つの許可はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "関数を起動する呼び出し元ロールに対象テーブルの dynamodb:GetItem を許可する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "アプリケーションの呼び出し元ロールに prod エイリアス ARN への lambda:InvokeFunction を許可する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "呼び出し元に全関数とエイリアスへの lambda:* を許可する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "関数の実行ロールに指定テーブル ARN への dynamodb:GetItem を許可する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "実行ロールのみに全関数への lambda:InvokeFunction を許可し、呼び出し元は変更しない。"
+      }
+    ],
+    "explanation": "呼び出し元のアイデンティティポリシーは指定エイリアスの呼び出しを認可する。関数コードは実行ロールを使って DynamoDB にアクセスする。それぞれの権限を必要な操作とリソースに限定し、呼び出し元へ直接データ権限を与えない。",
+    "choiceExplanations": {
+      "A": "関数呼び出しのために呼び出し元が直接 DynamoDB を読み取る必要はない。",
+      "B": "エイリアス付き ARN により意図した呼び出し対象に権限を制限できる。",
+      "C": "すべての Lambda アクションとエイリアスの許可は要件より広い。",
+      "D": "実行ロールが関数の GetItem リクエストに必要な認証情報を提供する。",
+      "E": "実行ロールの呼び出し許可では外部アプリケーションの呼び出しは認可されない。"
+    },
+    "practicalNote": "API リクエストごとにどの主体が署名するかを識別する。アプリケーションは InvokeFunction を呼び出し、Lambda のコードは実行ロールの認証情報を使って DynamoDB を読み取る。双方のポリシーは分離して管理し、呼び出し元のデータアクセス権を関数が引き継ぐとは想定しない。\n\n隔離した合成関数とテーブルを用意し、アプリケーションから本番相当のテストエイリアスだけ呼び出せることを確認する。次に関数から指定テーブルを読み取れるが無関係なテーブルへのアクセスは拒否されることを確かめる。両ポリシーのアクションとリソースを確認し、不要な直接読み取り権限や呼び出し権限が付与されていないことを検証する。",
+    "officialDocs": [
+      {
+        "label": "Lambda ポリシーのリソースと条件",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/lambda-api-permissions-ref.html"
+      },
+      {
+        "label": "Lambda 実行ロール",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/lambda-intro-execution-role.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "iam",
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "iam",
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "iam",
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-079",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "検証用ハーネスが修飾子なしの Lambda 関数名で呼び出しを行っている。テスト期間中も開発者は未発行の関数を編集し続けるが、受け入れテストでは作業中の設定が変わっても、発行済みの変更不可能なバージョン 12 を必ず実行したい。どの呼び出し方法を採用するべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "修飾子なしの関数名で呼び出し、バージョン 12 が選択されると仮定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "発行済みバージョンが上書きする $LATEST 修飾子を付けて呼び出す。"
+      },
+      {
+        "choiceId": "C",
+        "text": "呼び出し時の修飾子としてバージョン 12 を明示する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "新しいエイリアスを作成し、編集のたびに自動で向き先を変更する。"
+      }
+    ],
+    "explanation": "発行済みの Lambda バージョンは固定のスナップショットであり、バージョン修飾子で直接呼び出せる。修飾子なしでは未発行バージョンが呼び出され、エイリアスも変更可能であるため、バージョン 12 を保証するには番号を指定する。",
+    "choiceExplanations": {
+      "A": "修飾子なしの名前は固定の番号付きバージョンではなく未発行のバージョンを選択する。",
+      "B": "$LATEST は変更可能な未発行のバージョンを示す。",
+      "C": "番号付き修飾子は必要な発行済みスナップショットを明示的に指定できる。",
+      "D": "自動的に変更されるエイリアスではテスト対象のバージョンが変化する。"
+    },
+    "practicalNote": "受け入れテストの証拠には、実際に検証した番号付きのバージョンと対応するアーティファクト情報を記録する。エイリアスは通常のトラフィック管理には有用だが、以後のデプロイで別のバージョンに変更される場合がある。再現性を求める場合は解決された発行済みバージョンを保持する。\n\n隔離テスト関数に発行済みバージョンと作業中のバージョンで異なる合成レスポンスを設定し、それぞれの識別子で呼び出して結果を比較する。その後作業中の関数を編集しても、番号付きバージョンの検証結果が変わらず、修飾子未指定で別のバージョンを呼び出していないことを確認する。",
+    "officialDocs": [
+      {
+        "label": "Lambda 関数のバージョン管理",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/configuration-versions.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-080",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "AWS CodeBuild のビルドフェーズで一時的な合成テストファイルを生成して検証を実行する。同じフェーズの検証コマンドが失敗してもクリーンアップを実行し、ビルド結果は検証失敗のままにする必要がある。buildspec のどの設定が要件を満たすか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "検証の後ろに && でクリーンアップを連結し、失敗を無視する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "成功時のみの外部デプロイアクションでテストファイルを削除する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "すべての検証コマンドの末尾に || true を付けてクリーンアップを実行させる。"
+      },
+      {
+        "choiceId": "D",
+        "text": "フェーズの finally ブロックでクリーンアップを実行し、検証失敗を維持する。"
+      }
+    ],
+    "explanation": "CodeBuild の buildspec フェーズには、通常のコマンドが失敗した場合も後から実行される finally ブロックがある。検証の失敗をそのまま保持すれば、クリーンアップのために失敗したフェーズを成功扱いにする必要がない。",
+    "choiceExplanations": {
+      "A": "&& で連結した処理は先行する検証コマンドが失敗した場合実行されない。",
+      "B": "成功時だけのアクションでは失敗したフェーズを確実に処理できない。",
+      "C": "エラーを抑制すれば検証結果とビルド結果が不当に成功へ変更される。",
+      "D": "finally なら元の失敗を抑制せず、クリーンアップを実行できる。"
+    },
+    "practicalNote": "クリーンアップ処理はビルド自身が作成した合成一時ファイルのパスに厳密に限定する。必要な検証成果物や他の作業データを削除してはならない。検証コマンドの失敗を抑制せず、クリーンアップ自体のエラーが起きた場合も別の診断結果として扱う。\n\n隔離したテストビルドで安全な一時ファイルを作成した後、意図的に検証コマンドを失敗させる。finally ブロックが実行され一時ファイルが削除される一方、CodeBuild がその検証フェーズを失敗として報告することを確認する。その後正常系も実行し、成功の場合にもクリーンアップが行われることを確かめる。",
+    "officialDocs": [
+      {
+        "label": "CodeBuild ビルド仕様リファレンス",
+        "url": "https://docs.aws.amazon.com/ja_jp/codebuild/latest/userguide/build-spec-ref.html"
+      }
+    ],
+    "relatedServices": [
+      "codebuild"
+    ],
+    "relatedTerms": [
+      "codebuild"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codebuild",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-081",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "CloudFormation テンプレートでテストアプリケーションのエンドポイントが環境ごとに生成される。デプロイパイプラインは物理的な URL をハードコードせず、コンソール画面を解析することもなく、生成したエンドポイントを統合テストへ渡したい。どのテンプレートとパイプラインの構成を選ぶか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "エンドポイントの Outputs を定義し、パイプラインでスタック出力を取得する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "リソース生成前に CloudFormation の Metadata へエンドポイントを格納する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "テストコードに URL をハードコードし環境ごとにテストを再デプロイする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "アプリケーションのパスワードもエンドポイントと一緒に出力して使用する。"
+      }
+    ],
+    "explanation": "CloudFormation のスタック出力はデプロイされたリソースから得た値を自動化に提供できる。パイプラインは対象テストスタックのエンドポイント出力を取得して統合テストへ渡し、物理的な URL のハードコードを避けられる。",
+    "choiceExplanations": {
+      "A": "Outputs により実際にデプロイされたリソースの値を自動化から参照できる。",
+      "B": "Metadata はデプロイで生成された値を返すための確実な仕組みではない。",
+      "C": "ハードコードはテストコードを一つの物理環境へ結合させてしまう。",
+      "D": "シークレットを出力に含めるのは漏えいにつながり、要件上不要である。"
+    },
+    "practicalNote": "出力には安定した論理名を付け、スタックの状態が期待する成功状態になった後で、対象デプロイのスタックから値を取得する。非機密のエンドポイントを出力に含める一方で、認証情報などのシークレットは出力に保存しない。テストと本番のスタック識別子を区別する。\n\n異なるエンドポイント出力を持つ二つの隔離した合成デプロイを作成する。同じ統合テストハーネスへ各スタックから取得した値を渡し、ハードコードされた URL やもう一方の環境ではなく該当テスト環境にリクエストが到達することを確かめる。出力がない場合には本番へ切り替えずテストを停止する。",
+    "officialDocs": [
+      {
+        "label": "CloudFormation Outputs",
+        "url": "https://docs.aws.amazon.com/ja_jp/AWSCloudFormation/latest/UserGuide/outputs-section-structure.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-082",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "API Gateway REST API のテストステージと本番ステージが同一デプロイを使用している。統合先の HTTP バックエンドホストはステージごとに異なり、もう一方の環境を呼び出してはならない。API 定義を再構築せず、この非機密のホスト設定を変更したい。どの機能が適しているか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "二つのバックエンドホスト名を API キーとして設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "統合エンドポイントの設定で参照するステージ変数を使用する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "外部の呼び出し元が指定するパスパラメータをホスト名に使用する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "別々の CloudWatch ロググループ名を統合 URI として指定する。"
+      }
+    ],
+    "explanation": "REST API のステージ変数は、サポートされる統合エンドポイントの式にステージ別の非機密設定値を提供できる。同一の API デプロイ定義を使いながら、各ステージのバックエンドホストを区別できる。",
+    "choiceExplanations": {
+      "A": "API キーはステージ別にバックエンドホストを選択する機能ではない。",
+      "B": "ステージ変数によって統合先の環境別の値を提供できる。",
+      "C": "呼び出し元が選ぶホストでは環境分離の要件に反する。",
+      "D": "ロググループ名はログの保存先を識別するもので、統合エンドポイントではない。"
+    },
+    "practicalNote": "バックエンドホストは外部ユーザーが指定できるリクエストパラメータではなく、信頼できるステージ設定として管理する。各ステージの変数と統合 URI を一緒に確認し、ステージ変数にはシークレットを保存しない。各環境で必要な権限とネットワーク接続も照合する。\n\n異なる環境識別子を返す二つの合成 HTTP バックエンドを用意し、各ステージのテスト URL を呼び出す。レスポンスが対応する環境識別子と一致することを検証する。ステージ変数がない場合や誤っている場合は、別の環境へトラフィックを送る前にデプロイ検証で異常を検出する。",
+    "officialDocs": [
+      {
+        "label": "REST API ステージ変数",
+        "url": "https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/stage-variables.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "api-gateway"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-083",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "hard",
+    "question": "チームは Lambda の加重エイリアスでリクエストの十パーセントを同一関数の二つ目のバージョンに振り分けたい。両方とも発行済みだが、新しいバージョンでは実行ロールとデッドレターキューの構成が異なり、エイリアスの更新に失敗する。エイリアスの再設定前に修正すべきバージョンの条件はどれか。二つ選択せよ。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "二つのバージョンの実行ロールを一致させ、必要に応じて互換性のあるバージョンを発行する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "発行済みバージョンの代わりに $LATEST を追加の加重先にする。"
+      },
+      {
+        "choiceId": "C",
+        "text": "三つ目の加重先を追加して非互換な構成を調整する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "二つのバージョンのアプリケーション応答を常に同じ本文にする。"
+      },
+      {
+        "choiceId": "E",
+        "text": "デッドレターキューを両方で同じ構成にするか、双方で構成しない。"
+      }
+    ],
+    "explanation": "加重エイリアスは同じ関数の二つの発行済みバージョンへ振り分けられるが、実行ロールとデッドレターキューの構成は対応する一致条件を満たさなければならない。発行済みバージョンを変えずに互換のある新バージョンを発行できる。",
+    "choiceExplanations": {
+      "A": "加重エイリアスでは両バージョンの実行ロールが同一である必要がある。",
+      "B": "加重エイリアスの参照先には $LATEST を指定できない。",
+      "C": "加重エイリアスは二つのバージョンまでであり、三つには対応しない。",
+      "D": "業務応答本文の一致は加重エイリアスの構成条件ではない。",
+      "E": "両バージョンのデッドレターキュー設定は一致するか、どちらにもない必要がある。"
+    },
+    "practicalNote": "トラフィックの重みを変更する前に、両方の発行済みバージョンについて実行ロールやキュー設定を確認する。発行済みバージョンは変更できないため、互換性のある設定を準備してから新しい候補を発行する。元の発行済みバージョンとロールバックに必要な情報を保持する。\n\n隔離テスト関数で、互換性のない設定が拒否されることと、適合する二バージョンで加重エイリアスを構成できることを確認する。合成リクエストを実行し、実行されたバージョンを調べる。少量のトラフィックでは実際の割合が設定した重みから外れる場合があるため、設定値と適切なサンプルを用いて検証する。",
+    "officialDocs": [
+      {
+        "label": "Lambda 加重エイリアス",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/configuring-alias-routing.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-084",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "CodePipeline の実行で、テストステージの一つ目のアクションが成功した後、独立した二つ目のアクションがテスト依存サービスの一時停止により失敗した。依存サービスは復旧済みで、この実行はまだ再試行可能であり置き換えられていない。成功済みのアクションを再実行せずに失敗したアクションを試し直す方法はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ソースステージから完全に新しい実行を開始する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "失敗したステージ全体を一つ目のアクションから再試行する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "既存ステージ実行の失敗したアクションを再試行する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "失敗した検証をスキップしてパイプラインを承認済みにする。"
+      }
+    ],
+    "explanation": "CodePipeline では再試行可能なステージ実行について、ステージ内の全アクションではなく失敗したアクションだけを再試行できる。依存サービスが復旧した後に失敗した検証を再実行し、成功済みアクションを繰り返さずに済む。",
+    "choiceExplanations": {
+      "A": "新しい実行では特定の失敗アクションではなく処理全体を再開する。",
+      "B": "全アクションの再試行では成功済みのアクションまで実行される。",
+      "C": "失敗したアクションの再試行は現在の実行内で失敗した部分に対象を限定できる。",
+      "D": "検証をスキップしては既存実行を確認する要件を満たさない。"
+    },
+    "practicalNote": "失敗した実行 ID を記録し、対象がまだ再試行可能であることを確認する。並行した別の実行や置き換え済みの実行と取り違えない。失敗アクションのログを確認し、一時的に利用できなかったテスト依存サービスが本当に復旧してから、適切な範囲で再試行を行う。\n\n隔離された合成パイプラインに、一件は成功するアクションと、制御した依存サービスの停止で失敗する続くアクションを用意する。依存サービスを復旧させ、失敗したアクションのみを再試行して実行履歴を確認する。一件目が再実行されず、二件目の検証が成功したことを確認してから後続処理へ進む。",
+    "officialDocs": [
+      {
+        "label": "CodePipeline ステージ再試行",
+        "url": "https://docs.aws.amazon.com/ja_jp/codepipeline/latest/userguide/stage-retry.html"
+      }
+    ],
+    "relatedServices": [
+      "codepipeline"
+    ],
+    "relatedTerms": [
+      "codepipeline"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codepipeline",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-085",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "Fargate サービスでは統合テストに合格したプライベート ECR のコンテナイメージそのものをデプロイしなければならない。現在のリリースタグはテスト後に権限のある別のビルドから更新される可能性がある。テスト済みのイメージマニフェストのダイジェストは記録している。タスク定義でどのイメージ参照を使用するべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "リポジトリの latest タグを使用する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ダイジェストを記録せずリリースタグだけを使用する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "イメージ参照を指定せず ECR リポジトリの ARN を使用する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "記録したダイジェストで registry/repository@sha256:digest の形式を使用する。"
+      }
+    ],
+    "explanation": "イメージダイジェストは変更可能なタグとは独立してテスト済みマニフェストを識別する。ECS タスク定義でダイジェスト付きのリポジトリ URI を指定すれば、対象イメージが保持されアクセス可能である限り、検証済みの成果物を選択できる。",
+    "choiceExplanations": {
+      "A": "latest は検証した成果物とは異なるイメージを指している可能性がある。",
+      "B": "変更可能なリリースタグは他のマニフェストへ移動することがある。",
+      "C": "リポジトリの ARN は特定のコンテナイメージを選択しない。",
+      "D": "ダイジェスト付き URI で記録済みのイメージマニフェストを指定できる。"
+    },
+    "practicalNote": "統合テストが完了した時点で、イメージダイジェストを成果物の来歴情報として保存する。タスク定義のリビジョンもテスト証拠と対応させる。ダイジェストを記録するだけで保持ポリシーや他の操作による削除を防げるわけではないため、デプロイとロールバックに必要なイメージが利用可能か確認する。\n\n隔離された合成プライベートリポジトリで二つのイメージに順番に同じリリースタグを付け、先にテストしたイメージのダイジェストを記録する。そのダイジェストを指定したテストタスクのリビジョンを作成し、タグの参照先が変わった後でも実際にデプロイされたマニフェストが記録と一致することを検証する。",
+    "officialDocs": [
+      {
+        "label": "ECS Fargate タスク定義パラメータ",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/task_definition_parameters.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr",
+      "ecs",
+      "fargate"
+    ],
+    "relatedTerms": [
+      "ecr",
+      "ecs",
+      "fargate"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecr",
+      "ecs",
+      "fargate",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-086",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "Amazon ECS タスクではローカルのアプリケーションヘルスエンドポイントを持つコンテナを実行している。サービスはロードバランサーを使用していない。開発者はコンテナ内部でコマンドを実行することによって、ECS がアプリケーションの状態を評価できるようにしたい。どこにヘルスチェックを定義するべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ロードバランサーを作成せずに ALB ターゲットグループのヘルスチェックへ設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "基盤ホストの Amazon EC2 インスタンスステータスチェックを使う。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ECS タスク定義のコンテナ healthCheck 構成に設定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ECR リポジトリのイメージスキャン構成に設定する。"
+      }
+    ],
+    "explanation": "ECS のタスク定義にはコンテナ内で実行するヘルスチェックコマンドを設定できる。ロードバランサーや基盤ホストの状態確認に依存せず、ローカルのアプリケーションエンドポイントを検査してコンテナのヘルス状態を報告できる。",
+    "choiceExplanations": {
+      "A": "ロードバランサーを使わないためターゲットグループのチェックは必要ない。",
+      "B": "ホストのヘルス状態はコンテナ内部のアプリケーションを直接検査しない。",
+      "C": "healthCheck にコマンドと関連するタイミングを設定できる。",
+      "D": "イメージスキャンはイメージ内の問題を検査し、稼働中の業務状態は確認しない。"
+    },
+    "practicalNote": "イメージに実際に存在する軽量なヘルスチェック用コマンドを選び、適切なローカルエンドポイントを検査する。アプリケーションの起動時間を観測してタイムアウト、間隔、再試行回数、開始期間を設定する。通常の起動遅延と障害を区別し、チェック自体が不要な外部操作を起こさないようにする。\n\n隔離した合成テストタスクを開始し、ローカルアプリケーションの利用が可能になった後に正常な状態になることを確認する。エンドポイントの障害を模擬し、コマンドが失敗してヘルスチェックの設定どおり状態に反映されることも検証する。この検証に ALB は不要である。",
+    "officialDocs": [
+      {
+        "label": "ECS コンテナヘルスチェック",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/healthcheck.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs"
+    ],
+    "relatedTerms": [
+      "ecs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-087",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "開発者がコード生成ツールから CloudFormation の YAML テンプレートを受け取った。スタックのどのリソースも作成する前に、CloudFormation がそのテンプレートの構文を認識できるか確認したい。ただし、この確認をデプロイされたアプリケーションの動作証明とみなしてはならない。どの手順を選ぶべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "CloudFormation ValidateTemplate を実行し、後でデプロイと統合テストを行う。"
+      },
+      {
+        "choiceId": "B",
+        "text": "本番スタックを作成して、最終的に成功するか確認する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "過去にデプロイ済みのスタックのエンドポイントでテストする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "無関係な既存スタックに GetTemplate を実行し、新しい入力ファイルの検証にする。"
+      }
+    ],
+    "explanation": "ValidateTemplate ではリソース作成前にテンプレートの形式を確認できる。予備検証であり、すべてのリソースプロパティの妥当性、環境の可用性やアプリケーションの動作を保証するものではない。",
+    "choiceExplanations": {
+      "A": "渡したテンプレートを、リソースを作成することなく検証できる。",
+      "B": "本番リソースの作成は要求された事前確認の範囲を超える。",
+      "C": "過去のデプロイをテストしても新しいテンプレートの構文は確認できない。",
+      "D": "GetTemplate は既存テンプレートを取得する操作で、新しい入力を検証しない。"
+    },
+    "practicalNote": "構文確認をデプロイ操作より前のパイプラインステップとして実施する。構文が正しいテンプレートにも非対応のプロパティ値が含まれる可能性があり、権限、サービス上限、依存関係、環境内のリソース可用性などでデプロイに失敗することがある。構文確認のみで本番利用を承認しない。\n\n正常な合成テンプレートと意図的に YAML 構文を壊したテスト用テンプレートを用意し、双方を検証する。形式が不正な入力が拒否されることを確認する。その後のアプリケーション動作は、別途承認された隔離デプロイと統合テストで確認し、構文確認と実際のデプロイ結果を区別して記録する。",
+    "officialDocs": [
+      {
+        "label": "CloudFormation スタック操作と構文検証",
+        "url": "https://docs.aws.amazon.com/ja_jp/AWSCloudFormation/latest/UserGuide/service_code_examples.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-088",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "CodeBuild プロジェクトの統合テストが JUnit XML 形式の結果を生成している。レビュアーは CodeBuild のテストレポート画面で個別テストケースの件数と結果を確認したいが、テストが失敗した場合はビルドも失敗しなければならない。どの設定が両方の要件を満たすか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "プレーンテキストの概要のみをソースアーティファクトに格納する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "テストコマンドの末尾に || true を追加して成功したビルドを公開する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "buildspec の reports セクションで JUnit XML を指定し、テスト失敗の終了ステータスを維持する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "テストを無効化し、ビルドログに期待する件数を手入力する。"
+      }
+    ],
+    "explanation": "CodeBuild は buildspec のテストレポート設定で JUnit XML などの対応形式のレポートを収集できる。実際のテストコマンドの失敗はそのまま反映する必要があり、レポートの表示を目的としてビルドの受け入れ条件を緩めてはならない。",
+    "choiceExplanations": {
+      "A": "プレーンテキストのソースアーティファクトでは構造化されたテストレポートにならない。",
+      "B": "テストのエラーを抑制することは要求された失敗条件に反する。",
+      "C": "reports により結果を構造化して収集しつつ、テスト失敗の意味を維持できる。",
+      "D": "手入力した期待値は実際に実行されたテストの結果ではない。"
+    },
+    "practicalNote": "テストランナーを設定し、アサーションが失敗した場合も指定した出力ディレクトリに結果ファイルを生成させる。実際に利用する形式とレポートのファイルパスを対応させる。テストレポートはレビューの補助であり、テストコマンドの終了ステータスや受け入れ条件の代わりではない。\n\n隔離した合成プロジェクトで、一件の成功テストと意図的に失敗する一件のテストを実行する。両方の結果がレポートに載り、ビルドが要件どおり失敗していることを確認する。次に失敗させたテストデータを修正して実行し、レポートと実行結果の双方が成功を示すことを検証する。",
+    "officialDocs": [
+      {
+        "label": "CodeBuild テストレポート",
+        "url": "https://docs.aws.amazon.com/ja_jp/codebuild/latest/userguide/test-reporting.html"
+      }
+    ],
+    "relatedServices": [
+      "codebuild"
+    ],
+    "relatedTerms": [
+      "codebuild"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codebuild",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-089",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "hard",
+    "question": "CloudFormation テンプレートで共通のアプリケーションをテストと本番へデプロイする。本番には追加監査リソースが必要だが、テストでは作成してはならない。別リソースには監査リソースを参照する省略可能なプロパティがあり、テスト時はそのプロパティも不要である。別テンプレートを維持せず要件を満たす二つの仕組みはどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "監査リソースを無条件で作成し、テストデプロイ後に手動で削除する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "環境パラメータから条件を定義し監査リソースに適用する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "テスト環境に任意の監査リソース識別子をハードコードする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "Fn::If の偽の分岐で AWS::NoValue を使い、省略可能な参照を除去する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "二つのテンプレートを Metadata に入れ、CloudFormation に自動選択させる。"
+      }
+    ],
+    "explanation": "CloudFormation の条件はリソースを作成するかどうかを制御する。Fn::If の条件が偽の場合に AWS::NoValue を返せば、省略可能なプロパティを除去してテストの構成が存在しない監査リソースを参照することを防げる。",
+    "choiceExplanations": {
+      "A": "手動削除では禁止されたリソースが一度作成され、構成ドリフトも発生する。",
+      "B": "環境ごとの条件によりリソース作成の有無を明示できる。",
+      "C": "任意の識別子を設定しても有効なリソース依存関係は作成できない。",
+      "D": "偽の分岐でプロパティを除去すれば存在しない対象への参照を抑止できる。",
+      "E": "Metadata は代替構成のリソースを自動選択する機能ではない。"
+    },
+    "practicalNote": "環境によって異なる動作は、文書化された環境パラメータと条件で管理する。リソース自身の条件だけでなく、そのリソースへの条件付き参照も確認する。条件で省略したリソースを別のプロパティが直接参照したままなら、依存関係が解決できずデプロイが失敗する可能性がある。\n\n隔離されたテスト相当と本番相当の合成構成について、それぞれ変更セットを作成する。テスト相当では省略可能な監査リソースと参照が存在せず、もう一方の承認済みテスト構成では双方が存在することを確認する。実際のリソース変更は別途レビューした後にのみ適用する。",
+    "officialDocs": [
+      {
+        "label": "CloudFormation Conditions",
+        "url": "https://docs.aws.amazon.com/ja_jp/AWSCloudFormation/latest/UserGuide/conditions-section-structure.html"
+      },
+      {
+        "label": "CloudFormation 条件関数",
+        "url": "https://docs.aws.amazon.com/ja_jp/AWSCloudFormation/latest/TemplateReference/intrinsic-function-reference-conditions.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-090",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "easy",
+    "question": "既存のアプリケーションは CloudWatch Logs に構造化エラーイベントを書き込んでいるが、今週は再デプロイできない。監視チームは新たに取り込まれるイベントのうち、errorCode が特定の値と一致する回数を数値メトリクスにしたい。過去のログの集計は不要である。コード変更なしでどの機能を使用すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ロググループの保持期間を一日に設定する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "アラーム履歴をアプリケーションエラーイベントの情報源として使う。"
+      },
+      {
+        "choiceId": "C",
+        "text": "指定 errorCode を照合し、値 1 を発行するメトリクスフィルターを作成する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "固定カウントを表示するダッシュボードのテキストパネルを作成する。"
+      }
+    ],
+    "explanation": "CloudWatch Logs のメトリクスフィルターは受信したログイベントを照合し、一致した内容を CloudWatch メトリクスのデータに変換できる。条件に一致する新しいイベントごとにカウントを発行すれば、アプリケーションの変更は不要である。",
+    "choiceExplanations": {
+      "A": "保持期間を設定しても一致したログイベントからメトリクスは生成されない。",
+      "B": "アラーム履歴にはアプリケーションの全エラーイベントは含まれない。",
+      "C": "一致するフィルターで新たに受信したログからカウントを発行できる。",
+      "D": "固定のダッシュボード値は入力されたエラーイベントに基づいていない。"
+    },
+    "practicalNote": "代表的な合成イベントで JSON フィルターパターンを検証してから適用する。監視に適したメトリクスの名前空間と名前を決め、種類が非常に多くなる個別識別子をディメンションに使用しない。メトリクスフィルターは過去の保存ログを遡って自動的に集計する機能ではない。\n\nテストロググループでフィルターを設定した後、指定エラーコードに一致する合成イベントを二件、不一致のイベントを一件送信する。対象期間のメトリクスの合計が想定値であることと、不一致のイベントが加算されていないことを確認する。メトリクスの挙動を検証してからアラームを設定する。",
+    "officialDocs": [
+      {
+        "label": "CloudWatch Logs メトリクスフィルター",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonCloudWatch/latest/logs/MonitoringLogData.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-091",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "Lambda 関数ではハンドラーの実行が開始されれば正常なレスポンスを返すが、突発的なトラフィックでクライアントがスロットリング応答を受け取ることがある。開発者は CloudWatch メトリクスで呼び出しの拒否とハンドラー実行エラーを区別したい。どのメトリクスを合わせて確認すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Duration と IteratorAge のみ。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Throttles、ConcurrentExecutions、Errors。"
+      },
+      {
+        "choiceId": "C",
+        "text": "Invocations とメモリ割り当て設定のみ。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ロググループの保持期間と保存されているログストリーム数。"
+      }
+    ],
+    "explanation": "Throttles は呼び出し制限によって拒否された要求、ConcurrentExecutions は同時実行の状況、Errors は実行中に発生した失敗を把握するために使う。これらを比較することで容量による拒否とハンドラーの障害を区別できる。",
+    "choiceExplanations": {
+      "A": "実行時間とイテレーターの遅延では拒否された呼び出し要求を直接識別できない。",
+      "B": "同時実行の状況とともに拒否された要求と実行エラーを区別できる。",
+      "C": "呼び出し件数とメモリ設定だけでは拒否された要求を直接把握できない。",
+      "D": "ログの保持期間やストリーム数は呼び出しのスロットリングとは関係がない。"
+    },
+    "practicalNote": "対象の関数と関連リソースのディメンションをそろえ、同じ時間範囲のメトリクスを比較する。現実の同時実行数と適用される制限を照合し、コードの実行開始前に拒否された要求と実行中のエラーを分ける。下流サービスの容量を確認せず、同時実行数を安易に増やさないこと。\n\n承認済みの隔離負荷テスト環境で、制御されたスロットリングのバーストとハンドラーが意図的にエラーを返すテストを別々に行う。メトリクスのパターンに違いがあり、クライアントの応答と対応していることを確かめてから容量変更を検討する。",
+    "officialDocs": [
+      {
+        "label": "Lambda CloudWatch メトリクスの種類",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/monitoring-metrics-types.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-092",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "開発者がプロビジョニングされた DynamoDB テーブルとグローバルセカンダリインデックスの二つの Query アクセス経路を比較している。アプリケーションの取得結果は正しいが、リクエストごとにどのテーブルやインデックスの読み取り容量を消費したか特定したい。対象リソース別の計測値が返るリクエスト設定はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Limit を一件にして返却件数だけで容量を推測する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "GSI を含むすべての Query に ConsistentRead=true を設定する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "FilterExpression を使用し、除外された項目は容量を消費しないと仮定する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "ReturnConsumedCapacity を INDEXES に設定し、応答のメタデータを確認する。"
+      }
+    ],
+    "explanation": "ReturnConsumedCapacity を INDEXES にすると総消費容量に加え、アクセスしたテーブルやインデックスごとの詳細を取得できる。返された項目数だけに依存せず、実際のリクエストの消費容量を比較できる。",
+    "choiceExplanations": {
+      "A": "返却された件数は評価された項目の容量やサイズを直接表すものではない。",
+      "B": "グローバルセカンダリインデックスでは強力な整合性のある読み取りをサポートしない。",
+      "C": "読み取り後のフィルターによって既に評価した項目の容量消費はなくならない。",
+      "D": "INDEXES は必要なテーブル、インデックス別の容量情報を提供する。"
+    },
+    "practicalNote": "容量比較では実際のリクエストパラメータ、一貫性の設定と使用するテーブルまたはインデックス名を記録する。同等の合成データを用いて同じ目的のリクエストを比較し、取得された属性が少ないだけで容量が減るとは仮定せず、応答の消費容量を使用する。インデックスの容量の出所にも注意する。\n\n対象テーブルと GSI に対して代表的なテストクエリを別々に実行し、ReturnConsumedCapacity の INDEXES を設定する。戻り値のテーブル、インデックス別の明細を確認し、制御したテスト期間の CloudWatch 指標と比較する。容量を変更する前に、各アクセス経路で実際の消費先を特定する。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB Query の消費容量",
+        "url": "https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/Query.Other.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "dynamodb-base-table-vs-lsi-vs-gsi"
+    ],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-093",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "SQS スタンダードキューで動画メタデータ処理ジョブを保持している。障害発生中、可視メッセージ数はほぼ変わらないが、一部のジョブは処理までの待ち時間が増えたと報告された。チームは件数だけでなく、最も古い未処理メッセージのおおよその経過時間を示す CloudWatch メトリクスを確認したい。どれが適しているか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ApproximateAgeOfOldestMessage。"
+      },
+      {
+        "choiceId": "B",
+        "text": "NumberOfEmptyReceives。"
+      },
+      {
+        "choiceId": "C",
+        "text": "NumberOfMessagesSent。"
+      },
+      {
+        "choiceId": "D",
+        "text": "SentMessageSize。"
+      }
+    ],
+    "explanation": "ApproximateAgeOfOldestMessage は、文書化されたキューの処理規則に従って対象となる最古の未削除メッセージのおおよその経過時間を示す。件数と合わせて遅延の調査に使えるが、個々のジョブの正確な待ち時間を保証しない。",
+    "choiceExplanations": {
+      "A": "最も古い対象メッセージのおおよその経過時間を示すメトリクスである。",
+      "B": "空の受信件数は要求でメッセージを受信できなかった回数であり、経過時間ではない。",
+      "C": "送信メッセージ数はキューへ入った件数であり、待ち時間を表さない。",
+      "D": "メッセージサイズはバイト数を示し、処理待ち時間を測定しない。"
+    },
+    "practicalNote": "実際の監視では時間とバックログの件数を組み合わせて追跡し、繰り返し受信されたメッセージやデッドレターキューへ送られたメッセージなど、公式文書に記載された計測上の制約を確認する。近似メトリクスだけで各ジョブの正確な処理時間を確定しないようにする。\n\n合成ジョブを含む隔離テストキューでコンシューマーを一時停止し、ジョブを削除せず対象の時間メトリクスの変化を観測する。その後処理を再開して、アプリケーション側に記録した合成ジョブの既知のタイムスタンプと比較し、どのような待ち時間の傾向を把握できるか検証する。",
+    "officialDocs": [
+      {
+        "label": "SQS CloudWatch メトリクス",
+        "url": "https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "sqs",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-094",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "Lambda のファイル処理関数が大きなファイルを処理する際に断続的に終了する。エラーは増えているが、メモリ不足によるものか実行時間の超過かは特定できていない。本番構成を変更する前に、証拠の収集と制御された比較検証が必要である。どの二つの対策が適切か。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "すべてのエラーがメモリ不足と仮定し直ちに本番メモリを増やす。"
+      },
+      {
+        "choiceId": "B",
+        "text": "CloudWatch Logs の REPORT にある実行時間と最大メモリ使用量、関連エラーログを確認する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "基準を記録せず本番のタイムアウト値とメモリを同時に増加させる。"
+      },
+      {
+        "choiceId": "D",
+        "text": "呼び出し件数だけでメモリ不足を証明する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "代表的な入力による隔離テストで一度に一つの構成を変更し比較する。"
+      }
+    ],
+    "explanation": "Lambda REPORT の実行時間と観測されたメモリ使用量はエラー情報と合わせて原因調査に使える。代表的な入力で変数を一つずつ変える制御テストを行えば、推測による本番変更や複数要因の混同を避けて原因特定を進められる。",
+    "choiceExplanations": {
+      "A": "メモリ増加が有効な場合もあるが、根拠なく本番変更を行うべきではない。",
+      "B": "実行時間、メモリ使用量とエラー情報で失敗パターンを比較できる。",
+      "C": "二つの値を同時に変更すると結果に影響した要因を識別しにくい。",
+      "D": "呼び出し件数だけではメモリが枯渇した証拠にならない。",
+      "E": "制御されたテストで根拠を得た後に構成変更を検討できる。"
+    },
+    "practicalNote": "各検証で正確な入力サイズ、メモリ構成、タイムアウト値と実行条件を記録する。対象の REPORT とアプリケーションのエラー情報を調べ、実際の失敗がタイムアウトなのかランタイムエラーなのか区別する。単発の結果ではなく同条件のサンプルを比較するようにする。\n\n隔離関数でサイズの異なる合成ファイルを用いてテストする。最初に基準の結果を保存し、承認された制限内で一度に一つの設定値だけを変える。実行時間、最大メモリ使用量、実際の処理結果を記録し、特定の変更を裏付けるデータがそろった段階で構成変更を提案する。",
+    "officialDocs": [
+      {
+        "label": "Lambda REPORT と性能検証",
+        "url": "https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/best-practices.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-095",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "REST API のクライアントには 429 レスポンスと 5xx レスポンスが断続的に返っている。指定期間について、API がクライアントに返したレスポンス状態と Lambda 統合で報告されたエラーを区別する必要がある。リクエスト本文を記録しないアクセスログは承認済みである。どのログ方式が有用な証拠を提供できるか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "全呼び出し元について受信リクエスト本文だけを完全に記録する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "API のリクエスト ID なしで Lambda 呼び出し時間のみを記録する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "構造化アクセスログに API リクエスト識別子、応答状態、関連する統合状態やエラー情報を含める。"
+      },
+      {
+        "choiceId": "D",
+        "text": "API ステージキャッシュの TTL を増やし、キャッシュサイズで両方の失敗を説明する。"
+      }
+    ],
+    "explanation": "構造化アクセスログではリクエスト識別子とクライアントに返された状態、取得可能な統合状態やエラー情報を対応させられる。不要な機密ペイロードを記録せず、API 層で拒否された要求とバックエンドの障害を区別する証拠になる。",
+    "choiceExplanations": {
+      "A": "完全なリクエスト本文は不要であり、機密データが含まれる危険もある。",
+      "B": "時間だけではクライアントへ返した状態や個々の要求を識別できない。",
+      "C": "アクセスログの情報によって応答と統合をリクエスト単位で確認できる。",
+      "D": "キャッシュサイズは 429 や 5xx の発生元を示さない。"
+    },
+    "practicalNote": "アクセスログの形式に適切なリクエスト識別子、レスポンス状態、サポート対象の統合情報を含める。API 層で要求が拒否された場合はバックエンドを実行していないため、取得できない統合情報もある。必要に応じてアプリケーションログと関連付けるが、API Gateway と Lambda のリクエスト ID が同一とは仮定しない。\n\n隔離テストステージで制御された要求拒否と、一件のバックエンド障害を発生させる。それぞれの構造化アクセスログを確認し、クライアントに返った状態と統合情報で異なる障害経路を区別できることを検証する。リクエスト本文などの不要なデータが記録されていないことも確かめる。",
+    "officialDocs": [
+      {
+        "label": "API Gateway REST API アクセスログ",
+        "url": "https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/set-up-logging.html"
+      },
+      {
+        "label": "API Gateway アクセスログ変数",
+        "url": "https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/api-gateway-variables-for-access-logging.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway",
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway",
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "cloudwatch",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-096",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "easy",
+    "question": "開発者は非公開の S3 汎用バケットに存在しない可能性のあるキーを指定して GetObject を呼び出す。対象キーが存在すれば読み取り権限があるが、ロールには s3:ListBucket 権限がない。サービスは 403 を返し、他の証拠は得られていない。この応答から何を判断すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "存在しないキーには 403 が返らないため、キーは必ず存在する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "ListBucket 権限がない場合は存在しないキーにも 403 が返り得るため、この応答だけで存在を確定できない。"
+      },
+      {
+        "choiceId": "C",
+        "text": "403 はバージョンの履歴を示すため、必ず現行以外のバージョンに存在する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "認証済みの呼び出し元には存在しないキーの情報が自動的に公開される。"
+      }
+    ],
+    "explanation": "GetObject の対象が存在せず、呼び出し元に s3:ListBucket がない場合、S3 は 404 ではなく 403 を返す可能性がある。設問の条件では、その応答だけからオブジェクトが存在しないのかアクセスが拒否されたのかを確実に判断できない。",
+    "choiceExplanations": {
+      "A": "一覧取得権限のない主体には存在しないキーを指定した場合も 403 が返り得る。",
+      "B": "応答単独では対象キーの存在を確定できないことを正しく示している。",
+      "C": "403 はオブジェクトのバージョン履歴を示す応答ではない。",
+      "D": "認証されていることは一覧や存在確認の権限があることを意味しない。"
+    },
+    "practicalNote": "存在しないデータと認可失敗を区別するためだけに、ロールの権限を広げない。アプリケーションがその情報を知る必要があり許可されている場合は、適切な認可範囲内の診断方法を検討する。曖昧なエラーステータスだけから存在の有無を断定しない処理を実装する。\n\n隔離された非公開のテストバケットに存在する合成キーと存在しないキーを準備する。一覧取得権限のないロールと別途認可された診断用ロールで GetObject を実行し、実際の応答ステータスを比較する。バケットを公開したり、本番のアクセスポリシーを変更したりせずに違いを記録する。",
+    "officialDocs": [
+      {
+        "label": "S3 GetObject API（英語）",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-097",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "サービスは CloudWatch に JobsCompleted というカスタムメトリクスを発行し、Environment=test と WorkerType=thumbnail のディメンションを指定している。開発者は正しい名前空間とメトリクス名を使って検索したが、Environment=test しか指定せずデータを取得できなかった。集約された別メトリクスは発行していない。クエリをどう変更すべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "名前空間を指定せず、すべての名前空間を検索する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "欠落したデータポイントを復元するためロググループの保持期間を増やす。"
+      },
+      {
+        "choiceId": "C",
+        "text": "メトリクス名を無関係なログストリーム名へ置き換える。"
+      },
+      {
+        "choiceId": "D",
+        "text": "WorkerType=thumbnail を含む発行済みの正確なディメンションの組み合わせで取得する。"
+      }
+    ],
+    "explanation": "CloudWatch のカスタムメトリクスでは固有のディメンションの組み合わせが個別のメトリクスを表す。ディメンションを省略しても他のカスタムメトリクスが自動的に集約されないため、発行した組み合わせを指定する必要がある。",
+    "choiceExplanations": {
+      "A": "名前空間を空にしても発行済みカスタムメトリクスを識別できない。",
+      "B": "ログ保持期間ではカスタムメトリクスの識別情報は変更されない。",
+      "C": "ログストリーム名で発行済みカスタムメトリクスを識別することはできない。",
+      "D": "名前空間、名前、ディメンションの正確な組み合わせで対象系列を識別できる。"
+    },
+    "practicalNote": "メトリクスの名前空間、名前、単位、ディメンションと発行頻度を計測契約として文書化する。実際の監視に必要な安定したディメンション値を選び、無制限に増える識別子を使用しない。ディメンションをまたぐ集約が必要な場合は明確に設計して別の集計を用意する。\n\n二種類のワーカータイプについて合成データポイントを発行し、まず発行した各組み合わせを指定して個別に検索する。その後ワーカータイプのディメンションを省いたクエリを試し、二つの時系列の合計にはならないことを確認する。総計が必要であれば別に発行した集約値を検証し、データなしをゼロと混同しない。",
+    "officialDocs": [
+      {
+        "label": "CloudWatch メトリクスとディメンション",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-098",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "ウェブアプリケーションが AWS X-Ray へサンプリングされたトレースを送信している。開発者は二十件のエラートレースを観測し、繁忙時間一時間の失敗要求総数として報告しようとしている。アプリケーションはリクエストごとのサンプリングなしの失敗カウンターを CloudWatch に記録済みである。正確に失敗件数を報告する方法はどれか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "X-Ray はすべての要求を保存するためエラートレースの件数を正確な総数とする。"
+      },
+      {
+        "choiceId": "B",
+        "text": "CloudWatch の失敗カウンターで総数を数え、抽出された X-Ray トレースで個別障害を調査する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "データの不一致を防ぐためメトリクスとトレースの両方を無効にする。"
+      },
+      {
+        "choiceId": "D",
+        "text": "時間範囲やサンプリング規則を確認せず、エラートレース数に現在のサンプリング率を掛ける。"
+      }
+    ],
+    "explanation": "サンプリングされたトレースは選択されたリクエストの記録であり、経路の調査に役立つ。総失敗数は既存のサンプリングなしのカウンターから取得し、抽出トレースを全イベントのカウントとみなさないことが必要である。",
+    "choiceExplanations": {
+      "A": "サンプリングを行うためトレースは全リクエストの完全な記録ではない。",
+      "B": "総件数にはカウンター、原因調査にはトレースを利用して両者の目的を分離できる。",
+      "C": "観測情報を無効化しても失敗件数の報告精度は改善されない。",
+      "D": "単一の率を使う計算では実際のサンプリング判断を考慮していない。"
+    },
+    "practicalNote": "集計用のメトリクスが全イベントを対象にするか、サンプリングされた情報だけを対象にするかを定義する。メトリクスとトレースの検索期間を合わせる。トレースからサービス経路と障害箇所を調べ、独立してカウンターが対象となる全リクエストと結果を記録していることを確認する。\n\n既知の件数の失敗リクエストを含む制御した合成トラフィックを流す。サンプリングなしの失敗カウンターがその件数と一致することを確かめ、取得されたトレースで個別リクエストの障害原因を調査する。ダッシュボードが二種類の証拠を明確に区別して表示することも検証する。",
+    "officialDocs": [
+      {
+        "label": "AWS X-Ray サンプリングと概念",
+        "url": "https://docs.aws.amazon.com/ja_jp/xray/latest/devguide/xray-concepts.html"
+      }
+    ],
+    "relatedServices": [
+      "x-ray",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "x-ray",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "x-ray",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-099",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "帳票アプリケーションは DynamoDB の一つのパーティションを Query し、キー以外の属性に FilterExpression を指定している。あるレスポンスの項目一覧は空だが、空ではない LastEvaluatedKey が返された。後続ページも含め、パーティション内の一致する全項目を取得する必要がある。次に何を行うべきか。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "LastEvaluatedKey を ExclusiveStartKey に指定し、キーが返らなくなるまで Query を継続する。"
+      },
+      {
+        "choiceId": "B",
+        "text": "項目一覧が空であるため、後続に一致項目がないと判断して終了する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "ExclusiveStartKey を指定せず、最初のクエリを繰り返し実行する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "パーティションキー条件を除去して範囲を限定しない Scan を行う。"
+      }
+    ],
+    "explanation": "DynamoDB Query は一ページで評価したすべての項目がフィルターによって除外されても LastEvaluatedKey を返す場合がある。これを ExclusiveStartKey に指定して読み取りを継続し、空の項目一覧だけで終了と判断しない。",
+    "choiceExplanations": {
+      "A": "継続キーを利用することで後続のページを評価できる。",
+      "B": "ページの全項目がフィルターで除外されても未評価の項目が残ることがある。",
+      "C": "最初のリクエストを再実行するとページの位置が進まない。",
+      "D": "範囲のないスキャンは不要であり、意図したパーティションへのアクセス方式も変えてしまう。"
+    },
+    "practicalNote": "ページ分割処理はサービスが返す継続位置に基づいて実装し、フィルタリング後の件数だけで終了を判定しない。各ページで元の条件を保持して一致した項目を累積し、サービスが検索終了を示した時点で処理を終える。長時間にわたるクエリの読み取り負荷にも注意する。\n\n一ページ目の項目がすべてフィルターで除外され、後続ページには一致項目が存在する合成パーティションを用意する。小さいページ上限でテストし、空の結果と継続キーを受け取った後も取得を続けることを確認する。すべての期待する項目を取り出し、先頭ページを繰り返し読み取るループが発生しないことも検証する。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB Query のページ分割",
+        "url": "https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/Query.Pagination.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "dynamodb-base-table-vs-lsi-vs-gsi"
+    ],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-100",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "新しいリリース後、Fargate サービスは起動して間もなく停止するタスクを置き換え続けている。希望タスク数は変更されていない。容量変更前に、コンテナのアプリケーション起動失敗か他のタスク停止理由かを識別したい。タスクは CloudWatch へログを発行している。どの調査が必要な根拠を提供するか。二つ選択せよ。",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "停止タスクを調べず、希望タスク数を増やす。"
+      },
+      {
+        "choiceId": "B",
+        "text": "正常動作が確認されている以前のタスク定義を直ちに削除する。"
+      },
+      {
+        "choiceId": "C",
+        "text": "停止したタスクの停止コード、停止理由およびコンテナの終了情報を確認する。"
+      },
+      {
+        "choiceId": "D",
+        "text": "イメージのプルが成功したことでアプリケーションの起動も成功したと判断する。"
+      },
+      {
+        "choiceId": "E",
+        "text": "停止タスクの識別子と時間範囲を対応するコンテナログと照合する。"
+      }
+    ],
+    "explanation": "停止したタスクとコンテナの情報から ECS が観測した終了理由を把握できる。それをアプリケーションのログと照合することで、設定や容量を変更する前に起動障害と他の終了理由を区別できる。",
+    "choiceExplanations": {
+      "A": "希望タスク数の増加ではタスクが停止する理由は特定できない。",
+      "B": "正常だったタスク定義を削除すれば有用なロールバック候補が失われる。",
+      "C": "タスクとコンテナの終了情報は直接的な診断証拠である。",
+      "D": "イメージを取得できてもアプリケーションは後からエラーで終了し得る。",
+      "E": "停止タスクに対応するログから起動障害や関連する情報を確認できる。"
+    },
+    "practicalNote": "デプロイ障害の調査では失敗したタスク、タスク定義のリビジョン、コンテナと時間を特定する。希望タスク数や容量を変える前に ECS の停止理由を調べ、設定されている CloudWatch ログストリームと照合する。復旧に使用できる以前の正常なリビジョンを保持しておく。\n\n隔離した合成サービスで、既知の起動エラーにより終了するテストイメージをデプロイし、タスクの停止情報と対応するログを確認する。置き換えが発生した事実だけから容量不足と決めつけず、実際の終了理由を調査報告で示せることを検証する。本番サービスの希望タスク数は変更しない。",
+    "officialDocs": [
+      {
+        "label": "ECS 停止タスクのエラー",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/stopped-task-errors.html"
+      },
+      {
+        "label": "ECS ログの CloudWatch への配送",
+        "url": "https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/specify-log-config.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "ecs",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecs",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ]
   }
 ]

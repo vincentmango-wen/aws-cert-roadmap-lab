@@ -2969,5 +2969,2911 @@
       "C",
       "E"
     ]
+  },
+  {
+    "questionId": "dva-051",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "A report reconciliation application records the version ID when it uploads a report to a versioning-enabled S3 bucket. A later upload uses the same key. The application must read the original report without modifying any stored object. Which request meets the requirement?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Call GetObject with only the bucket and key."
+      },
+      {
+        "choiceId": "B",
+        "text": "Copy the latest object to a separate audit prefix."
+      },
+      {
+        "choiceId": "C",
+        "text": "Call GetObject with the recorded version ID and key."
+      },
+      {
+        "choiceId": "D",
+        "text": "Call ListObjectsV2 with the key as the prefix."
+      }
+    ],
+    "explanation": "The original version remains independently addressable. GetObject can target it by its recorded version ID without changing the current object, provided the caller has permission to retrieve that version.",
+    "choiceExplanations": {
+      "A": "A request without a version ID selects the current version.",
+      "B": "Copying the current object copies the later report, not the recorded version.",
+      "C": "The version ID identifies the intended version directly without restoring or mutating it.",
+      "D": "Listing objects returns metadata about keys, not the historical report contents."
+    },
+    "practicalNote": "Store the bucket, key, and version ID together in the audit record. Do not assume the latest object at a key still contains the bytes that the reconciliation process originally approved.\n\nIn a versioned test bucket, write two distinct synthetic reports to one key, record both version IDs, and fetch the first through the SDK. Compare the returned content and version ID with the recorded result, then confirm the current version still returns the second report.",
+    "officialDocs": [
+      {
+        "label": "Retrieving S3 object versions",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RetrievingObjectVersions.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-052",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "A sensor dashboard uses a DynamoDB table with deviceId as the partition key and a numeric timestamp as the sort key. It needs the five newest readings for one device, which fit within one response page. No filtering is required. How should the developer minimize data retrieval and client-side sorting?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Query the device partition with ScanIndexForward=false and Limit=5."
+      },
+      {
+        "choiceId": "B",
+        "text": "Scan the whole table and sort the returned records by timestamp."
+      },
+      {
+        "choiceId": "C",
+        "text": "Query the device partition in ascending order with Limit=5."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use GetItem with only the partition key and request five items."
+      }
+    ],
+    "explanation": "Query traverses a device's sort keys in numeric order. Reversing the traversal yields the newest readings first, and limiting the read to five avoids downloading the entire partition under the stated conditions.",
+    "choiceExplanations": {
+      "A": "Reverse traversal of the numeric timestamp keys returns the newest five readings directly.",
+      "B": "A table scan reads unrelated devices and requires client-side filtering and sorting.",
+      "C": "Ascending order selects the earliest timestamps rather than the newest ones.",
+      "D": "GetItem requires the complete primary key and returns a single item."
+    },
+    "practicalNote": "Keep the timestamps typed as Numbers if numerical ordering is required, and use the device partition key in the key condition. When the readings exceed the page size, handle pagination rather than assuming every request fills its requested limit.\n\nCreate twelve readings for device A and several for device B in test data. Query device A in reverse order with Limit=5 and assert that the five returned timestamps exactly match A's latest readings. Add a test with fewer than five readings to check the end condition.",
+    "officialDocs": [
+      {
+        "label": "DynamoDB Query and sort-key ordering",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-053",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "A queue-draining utility calls Amazon SQS ReceiveMessage with MaxNumberOfMessages set to 10 and short polling enabled. Although processing has not finished, the response contains only three messages. The developer wants to avoid declaring the queue empty prematurely. What behavior should the utility implement?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Treat any response with fewer than ten messages as the end."
+      },
+      {
+        "choiceId": "B",
+        "text": "Increase MaxNumberOfMessages to 100 so the response fills the batch."
+      },
+      {
+        "choiceId": "C",
+        "text": "Delete the queue whenever a receive response contains fewer than ten messages."
+      },
+      {
+        "choiceId": "D",
+        "text": "Process the returned messages and continue receiving until the defined completion condition is met."
+      }
+    ],
+    "explanation": "MaxNumberOfMessages is an upper bound, not a guaranteed result count. Short polling can return fewer available messages, so a short batch is not sufficient evidence that the queue has been drained.",
+    "choiceExplanations": {
+      "A": "A short response does not establish that no other messages remain.",
+      "B": "ReceiveMessage does not allow a maximum batch size of 100.",
+      "C": "Deleting the queue destroys pending work instead of processing it.",
+      "D": "Continuing to receive is appropriate because the requested batch size is only a maximum."
+    },
+    "practicalNote": "Handle each response independently, deleting a message only after its work has completed. A long-polling receiver can reduce unnecessary empty responses, but completion still needs an explicit application-level condition rather than a single short receive.\n\nUse a fixture with known job identifiers and simulate a sequence of responses containing three, zero, and seven messages. Verify that the worker processes the intended jobs exactly as required, handles the empty response without falsely marking completion, and stops only under the chosen completion rule.",
+    "officialDocs": [
+      {
+        "label": "SQS ReceiveMessage API",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_ReceiveMessage.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-054",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "A Lambda Event Function processes authenticated requests for several tenants. An SDK client is initialized outside its handler to reduce repeated initialization. A developer discovers that a module-level variable also retains the previous tenant's request data when the execution environment is reused. Which modification preserves the optimization while eliminating this leakage?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Retain tenant data in a file under /tmp so it survives warm invocations."
+      },
+      {
+        "choiceId": "B",
+        "text": "Keep the reusable SDK client outside the handler and store request data only in handler-local variables."
+      },
+      {
+        "choiceId": "C",
+        "text": "Reinitialize the SDK client and retain the module-level tenant variable."
+      },
+      {
+        "choiceId": "D",
+        "text": "Set provisioned concurrency and continue storing tenant data outside the handler."
+      }
+    ],
+    "explanation": "An execution environment can be reused across requests. Reusing a client is useful, but security-sensitive request data should remain scoped to the current invocation rather than shared mutable module state.",
+    "choiceExplanations": {
+      "A": "Files under /tmp may also remain during execution environment reuse.",
+      "B": "This retains reusable client initialization but scopes tenant-specific data to one invocation.",
+      "C": "Reinitializing the client does not remove the shared tenant data.",
+      "D": "Provisioned concurrency initializes environments in advance, not per request."
+    },
+    "practicalNote": "Review module-level declarations and files under /tmp for request-specific data. Do not rely on cold starts for privacy or correctness. Make the authorization inputs explicit and pass tenant data to helper functions as arguments.\n\nTest the same handler instance consecutively with two distinct synthetic tenant requests. Simulate successful and failing calls; check that the second response and downstream request never contain the first tenant's data while the SDK client is still reused.",
+    "officialDocs": [
+      {
+        "label": "AWS official documentation: lambda",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-055",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "An archive uploader uses multipart upload to store large binary records in Amazon S3. The application currently checks integrity by comparing the final ETag with the MD5 hash of the complete local file. Some uploads succeed but fail this comparison. What should the developer change?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Interpret every multipart ETag as a full-file MD5 digest."
+      },
+      {
+        "choiceId": "B",
+        "text": "Disable integrity checking for all objects uploaded in multiple parts."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use a supported explicit checksum and verify it according to the selected checksum type."
+      },
+      {
+        "choiceId": "D",
+        "text": "Compare the ETag only with a hash of the first uploaded part."
+      }
+    ],
+    "explanation": "The final ETag of a multipart upload is not guaranteed to equal the MD5 digest of the complete object. Supported checksum algorithms and their full-object or composite checksum methods provide explicit integrity verification.",
+    "choiceExplanations": {
+      "A": "This assumption is incorrect for multipart objects.",
+      "B": "Disabling integrity checks does not satisfy the requirement to detect corrupted data.",
+      "C": "Explicit checksums support integrity verification without relying on ETag as full-file MD5.",
+      "D": "Hashing only the first part cannot validate the entire uploaded object."
+    },
+    "practicalNote": "Choose a checksum algorithm and checksum type supported for the multipart upload workflow. Retain the expected value and verify the returned checksum using the corresponding method, rather than comparing unrelated representations.\n\nIn an isolated test bucket, upload a synthetic file in multiple parts and compare the expected supported checksum. Repeat using a deliberately changed test file and verify the discrepancy is detected. Confirm your application never marks an upload verified merely because the upload completed successfully.",
+    "officialDocs": [
+      {
+        "label": "S3 upload integrity checks",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-056",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "A registration importer writes new membership records to DynamoDB using BatchWriteItem. The owner prohibits overwriting any existing member, even when imports run concurrently. Each registration is independent and does not need an all-or-nothing batch transaction. Which write approach enforces this restriction?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use conditional PutItem for each member with attribute_not_exists on the primary key attribute."
+      },
+      {
+        "choiceId": "B",
+        "text": "Add a ConditionExpression to each PutRequest within BatchWriteItem."
+      },
+      {
+        "choiceId": "C",
+        "text": "Run GetItem before each unconditional BatchWriteItem and skip existing keys."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use BatchWriteItem with ReturnConsumedCapacity enabled and inspect the capacity response."
+      }
+    ],
+    "explanation": "BatchWriteItem does not support a per-item condition expression. Conditional PutItem checks existence atomically with the write, so concurrent callers cannot replace an existing record when the condition requires the key not to exist.",
+    "choiceExplanations": {
+      "A": "The service checks the condition with the put, preventing an overwrite.",
+      "B": "BatchWriteItem does not accept conditional expressions on individual requests.",
+      "C": "A concurrent writer can insert the same key after the read completes.",
+      "D": "Capacity information does not change whether an existing item is overwritten."
+    },
+    "practicalNote": "Keep the key definition and conditional expression together in the write helper. A rejected condition indicates a conflict and should not be automatically treated as a transient transport failure. Do not switch to an unconditional write when the conflict occurs.\n\nPrepare a synthetic table with an existing member and two concurrent requests for a new member key. Verify the existing data is unchanged, that only one request for the new key succeeds, and that conflict reporting identifies the rejected registration without creating a second record.",
+    "officialDocs": [
+      {
+        "label": "DynamoDB BatchWriteItem API",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-057",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "A producer sends eight synthetic order events to an SQS FIFO queue in one SendMessageBatch request. The HTTP response is 200, but two individual entries failed because of a temporary service error. The producer must avoid unnecessary repeat sends, and retries happen within the FIFO deduplication interval. Which TWO actions should it take?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Treat the entire batch as successful because the HTTP status is 200."
+      },
+      {
+        "choiceId": "B",
+        "text": "Inspect the individual successful and failed entry results."
+      },
+      {
+        "choiceId": "C",
+        "text": "Send all eight entries again with newly generated deduplication IDs."
+      },
+      {
+        "choiceId": "D",
+        "text": "Retry only the transiently failed entries using the original deduplication IDs."
+      },
+      {
+        "choiceId": "E",
+        "text": "Mark every entry as failed and delete the destination queue."
+      }
+    ],
+    "explanation": "A successful batch HTTP response can include failed entries. Track the result for each entry, and resubmit only retryable failed entries with the same deduplication identifiers inside the applicable FIFO deduplication interval.",
+    "choiceExplanations": {
+      "A": "The request status does not report success for every entry.",
+      "B": "Per-entry results identify the entries accepted and the entries needing correction or retry.",
+      "C": "New deduplication identifiers create distinct sends and risk repeating accepted work.",
+      "D": "Retrying the failed entries with stable IDs preserves the intended deduplication behavior.",
+      "E": "Deleting the destination queue would destroy queued messages instead of recovering failures."
+    },
+    "practicalNote": "Associate each batch entry result with the original business event ID. Distinguish transient failures from sender errors that require a correction, and preserve the original deduplication ID on a retry. Consumer idempotency remains necessary for reliable processing.\n\nSimulate a batch response with six successful entries and two retryable failed entries, then inspect the generated retry request. Verify that it contains exactly those two original events and IDs. Also simulate an invalid entry requiring correction so the producer does not retry it indefinitely.",
+    "officialDocs": [
+      {
+        "label": "SQS SendMessageBatch API",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SendMessageBatch.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-058",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "A publisher sends JSON shipment notifications to an SNS topic. One subscription should receive only messages whose body property region equals east. The publisher cannot add message attributes, and the message body is already a valid JSON object. How should the developer configure the subscription?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Set the filter policy scope to MessageBody and match the region property."
+      },
+      {
+        "choiceId": "B",
+        "text": "Set MessageAttributes as the filter scope and match a missing region attribute."
+      },
+      {
+        "choiceId": "C",
+        "text": "Create a topic policy denying subscription requests unless region is east."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use an SNS delivery retry policy to inspect each JSON field."
+      }
+    ],
+    "explanation": "SNS subscription filters can evaluate JSON message bodies when the filter policy scope is MessageBody. Choosing that scope permits routing based on the existing body property without modifying the publisher to add attributes.",
+    "choiceExplanations": {
+      "A": "MessageBody scope evaluates the relevant JSON field directly.",
+      "B": "Filtering attributes cannot match a property that exists only in the message body.",
+      "C": "A topic access policy governs principals and actions, not shipment body routing.",
+      "D": "A retry policy controls delivery retries, not message field matching."
+    },
+    "practicalNote": "Define a separate subscription filter for each consumer and explicitly identify the filter scope. Test against genuine JSON structure rather than a serialized string nested inside another field. Allow for the documented filter-policy propagation delay before judging live results.\n\nPublish synthetic messages with region east, region west, and a missing region after the configured filter is effective. Confirm only the matching body reaches the target subscription while the other subscriptions continue their expected independent routing.",
+    "officialDocs": [
+      {
+        "label": "SNS message filtering",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html"
+      }
+    ],
+    "relatedServices": [
+      "sns"
+    ],
+    "relatedTerms": [
+      "sns"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sns",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-059",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "An S3 event handler in Lambda successfully retrieves files whose keys contain only letters. For an uploaded object with a space in its key, the handler passes the event's object key field directly to GetObject and receives NoSuchKey. The object exists. What should the developer do?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Replace the object key with the bucket name before calling GetObject."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use the event time as the object's key in GetObject."
+      },
+      {
+        "choiceId": "C",
+        "text": "Decode the URL-encoded object key from the event before calling GetObject."
+      },
+      {
+        "choiceId": "D",
+        "text": "Enable S3 versioning so the encoded key maps to a new version."
+      }
+    ],
+    "explanation": "The object key in an S3 event notification is URL encoded. Decode it using the expected encoding rules before forming the SDK request so that spaces and other encoded characters match the actual object key.",
+    "choiceExplanations": {
+      "A": "The bucket name does not identify the object within that bucket.",
+      "B": "The event time does not provide the object's full key.",
+      "C": "Decoding converts the event identifier into the actual object key.",
+      "D": "Versioning retains versions but does not correct an incorrectly encoded key."
+    },
+    "practicalNote": "Use a decoding routine appropriate for the URL-encoded S3 event value, including the treatment of plus signs representing spaces. Avoid decoding a key more than once, since a literal encoded-looking sequence may belong to the object name.\n\nCreate synthetic keys containing a space, a literal plus sign, and percent-like characters. Feed representative notification events into the handler and verify the exact keys passed to the SDK. Confirm the handler retrieves each intended object without relying on listing all objects or changing the bucket configuration.",
+    "officialDocs": [
+      {
+        "label": "S3 event notification structure",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-content-structure.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "s3",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-060",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "A REST API uses API Gateway Lambda proxy integration. Its Lambda handler returns an object with statusCode 200 and a body property that is itself a JSON object. Invocation succeeds but clients receive a 502 response. The client must receive a JSON document. Which change addresses the integration contract?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Return the body object directly without a statusCode property."
+      },
+      {
+        "choiceId": "B",
+        "text": "Convert statusCode into a string and leave body as an object."
+      },
+      {
+        "choiceId": "C",
+        "text": "Configure a stage variable to replace the JSON response automatically."
+      },
+      {
+        "choiceId": "D",
+        "text": "Serialize the response body to a JSON string and keep the numeric statusCode."
+      }
+    ],
+    "explanation": "The REST API Lambda proxy output format requires the body to be a string. Returning a serialized JSON document in that field, a numeric HTTP status code and appropriate headers satisfies the contract without double-encoding the body.",
+    "choiceExplanations": {
+      "A": "Returning only the body omits required proxy response structure.",
+      "B": "The proxy contract requires a numeric statusCode and a string body.",
+      "C": "A stage variable does not fix an invalid Lambda proxy output structure.",
+      "D": "Serialization satisfies the body type while preserving the specified HTTP status."
+    },
+    "practicalNote": "Treat the Lambda proxy response contract as part of the API's interface. Serialize the structured data once and set the application/json content type where appropriate. An HTTP 502 caused by invalid output must not be mistaken for a successful invocation result.\n\nRun tests for a normal response and an application error response. Assert the handler's proxy shape and inspect the client-visible status and JSON payload after integration. Include a negative fixture returning an object in body to demonstrate why the original integration failed.",
+    "officialDocs": [
+      {
+        "label": "API Gateway Lambda proxy integration",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-061",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "A sports application keeps a numeric attendance counter in one DynamoDB item per event. Several independent callers perform a single increment concurrently. The requests are not retried in this scenario. The developer wants to avoid lost updates without reading the previous value first. Which operation should be used?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "UpdateItem with an ADD expression for the numeric counter."
+      },
+      {
+        "choiceId": "B",
+        "text": "GetItem followed by an unconditional PutItem with the incremented item."
+      },
+      {
+        "choiceId": "C",
+        "text": "Query the item and replace the value calculated by the client."
+      },
+      {
+        "choiceId": "D",
+        "text": "BatchWriteItem containing a full replacement item with the guessed next count."
+      }
+    ],
+    "explanation": "An atomic counter update increments the existing numeric attribute on the service side. Concurrent increments do not overwrite each other with a stale client-calculated value; the no-retry assumption excludes duplicate increments.",
+    "choiceExplanations": {
+      "A": "ADD updates the numeric attribute atomically without a preliminary read.",
+      "B": "Concurrent readers can compute the same next value and overwrite another increment.",
+      "C": "A query does not protect a later unconditional replacement from lost updates.",
+      "D": "A guessed replacement does not perform an atomic increment of the current value."
+    },
+    "practicalNote": "An atomic increment addresses concurrent lost updates, not duplicate requests. If a production caller can retry after an uncertain response, use an idempotency strategy appropriate to the business count rather than blindly repeating an increment.\n\nInitialize a synthetic event counter to zero, send a known number of independent concurrent increments without retries, and read the final count. Confirm it equals the number of successful operations. Then test an ambiguous response separately before designing any retry policy.",
+    "officialDocs": [
+      {
+        "label": "DynamoDB items and atomic counters",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-062",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "A catalog reader has cached a public reference image retrieved from an authorized S3 bucket. It saved the response's ETag and wants to check whether the object has changed before downloading the body again. The bucket's access controls must remain unchanged. Which request should the developer issue?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Send a PUT with If-Match containing the cached ETag."
+      },
+      {
+        "choiceId": "B",
+        "text": "Send GetObject with If-None-Match containing the cached ETag."
+      },
+      {
+        "choiceId": "C",
+        "text": "Send GetObject with the cached ETag as the object version ID."
+      },
+      {
+        "choiceId": "D",
+        "text": "Send ListObjectsV2 with the cached ETag as a prefix."
+      }
+    ],
+    "explanation": "If-None-Match on GetObject requests the object only when its ETag differs from the supplied value. If unchanged, S3 can return a not-modified response, allowing the application to retain its cached copy.",
+    "choiceExplanations": {
+      "A": "PUT is a write operation, not a conditional read of cached content.",
+      "B": "The conditional read compares the existing object's ETag with the cached value.",
+      "C": "An ETag is not interchangeable with an S3 version ID.",
+      "D": "Listing a prefix does not conditionally retrieve this object's representation."
+    },
+    "practicalNote": "Store validation metadata with the cached bytes and treat the not-modified response as permission to use the existing local representation, not as an empty new file. Ensure the cache key includes the bucket and object key.\n\nFetch a synthetic reference image and save its ETag, issue a conditional read without changing the object, and verify that the original cached content remains intact. Next modify the test object through an authorized fixture and verify that a conditional read retrieves the replacement content.",
+    "officialDocs": [
+      {
+        "label": "S3 conditional reads",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-reads.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-063",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "An equipment reservation service stores a reservation status in a DynamoDB item. Two operators can both read PENDING, then submit conflicting state changes to ACCEPTED and CANCELLED. Only the first transition from PENDING may succeed. The application must return a conflict for the other request. Which implementation meets the requirement?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Read the item strongly consistently and then perform an unconditional update."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use an unconditional UpdateItem and compare the old state returned afterward."
+      },
+      {
+        "choiceId": "C",
+        "text": "Set a TTL on the item whenever either operator sends a change."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use UpdateItem with a condition requiring the current status to equal PENDING."
+      }
+    ],
+    "explanation": "A conditional update evaluates the current attribute at the time of the write. Once one request moves the state away from PENDING, the condition of the other request fails, allowing the application to return a conflict without overwriting the winning transition.",
+    "choiceExplanations": {
+      "A": "Strong reads do not lock items against changes after the read.",
+      "B": "Inspecting the old state after an unconditional write cannot prevent the overwrite.",
+      "C": "TTL controls asynchronous expiration, not an atomic state transition.",
+      "D": "The status condition makes the transition and validation atomic."
+    },
+    "practicalNote": "Define allowed state transitions centrally and handle a conditional failure as a conflict with a request to reload the state. A client should never treat a previously loaded status as proof that it remains current when a write is received.\n\nConstruct a synthetic PENDING reservation and send accept and cancel requests concurrently. Verify exactly one succeeds and the other returns the expected conflict response, leaving the successful transition intact. Repeat with each operation submitted first to test both outcomes.",
+    "officialDocs": [
+      {
+        "label": "DynamoDB condition expressions",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-064",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "A Lambda Event Function processes asynchronously invoked jobs. When retries are exhausted, an operator must retain the invocation response and failure context for diagnostics, not only the original event. A separate replay utility must safely handle the same business job again. Which TWO measures meet these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Configure a supported on-failure asynchronous invocation destination to an SQS queue."
+      },
+      {
+        "choiceId": "B",
+        "text": "Configure a dead-letter queue and assume it contains the function response payload."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use a stable business job ID to make reprocessing idempotent."
+      },
+      {
+        "choiceId": "D",
+        "text": "Return HTTP status 200 from the failed function without recording the failure."
+      },
+      {
+        "choiceId": "E",
+        "text": "Replay every failed job with a new business identifier."
+      }
+    ],
+    "explanation": "An asynchronous on-failure destination can receive an invocation record containing request and response context. Safe replay also needs application-level idempotency, because a previous attempt may have already performed some intended effects.",
+    "choiceExplanations": {
+      "A": "The failure destination captures the invocation record needed for diagnostics.",
+      "B": "A Lambda dead-letter queue retains the original event, not the complete invocation record.",
+      "C": "An unchanged business job ID supports recognizing and safely handling a previous attempt.",
+      "D": "A successful return can hide the failure rather than preserving its diagnostic context.",
+      "E": "Using a new identifier defeats recognition of the same business job."
+    },
+    "practicalNote": "Use a supported destination for asynchronous invocation records, distinct from event-source-mapping error handling. Verify permissions to publish the record and monitor delivery failures. Replay tooling should preserve the logical job identity and interpret prior completion consistently.\n\nCreate a synthetic handler that fails after recording a partial result, exhaust the configured retries in a test environment, and inspect the failure record. Replay that logical job twice and verify the final intended effect occurs once, while the failure evidence remains available.",
+    "officialDocs": [
+      {
+        "label": "Lambda asynchronous invocation records",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "sqs"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "lambda-invocation-modes"
+    ],
+    "tags": [
+      "lambda",
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ]
+  },
+  {
+    "questionId": "dva-065",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "A custom Kinesis Data Streams consumer checkpoints a shard's last successfully processed sequence number. After restarting within the stream retention period, it must resume with the record immediately after that checkpoint without reprocessing the checkpointed record. The shard is unchanged. Which iterator type and position should it request?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "TRIM_HORIZON to start at the oldest available record."
+      },
+      {
+        "choiceId": "B",
+        "text": "AT_SEQUENCE_NUMBER with the last successfully processed sequence number."
+      },
+      {
+        "choiceId": "C",
+        "text": "AFTER_SEQUENCE_NUMBER with the last successfully processed sequence number."
+      },
+      {
+        "choiceId": "D",
+        "text": "LATEST to start with only newly arriving records."
+      }
+    ],
+    "explanation": "AFTER_SEQUENCE_NUMBER positions the iterator after the specified checkpointed record. With that record still in the unchanged shard, the consumer resumes without deliberately rereading the recorded checkpoint or skipping the later retained records.",
+    "choiceExplanations": {
+      "A": "TRIM_HORIZON may reread already processed retained records.",
+      "B": "AT_SEQUENCE_NUMBER starts at the numbered record itself rather than after it.",
+      "C": "This positions the iterator immediately after the checkpointed record.",
+      "D": "LATEST can skip retained records that arrived before the consumer restarted."
+    },
+    "practicalNote": "Store a sequence number only after the corresponding business processing has succeeded, and associate the checkpoint with its stream and shard. Handle expired retention and shard transitions independently rather than assuming an old iterator remains valid.\n\nIn a synthetic stream, process the first three records in one shard, save the third sequence number, and stop the custom consumer. Resume using the saved position while later records remain available; verify the first resumed record is the fourth and no later retained record is omitted.",
+    "officialDocs": [
+      {
+        "label": "Kinesis GetShardIterator API",
+        "url": "https://docs.aws.amazon.com/kinesis/latest/APIReference/API_GetShardIterator.html"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [
+      "kinesis"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kinesis",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-066",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "A Node.js service on EC2 uses the AWS SDK for JavaScript v3 default credential provider chain. The instance has the intended IAM role, but the process still contains old AWS access key environment variables. Requests use the unexpected identity. Which change lets the SDK use the instance role without storing new access keys?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create another IAM user and put its keys in the application configuration."
+      },
+      {
+        "choiceId": "B",
+        "text": "Remove the conflicting credential environment variables and use the default provider chain."
+      },
+      {
+        "choiceId": "C",
+        "text": "Increase the instance role's permissions until the old access key request succeeds."
+      },
+      {
+        "choiceId": "D",
+        "text": "Store the instance role ARN directly in the AWS_SECRET_ACCESS_KEY variable."
+      }
+    ],
+    "explanation": "The SDK provider chain can select environment credentials before instance-profile credentials. Remove the unintended credential source, ensure no other higher-priority sources override the role, and let the SDK acquire the role's temporary credentials.",
+    "choiceExplanations": {
+      "A": "Creating new long-lived keys preserves the unwanted credential pattern.",
+      "B": "Removing the override allows the intended instance credentials to be selected.",
+      "C": "Changing the role does not affect requests signed with unrelated credentials.",
+      "D": "A role ARN is not a secret access key."
+    },
+    "practicalNote": "Audit how credentials are supplied to the deployed process without printing the credential values. Check only the presence and intended configuration of possible sources. Use the platform role and allow the SDK's supported credential provider to refresh short-lived credentials.\n\nIn a test environment with no real secrets in logs, compare the effective caller identity before and after removing a synthetic conflicting credential source. Verify that the intended role is used and its limited authorized API call succeeds, without granting new permissions.",
+    "officialDocs": [
+      {
+        "label": "JavaScript SDK credential provider chain",
+        "url": "https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "iam",
+      "ec2"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "iam",
+      "ec2",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-067",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "A service creates a SigV4 presigned S3 PUT URL with Content-Type set to application/pdf as a signed header. The browser uses the unchanged URL but sends Content-Type application/octet-stream and receives SignatureDoesNotMatch. The URL is unexpired and authorization is otherwise valid. How should the developer correct the request?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Send the Content-Type header with the exact value used in signing."
+      },
+      {
+        "choiceId": "B",
+        "text": "Make the bucket public to bypass the signature validation."
+      },
+      {
+        "choiceId": "C",
+        "text": "Remove the signed query parameters from the URL before uploading."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use the same presigned PUT URL for a GET request instead."
+      }
+    ],
+    "explanation": "SigV4 signs the request components, including the signed header values. A presigned request using different header values does not match the signature. The browser must send the same signed Content-Type that the service used.",
+    "choiceExplanations": {
+      "A": "Matching the signed header restores consistency with the original signature.",
+      "B": "Public access changes do not correct a mismatching signed request.",
+      "C": "Removing the query parameters destroys the presigned authorization information.",
+      "D": "The HTTP method is part of the signed request and cannot be changed this way."
+    },
+    "practicalNote": "Treat the prescribed HTTP method and signed headers as part of the upload contract. Return the required headers to the authenticated client with the URL, and avoid logging the full URL or its signature. Inspect the actual request headers when diagnosing the error.\n\nUse an isolated test bucket to generate a short-lived presigned URL for a synthetic PDF. Send one upload using the expected Content-Type and another with a different value. Verify the matching request succeeds and the mismatching request is denied without changing public permissions.",
+    "officialDocs": [
+      {
+        "label": "S3 presigned URLs",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-068",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "An ingestion coordinator prepares encrypted data keys for downstream workers that perform local encryption later. The coordinator is allowed to request keys from a symmetric KMS key but must never receive plaintext data key material. Which KMS operation should the coordinator request?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Decrypt the KMS key ARN to obtain the plaintext key."
+      },
+      {
+        "choiceId": "B",
+        "text": "GenerateDataKey and store both returned forms in the job record."
+      },
+      {
+        "choiceId": "C",
+        "text": "Encrypt the job identifier and treat the ciphertext as a data key."
+      },
+      {
+        "choiceId": "D",
+        "text": "GenerateDataKeyWithoutPlaintext and store the encrypted data key."
+      }
+    ],
+    "explanation": "GenerateDataKeyWithoutPlaintext returns the encrypted form of a newly generated symmetric data key without its plaintext form. An authorized downstream worker can later decrypt the encrypted data key when it needs to perform local encryption.",
+    "choiceExplanations": {
+      "A": "A key ARN is an identifier, not a ciphertext containing cryptographic material.",
+      "B": "GenerateDataKey returns plaintext, violating the coordinator requirement.",
+      "C": "Encrypting a job ID produces ciphertext, not a generated symmetric data key.",
+      "D": "The operation returns a generated data key only in encrypted form, meeting the isolation requirement."
+    },
+    "practicalNote": "Separate key preparation from key use in the workload's authorization model. The coordinator should have only the required key-generation permission and should not be granted decryption unless separately needed. Store encrypted data keys together with the relevant job and encryption metadata.\n\nIn an isolated synthetic workflow, verify that key preparation returns no plaintext data key field. Pass only the encrypted key to an authorized downstream test worker, which can decrypt it and perform the intended local cryptographic operation. Confirm coordinator logs and job storage contain no plaintext key material.",
+    "officialDocs": [
+      {
+        "label": "KMS GenerateDataKeyWithoutPlaintext API",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_GenerateDataKeyWithoutPlaintext.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [
+      "kms"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-069",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "A credential rotation investigation requires an authorized support tool to inspect a secret's previous labeled version while the current version continues serving the application. Secrets Manager stores both AWSCURRENT and AWSPREVIOUS. The investigation must not change which version applications normally receive. Which request is appropriate?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Move AWSCURRENT to the earlier version before retrieving it."
+      },
+      {
+        "choiceId": "B",
+        "text": "Delete the current secret version and fetch the remaining value."
+      },
+      {
+        "choiceId": "C",
+        "text": "Call GetSecretValue with VersionStage set to AWSPREVIOUS."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create a new secret under the same name containing the previous value."
+      }
+    ],
+    "explanation": "GetSecretValue can select a version by its staging label. Requesting AWSPREVIOUS explicitly reads that labeled version without changing AWSCURRENT or altering which version ordinary application requests retrieve.",
+    "choiceExplanations": {
+      "A": "Moving the current label would change the application's version selection.",
+      "B": "Deleting a version is not required and would change secret state.",
+      "C": "The specified stage selects the previous labeled version without mutating the secret.",
+      "D": "Creating a secret is a write operation and does not read the existing version."
+    },
+    "practicalNote": "Treat staging labels as selection metadata rather than permission to collect secret values broadly. Restrict the diagnostic tool to the specific test secret and avoid writing the secret values to logs. Review the rotation timeline without changing labels during investigation.\n\nCreate two synthetic credential versions in an isolated test secret with current and previous labels. Read AWSPREVIOUS explicitly with the authorized tool, then issue a normal current-version read and confirm the label mapping and values were not changed by the investigation.",
+    "officialDocs": [
+      {
+        "label": "Secrets Manager versions and staging labels",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/whats-in-a-secret.html"
+      }
+    ],
+    "relatedServices": [
+      "secrets-manager"
+    ],
+    "relatedTerms": [
+      "secrets-manager"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "secrets-manager",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-070",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "A developer reviews a proposed identity policy for an application that should read one S3 prefix only. Its statement uses Effect Allow, NotAction s3:DeleteObject, and Resource *. The application has no other permissions. Which concern should the developer raise before deployment?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "NotAction automatically limits the statement to read-only S3 requests."
+      },
+      {
+        "choiceId": "B",
+        "text": "The statement grants applicable actions other than DeleteObject across the broad resource scope; replace it with explicit required actions and resources."
+      },
+      {
+        "choiceId": "C",
+        "text": "NotAction is equivalent to an explicit Deny of DeleteObject and all non-S3 actions."
+      },
+      {
+        "choiceId": "D",
+        "text": "Resource * limits the statement to resources the role already created."
+      }
+    ],
+    "explanation": "An Allow with NotAction matches applicable actions except those listed. With Resource *, the authorization scope is much broader than the one-prefix read requirement, so use a narrow explicit Allow rather than a broad complement.",
+    "choiceExplanations": {
+      "A": "NotAction excludes specified actions; it does not mean read-only.",
+      "B": "The complement can allow additional actions, so use explicit scoped permissions.",
+      "C": "The excluded action is not allowed by this statement, but NotAction with Allow is not an explicit Deny.",
+      "D": "Resource * does not limit actions to resources created by this role."
+    },
+    "practicalNote": "Identify whether a policy uses an explicit Action list or the complement of a list with NotAction. Read it together with Effect, Resource, and Condition. Review the actual required application operations, including relevant object and bucket ARN distinctions, and avoid authorizing unrelated services.\n\nUse a synthetic policy review or authorized isolated permission test to compare the overbroad proposal with a scoped read-only replacement. Check the intended read against the approved prefix and unrelated actions and resources. Never apply the broad policy to production to demonstrate the problem.",
+    "officialDocs": [
+      {
+        "label": "IAM NotAction policy element",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam",
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "iam",
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-071",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "A custom API accepts Cognito user pool access tokens. Its current middleware merely decodes the JWT and trusts its claims. The API must reject tampered tokens, expired tokens, and tokens issued for another application client. Which verification approach should the developer implement?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Validate the signature using trusted pool JWKS and verify issuer, expiration, token_use, and the expected client_id."
+      },
+      {
+        "choiceId": "B",
+        "text": "Check that the decoded token contains a username and allow the request."
+      },
+      {
+        "choiceId": "C",
+        "text": "Compare the JWT header's key ID with the application's public client identifier."
+      },
+      {
+        "choiceId": "D",
+        "text": "Accept all tokens with an expiration claim later than the current time."
+      }
+    ],
+    "explanation": "Decoding is not cryptographic verification. The API must verify the signature using trusted keys and validate the expected issuer, access token type, client identifier and validity period before accepting its claims.",
+    "choiceExplanations": {
+      "A": "These checks establish token integrity and expected issuer, client, type and time validity.",
+      "B": "An unverified username claim may have been altered by the sender.",
+      "C": "A signing key ID is not the application's client identifier.",
+      "D": "An attacker can fabricate an expiration claim in an unsigned or altered token."
+    },
+    "practicalNote": "Use a maintained JWT verification library and pin the expected Cognito user pool, client, and token type in trusted configuration. Cache public signing keys safely and refresh according to the library's key-rotation behavior. Enforce required authorization separately.\n\nTest with an authorized synthetic user token, an altered payload, an expired token, and a valid token issued for a different client. Verify only the intended token is accepted and that rejected requests do not return protected data or log the raw tokens.",
+    "officialDocs": [
+      {
+        "label": "Verifying Cognito JSON web tokens",
+        "url": "https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html"
+      }
+    ],
+    "relatedServices": [
+      "cognito"
+    ],
+    "relatedTerms": [
+      "cognito"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cognito",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-072",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "hard",
+    "question": "An S3 bucket sends object notifications directly to a Lambda Event Function in the same account. The function's resource policy must authorize notifications only from the specified bucket and its owner account. Its execution role needs GetObject on one input prefix only. Which TWO policy changes meet these requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Allow s3.amazonaws.com to invoke any function without a source condition."
+      },
+      {
+        "choiceId": "B",
+        "text": "Add s3:GetObject on all buckets to the function execution role."
+      },
+      {
+        "choiceId": "C",
+        "text": "Grant invocation to the S3 service principal with SourceArn and SourceAccount limited to the approved bucket and account."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use the S3 service principal as the trusted principal of the Lambda execution role."
+      },
+      {
+        "choiceId": "E",
+        "text": "Grant s3:GetObject only on the specified input object prefix in the execution role."
+      }
+    ],
+    "explanation": "The Lambda resource policy controls the S3 service's permission to invoke the function; source conditions guard against confused deputy and unexpected bucket reuse. The execution role controls the function's own outbound GetObject requests and should use the narrow object ARN scope.",
+    "choiceExplanations": {
+      "A": "An unrestricted service principal grant does not restrict the invocation source.",
+      "B": "All-bucket access exceeds the stated data permissions.",
+      "C": "Source ARN and account together constrain invocation to the approved resource and owner.",
+      "D": "The Lambda execution role must trust the Lambda service, not the event source.",
+      "E": "A prefix-specific object ARN limits the function's read permission to its input objects."
+    },
+    "practicalNote": "Separate the permission to invoke the function from the permissions used by its code. For direct notification, restrict the Lambda resource policy to the intended S3 service source, and scope the execution role to required object access. Record both policy surfaces for review.\n\nUse test buckets representing an approved and an unauthorized source, and verify only the approved source can trigger the designated function. From its test runtime, attempt reading an allowed synthetic input and a different prefix; check that only the intended object read succeeds.",
+    "officialDocs": [
+      {
+        "label": "Lambda resource-based policies",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html"
+      },
+      {
+        "label": "The confused deputy problem",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html"
+      },
+      {
+        "label": "Lambda execution role",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "lambda",
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam",
+      "lambda",
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "iam",
+      "lambda",
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-073",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "A build host uses aws ecr get-login-password in Tokyo to authenticate Docker to a private ECR registry. The same regional authorization token is reused to push to a Taipei registry, and authentication fails. The host role is authorized in Taipei. Which change addresses the regional token limitation?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Request a new regional ECR password in Taipei and authenticate Docker to the Taipei registry."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use the Tokyo regional password for every registry in the partition."
+      },
+      {
+        "choiceId": "C",
+        "text": "Add an unrelated S3 permission to the build host's role."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create a permanent IAM user password and pass it directly to Docker."
+      }
+    ],
+    "explanation": "An ECR regional token issued through GetAuthorizationToken or get-login-password is valid in the issuing Region for 12 hours. Obtain a token in the destination Region; it does not add permissions beyond those of the authorized caller.",
+    "choiceExplanations": {
+      "A": "A Taipei-issued regional token matches the destination registry Region.",
+      "B": "Regional ECR authorization tokens do not have partition-wide Region scope.",
+      "C": "S3 access is unrelated to the ECR regional authentication limitation.",
+      "D": "A permanent IAM user password is not Docker registry authorization."
+    },
+    "practicalNote": "Distinguish ECR regional tokens from global tokens, which use a different API and permission model. Record the target registry account and Region in the build configuration and retrieve regional credentials for that destination as needed. Do not display passwords or tokens in logs.\n\nIn a deliberately isolated test workflow, use regional authorization in an approved source and a separate approved destination Region. Verify that the destination requires correctly scoped regional authentication rather than relying on the other Region's token. Preserve the existing role and repository permissions.",
+    "officialDocs": [
+      {
+        "label": "ECR private registry authentication",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/registry_auth.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr"
+    ],
+    "relatedTerms": [
+      "ecr"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecr",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-074",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "A company already has an external text generation service and cannot replace that model. Its backend must inspect generated text with a configured Amazon Bedrock Guardrail before showing it to users, without invoking a Bedrock foundation model. Which implementation meets the requirement?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Invoke a Bedrock foundation model again for every externally generated response."
+      },
+      {
+        "choiceId": "B",
+        "text": "Attach the external service to a Cognito identity pool to obtain filtering."
+      },
+      {
+        "choiceId": "C",
+        "text": "Call ApplyGuardrail on the generated text with the appropriate OUTPUT source and handle interventions."
+      },
+      {
+        "choiceId": "D",
+        "text": "Send only the user's request to the original model and assume its output is safe."
+      }
+    ],
+    "explanation": "ApplyGuardrail evaluates supplied text against the configured guardrail independently of foundation model inference. Select OUTPUT for the generated text and use the evaluation result before delivering the response to users.",
+    "choiceExplanations": {
+      "A": "Invoking another foundation model is not required for independent assessment.",
+      "B": "An identity pool provides AWS credentials and does not assess generated text.",
+      "C": "ApplyGuardrail can evaluate the output without invoking another foundation model.",
+      "D": "Input-only processing does not establish the safety of generated output."
+    },
+    "practicalNote": "Keep generation and independent policy evaluation separate. Use an approved guardrail identifier and version, pass the generated text as output, and define the application behavior on intervention or evaluation failure. A service error must not silently become permission to send unchecked text.\n\nUse synthetic permitted and policy-violating responses supplied by a mock generator, with no extra inference call. Ensure that only eligible output reaches the client, that configured interventions are handled, and that guardrail errors are represented by an explicit safe failure.",
+    "officialDocs": [
+      {
+        "label": "Bedrock ApplyGuardrail API",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html"
+      }
+    ],
+    "relatedServices": [
+      "bedrock"
+    ],
+    "relatedTerms": [
+      "bedrock"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "bedrock",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-075",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "A Lambda API handles customer records. The team needs request identifiers and non-sensitive outcomes for troubleshooting, but prohibits raw customer details from ever being ingested into CloudWatch Logs. A developer proposes relying on a log-group data protection policy after logging complete requests. Which modification actually meets the ingestion restriction?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Retain complete request bodies and give analysts permission to unmask all fields."
+      },
+      {
+        "choiceId": "B",
+        "text": "Set the log group's retention period to one day."
+      },
+      {
+        "choiceId": "C",
+        "text": "Apply a data protection masking policy to full request bodies without changing the logger."
+      },
+      {
+        "choiceId": "D",
+        "text": "Log only explicitly allowed diagnostic fields and remove sensitive content before emitting logs."
+      }
+    ],
+    "explanation": "CloudWatch Logs data protection can mask sensitive ingested data, but masking does not mean the raw data was never ingested. A strict non-ingestion requirement requires preventing sensitive payloads from being emitted in the first place.",
+    "choiceExplanations": {
+      "A": "Granting unmask access allows sensitive values to be viewed and does not prevent ingestion.",
+      "B": "Short retention removes data later rather than preventing its ingestion.",
+      "C": "Masking ingested values does not meet a requirement that they never be logged.",
+      "D": "Sanitizing and restricting fields before emission directly prevents the disallowed data from entering logs."
+    },
+    "practicalNote": "Define a diagnostic log schema using an allowlist of fields such as a synthetic request ID, outcome and sanitized error classification. Review error serialization and third-party middleware as well, since exception logging can include content you did not explicitly log.\n\nFeed the logger a synthetic request containing marker values representing sensitive fields and inspect the actual emitted records. Verify the markers are absent while diagnostic identifiers remain useful, then exercise errors and retries to check these paths do not emit the disallowed payload.",
+    "officialDocs": [
+      {
+        "label": "CloudWatch Logs sensitive data masking",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-076",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "An uploader calls PutObject with the public-read canned ACL. The destination S3 general purpose bucket uses Bucket owner enforced Object Ownership and the caller already has permission to put the object. The upload fails with AccessControlListNotSupported. The bucket must remain private and keep ACLs disabled. What should the developer change?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Enable an ACL ownership mode and retain the public-read setting."
+      },
+      {
+        "choiceId": "B",
+        "text": "Remove the ACL parameter from the uploader and rely on the approved policies."
+      },
+      {
+        "choiceId": "C",
+        "text": "Make the bucket public so that S3 accepts the canned ACL."
+      },
+      {
+        "choiceId": "D",
+        "text": "Add PutObjectAcl permission and keep sending public-read."
+      }
+    ],
+    "explanation": "With Bucket owner enforced, ACLs are disabled and unsupported ACL requests are rejected. Omitting the ACL from PutObject allows uploads governed by bucket and IAM policies while preserving the private ownership configuration.",
+    "choiceExplanations": {
+      "A": "Enabling ACLs violates the required ownership configuration.",
+      "B": "Removing the unsupported ACL permits policy-based uploads without changing bucket settings.",
+      "C": "Making the bucket public violates the privacy requirement and does not restore disabled ACLs.",
+      "D": "Additional permission does not make the unsupported ACL operation compatible."
+    },
+    "practicalNote": "Audit old SDK upload helpers for ACL fields that may have been added by default. With ACLs disabled, manage authorization through the relevant resource and identity policies instead. Confirm the required write permission remains restricted to the correct bucket and object path.\n\nIn an isolated bucket with Bucket owner enforced and private access, submit a synthetic object with the old ACL setting, then repeat with no ACL parameter. Verify the latter succeeds and that anonymous access remains denied. Preserve the ownership and public-access settings throughout the test.",
+    "officialDocs": [
+      {
+        "label": "S3 Object Ownership and ACLs",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-077",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "A temporary processing worker was allowed to use a symmetric KMS key through a narrowly scoped grant. The worker has completed its task. The key owner must remove that specific delegated permission without disabling the key or affecting other grants. Assuming the owner is authorized, which operation should be performed?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Revoke the specific grant using its grant ID and KMS key identifier."
+      },
+      {
+        "choiceId": "B",
+        "text": "Schedule the KMS key for deletion to invalidate the worker's permission."
+      },
+      {
+        "choiceId": "C",
+        "text": "Disable the KMS key until the next worker starts."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create another grant with a broader operation list for the same worker."
+      }
+    ],
+    "explanation": "Revoking a particular KMS grant removes the permission that the grant conveys without deleting or disabling the key. The operation targets the grant identifier, so other key users need not lose access due to a key-wide change.",
+    "choiceExplanations": {
+      "A": "RevokeGrant targets the specific delegated permission using the grant ID.",
+      "B": "Scheduling deletion affects the key and its other users, not only this grant.",
+      "C": "Disabling the key blocks its use more broadly than required.",
+      "D": "Adding a broader grant does not remove the existing delegated permission."
+    },
+    "practicalNote": "Record the key and grant ID in the temporary job lifecycle so the grant can be identified precisely when it is no longer needed. Review whether other policies independently authorize the grantee; revoking one grant is not equivalent to removing every possible permission.\n\nUse an isolated key and test grantee, confirm the narrow grant permits the intended synthetic operation, then revoke that grant and allow for eventual consistency. Verify that the grantee no longer succeeds through the grant and that a separately authorized test principal retains its intended access.",
+    "officialDocs": [
+      {
+        "label": "KMS grants",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/grants.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [
+      "kms"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-078",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "hard",
+    "question": "An application role in the same AWS account needs to invoke only the prod alias of a Lambda function. The function code reads one DynamoDB table. Neither caller nor function currently has the required permissions, and no other applicable policy grants them or denies the proposed actions. Which TWO grants implement least privilege?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Allow dynamodb:GetItem on the table in the caller role because it starts the function."
+      },
+      {
+        "choiceId": "B",
+        "text": "Allow lambda:InvokeFunction on the prod alias ARN in the application caller role."
+      },
+      {
+        "choiceId": "C",
+        "text": "Grant the application caller role lambda:* on all functions and aliases."
+      },
+      {
+        "choiceId": "D",
+        "text": "Allow dynamodb:GetItem on the specified table ARN in the function's execution role."
+      },
+      {
+        "choiceId": "E",
+        "text": "Add lambda:InvokeFunction on all functions to the execution role and leave the caller unchanged."
+      }
+    ],
+    "explanation": "The caller's identity policy must authorize invocation of the specific alias; the function's code uses its own execution role to access DynamoDB. Scope each permission to the requested action and resource rather than granting data access to the caller or broad invocation rights to the function.",
+    "choiceExplanations": {
+      "A": "The caller does not need direct DynamoDB access to invoke the function.",
+      "B": "The alias-qualified ARN limits the caller to the intended invocation target.",
+      "C": "All Lambda actions and aliases exceed the specific invocation requirement.",
+      "D": "The execution role supplies the credentials for the function's GetItem requests.",
+      "E": "Granting invocation rights to the execution role does not authorize the caller's invocation."
+    },
+    "practicalNote": "Identify which principal signs each API request. The application signs InvokeFunction, whereas the Lambda runtime uses the execution role when its code reads DynamoDB. Keep their policy documents separate and avoid assuming that the caller's data permissions are inherited by the function.\n\nUse synthetic resources to verify the application can invoke the production-like test alias but not another alias, and the function can read its intended table but not an unrelated table. Confirm both policies remain scoped and no direct table-read permission is unnecessarily granted to the caller.",
+    "officialDocs": [
+      {
+        "label": "Lambda policy resources and conditions",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-api-permissions-ref.html"
+      },
+      {
+        "label": "Lambda execution role",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "iam",
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "iam",
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "iam",
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-079",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "A test harness currently invokes a Lambda function by its unqualified name. Developers continue modifying the unpublished function during the test week. The acceptance test must always run an already published, immutable version 12, even when the working configuration changes. How should the harness invoke the function?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Invoke the unqualified function name and assume it selects version 12."
+      },
+      {
+        "choiceId": "B",
+        "text": "Invoke the $LATEST qualifier because published versions overwrite it."
+      },
+      {
+        "choiceId": "C",
+        "text": "Invoke the function specifying version 12 as the qualifier."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create a new function alias and automatically repoint it after every edit."
+      }
+    ],
+    "explanation": "A published Lambda version represents a fixed snapshot that can be invoked directly using its version qualifier. An unqualified invocation selects the unpublished version, and a mutable alias may be repointed, so neither guarantees version 12.",
+    "choiceExplanations": {
+      "A": "The unqualified name invokes the unpublished version, not a fixed numbered version.",
+      "B": "$LATEST identifies the mutable unpublished version.",
+      "C": "A numbered qualifier explicitly selects the required published snapshot.",
+      "D": "An automatically repointed alias changes which version is exercised."
+    },
+    "practicalNote": "Record the numbered version tested and its relevant artifact identification in acceptance evidence. A friendly alias is useful for normal traffic but can change over time, so preserve the resolved published version when reproducibility matters.\n\nPrepare a synthetic test function with two different observable responses in a published version and the working version. Invoke both by their identifiers and confirm that a subsequent edit to the working function does not change the numbered version's test response.",
+    "officialDocs": [
+      {
+        "label": "Lambda function versions",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-080",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "An AWS CodeBuild build phase creates temporary synthetic fixture files and runs validation. Cleanup must still run if a validation command in that same phase fails, but the build must continue to report the validation failure. Which buildspec approach meets both requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Append cleanup with && after the validation command and ignore failures."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use a success-only external deployment action to remove the fixture files."
+      },
+      {
+        "choiceId": "C",
+        "text": "Append || true to every validation command so the cleanup always runs."
+      },
+      {
+        "choiceId": "D",
+        "text": "Place the cleanup command in the phase's finally block and preserve validation failures."
+      }
+    ],
+    "explanation": "A CodeBuild buildspec phase supports a finally block that runs after its commands, including when a command fails. Keeping the validation failure intact enables cleanup without transforming a failing validation into a successful phase.",
+    "choiceExplanations": {
+      "A": "A command joined by && will not run after a failed validation command.",
+      "B": "A success-only action does not reliably handle the failed phase.",
+      "C": "Suppressing command failures incorrectly changes the build result.",
+      "D": "The finally block runs cleanup without requiring suppression of validation failures."
+    },
+    "practicalNote": "Keep cleanup commands narrow and safe, including checks that they target only the synthetic temporary paths created by the build. A cleanup step should not suppress test failures or modify persistent artifacts. Treat cleanup errors as their own diagnostic outcome.\n\nRun a test build with a deliberate validation failure after creating a harmless temporary fixture. Confirm the finally block executes and the fixture is removed, while CodeBuild still reports the validation phase as failed. Then run the success case to verify cleanup also occurs normally.",
+    "officialDocs": [
+      {
+        "label": "CodeBuild buildspec reference",
+        "url": "https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html"
+      }
+    ],
+    "relatedServices": [
+      "codebuild"
+    ],
+    "relatedTerms": [
+      "codebuild"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codebuild",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-081",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "A CloudFormation template creates a test application endpoint with an environment-specific generated address. The deployment pipeline must pass the created endpoint to its integration tests without hardcoding a physical address or parsing the console screen. Which template and pipeline approach is appropriate?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Define an Outputs value for the endpoint and read the stack output in the pipeline."
+      },
+      {
+        "choiceId": "B",
+        "text": "Place the endpoint in a CloudFormation Metadata value before resources are created."
+      },
+      {
+        "choiceId": "C",
+        "text": "Hardcode the endpoint in the test source code and redeploy the tests per environment."
+      },
+      {
+        "choiceId": "D",
+        "text": "Export an application password alongside the endpoint and use it as the test configuration."
+      }
+    ],
+    "explanation": "CloudFormation stack outputs expose values produced by deployed resources. The pipeline can retrieve the output of the specific test stack and pass it to its integration tests without hardcoding a physical endpoint.",
+    "choiceExplanations": {
+      "A": "Outputs expose the actual deployed resource value to automation.",
+      "B": "Metadata is not a reliable way to return a generated deployment value.",
+      "C": "Hardcoding addresses couples test code to one physical environment.",
+      "D": "Including a secret in stack outputs risks disclosure and is unnecessary."
+    },
+    "practicalNote": "Give the output a stable logical name and retrieve it from the deployment's specific stack only after the stack has reached the expected successful state. The output should contain a non-sensitive endpoint, not credentials or other secrets. Keep test and production stack identifiers separate.\n\nCreate two isolated synthetic test deployments with distinct endpoint outputs. Run the same integration test harness using each stack's returned value and verify requests target the corresponding test deployment instead of a fixed address or the other environment.",
+    "officialDocs": [
+      {
+        "label": "CloudFormation Outputs",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/outputs-section-structure.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-082",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "An API Gateway REST API uses the same deployment in test and production stages. The integration is an HTTP backend whose host must differ by stage, and neither stage may call the other environment. The team wants to configure this non-secret host value without rebuilding the API definition. Which feature is suitable?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Set API keys to the two backend host names."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use a stage variable referenced in the integration endpoint configuration."
+      },
+      {
+        "choiceId": "C",
+        "text": "Put the host name in a path parameter supplied by every external caller."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create a different CloudWatch log group and use its name as the integration URI."
+      }
+    ],
+    "explanation": "REST API stage variables can provide environment-specific non-secret configuration used in supported integration endpoint expressions. They let stages use different backend hosts while retaining the shared API deployment definition.",
+    "choiceExplanations": {
+      "A": "API keys do not select the backend host by stage.",
+      "B": "Stage variables supply the environment-specific integration value.",
+      "C": "Caller-supplied host selection violates the requirement to separate environments.",
+      "D": "Log group names identify logging destinations rather than the integration endpoint."
+    },
+    "practicalNote": "Treat the backend host as trusted stage configuration rather than a value controlled by public request parameters. Verify each stage's variable and integration URI together, and avoid storing secrets in stage variables. Ensure permissions and network access align with the intended environment.\n\nUse two synthetic HTTP backends that return distinct environment identifiers. Call each stage through its test URL and compare the result with the corresponding identifier. A missing or incorrect stage variable should be detected in deployment validation instead of sending traffic to the wrong environment.",
+    "officialDocs": [
+      {
+        "label": "REST API stage variables",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/stage-variables.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "api-gateway"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-083",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "hard",
+    "question": "A team wants to configure a Lambda weighted alias to send 10 percent of requests to a second version of the same function. Both versions are already published, but the new version has a different execution role and a different dead-letter queue configuration. The alias update fails. Which TWO version conditions must the team correct before retrying the alias configuration?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use the same execution role on the two versions, publishing a compatible replacement version as needed."
+      },
+      {
+        "choiceId": "B",
+        "text": "Direct the secondary weight to $LATEST instead of the published version."
+      },
+      {
+        "choiceId": "C",
+        "text": "Create a third weighted target to reconcile the incompatible versions."
+      },
+      {
+        "choiceId": "D",
+        "text": "Set both versions to return the same application response body in every case."
+      },
+      {
+        "choiceId": "E",
+        "text": "Use matching dead-letter queue configurations on both versions, or no dead-letter queue configuration."
+      }
+    ],
+    "explanation": "A weighted alias can distribute traffic between two published versions of the same function only when their execution roles and dead-letter queue configurations meet the documented matching requirements. Publishing a compatible second version avoids mutating the existing immutable version.",
+    "choiceExplanations": {
+      "A": "The versions must share the same execution role for weighted alias routing.",
+      "B": "A weighted alias cannot point to $LATEST.",
+      "C": "A weighted alias supports at most two versions, not three.",
+      "D": "Identical response contents are not a routing-configuration prerequisite.",
+      "E": "Their dead-letter queue configuration must match, or both must have no configuration."
+    },
+    "practicalNote": "Inspect both published versions before configuring traffic weights, including their role and queue settings. Published versions are immutable, so prepare a replacement candidate by configuring and publishing the intended version rather than attempting to modify an older version. Keep rollback version information.\n\nIn an isolated function, test the rejected incompatible configuration and then two compatible published versions. Confirm a weighted alias can be configured; perform representative invocations and check the executed version. At low request volume, actual routing percentages can differ from the configured weight.",
+    "officialDocs": [
+      {
+        "label": "Lambda weighted aliases",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuring-alias-routing.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-084",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "A CodePipeline execution has completed the first action of its test stage successfully, but the second independent action failed when a test dependency was temporarily unavailable. The dependency is now healthy. The execution is still eligible for retry and has not been superseded. Which operation retries the failed action without running the successful action again?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Start a completely new execution from its source stage."
+      },
+      {
+        "choiceId": "B",
+        "text": "Retry the failed stage from its first action."
+      },
+      {
+        "choiceId": "C",
+        "text": "Retry failed actions for the existing stage execution."
+      },
+      {
+        "choiceId": "D",
+        "text": "Skip the failed validation and mark the pipeline approved."
+      }
+    ],
+    "explanation": "CodePipeline supports retrying failed actions of an eligible stage execution rather than retrying all actions in the stage. This preserves the completed action scope and reruns the failed validation now that its dependency is healthy.",
+    "choiceExplanations": {
+      "A": "A new execution restarts processing instead of targeting the failed action.",
+      "B": "Retrying all stage actions would run the already successful action again.",
+      "C": "Retry failed actions specifically targets the failed part of the eligible stage execution.",
+      "D": "Skipping validation fails the requirement to verify the existing execution."
+    },
+    "practicalNote": "Record the failed execution ID and verify it is still eligible for retry, rather than selecting another concurrent or superseded execution. Inspect the failing action logs and ensure the transient test dependency is healthy before retrying the failed actions.\n\nIn an isolated synthetic pipeline, make one stage action succeed and the next fail due to a controlled test dependency. Recover the dependency and retry only failed actions. Check execution history to verify the first action was not rerun and the second actually passed before continuing.",
+    "officialDocs": [
+      {
+        "label": "CodePipeline stage retry",
+        "url": "https://docs.aws.amazon.com/codepipeline/latest/userguide/stage-retry.html"
+      }
+    ],
+    "relatedServices": [
+      "codepipeline"
+    ],
+    "relatedTerms": [
+      "codepipeline"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codepipeline",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-085",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "A Fargate service must deploy the exact private ECR container image that passed integration tests. The existing release tag can be moved by another authorized build after testing. The deployment team records the tested image manifest digest. Which task definition image reference reliably selects that exact artifact?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use the repository's latest tag."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use the release tag without recording the digest."
+      },
+      {
+        "choiceId": "C",
+        "text": "Use the ECR repository ARN without an image reference."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use the registry/repository@sha256:digest form with the recorded digest."
+      }
+    ],
+    "explanation": "An image digest identifies the tested image manifest independently of a mutable tag. An ECS task definition can specify a repository URI with an image digest, thereby selecting the exact tested artifact if it is still present and accessible.",
+    "choiceExplanations": {
+      "A": "The latest tag can identify a different image than the tested artifact.",
+      "B": "A mutable release tag may be moved to another manifest.",
+      "C": "The repository ARN does not specify the particular container image.",
+      "D": "The digest-qualified URI selects the recorded image manifest."
+    },
+    "practicalNote": "Capture the image digest as part of artifact provenance at the end of testing. Ensure the corresponding image remains available in the registry during deployment and rollback; recording a digest does not protect it from deletion by retention policies. Keep the task definition revision tied to the test evidence.\n\nIn a synthetic private repository, tag two images at different times and record the digest tested first. Prepare a test task revision with that digest and verify the deployed image matches the recorded manifest, even when the release tag has subsequently changed.",
+    "officialDocs": [
+      {
+        "label": "ECS Fargate task definition parameters",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr",
+      "ecs",
+      "fargate"
+    ],
+    "relatedTerms": [
+      "ecr",
+      "ecs",
+      "fargate"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecr",
+      "ecs",
+      "fargate",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-086",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "An Amazon ECS task runs a container that exposes a local application health endpoint. The service has no load balancer. The developer wants ECS to assess the container's application health by running a command inside the container. Where should the developer define the check?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "In an ALB target group's health check, without creating a load balancer."
+      },
+      {
+        "choiceId": "B",
+        "text": "In an Amazon EC2 instance status check for the underlying host."
+      },
+      {
+        "choiceId": "C",
+        "text": "In the ECS task definition container healthCheck configuration."
+      },
+      {
+        "choiceId": "D",
+        "text": "In the ECR repository image scanning configuration."
+      }
+    ],
+    "explanation": "ECS task definitions support container health-check commands executed inside the container. The configuration can evaluate the local application endpoint and report the container's health without using a load balancer or an underlying host status check.",
+    "choiceExplanations": {
+      "A": "A target group has no role here because the service does not use a load balancer.",
+      "B": "Host status does not directly check application health inside the container.",
+      "C": "Container healthCheck defines the command and relevant health timing settings.",
+      "D": "Image scanning assesses image findings, not live application health."
+    },
+    "practicalNote": "Choose a lightweight health command that exists in the image and tests an appropriate local endpoint. Configure timeout, interval, retries, and start period to match observed application behavior. Separate health failures from startup delays and avoid a check that causes unnecessary external side effects.\n\nStart an isolated synthetic test task and confirm its health status becomes healthy when the local application is available. Simulate an unavailable endpoint and verify the command fails and the health status reflects the configured checks, without introducing an ALB.",
+    "officialDocs": [
+      {
+        "label": "ECS container health checks",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/healthcheck.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs"
+    ],
+    "relatedTerms": [
+      "ecs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-087",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "A developer receives a CloudFormation YAML template from a code-generation tool. Before creating any stack resources, the developer must check whether CloudFormation recognizes the template syntax. The check must not be misrepresented as proof that a deployed application works. Which method should the developer use?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Run CloudFormation ValidateTemplate before later deployment and integration tests."
+      },
+      {
+        "choiceId": "B",
+        "text": "Create the production stack and check whether it eventually succeeds."
+      },
+      {
+        "choiceId": "C",
+        "text": "Run a test against a previously deployed stack using its existing endpoint."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use GetTemplate on an existing unrelated stack to validate the new local file."
+      }
+    ],
+    "explanation": "ValidateTemplate checks the template format before resources are created. It is a useful preliminary check, not a guarantee of resource-property validity, target environment availability, or working application behavior; later deployment and integration tests still matter.",
+    "choiceExplanations": {
+      "A": "This checks the supplied template without creating its resources.",
+      "B": "Creating production resources is outside the required preflight check.",
+      "C": "Testing an earlier deployment does not validate the new template syntax.",
+      "D": "GetTemplate retrieves an existing template and does not validate the new input."
+    },
+    "practicalNote": "Make syntax validation an early pipeline step before deployment operations. A syntactically valid template can still contain unsupported configurations or fail because of permissions, service limits, dependencies or resource availability; do not treat the syntax result as final approval.\n\nValidate one synthetic well-formed template and one intentionally malformed YAML fixture. Verify the malformed input is rejected. Then use a separately authorized isolated deployment and integration tests for application behavior, preserving the distinction between validation and actual deployment.",
+    "officialDocs": [
+      {
+        "label": "CloudFormation stack command examples and validation",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/service_code_examples.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-088",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "A CodeBuild project runs integration tests that generate JUnit XML results. Reviewers need individual test case counts and outcomes in the CodeBuild test reporting interface, while the build must still fail when the tests fail. Which configuration meets both requirements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Store only a plain text summary as the source artifact."
+      },
+      {
+        "choiceId": "B",
+        "text": "Append || true to the test command and publish a green build result."
+      },
+      {
+        "choiceId": "C",
+        "text": "Configure a buildspec reports section for the JUnit XML files and preserve the test command's failure status."
+      },
+      {
+        "choiceId": "D",
+        "text": "Disable test execution and manually enter the expected counts in build logs."
+      }
+    ],
+    "explanation": "CodeBuild supports test report configuration in buildspec to collect supported report files such as JUnit XML. The original test command should still communicate a failure, so test visualization does not weaken the build's acceptance gate.",
+    "choiceExplanations": {
+      "A": "A plain text source artifact does not populate structured test reports.",
+      "B": "Suppressing test errors violates the required failure gate.",
+      "C": "The reports section collects structured results while the test failure remains meaningful.",
+      "D": "Manually written expectations do not represent actual test execution results."
+    },
+    "practicalNote": "Configure the test runner to produce report files in a known test output directory even when assertions fail. Set the correct report format and file paths. A test report assists review; it is not a replacement for the build command exit status or acceptance criteria.\n\nRun a synthetic project with one passing case and one deliberately failing case. Verify the report contains both outcomes and the CodeBuild execution is failed as required. Then repair the test fixture and verify the resulting report and build outcome both indicate success.",
+    "officialDocs": [
+      {
+        "label": "CodeBuild test reports",
+        "url": "https://docs.aws.amazon.com/codebuild/latest/userguide/test-reporting.html"
+      }
+    ],
+    "relatedServices": [
+      "codebuild"
+    ],
+    "relatedTerms": [
+      "codebuild"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codebuild",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-089",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "hard",
+    "question": "A CloudFormation template deploys the same application in test and production. Production requires an extra audit resource, but the test deployment must not create it. Another resource has an optional property referencing that audit resource, which must be absent in test. Which TWO template mechanisms meet the requirements without maintaining separate templates?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Create the audit resource unconditionally and delete it manually after every test deployment."
+      },
+      {
+        "choiceId": "B",
+        "text": "Define a condition driven by an environment parameter and apply it to the audit resource."
+      },
+      {
+        "choiceId": "C",
+        "text": "Hardcode an arbitrary audit resource identifier in the test environment."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use Fn::If with AWS::NoValue to remove the optional reference when the condition is false."
+      },
+      {
+        "choiceId": "E",
+        "text": "Put both versions of the template in Metadata and let CloudFormation choose automatically."
+      }
+    ],
+    "explanation": "CloudFormation conditions control whether a resource is created. Fn::If can use AWS::NoValue to omit an optional property in the false branch, preventing the test resource configuration from referencing an audit resource that was not created.",
+    "choiceExplanations": {
+      "A": "Manual deletion creates the prohibited resource and causes configuration drift.",
+      "B": "The condition explicitly controls resource creation per environment.",
+      "C": "A made-up identifier does not create a valid dependency.",
+      "D": "Omitting the optional property on the false branch removes the unavailable reference.",
+      "E": "Metadata does not automatically select alternate template resources."
+    },
+    "practicalNote": "Centralize environment-dependent behavior with a clearly documented parameter and condition. Inspect conditional references as well as the resources themselves; a missing dependency can invalidate a deployment if the property still references a resource omitted by a condition.\n\nGenerate change sets for isolated test-like and production-like stacks using synthetic configuration. Verify the optional audit resource and reference are absent in the test-like configuration and present in the other approved test configuration. Apply real changes only after separate review.",
+    "officialDocs": [
+      {
+        "label": "CloudFormation Conditions",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/conditions-section-structure.html"
+      },
+      {
+        "label": "CloudFormation condition functions",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/intrinsic-function-reference-conditions.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-090",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "easy",
+    "question": "An existing application writes structured error events to CloudWatch Logs but cannot be redeployed this week. The monitoring team needs a numeric count from newly ingested log events whose errorCode equals a particular value. Historical counting is not required. Which CloudWatch feature provides this without changing application code?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Set the log group retention to one day."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use the alarm history as the source of application error events."
+      },
+      {
+        "choiceId": "C",
+        "text": "Create a metric filter matching the specified errorCode and publishing value 1."
+      },
+      {
+        "choiceId": "D",
+        "text": "Create a dashboard text panel containing a fixed count."
+      }
+    ],
+    "explanation": "A CloudWatch Logs metric filter matches incoming log events and transforms matching values into CloudWatch metric data. The specified filter can emit one count for each matching new event without modifying the application.",
+    "choiceExplanations": {
+      "A": "Retention determines how long logs are kept, not how matching events generate metrics.",
+      "B": "Alarm history does not contain all application error events.",
+      "C": "A matching metric filter can publish a count from newly received logs.",
+      "D": "A fixed dashboard value is not derived from incoming application errors."
+    },
+    "practicalNote": "Define and test the JSON filter pattern against representative synthetic events before applying it. Select an appropriate metric namespace and name, and avoid high-cardinality identifiers as dimensions. Metric filters do not count old logs retroactively.\n\nIn a test log group, submit two synthetic records with the selected error code and one with a different code after configuring the filter. Verify the expected metric sum and configure an alarm only after the metric behavior is confirmed.",
+    "officialDocs": [
+      {
+        "label": "CloudWatch Logs metric filters",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-091",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "A Lambda function returns normal responses whenever its handler starts, but clients sometimes receive throttling responses during bursts. The developer must distinguish rejected invocation requests from handler execution errors using CloudWatch metrics. Which metrics should the developer examine together?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Duration and IteratorAge only."
+      },
+      {
+        "choiceId": "B",
+        "text": "Throttles, ConcurrentExecutions, and Errors."
+      },
+      {
+        "choiceId": "C",
+        "text": "Invocations and memory allocation configuration only."
+      },
+      {
+        "choiceId": "D",
+        "text": "Log group retention and the number of stored log streams."
+      }
+    ],
+    "explanation": "Throttles counts requests rejected because of invocation limits; ConcurrentExecutions provides concurrent usage context, and Errors addresses failures during invocations. Comparing these signals helps distinguish capacity rejection from failures in the handler.",
+    "choiceExplanations": {
+      "A": "Duration and iterator age do not directly identify rejected invocation requests.",
+      "B": "These metrics distinguish throttled requests and executed function errors with concurrency context.",
+      "C": "Invocation counts and configured memory do not directly show rejected requests.",
+      "D": "Log retention and stream counts are unrelated to invocation throttling."
+    },
+    "practicalNote": "Check metrics for the specific function or relevant resource dimensions and align their time ranges. Compare concurrency utilization with applicable limits and distinguish throttled requests that never reached the code from errors after invocation. Do not automatically increase concurrency when downstream systems have lower capacity.\n\nIn an isolated load test using an approved limit, compare a controlled throttled burst with a separate handler that deliberately returns errors. Verify the metric patterns differ and correlate them with client responses before recommending a capacity change.",
+    "officialDocs": [
+      {
+        "label": "Lambda CloudWatch metric types",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-092",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "A developer is comparing two DynamoDB Query access paths against a provisioned table and its global secondary index. The application already receives the correct results, but the team must determine which table or index consumes read capacity for each request. Which request option provides the relevant per-resource measurements?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Set Limit to one and infer capacity based only on the returned item count."
+      },
+      {
+        "choiceId": "B",
+        "text": "Set ConsistentRead to true on every Query including the GSI."
+      },
+      {
+        "choiceId": "C",
+        "text": "Enable a FilterExpression and assume all filtered items consume no capacity."
+      },
+      {
+        "choiceId": "D",
+        "text": "Set ReturnConsumedCapacity to INDEXES and inspect the response metadata."
+      }
+    ],
+    "explanation": "ReturnConsumedCapacity set to INDEXES returns aggregate consumed capacity along with details for the table and accessed indexes. This allows a developer to compare actual per-request consumption without relying on returned item counts alone.",
+    "choiceExplanations": {
+      "A": "Returned item counts do not directly describe the size of items read or capacity consumed.",
+      "B": "Global secondary index queries do not support strongly consistent reads.",
+      "C": "Post-read filtering does not eliminate capacity used to read the evaluated items.",
+      "D": "INDEXES provides the required table and index capacity breakdown."
+    },
+    "practicalNote": "For capacity comparisons, record the exact request parameters, consistency mode, and table or index name. Use an equivalent synthetic data set and compare like-for-like requests, recording the consumed capacity response rather than assuming fewer returned attributes always reduce consumption.\n\nRun representative test queries against the intended table and GSI separately with ReturnConsumedCapacity enabled at INDEXES. Inspect the table/index breakdown and compare it with CloudWatch trends over a controlled test period before proposing capacity adjustments.",
+    "officialDocs": [
+      {
+        "label": "DynamoDB Query consumed capacity",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Other.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "dynamodb-base-table-vs-lsi-vs-gsi"
+    ],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-093",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "An SQS standard queue buffers video metadata jobs. The number of visible messages remains roughly unchanged during an incident, but support reports that some jobs wait much longer before processing. The team needs a CloudWatch metric indicating the approximate longest outstanding message age, rather than only a count. Which metric is most useful?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ApproximateAgeOfOldestMessage."
+      },
+      {
+        "choiceId": "B",
+        "text": "NumberOfEmptyReceives."
+      },
+      {
+        "choiceId": "C",
+        "text": "NumberOfMessagesSent."
+      },
+      {
+        "choiceId": "D",
+        "text": "SentMessageSize."
+      }
+    ],
+    "explanation": "ApproximateAgeOfOldestMessage represents the approximate age of an eligible oldest non-deleted message, with documented queue-specific behavior. It is a useful delay signal alongside counts, although not an exact per-job latency measurement.",
+    "choiceExplanations": {
+      "A": "This metric provides the approximate oldest outstanding message age signal.",
+      "B": "Empty receives describe unsuccessful receive attempts, not time already spent waiting.",
+      "C": "Messages sent counts incoming messages, not the oldest message's age.",
+      "D": "Message size measures bytes, not the duration of queue delay."
+    },
+    "practicalNote": "Track age and backlog together, and check the metric's documented limitations, including the treatment of repeatedly received messages and dead-letter transfers. Do not use a single approximate queue metric as an exact latency measurement for every job.\n\nIn an isolated queue with synthetic jobs, pause the test consumer temporarily without deleting the jobs. Observe the age metric across the test interval and then resume processing. Compare the metric with application timestamps to understand the waiting-time signal.",
+    "officialDocs": [
+      {
+        "label": "SQS CloudWatch metrics",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "sqs",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-094",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "A Lambda file-processing function intermittently terminates while handling large files. Errors increase, but the team has not established whether memory pressure or elapsed time is the cause. Before changing production configuration, the developer must collect evidence and use controlled comparisons. Which TWO measures are appropriate?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Assume all errors are caused by memory and increase production memory immediately."
+      },
+      {
+        "choiceId": "B",
+        "text": "Inspect CloudWatch Logs REPORT fields, including duration and maximum memory used, together with relevant error logs."
+      },
+      {
+        "choiceId": "C",
+        "text": "Raise both timeout and memory in production simultaneously without preserving the baseline."
+      },
+      {
+        "choiceId": "D",
+        "text": "Use only the number of invocations as proof that memory is exhausted."
+      },
+      {
+        "choiceId": "E",
+        "text": "Run representative tests in an isolated environment, varying one configuration at a time and comparing results."
+      }
+    ],
+    "explanation": "Lambda REPORT data exposes duration and observed memory usage, useful with error evidence for diagnosis. Controlled tests with representative inputs and one configuration change at a time help identify the cause without conflating variables or risking a speculative production change.",
+    "choiceExplanations": {
+      "A": "Increased memory may help some failures, but the unverified cause does not justify an immediate production change.",
+      "B": "Duration, memory usage and errors provide evidence to distinguish failure patterns.",
+      "C": "Changing both variables obscures which one affected the observed outcome.",
+      "D": "Invocation count alone does not establish memory exhaustion.",
+      "E": "Controlled tests establish reproducible evidence before recommending a configuration change."
+    },
+    "practicalNote": "Record the exact input size, memory configuration, timeout, and execution conditions for each representative test. Inspect the relevant REPORT entries and application error evidence, including whether the failure is a timeout or a runtime issue. Compare like-for-like samples.\n\nUse synthetic large and small files in an isolated function. Establish baseline measurements, vary one parameter at a time within authorized limits, and record duration, maximum memory and actual outcomes. Recommend a change only after evidence supports it.",
+    "officialDocs": [
+      {
+        "label": "Lambda REPORT and performance testing",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-095",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "Clients of a REST API sometimes receive 429 responses and sometimes 5xx responses. The team needs to distinguish API-facing response status from errors reported by the Lambda integration during a specific time range. It has approved access logging without recording request bodies. Which logging approach provides the useful evidence?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Log only the full incoming request body for every caller."
+      },
+      {
+        "choiceId": "B",
+        "text": "Record only the Lambda invocation duration without API request identifiers."
+      },
+      {
+        "choiceId": "C",
+        "text": "Include API request identifiers, response status, and relevant integration status or error fields in structured access logs."
+      },
+      {
+        "choiceId": "D",
+        "text": "Increase the API stage cache TTL and use the cache size to explain both failure types."
+      }
+    ],
+    "explanation": "Structured access logs can associate request identifiers with client-visible status and available integration status or error context. This allows the team to distinguish requests rejected at the API layer from backend-related failures, while avoiding unnecessary logging of sensitive payloads.",
+    "choiceExplanations": {
+      "A": "Full request bodies are unnecessary and may include sensitive data.",
+      "B": "Duration alone cannot identify API-visible status or correlate a specific request.",
+      "C": "The access log fields provide request-level evidence for the response and integration.",
+      "D": "Cache size does not identify the origin of a 429 or 5xx response."
+    },
+    "practicalNote": "Design the access log format to include request and extended request identifiers where applicable, response status, and supported integration fields. Certain API-layer rejections may have no integration status because the backend never ran. Correlate with application logs without assuming the API and Lambda request IDs are identical.\n\nIn an isolated test stage, generate one controlled request rejection and one backend failure. Inspect their structured log records and validate that the visible response status and integration context identify the different failure paths without capturing raw request bodies.",
+    "officialDocs": [
+      {
+        "label": "API Gateway REST API access logs",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-logging.html"
+      },
+      {
+        "label": "API Gateway access logging variables",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-variables-for-access-logging.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway",
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway",
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "cloudwatch",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-096",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "easy",
+    "question": "A developer calls S3 GetObject for a key that may not exist in a private general purpose bucket. The role has permission to read that key if it exists, but lacks s3:ListBucket. The service returns 403. No other evidence is available. What should the developer conclude?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "The key definitely exists because S3 never returns 403 for missing keys."
+      },
+      {
+        "choiceId": "B",
+        "text": "A missing key can produce 403 without ListBucket permission; the response alone does not establish existence."
+      },
+      {
+        "choiceId": "C",
+        "text": "The key must be in a noncurrent version because 403 identifies version history."
+      },
+      {
+        "choiceId": "D",
+        "text": "S3 automatically exposes missing keys to every authenticated caller."
+      }
+    ],
+    "explanation": "For GetObject against a nonexistent key, S3 can return 403 rather than 404 if the caller lacks s3:ListBucket. The response alone cannot reliably distinguish a missing object from forbidden access under the given conditions.",
+    "choiceExplanations": {
+      "A": "S3 can return 403 for a missing key when listing is not permitted.",
+      "B": "This explains why existence cannot be determined from that response alone.",
+      "C": "A 403 response does not identify an object's version history.",
+      "D": "Authentication does not imply listing or revealing missing keys."
+    },
+    "practicalNote": "Do not broaden a role's permissions just to distinguish missing data from an authorization failure unless the application is explicitly allowed to learn that information. Handle the ambiguous status appropriately and use authorized diagnostic access only in a permitted environment.\n\nPrepare synthetic existing and absent keys in an isolated private bucket. Compare GetObject responses from a test role without listing permission and a separately authorized diagnostic role. Record the observed status differences without making the bucket public or changing production policy.",
+    "officialDocs": [
+      {
+        "label": "S3 GetObject API",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-097",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "A service publishes a custom CloudWatch metric named JobsCompleted with dimensions Environment=test and WorkerType=thumbnail. A developer queries the correct namespace and metric name but supplies only Environment=test, and receives no data from the metric. No other aggregation has been published. What should the developer change?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use an empty metric namespace so all namespaces are searched."
+      },
+      {
+        "choiceId": "B",
+        "text": "Increase the log group retention to recover missing metric points."
+      },
+      {
+        "choiceId": "C",
+        "text": "Replace the metric name with the name of an unrelated log stream."
+      },
+      {
+        "choiceId": "D",
+        "text": "Query with the exact published dimension combination including WorkerType=thumbnail."
+      }
+    ],
+    "explanation": "For custom CloudWatch metrics, each unique dimension combination represents a distinct metric. CloudWatch does not automatically aggregate across omitted dimensions for that custom metric, so the query must specify the published combination or use an explicitly designed aggregation.",
+    "choiceExplanations": {
+      "A": "An empty namespace does not identify the published custom metric.",
+      "B": "Log retention does not change the identity of a CloudWatch metric.",
+      "C": "A log stream name does not identify the published custom metric.",
+      "D": "The exact namespace, name and dimensions identify the specific metric series."
+    },
+    "practicalNote": "Document a metric's namespace, name, unit, dimensions and publication frequency as part of the instrumentation contract. Use stable dimension values that reflect actual monitoring needs and do not publish an unbounded set of identifiers. Design cross-dimension aggregates explicitly where required.\n\nPublish synthetic test points for two distinct worker types and query each exact series. Then query the incomplete dimension combination to confirm it does not implicitly return the two series combined. Verify a separately published aggregate if the dashboard requires one.",
+    "officialDocs": [
+      {
+        "label": "CloudWatch metrics and dimensions",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-098",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "A web application sends sampled traces to AWS X-Ray. A developer observes 20 error traces and proposes using that number as the total number of failed requests in a busy hour. The application already records an unsampled per-request failure counter in CloudWatch. How should the developer report failures accurately?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Use the error trace count as the exact total because X-Ray stores every request."
+      },
+      {
+        "choiceId": "B",
+        "text": "Use the CloudWatch failure counter for the total and sampled X-Ray traces to investigate individual failures."
+      },
+      {
+        "choiceId": "C",
+        "text": "Disable both metrics and tracing to prevent inconsistent data."
+      },
+      {
+        "choiceId": "D",
+        "text": "Multiply the error trace count by the current sampling rate without checking time or sampling rules."
+      }
+    ],
+    "explanation": "Sampled traces represent only selected requests and are useful for diagnosing request paths. The existing unsampled counter is the appropriate source for total failures; sampled traces cannot be treated as a complete event count.",
+    "choiceExplanations": {
+      "A": "Sampling means the trace set is not a complete record of all requests.",
+      "B": "Using the unsampled metric for counts and traces for diagnosis preserves both roles.",
+      "C": "Removing observability cannot improve the accuracy of the failure report.",
+      "D": "A calculation based on a single rate does not account for actual sampling decisions."
+    },
+    "practicalNote": "Define whether a reporting metric counts all events or only sampled telemetry, and align the metric and trace time ranges. Use traces to inspect the service path and contributing failures, and independently verify that the counter includes the request class of interest.\n\nRun a controlled synthetic traffic set containing a known number of failed requests. Compare the unsampled failure counter against that count while inspecting available sampled traces for failure causes. Verify the dashboard labels these two kinds of evidence separately.",
+    "officialDocs": [
+      {
+        "label": "AWS X-Ray sampling and concepts",
+        "url": "https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html"
+      }
+    ],
+    "relatedServices": [
+      "x-ray",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "x-ray",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "x-ray",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-099",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "A reporting application queries one DynamoDB partition using a FilterExpression on a nonkey attribute. One response contains no returned items but includes a nonempty LastEvaluatedKey. The application must retrieve every matching item from the partition, including any later pages. What should the developer do next?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Continue querying with LastEvaluatedKey as ExclusiveStartKey until that key is absent."
+      },
+      {
+        "choiceId": "B",
+        "text": "Stop because an empty returned item array proves there are no more matching items."
+      },
+      {
+        "choiceId": "C",
+        "text": "Repeat the original query indefinitely without setting ExclusiveStartKey."
+      },
+      {
+        "choiceId": "D",
+        "text": "Remove the partition key condition and use an unbounded Scan instead."
+      }
+    ],
+    "explanation": "A DynamoDB Query can evaluate a page of items that are all removed by its filter, yet return a LastEvaluatedKey. Pagination must continue with that key as ExclusiveStartKey, since an empty item array alone does not indicate the end.",
+    "choiceExplanations": {
+      "A": "The continuation key permits the application to evaluate subsequent pages.",
+      "B": "Filtering can empty a page even when unevaluated items remain.",
+      "C": "Repeating the first request does not advance the pagination position.",
+      "D": "An unbounded scan is unnecessary and changes the intended partition access pattern."
+    },
+    "practicalNote": "Implement pagination using the service-provided continuation state, not the number of filtered items returned. Keep the original criteria consistent across pages, accumulate matching records, and stop only when the service indicates the end. Consider the load of long-running queries.\n\nPrepare a synthetic partition in which the first page contains only excluded records and a later page contains matching records. Set a small page limit in the test; ensure the consumer continues after the empty page and returns all expected matches without looping over the first page.",
+    "officialDocs": [
+      {
+        "label": "DynamoDB Query pagination",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Pagination.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "dynamodb-base-table-vs-lsi-vs-gsi"
+    ],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-100",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "A Fargate service replaces tasks that stop shortly after a new release. Its desired task count is unchanged, and the developer needs to determine whether containers exit because of application startup failures or another task-level stop reason before changing capacity. The tasks publish logs to CloudWatch. Which TWO investigations provide the evidence?",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Increase the desired task count without inspecting stopped tasks."
+      },
+      {
+        "choiceId": "B",
+        "text": "Delete the previous working task definition immediately."
+      },
+      {
+        "choiceId": "C",
+        "text": "Inspect the stopped tasks' stop codes, stopped reasons, and container exit information."
+      },
+      {
+        "choiceId": "D",
+        "text": "Assume a successful image pull proves that the application started correctly."
+      },
+      {
+        "choiceId": "E",
+        "text": "Correlate stopped task identifiers and time windows with the corresponding container logs."
+      }
+    ],
+    "explanation": "Stopped task and container information identifies why ECS observed the task termination. Correlating those facts with application logs can distinguish startup failures and other termination reasons before recommending configuration or capacity changes.",
+    "choiceExplanations": {
+      "A": "Increasing desired capacity does not identify the reason tasks are stopping.",
+      "B": "Deleting a known working task definition destroys a useful rollback reference.",
+      "C": "The task-level and container-level termination information provides direct diagnostic evidence.",
+      "D": "An image pull can succeed even when the application later exits with an error.",
+      "E": "Application logs correlated to the stopped task can reveal the startup failure or other context."
+    },
+    "practicalNote": "When investigating deployments, identify the exact failed task, task definition revision, container, and timestamps. Review ECS stop reasons before changing desired count or replacing capacity. Correlate the matching CloudWatch log stream where configured and keep the known working revision available for recovery.\n\nIn an isolated synthetic service, deploy a controlled image that exits with a known startup error. Inspect the task stop information and corresponding log messages. Confirm the diagnosis describes the actual termination reason rather than attributing any replacement activity to insufficient capacity.",
+    "officialDocs": [
+      {
+        "label": "ECS stopped task errors",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html"
+      },
+      {
+        "label": "ECS logs to CloudWatch",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/specify-log-config.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "ecs",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecs",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ]
   }
 ]
