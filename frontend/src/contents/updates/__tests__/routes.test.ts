@@ -35,6 +35,9 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
     rows.delete("saa-c03-109-158");
     rows.delete("saa-c03-159-208");
     rows.delete("saa-c03-209-258");
+    rows.delete("saa-c03-259-308");
+    rows.delete("dva-c03-001-050");
+    rows.delete("dva-c03-051-100");
     rows.delete("aif-c01-241-290");
     rows.delete("issue-622-clf-033-s3-https");
     rows.delete("issue-587-cloudtrail");
