@@ -32,11 +32,13 @@ describe.each([
     const sourceBullet = body.split(/\r?\n/).find((line) => line.startsWith("- ") && (line.includes("FAQ") || line.includes("official FAQ")))!;
     expect(sourceBullet).toBeTruthy();
     expect(result.errors).toEqual([]);
-    expect(result.entries).toHaveLength(1);
-    expect(result.entries[0].date).toBe("2026-11-09");
-    expect(result.entries[0].blocks[0]).toEqual({ type: "list", ordered: false, items: [[{ type: "paragraph", children: [{ type: "text", value: sourceBullet.slice(2) }] }]] });
+    expect(result.entries).toHaveLength(2);
+    expect(result.entries.map((entry) => entry.date)).toEqual(["2027-01-01", "2026-11-09"]);
+    const original = result.entries.find((entry) => entry.date === "2026-11-09")!;
+    expect(original.date).toBe("2026-11-09");
+    expect(original.blocks[0]).toEqual({ type: "list", ordered: false, items: [[{ type: "paragraph", children: [{ type: "text", value: sourceBullet.slice(2) }] }]] });
     for (const url of ["https://aws.amazon.com/free/free-tier-faqs/", "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html", "https://docs.aws.amazon.com/hands-on/latest/control-your-costs-free-tier-budgets/control-your-costs-free-tier-budgets.html"]) {
-      expect(JSON.stringify(result.entries)).toContain(url);
+      expect(JSON.stringify(original)).toContain(url);
     }
   });
 });

@@ -17,14 +17,14 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-12-28"
+updatedAt: "2027-01-01"
 ---
 
 # How to Build a Portfolio Site on the AWS Free Tier
 
 ## Conclusion
 
-If you want to build a portfolio on AWS, a serverless architecture is a good starting point.
+If you want to publish your first portfolio without operating an always-on server just to display a few pages, first check your eligibility for free offers, then decide whether a dynamic feature is needed. This article recommends a staged, serverless-first design.
 
 The reason is simple: you do not need to keep a server running all the time, which helps you control costs as an individual developer.
 
@@ -39,7 +39,7 @@ This site assumes the following setup.
 | Access control | IAM |
 | Cost monitoring | AWS Budgets |
 
-This architecture also aligns well with the topics covered in Cloud Practitioner and SAA.
+This architecture also aligns well with the topics covered in Cloud Practitioner and SAA. Assess service choices and Free Tier eligibility separately: choosing serverless is not a guarantee of zero charges.
 
 ## What You Can Build on the Free Tier
 
@@ -81,7 +81,7 @@ You can place those files on S3 and use it as your website's file storage.
 
 However, you should avoid making the S3 bucket directly public.
 
-This site assumes that content is delivered through CloudFront.
+This design uses CloudFront for delivery. OAC requires a regular S3 origin, not an S3 static website endpoint. Keep S3 Block Public Access enabled and use a separate bucket policy granting only the designated CloudFront distribution the required read access, with OAC signing origin requests. Configuring OAC alone does not make S3 private. See [Restrict access to an Amazon S3 origin](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html).
 
 ### Amazon CloudFront
 
@@ -100,7 +100,7 @@ Using CloudFront gives you the following benefits.
 
 Lambda is used to process the contact form.
 
-You do not keep a server running at all times. Code runs only when a request arrives.
+This example uses on-demand Lambda Event Functions to process requests, with no always-on application server. Enabling Provisioned Concurrency, however, can incur charges for the allocation period. See [Lambda pricing](https://aws.amazon.com/lambda/pricing/).
 
 This pricing model fits well with low-traffic processing such as a personal portfolio's contact form.
 
@@ -110,7 +110,7 @@ API Gateway is the entry point that lets the frontend call Lambda.
 
 When a user clicks the submit button on the contact form, the frontend sends a POST request to API Gateway.
 
-API Gateway invokes Lambda, and Lambda writes the data to DynamoDB.
+API Gateway invokes Lambda, and Lambda writes the data to DynamoDB. For browser requests across origins, use CORS to restrict the expected origins; it is not authentication or authorization, and non-browser clients can still attempt direct API calls. Apply server-side input validation and abuse controls, and configure actual authorization where required. See [HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html), [HTTP API access control](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-access-control.html) and [throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html).
 
 ### Amazon DynamoDB
 
@@ -130,28 +130,45 @@ Beginners should pay attention to the following services in particular.
 
 | Service | Caution |
 |---|---|
-| EC2 | Running instances are charged by the hour |
+| EC2 | Running instances can incur charges; partial hours may be billed per second depending on the AMI operating system and other conditions. See [EC2 pricing](https://aws.amazon.com/ec2/pricing/on-demand/) |
 | RDS | Even small instances tend to create fixed monthly costs |
 | NAT Gateway | Costs can be incurred simply by creating it |
 | ALB | Always-on usage charges apply |
 | CloudWatch Logs | Logs stored without expiration accumulate charges over time |
-| CloudFront | High traffic or large images can increase data transfer costs |
+| CloudFront | High traffic or large images can increase pay-as-you-go charges; covered items on flat-rate plans have no overage charges |
 
-This MVP does not use EC2, RDS, NAT Gateway, or ALB.
+This MVP does not use EC2, RDS, NAT Gateway, or ALB. A CloudFront Free flat-rate plan and an AWS account Free plan are distinct. Flat-rate plans have published monthly usage allowances; covered traffic does not incur overage charges, but substantial sustained excess can lead to delivery-performance adjustments. Estimate uncovered services or independent resources separately, and check required features and your eligibility. See [CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/) and [flat-rate plan guidance](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html).
+
+## Verify the plan with a staged, small portfolio
+
+This is a synthetic design exercise, not this site's invoice, live configuration, or measured result. Assume a learner wants to demonstrate a public static portfolio for one month, with no custom domain. First check available services and the actual account plan. On the Free plan, check that the remaining credits and plan duration cover the intended exercise; on a Paid or legacy account, do not assume new-customer credits. The [AWS plan guide](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) explains that access to resources is lost when the Free plan expires and data is retained for 90 days. Export anything that must be kept before expiry. Do not upgrade merely to extend the display period; if considering an upgrade, first re-estimate costs and verify that you can accept the expense.
+
+| Check | Synthetic conditions and estimate | Adopt or defer |
+|---|---|---|
+| Stage 1: static browsing | 500 visits per month, each retrieving 6 objects (100 KB on average) | S3 and CloudFront; no API or database yet |
+| Stage 2: dynamic form | After acceptance checks, estimate a separate 20 submissions of valid contact data | Add API Gateway, Lambda and DynamoDB only after checking eligibility and cost |
+| Trade-off | No persistent application server or paid pre-allocated capacity is needed | Defer EC2 and RDS |
+
+Assuming no browser cache, retries or extra requests, 500 × 6 = 3,000 CloudFront read requests and approximately 300 MB transferred (decimal units, excluding protocol overhead). Cache hits can avoid some S3 origin requests, so do not equate visits with S3 reads or treat this estimate as a bill. Compare with the chosen CloudFront pricing model, existing usage, and [S3 pricing](https://aws.amazon.com/s3/pricing/) for storage, requests and other applicable charges. If introducing the form in stage 2, evaluate [API Gateway](https://aws.amazon.com/api-gateway/pricing/), [Lambda](https://aws.amazon.com/lambda/pricing/), [DynamoDB](https://aws.amazon.com/dynamodb/pricing/) and [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) for requests, compute, writes, storage and logs. The 20 submissions are expected legitimate form submissions, not an upper bound on billable calls to a public API. A small static workload does not guarantee a free architecture.
+
+Publish only synthetic learning data in stage 1. A request for the existing home page over HTTPS from CloudFront should produce HTTP 200, whereas directly requesting the same private S3 object anonymously should produce HTTP 403. If the latter succeeds, stop and check Block Public Access, the origin type and the bucket policy before advancing.
+
+When adding POST /contact in stage 2, do not use CORS as authorization for a public contact form. Valid synthetic input should produce a successful response and one record in the designated table as designed. Missing required fields or inputs exceeding the defined length should result in HTTP 400 from server-side validation even on direct API requests, without invoking PutItem. Grant Lambda only the necessary write and logging permissions, and if access must be restricted to a specific identity, configure actual API authorization separately. The exercise does not store real contact information; plan for retention and abuse prevention. Route-level throttling is a best-effort target, not a guaranteed ceiling. These are expected acceptance outcomes, not tests actually performed against AWS.
+
+Configure budget alerts before creating resources and inspect actual billing and usage during the exercise. If a service is ineligible, credits are insufficient, charges are unexpected, or projected cost exceeds your own limit, stop adding features rather than waiting for an alert. Before the demonstration ends, preserve the source code and required data, then clean up the API, table, Lambda function, logs and static hosting resources no longer needed, including the distribution and S3 objects. Check after cleanup for continued charges. This article has not created, stopped or deleted AWS resources.
 
 ## Implementation Steps
 
 The flow looks like this.
 
-1. Build a static site with Next.js
-2. Generate static files with `npm run build`
-3. Create an S3 bucket
-4. Upload the static files to S3
-5. Create a CloudFront distribution
-6. Use CloudFront OAC to keep S3 private
-7. Set up API Gateway, Lambda, and DynamoDB for the contact form
-8. Set up billing alerts with AWS Budgets
-9. Document the architecture and design choices in the README
+1. Verify the account plan, credits, expiry and cost estimate. Before creating resources, set AWS Budgets alerts and manual stop-and-review conditions. Ordinary alerts can be delayed and do not replace stopping or cleaning up resources. [AWS Budgets guidance](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
+2. Build a static site with Next.js and generate the files with `npm run build`.
+3. Create a regular S3 bucket and keep Block Public Access enabled.
+4. Upload synthetic static files to private S3.
+5. Create a CloudFront distribution with the regular S3 origin, configure OAC, the bucket policy and HTTPS, and verify the public site and private origin boundary.
+6. After static site and cost acceptance checks, decide whether to create API Gateway, Lambda and DynamoDB for the form.
+7. Configure input validation, applicable authorization, throttling and least privilege; check the expected successful and unsuccessful requests.
+8. Document the synthetic architecture, estimates, rationale, verification, data preservation and cleanup choices in the README.
 
 If you follow this flow, you end up with more than a portfolio of screens. You get a project where you can also explain the AWS architecture behind it.
 
@@ -168,8 +185,8 @@ If you can explain the following points, your portfolio is easier to evaluate.
 | Why Lambda | The contact form does not need an always-on server |
 | Why DynamoDB | A good fit for small-scale contact storage |
 | Why not RDS | Fixed costs and operational burden are too heavy for an MVP |
-| How to prevent billing accidents | Set up AWS Budgets from the start |
-| How to keep it secure | IAM least privilege, private S3, and CORS restrictions |
+| How to reduce billing risk | Set up AWS Budgets first, review billing and usage, and stop or clean up resources when necessary |
+| How to reduce security risk | Least-privilege IAM, private S3 with OAC, server-side validation and appropriate API authorization; CORS is browser cross-origin control |
 
 ## Summary
 
@@ -181,7 +198,18 @@ By combining API Gateway, Lambda, and DynamoDB, you can also learn how serverles
 
 With this setup, you can turn the knowledge you learn for the Cloud Practitioner exam into a working implementation, while also building the design skills that lead toward SAA.
 
+## Further learning
+
+- [S3 + CloudFront static website architecture](/en/architectures/static-site-s3-cloudfront): verify the public site and private origin request and permission boundary.
+- [AWS Budgets glossary](/en/terms/aws-budgets): understand when cost alerts apply and how they differ from an actual spend limit.
+
 ## Corrections
+
+### 2027-01-01
+
+- Clarified cost and security controls: ordinary AWS Budgets alerts can be delayed and do not replace stopping or cleaning up resources; CORS is not authentication and cannot prevent direct non-browser API calls. CloudFront pay-as-you-go and flat-rate plans have different charging rules. Use a regular S3 origin with OAC and separately configure private access and the bucket policy.
+
+References: [AWS Budgets cost management](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html), [HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html), [HTTP API access control](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-access-control.html), [CloudFront flat-rate plans](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html), [S3 origin access control](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html).
 
 ### 2026-11-09
 
