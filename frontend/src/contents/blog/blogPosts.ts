@@ -571,4 +571,18 @@ export const blogPosts: BlogPostMeta[] = [
     publishedAt: "2026-12-20",
     updatedAt: "2026-12-20",
   },
+  {
+    postId: "blog-032",
+    examCodes: ["DVA-C03"],
+    slug: "lambda-concurrency-reserved-provisioned-sqs",
+    title: "AWS Lambda の同時実行をどう制御するか：予約済み・プロビジョニング済み・SQS の上限",
+    description: "架空のステータス API と二つの SQS キューを使い、同時実行の予約、事前初期化、下流の負荷制御を区別します。",
+    category: "Serverless",
+    tags: ["AWS Lambda", "Amazon SQS", "DVA-C03"],
+    targetKeywords: ["Lambda 同時実行数", "SQS 最大同時実行数"],
+    author: "AWS Cert Roadmap Lab",
+    published: true,
+    publishedAt: "2026-12-31",
+    updatedAt: "2026-12-31",
+  },
 ];

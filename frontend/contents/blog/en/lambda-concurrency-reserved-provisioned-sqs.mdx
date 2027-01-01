@@ -1,0 +1,77 @@
+---
+postId: "blog-032"
+slug: "lambda-concurrency-reserved-provisioned-sqs"
+title: "AWS Lambda concurrency: reserved capacity, provisioned environments, and SQS limits"
+description: "Use a synthetic status API and two SQS queues to distinguish reserved concurrency, pre-initialization, and downstream load control."
+category: "Serverless"
+tags: ["AWS Lambda", "Amazon SQS", "DVA-C03"]
+targetKeywords: ["Lambda concurrency", "SQS maximum concurrency"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-31"
+updatedAt: "2026-12-31"
+---
+
+# AWS Lambda concurrency: reserved capacity, provisioned environments, and SQS limits
+
+Imagine an online store where customers check order status during a promotion while a background worker delivers notifications to a partner. The status page must remain responsive, but the partner only accepts twenty simultaneous calls. Simply telling both functions to scale faster does not address either constraint. Work through two independent synthetic workloads: a synchronous StatusApi that reads its own data store, and OrderWorker that alone calls the partner from two queues. These are calculated examples, not measurements from AWS. The scope is on-demand Lambda Event Functions in one commercial AWS Region and standard-mode event source mappings for SQS Standard queues, not other Lambda execution models or provisioned pollers.
+
+## Translate a request rate into a concurrency budget
+
+![In the synthetic StatusApi configuration, 20 of 24 reserved concurrency units are pre-initialized and four remain on-demand capacity; a 25th concurrent request is throttled if all 24 are busy.](/images/blog/lambda-concurrency-reserved-provisioned-sqs/capacity.en-240.jpg)
+
+Concurrency means invocations executing at the same time, not requests per second. With steady traffic, 80 invocations per second and an average execution duration of 0.25 seconds suggest about twenty simultaneous invocations. The estimate is a planning tool, not a guaranteed scaling rate. A sudden burst or a slower data store can increase the number without changing the arrival rate. With very short invocations, request-rate limits and scaling behavior can become limiting before the estimated concurrency. Check the [Lambda scaling and quota guide](https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html) for the actual account, Region, function configuration, and other workloads.
+
+Reserved concurrency sets aside part of the account pool for this function and limits the function to that amount. It does not initialize execution environments or guarantee a particular throughput. Setting reserved concurrency to zero prevents new invocations; it does not cancel those already running. Provisioned concurrency prepares execution environments ahead of demand, reducing initialization latency. It is not a ceiling: traffic can spill into on-demand execution when it exceeds the provisioned amount, provided capacity is available. Configure it on a published version or alias, not `$LATEST`; traffic must actually target the configured qualifier and the provisioned allocation must be ready. See [reserved concurrency](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html) and [provisioned concurrency](https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html).
+
+| StatusApi setting | Synthetic value | Reason |
+| --- | --- | --- |
+| Reserved concurrency (RC) | 24 | Reserve and cap the function |
+| Provisioned concurrency (PC) | 20 on ready LIVE alias | Prepare environments for planned traffic |
+| Mean request duration | 0.25 seconds | Estimate demand at 80 invocations/s |
+| Remaining capacity | 4 | On-demand room, not four pre-started environments |
+
+With appropriate quotas and no harder scaling or rate constraint, twenty concurrent invocations can use the prepared capacity. When twenty are occupied, another four can use on-demand capacity; these may need initialization. If all twenty-four are executing, the twenty-fifth simultaneous request is throttled. Test that distinction rather than assuming a warm environment guarantees a response time or a particular integration returns a specific HTTP code. A request accidentally targeting the unqualified function does not use the LIVE alias's provisioned allocation. When a function has reserved concurrency, provisioned concurrency cannot exceed it; account for allocations to other versions and aliases too. Before increasing either setting, verify the actual invocation qualifier, allocation readiness, and whether latency is dominated by initialization or by execution.
+
+## Protect the partner by controlling each queue
+
+![Two standard SQS event source mappings have ceilings of 12 and 8 for OrderWorker, which has reserved concurrency of 20; assuming no more than one simultaneous partner API call per invocation, excess messages wait in the queues.](/images/blog/lambda-concurrency-reserved-provisioned-sqs/queues.en-240.jpg)
+
+OrderWorker has two SQS Standard queues, A and B, and no other event source. Each invocation takes one message and makes at most one simultaneous synchronous partner call; no parallel fan-out or detached work continues beyond the handler. The partner is not called by StatusApi or other clients in this exercise. Under these assumptions, limiting the worker to twenty concurrent invocations protects the twenty-call concurrency budget. This is not a universal partner connection or requests-per-second limit. If each invocation can make two simultaneous calls or another service uses the same partner, recompute the allocation.
+
+| OrderWorker configuration | Value | Purpose |
+| --- | --- | --- |
+| Function RC | 20 | Total invocation ceiling |
+| Mapping A / B `ScalingConfig.MaximumConcurrency` | 12 / 8 | Independent per-mapping invocation ceilings |
+| `BatchSize` | 1 | One message per invocation |
+| Function configured `Timeout` | 2 seconds | Execution time limit |
+| Maximum batching window | 0 seconds | No additional batching delay |
+| Queue `VisibilityTimeout` | 12 seconds | Six times the configured timeout |
+
+The event source mapping limits each queue independently; it is not a reservation or minimum concurrency. Set the worker's RC at least as high as the sum of configured mapping ceilings and consider every other invocation source. The [SQS scaling guide](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html) also describes provisioned poller mode, which sets minimum and maximum event pollers instead of the mapping MaximumConcurrency setting. Do not combine those two mapping modes. Function provisioned concurrency is a different mechanism, not a synonym for provisioned event pollers. FIFO queues have additional constraints from the number of active message groups; this case uses standard queues.
+
+With one message per invocation and a mean duration of 0.25 seconds, arrivals of 36 and 24 messages/s imply ideal concurrency of nine and six. Both are below their respective caps. If arrivals rise to 60 and 40 messages/s and the worker has scaled to both limits, the ideal processing ceilings are about 48 and 32 messages/s. Roughly twenty more messages arrive each second than are processed. The backlog grows rather than requiring more downstream calls. Actual throughput depends on polling, scaling, duration, errors, retries and quota; the values are arithmetic, not service-level promises.
+
+Now change only RC from 20 to 16 and keep the original 12 and 8 limits. Under simultaneous demand, the mappings can compete for capacity and trigger throttling, retries, or increasing queue age. Neither mapping has a guaranteed allocation. Return to RC 20 only if the partner budget permits; if it drops to sixteen, consider changing the mapping limits to ten and six and reassess the arrival rates. Reject merely adding provisioned concurrency as a safeguard: pre-initialization cannot cap expansion into available on-demand capacity, and it costs money.
+
+Verify visibility separately. AWS [recommends](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html) at least six times the configured function timeout, plus the maximum batching window if used. Here the configured two seconds, not the measured average of 0.25 seconds, give twelve seconds with a zero window. A visibility timeout shorter than the function timeout can fail mapping configuration. Visibility is not a no-duplicates guarantee, and unprocessed messages remain subject to retention, retries and the configured dead-letter policy. Review [SQS error handling](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html) and the existing idempotency material before treating this exercise as a production design.
+
+## Read the metrics before moving the limits
+
+Inspect [Lambda metric definitions](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html) with the appropriate function and qualifier dimensions. When `ConcurrentExecutions` (Maximum) approaches the reservation and `Throttles` (Sum) is nonzero, verify the function cap, account pool, and other sources. Throttled invocation attempts do not count toward Invocations or Errors. Raising the cap without checking the downstream budget may merely shift failures to the partner.
+
+For StatusApi, nonzero `ProvisionedConcurrencySpilloverInvocations` (Sum) on the intended alias indicates on-demand execution. Compare utilization, provisioned invocations, request latency and available initialization evidence. Handler Duration excludes initialization time; a slow query or external dependency can dominate latency even when an environment is prepared. Increasing provisioned capacity is sensible only when the observed bottleneck and expected demand justify it.
+
+For the worker, simultaneous growth of `ApproximateNumberOfMessagesVisible` and `ApproximateAgeOfOldestMessage` with no throttles can be consistent with the intentional mapping cap. It can also reflect slow handlers or retrying work. Compare both queues' metrics, `ApproximateNumberOfMessagesNotVisible`, duration, errors, and the partner's latency and failures. SQS metrics are approximate, and poison-message behavior, dead-letter routing and expiration can affect them. Consult the [SQS CloudWatch metric reference](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html). Do not use a stream's IteratorAge as the SQS backlog metric. The expected signals for RC 16 versus RC 20 are hypotheses to check safely using synthetic observations, not results of a live load test.
+
+## Keep the capacity and cost decisions separate
+
+Reserved concurrency and the standard mapping maximum do not themselves incur a separate configuration charge. Ordinary Lambda requests and compute, SQS polling and API requests, monitoring and downstream resources can still cost money. Provisioned concurrency adds a charge for allocating environments even without invocation traffic. For an illustrative one-hour allocation, twenty environments of 512 MiB each represent 36,000 provisioned GB-seconds. That is a capacity estimate, not a dollar bill; initialization and invocation billing, rounding, discounts, free tiers and Region pricing matter. Check [Lambda pricing](https://aws.amazon.com/lambda/pricing/) and [SQS pricing](https://aws.amazon.com/sqs/pricing/). Predictable promotions may justify scheduled provisioned concurrency or Application Auto Scaling, allowing time for readiness; weigh latency targets against idle cost.
+
+For an exam or a design review, ask what must be reserved and bounded, what must be initialized before requests arrive, and which queue's work must be capped. These are separate controls with different verification steps. The [DVA-C03 Domain 1](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain1.html) function configuration and event-source skills and [Domain 4](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain4.html) concurrency, messaging optimization and diagnosis skills provide the learning context, not a prediction of specific exam questions.
+
+## Further learning
+
+- [DVA-024: provisioned concurrency](/en/questions/dva-024) and [DVA-050: SQS load and visibility](/en/questions/dva-050).
+- [Lambda](/en/terms/lambda), [SQS](/en/terms/sqs), and [CloudWatch](/en/terms/cloudwatch) terminology.
+- [Lambda invocation modes](/en/comparisons/lambda-invocation-modes) and [SQS/Lambda asynchronous architecture](/en/architectures/sqs-lambda-async-processing).
