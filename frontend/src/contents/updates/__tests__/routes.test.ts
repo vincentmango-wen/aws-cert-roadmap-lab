@@ -243,3 +243,11 @@ it.each([
   expect(cards[0]).not.toContain("MonitoringLogData.html");
   expect(cards[0]).not.toContain("ec2-performance-status-checks");
 });
+
+it.each(["ja", "en", "zh"] as const)("keeps blog-027's public Updates date unchanged after its quiet revision in %s", (locale) => {
+  vi.stubEnv("UPDATES_BUILD_DATE", "2027-01-01");
+  const items = getUpdatesInventory().itemsByLocale[locale].filter((item) => item.id === "blog:blog-027");
+  expect(items).toMatchObject([
+    { date: "2026-11-20", publishedAt: "2026-11-20", eventKind: "new", dateLabel: "published", changeNotes: { status: "not-applicable" } },
+  ]);
+});

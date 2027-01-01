@@ -510,7 +510,8 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-11-20",
-    updatedAt: "2026-12-29",
+    updatedAt: "2027-01-01",
+    publicUpdatesDate: "2026-11-20",
   },
   {
     postId: "blog-028",

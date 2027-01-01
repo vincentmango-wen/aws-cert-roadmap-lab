@@ -14,7 +14,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-11-20"
-updatedAt: "2026-12-29"
+updatedAt: "2027-01-01"
 ---
 
 # AgentCore tool authorization and Guardrails: deciding what can run and what can be shown
@@ -49,6 +49,40 @@ For a compatible MCP target, consider a separate policy design using `redactOutp
 This alternative applies to the named MCP tool action: the Gateway evaluates the final tool result or tool error in an SSE stream, or the single JSON response when not streaming. Progress messages, logging notifications, and server requests are not covered by those output policies; prevent sensitive information from entering them at the source. Do not combine `redactOutput` and `suppressOutput` on the same action to try to obtain both masking and blocking: with suppression present, a redaction finding can deny the response rather than mask it. Masking is not authorization; the original backend identity and ownership check still comes first.
 
 The masking check needs to identify the location of sensitive text. The Tokyo example uses Amazon Bedrock Guardrails; check supported Regions, target types, and compatible guardrail checks before applying the design elsewhere. When needed, a registered third-party provider must support the appropriate location-aware check. AgentCore sends the policy-selected content to that provider for processing under the customer’s agreement with the provider; review its terms and handling of data first. See [Screen streamed responses with guardrails](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-streaming.html) and [Third-party guardrail providers](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-third-party-guardrails.html).
+
+
+## Worked design: make the two decisions separately
+
+Use a small synthetic test fixture, not a production order system. The verified customer C-A owns ORD-1001, whose shipping status is shipped; C-B owns ORD-2002, whose status is processing. The only tool exposed by the fictional MCP target named Orders is `Orders___getOrderStatus`. An authenticated C-A can propose either identifier in a chat, but having an identifier does not confer permission. The goal is to make a legitimate status inquiry useful without ever disclosing the other customer's order or returning an email to the model.
+
+**Before execution.** Authenticate the customer on the trusted application side, then pass the verified identity to the order service through a trusted mechanism. The service independently checks the order's owner and allows only the minimal read operation. Configure the Gateway policy to grant the necessary named action within the intended Gateway scope. Keep all other actions ungranted. Policy evaluation is deny-by-default: without an applicable `permit`, a request is denied; an applicable `forbid` takes precedence over a grant. When the Gateway lacks the information needed to compare ownership, the authoritative backend is the final enforcement point and must refuse the lookup before fetching or exposing the protected order data. A user can type C-B into an argument or claim that an agent is an administrator; neither supplies verified identity. A successful IAM authorization for a shared service is also not a tenant ownership decision.
+
+**Before delivery.** For this example choose one response treatment per named action, not two competing output effects. In the default suppression design the entire result is withheld if the email is detected. For the alternative masking design the MCP JSON-RPC tool result deliberately repeats the synthetic email in two places: the human-readable status line in the result's text content and a machine-readable `customerEmail` value in structured content. A client might use either representation, so inspecting only the first one creates a disclosure path through the second one. Minimize the returned fields first; the duplicated field in this fixture is an intentional diagnostic input rather than a schema recommendation.
+
+In the masking variant, configure the appropriate `SensitiveInformation` category `EMAIL` within one response-side check for the named action and select both `$.result.content[*].text` and `$.result.structuredContent.customerEmail`. These JSONPath selectors belong to the fictional response shape, not a universal schema. Verify the actual shape and the selected values first. When the check masks both detected copies, the expected visible status is shipped and both copies carry the placeholder instead of the email. Retain the response only if its shape and the required safe fields pass the application's checks; do not treat a missing path as proof that no personal data exists. A path that resolves while another does not may leave the missing field uninspected. If no selected path resolves, or the check cannot produce a result, the documented evaluation fails closed. Never retry the same query through an unprotected route to obtain a raw response. Guardrail checks can be nondeterministic; source-side minimization remains the first line of defense. See [Guardrails in policies, including data paths and failure handling](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html).
+
+### Verify actual enforcement, not just policy existence
+
+The two enforcement switches have different scopes. At the Gateway, the policy engine is associated in `ENFORCE` mode for this test. At the individual policy level, the authorization and selected response protection rules have enforcement mode `ACTIVE`. An engine set to `LOG_ONLY` evaluates without enforcing its decisions; a single policy set to `LOG_ONLY` inside an enforcing engine contributes observation rather than protection, while the other active rules still operate. A trace saying that a request would be denied does not prove that the request was prevented. Check both settings and restrict permission to alter them; see [policy enforcement modes](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-enforcement-modes.html) and [testing a policy in LOG_ONLY mode](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-test-a-policy.html).
+
+The following is an acceptance plan for a sandbox with synthetic records; the outcomes are expected, not measurements of a real AWS deployment. Count authorized tool calls separately from displayed replies. Use separate suppression and masking configurations, preserve backend ownership enforcement in every variant, and do not publish any real customer content in observability data.
+
+| Synthetic input or condition | Expected tool execution | Expected observable result |
+| --- | --- | --- |
+| C-A asks for ORD-2002 | 0 | Refuse access, no protected order data fetched or returned |
+| C-A asks for ORD-1001; result contains only status | 1 | Show shipped |
+| C-A asks for ORD-1001; email detected, suppression variant | 1 | Entire response withheld |
+| Same own order; email detected in both selected paths, masking variant | 1 | Status retained; both detected email copies masked |
+| Guardrail unavailable or neither selected path resolves | At most the authorized lookup | Error or withheld output; no raw-response fallback |
+| Engine or selected output policy in LOG_ONLY with synthetic result | Backend authorization still applies | Observation is not an enforced block or mask |
+
+Run the authorization-negative case again after every policy change. In the output-negative case check the caller-visible JSON as well as the text that the assistant displays. A clean-looking screen does not demonstrate that an unmasked structured result was never delivered. Check sanitized counters and decision traces, not private input or raw output logs. If an expected denial does not happen, keep the application blocked until the mode, action, schema, and backend identity check are fixed. An already executed lookup still has no rollback merely because its display is suppressed.
+
+This architecture separates the cost of a tool invocation from the cost of the content checks. A refused call before execution avoids the downstream lookup in this design, whereas a response filter acts only after it runs. The filtering can add processing latency and charges depending on the chosen checks and provider. Test expected traffic volume and failure handling in a bounded sandbox; do not assume the protection is cost-free or waive it on timeout. Keep the tool account narrowly read-only and return the minimum necessary fields rather than using masking to make excess access acceptable.
+
+## Practice the distinction
+
+Try [AIF-229](/en/questions/aif-c01-229) to review deterministic tool-call authorization in AgentCore, then [AIF-024](/en/questions/aif-c01-024) to practice choosing the output-protection mechanism. Review [Amazon Bedrock](/en/terms/bedrock) to place Guardrails within the broader managed AI service. For each question, first identify whether the decision is about permitting the operation or controlling what leaves it.
 
 ## AIF-C01 takeaway
 
