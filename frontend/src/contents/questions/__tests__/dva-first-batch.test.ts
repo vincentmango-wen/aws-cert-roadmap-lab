@@ -15,6 +15,8 @@ describe("DVA-C03 first published batch", () => {
     expect(candidates).toContain("dva-050");
     expect(candidates.every(id => id.startsWith("dva-"))).toBe(true);
     expect(getAdjacentQuestionIds("ja", "dva-001")).toEqual({previousQuestionId:null,nextQuestionId:"dva-002"});
-    expect(getAdjacentQuestionIds("ja", "dva-050")).toEqual({previousQuestionId:"dva-049",nextQuestionId:null});
+    expect(getAdjacentQuestionIds("ja", "dva-050")).toEqual({previousQuestionId:"dva-049",nextQuestionId:"dva-051"});
+    expect(getAdjacentQuestionIds("ja", "dva-051").previousQuestionId).toBe("dva-050");
+    expect(getAdjacentQuestionIds("ja", "dva-100").nextQuestionId).toBeNull();
   });
 });
