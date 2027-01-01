@@ -14,8 +14,8 @@ describe.each(["ja", "en", "zh"] as const)("certification route %s", (locale) =>
     const text = certificationUi[locale];
     const html = renderToStaticMarkup(<CertificationsPage locale={locale} />);
     expect(html).not.toContain(text.none);
-    expect(html.split(`<span class="${styles.local}">${text.practice}</span>`)).toHaveLength(4);
-    expect(html.split(`<p>${text.detailNone}</p>`)).toHaveLength(11);
+    expect(html.split(`<span class="${styles.local}">${text.practice}</span>`)).toHaveLength(5);
+    expect(html.split(`<p>${text.detailNone}</p>`)).toHaveLength(10);
   });
 
   it("places the overview entry after the hero and before learning steps", async () => {
@@ -43,21 +43,21 @@ describe.each(["ja", "en", "zh"] as const)("certification route %s", (locale) =>
     }
   });
 
-  it("features exactly the three certifications with real localized practice links", async () => {
+  it("features exactly the four certifications with real localized practice links", async () => {
     const prefix = locale === "ja" ? "" : `/${locale}`;
     const modulePath = `../(site)${prefix}/certifications/page`;
     const { default: Page } = await import(modulePath);
     const html = renderToStaticMarkup(<Page />);
     const articles = [...html.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(match => match[0]);
     const featured = articles.filter(article => article.includes(`class="${styles.featured}"`));
-    expect(featured).toHaveLength(3);
-    for (const [id, exam] of [["cloud-practitioner", "clf"], ["ai-practitioner", "aif"], ["solutions-architect-associate", "saa"]]) {
+    expect(featured).toHaveLength(4);
+    for (const [id, exam] of [["cloud-practitioner", "clf"], ["ai-practitioner", "aif"], ["solutions-architect-associate", "saa"], ["developer-associate", "dva"]]) {
       const article = featured.find(value => value.includes(`aria-labelledby="${id}"`));
       expect(article).toContain(`href="${prefix}/questions/${exam}"`);
       expect(article).toContain(`class="${styles.cta}"`);
     }
-    expect(html.split(`class="${styles.tile} ${styles.resourceTile}"`)).toHaveLength(4);
-    expect(articles.filter(article => !article.includes(`class="${styles.featured}"`))).toHaveLength(10);
+    expect(html.split(`class="${styles.tile} ${styles.resourceTile}"`)).toHaveLength(5);
+    expect(articles.filter(article => !article.includes(`class="${styles.featured}"`))).toHaveLength(9);
   });
 
   it("renders a complete index and guides with native anchors and local resources", async () => {

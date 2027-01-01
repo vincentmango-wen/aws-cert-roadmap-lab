@@ -16,58 +16,78 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-28"
 ---
 
 # What Is Amazon DynamoDB? A Beginner's Guide to NoSQL
 
-Amazon DynamoDB is AWS's managed NoSQL database service. It works well with serverless architectures and is easy to use from Lambda.
+Suppose a study app needs to record each study session and show a learner's own history in chronological order. If you save every session using only the learner's ID as the primary key, a later write can replace the earlier record. This article explains how to design a DynamoDB key that preserves all the sessions, protects an existing record against an accidental repeat write, and lets you read the history efficiently. We will use an original, fictional dataset, not data observed from this site's production environment.
 
 ![With DynamoDB, decide how the app needs to read data first, then choose a key that supports that access pattern.](/images/blog/dynamodb-beginner-nosql/access-pattern-first.en-240.jpg)
 
-## Summary
+## Start from the access pattern
 
-DynamoDB is a NoSQL database that reads and writes data quickly using keys. Instead of relying on complex SQL joins, you design your tables around the access patterns your application needs.
+Amazon DynamoDB is a fully managed NoSQL database that stores items with attributes in tables. A common design starts with the calls the application must support, such as retrieving a single item or retrieving one user's records during a particular period. Instead of assuming that arbitrary SQL joins will be available, specify these access patterns before selecting keys. A relational database may be a better fit when flexible relationships and complex joins are central requirements; neither database type is always cheaper or faster. DynamoDB also supports transactions, so NoSQL does not mean that applications cannot perform transactional writes.
 
-## What Is NoSQL?
-
-NoSQL is a broad term for databases that use a different data model from traditional relational databases. In DynamoDB, you store items in tables and retrieve them using keys.
-
-Unlike SQL, where you can freely join tables, you decide up front "which key to store data under, and which key to retrieve it with."
-
-## Partition Keys
+Separate the conceptual questions from the operations. A partition key (PK) helps distribute data and identifies a group of items. A table with a simple primary key requires each item to have a unique PK value. A composite primary key consists of a PK and a sort key (SK); multiple items may have the same PK as long as their SK values differ. The combination, not either attribute by itself, identifies the item. Review the table and primary-key definitions in [DynamoDB core components](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html).
 
 ![A contact inquiry can use contactId, while userId is a candidate partition key for per-user study history.](/images/blog/dynamodb-beginner-nosql/partition-key-examples.en-240.jpg)
 
-The partition key is the foundation of DynamoDB. It is the key used to distribute and retrieve items within a table.
+The second figure shows candidates for the partition key only, not a complete table schema. A contact request can have a unique server-generated `contactId` and use it as a simple primary key if the requirement is to retrieve just that inquiry by ID. For a study history, a learner submits many records. The learner ID alone is therefore not a suitable complete primary key for retaining every entry. Adding an appropriate sort key also gives the app a meaningful order in which to retrieve the items.
 
-For a contact inquiry table, you might use `contactId` as the partition key. For per-user study history, `userId` is a good candidate for the partition key.
+## A worked design: two sessions at the same time
 
-## On-Demand Billing
+In this synthetic study-history table, the application must create individual sessions, retrieve any one session with its complete key, and list all of one learner's sessions for a day. The original input is deliberately small so you can reason about the expected output without creating any cloud resources. Use a string attribute called `PK` and a string attribute called `SK` with a UTC time and a stable event ID. The example suffix is a fixed-width identifier assigned to a particular event; in a real app generate collision-resistant IDs and keep the same identifier for a retry of that event.
 
-DynamoDB offers an on-demand capacity mode. This is an easy starting point for personal MVPs with low traffic.
+| PK | SK | subject | minutes |
+| --- | --- | --- | --- |
+| USER#42 | 2026-12-28T09:00:00Z#001 | IAM | 25 |
+| USER#42 | 2026-12-28T09:00:00Z#002 | S3 | 15 |
 
-However, costs can rise when you have heavy traffic or rely on frequent Scan operations. Monitor your usage with AWS Budgets and CloudWatch Metrics.
+A table using only `PK` would store at most one item for USER#42. For a rejected design, imagine two unconditional `PutItem` requests with the same simple key: the second would replace the first rather than append a session. Even a composite key can collide if the timestamp and suffix are both the same. DynamoDB `PutItem` replaces the entire existing item if its full primary key matches, including removing old attributes not supplied with the new item. It is not an append or partial-update command. This is defined in the [PutItem API reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_PutItem.html).
 
-## How This Project Uses DynamoDB
+Our chosen composite key lets both table rows coexist even when the timestamp is identical. The event identifier prevents same-time records from colliding, and the consistent sortable UTC format allows chronological string ordering. Keep the ID for a request stable across timeouts: generating a fresh key on every retry creates additional records instead of recognizing the same event. If a user's events make one key disproportionately hot at scale, review the distribution and access pattern before deciding whether a different grouping is needed; a composite key is not a general fix for unbalanced traffic.
 
-On this site, the name, email, subject, and body submitted through the contact form are saved to DynamoDB. For the MVP, only contact submissions are treated as dynamic data. Articles and quiz questions are managed as static files.
+## Protect new entries against a repeat write
 
-## Key Exam Points
+When creating a new item, send `PutItem` with both key attributes, the subject, the minutes, and the condition expression `attribute_not_exists(PK)`. DynamoDB evaluates the condition against the item identified by the complete key in this request. It does not reject all other items that happen to have the same partition key: if the item for the exact PK and SK does not exist, the conditional creation can succeed. This is preferable to a separate read followed by an unconditional write, because another action could insert the item between those two calls.
 
-- DynamoDB is a managed NoSQL database
-- It pairs well with serverless architectures
-- Partition key design matters
-- It can handle large volumes of traffic
-- It uses a different data model from RDS
+For the sample data, the following is a repeatable acceptance exercise. Treat the results as expected outcomes, not a reported run against DynamoDB. In a separately authorized disposable lab, perform the steps in order on an initially empty table with the two key attributes.
 
-## Related Terms
+| Action | Expected result |
+| --- | --- |
+| Conditional PutItem for USER#42, SK 2026-12-28T09:00:00Z#001, IAM, 25 minutes | One item created |
+| Conditional PutItem for USER#42, SK 2026-12-28T09:00:00Z#002, S3, 15 minutes | A second distinct item created |
+| Retry the first key with 99 minutes and the same condition | ConditionalCheckFailedException; original 25 minutes remain |
+| GetItem with USER#42 and the first SK | IAM, 25 minutes |
+| Query with PK equality USER#42 and `begins_with(SK, "2026-12-28")` | The two original study sessions in sort-key order when both are visible |
 
-- [Amazon DynamoDB](/terms/dynamodb)
-- [Amazon RDS](/terms/rds)
-- [AWS Lambda](/terms/lambda)
+The conditional failure is the expected negative test. To confirm immediately after a write on this example base table, request a strongly consistent read for GetItem or Query; otherwise an eventually consistent read may briefly omit a successfully written item. If the request times out, read or reconcile the prior item's exact key and payload rather than automatically assuming the write failed. A conditional failure after a retry can mean that the record was already created; never treat every conflict as success without checking the intended data.
 
-## Further Reading
+If the requirement changes to editing part of an existing session, `UpdateItem` supports changing individual attributes. It can also create an item when no item exists; use an existence or expected-version condition when the intent is an update only. For example, when minutes are intentionally changed, check that the target item still exists and that the expected old version matches before applying the edit. This prevents silently overwriting a concurrent update. The [condition expression documentation](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html) explains conditional writes and failures.
 
-- [Differences Between RDS and DynamoDB](/comparisons/rds-vs-dynamodb)
-- [Choosing Between RDS and DynamoDB for the SAA Exam](/blog/saa-database-selection-rds-dynamodb)
+## Query, Scan and billing
+
+`GetItem` requires the full primary key, so it is appropriate when the session identifier is already known. `Query` requires an equality condition on the partition key of the selected table or index; with a sort key it can apply a further key condition, return records in sort-key order and paginate. Use `LastEvaluatedKey` to continue if the response has more data. A common mistake is to create a dashboard with `Scan` and a filter on userId. Scan evaluates items across a table or index; a filter is applied after data is read and does not itself reduce the read capacity consumed. A Query filter also runs after reading the items that match the key condition. See the [Query API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html) and [Query capacity and pagination guidance](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Other.html).
+
+If administrators need to list all sessions across all learners by a different criterion, reassess the access pattern instead of assuming the original key can handle the new query efficiently. A secondary index with suitable keys may be an option, but it affects write and storage costs. Global secondary indexes only support eventually consistent reads. Do not infer the user's identity from a primary key passed by a browser: the service must authenticate the caller and authorize the requested item or group. Lambda execution permissions should grant only the operations needed on the intended table and indexes, not access to every DynamoDB resource.
+
+On-demand capacity is convenient for irregular, low-volume experiments because requests are charged according to use. Costs depend on item sizes, read consistency, whether the operation is transactional, and the data retained; a low request count does not automatically imply a zero bill. Provisioned capacity uses configured read and write capacity instead, and indexes, storage, backups and other options may affect charges. Review the current regional rates and account eligibility at [DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/). Compare measured consumed capacity, request failures, latency and throttling against the workload design. Use CloudWatch metrics for trends and AWS Budgets for cost notifications; an ordinary budget alert is not an automatic spending cap.
+
+## Connecting the design to a contact-form MVP
+
+The contact form for a learning website is a useful design scenario, not a claim that the public endpoint or table has been deployed. A proposed MVP can keep the articles and questions static, send validated submissions through an API to Lambda, and store just the dynamic inquiry records in DynamoDB. If each inquiry needs a direct lookup, a simple server-generated `contactId` can suffice. Use a conditional creation to avoid replacing an inquiry; if the design requires retries to be idempotent, preserve a stable identifier and reconcile duplicate submissions. A different requirement such as listing unresolved inquiries by date may justify a second access pattern and an index.
+
+Validate required attributes and reject invalid inputs before writing; authorize the caller and never include sensitive contact details in logs. A successful create response should match the intended stored item. A rejected or malformed request should leave the table unchanged. For a project review, record the sanitized request and key schema, the expected successful and rejected outcomes, and separately any actual test results. The distinction makes the design reviewable without exposing an account or claiming unobserved production behavior.
+
+## Practice the decision rather than memorize the service
+
+Use the [Amazon DynamoDB glossary](/en/terms/dynamodb) to review tables and access patterns, then compare the data model and workload requirements in [RDS versus DynamoDB](/en/comparisons/rds-vs-dynamodb). If the reader is learning how to connect the application to an API, the [serverless API architecture](/en/architectures/serverless-api-basic) illustrates the request path. Explain why retaining multiple records under the same partition key requires a distinct sort-key value and how a conditional write changes the result. If flexible joins or changing search criteria are central, evaluate a relational design rather than adding expensive scans merely to keep DynamoDB.
+
+## Corrections
+
+### 2026-12-28
+
+- The earlier study-history example named userId as a partition-key candidate without explaining that a simple primary key must be unique. A table with multiple records for one user needs an appropriate composite key or another unique-key design. Unconditional PutItem replaces the entire item with the same full primary key; use a conditional creation when an existing item must not be overwritten.
+
+Sources: [Core components](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html) / [PutItem](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_PutItem.html) / [Condition expressions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html).

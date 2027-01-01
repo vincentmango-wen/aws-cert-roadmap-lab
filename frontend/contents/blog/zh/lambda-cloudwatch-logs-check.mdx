@@ -16,62 +16,79 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-12-12"
+updatedAt: "2026-12-29"
 ---
 
 # 如何用 CloudWatch 查看 Lambda 的日誌
 
-當你用 Lambda 建立 API 之後，要讓 CloudWatch Logs 處於可查看日誌的狀態。在調查聯絡表單 API 的故障時，這是最先要查看的地方之一。
+假設聯絡表單送出後，瀏覽器顯示 HTTP 502，卻不知道資料是否已儲存。若只搜尋 Lambda 日誌的 ERROR，可能找不到紀錄，也可能誤以為應該再送一次。這篇以合成的聯絡表單 HTTP API 為例，練習辨認請求經過哪一層、用識別碼查找執行，以及用獨立證據確認 DynamoDB 寫入結果。所有案例與識別碼都是教學用假資料，不是正式環境的實測紀錄。
 
-## 結論
+## 結論：日誌不是執行或寫入的保證
 
-Lambda 的執行日誌會輸出到 CloudWatch Logs。發生錯誤時，可以開啟 Lambda 的 Log Group，從 requestId 或錯誤訊息調查原因。
+一般以事件觸發的 Lambda 函式，預設擷取執行日誌並送到 CloudWatch Logs，前提是執行角色具備必要權限。日誌群組通常在首次呼叫後建立為 `/aws/lambda/函式名稱`，也可以配置自訂群組。AWS 文件提醒，呼叫後日誌可能需要 5～10 分鐘才出現。因此沒有找到日誌不代表函式沒有執行；看到成功執行的日誌，也不等於資料一定儲存成功。
 
-## 在 CloudWatch Logs 中要看的內容
+先閱讀 [Lambda 日誌及權限](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html) 與 [自訂日誌群組](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-loggroups.html)。這裡討論的是一般事件函式搭配 API Gateway HTTP API 的同步呼叫，不將其他 Lambda 模式的日誌或重試行為套用到這個案例。
 
-在聯絡表單 API 中，需要確認以下類型的日誌。
+## 先確認日誌送達的路徑
 
-- Lambda 是否被呼叫
-- 是否出現驗證錯誤
-- DynamoDB PutItem 是否失敗
-- CORS 或 JSON 解析是否失敗
-- 是否發生逾時
+在 Lambda 的監控頁面確認函式所在區域、函式名稱、實際呼叫的版本或別名、設定的日誌群組，再到 CloudWatch Logs 開啟群組與相關 Log Stream。Log Stream 不是每個使用者或每次 HTTP 請求獨佔的檔案；同一執行環境可能處理多次請求，所以不要僅憑最新的串流名稱判定是哪一次。用時間區間、識別碼及 START、END、REPORT 等執行紀錄縮小範圍，必要時利用 Logs Insights 搜尋。
 
-## Log Group
+若群組未預先建立，Lambda 可能需要 `logs:CreateLogGroup`；此外需有 `logs:CreateLogStream` 與 `logs:PutLogEvents` 等適用的寫入權限。`AWSLambdaBasicExecutionRole` 是包含這些動作的受管政策範例；正式環境應依實際群組與資源支援範圍縮小權限，而不是為了排除問題附加管理者權限。使用 CLI 設定自訂群組時，不會自動替執行角色加入缺少的 `logs:PutLogEvents` 權限，必須明確配置。
 
-執行 Lambda 之後，日誌通常會輸出到 `/aws/lambda/函式名稱` 的 Log Group。以本專案為例，需查看 contact-submit-prod 的 Log Group。
+注意三種不同的權限：API Gateway 呼叫 Lambda 的整合授權、Lambda 執行角色寫入 CloudWatch Logs 的授權，以及函式執行 DynamoDB `PutItem` 的授權。能執行函式不代表能寫入資料庫，能寫入資料庫也不代表日誌送達。維運人員讀取日誌的權限又與上述寫入權限不同，應分開授予。這些界線比一律增加權限更容易找出根因。
 
-Log Stream 會依執行單位或時間單位區分。找出最近的執行紀錄，確認錯誤訊息。
+## 分開 API Gateway 與 Lambda 的識別碼
 
-## 可以輸出的日誌
+HTTP API 的各個 stage 需要開啟 access logging，並選擇日誌群組和紀錄格式。建議記錄 `$context.requestId`、`$context.routeKey`、`$context.status`，以及需要的整合狀態和錯誤欄位，例如 `$context.integrationStatus` 與 `$context.integrationErrorMessage`。整合服務的回應狀態、函式程式產生的 HTTP 狀態和用戶端最後看到的狀態不是同一個概念。詳見 [HTTP API 日誌設定](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-logging.html) 及 [存取日誌欄位](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-logging-variables.html)。
+
+本案例採 Lambda proxy payload format 2.0。在 Lambda 應用程式的結構化日誌中，把 `event.requestContext.requestId` 記為 `gatewayRequestId`，和 API Gateway 的 `$context.requestId` 對照；另外把 `context.awsRequestId` 記為 `lambdaRequestId`，定位單次 Lambda 呼叫的執行紀錄。不要假定兩個 ID 相同，也不要以收到的任意用戶端 Header 當作可信對照鍵。`$context.integration.requestId` 指整合 AWS 端點的識別碼，不直接套用為上述通用的對照鍵。依據 [HTTP API Lambda 事件格式](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html) 與 [Lambda Node.js context](https://docs.aws.amazon.com/lambda/latest/dg/nodejs-context.html)。
+
+## 可以輸出的日誌與不應輸出的資料
 
 ![日誌記錄處理結果、錯誤類型與追蹤識別碼，不記正文、完整信箱或憑證。](/images/blog/lambda-cloudwatch-logs-check/safe-operational-logs.zh-240.jpg)
 
-可以輸出的日誌包括：處理成功訊息、驗證錯誤的欄位名稱、DynamoDB 儲存失敗、requestId、contactId 等。
+設計可搜尋的欄位，例如 `level`、`event`、`gatewayRequestId`、`lambdaRequestId`、不含個資的 `contactId`、處理時間與錯誤分類。只在已確認 DynamoDB 寫入成功後才記錄 `write_succeeded`，輸入驗證失敗時只記錄規則名稱，不記錄錯誤輸入本身。多個流程階段共用追蹤資訊，能找出問題發生在驗證前、資料庫寫入或回傳結果時。
 
-舉例來說，像 `INFO contact submitted contactId=contact-xxxx` 這類日誌對調查很有幫助。
+不要輸出聯絡表單全文、完整電子郵件位址、Cookie、Authorization Header、JWT、API Key 或 AWS 憑證，也不要為了除錯直接輸出完整事件。回覆給使用者的內容只需可分享的追蹤識別碼與適當錯誤說明，維運詳細資料留在受權限保護的日誌。即使日誌沒有個人資料，也要限制閱覽者、匯出目的地和保存期限；暫時提高日誌層級時，先約定恢復正常的時點。
 
-## 不可以輸出的日誌
+## 合成聯絡表單案例：一個 502 不代表寫入失敗
 
-不要將以下內容輸出到日誌：電子郵件完整位址、聯絡表單內文全文、AWS 認證資訊、API Key、JWT 等。
+![從 API Gateway 狀態碼著手，用應用程式日誌中明確記錄的 Gateway request ID 對照，再按錯誤類型縮小調查範圍。](/images/blog/lambda-cloudwatch-logs-check/incident-request-correlation.zh-240.jpg)
 
-日誌雖然是給維運人員看的，但保存期間一長，就會成為資訊外洩的風險。設計上必須避免輸出個人資料。
+圖中的相同識別碼是應用程式另外記錄的 Gateway request ID，不是指 Gateway request ID 和 Lambda 呼叫 ID 必然相同。
+
+假設測試路由 `POST /contact` 的正常行為是驗證資料、以不含個資的 `contactId` 作為資料表主鍵執行 `PutItem`，再回傳 HTTP 201。某次測試中，Gateway 日誌顯示 `gatewayRequestId=gw-demo-025` 與最後的 HTTP 502，而 Lambda 的日誌顯示同一 Gateway ID、`lambdaRequestId=lambda-demo-025` 與 `contactId=contact-demo-025`，寫入已成功：
+
+```json
+{"gatewayRequestId":"gw-demo-025","lambdaRequestId":"lambda-demo-025","contactId":"contact-demo-025","event":"write_succeeded"}
+```
+
+假設函式接著回傳不合法的明確回應格式，例如 `statusCode` 的值為不合法的物件，Gateway 無法轉換回應。在這個合成情境中，資料可能已存在，不能從 502 推論寫入失敗。應先確認正確區域與資料表，以已知完整主鍵 `contact-demo-025` 執行 `GetItem`，核對預期資料狀態；若立即讀取同區域的基礎資料表，可指定 `ConsistentRead=true` 避免最終一致讀取尚未看到更新。確認結果再決定是否需要重新處理，不能盲目重送而產生重複紀錄。[GetItem 讀取一致性](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_GetItem.html) 說明這項選擇。
+
+在 payload format 2.0 中，若函式回傳有效 JSON 且沒有 `statusCode`，Gateway 可以推定 HTTP 200，因此不能僅以省略該欄位做成「必然 502」的重現案例。須檢查實際整合的 payload 版本與明確回應格式。依 [Lambda 的 Gateway 錯誤處理](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway-errors.html)，在文件描述的同步路徑，Lambda API 拒絕呼叫可得到 500；函式執行而出現例外或回應格式不合要求可得到 502，Gateway 本身不會重試 Lambda 呼叫。狀態碼是調查入口，不是唯一證據。
+
+| 合成情境 | 預期線索 | 下一個確認點 |
+| --- | --- | --- |
+| 正常 HTTP 201 | 驗證通過及 write_succeeded | 以已知主鍵確認資料存在 |
+| 函式回傳 HTTP 400 | 輸入驗證或 JSON 解析錯誤 | 核對規則與欄位，不輸出正文 |
+| Gateway 授權拒絕，例如 HTTP 403 | 尚未進入業務函式整合 | 檢查 route、授權及 Gateway access log |
+| 呼叫授權失敗／函式例外或格式錯誤 | 可能出現 500／502 | 查整合授權、錯誤訊息、回應格式 |
+| `PutItem` 權限不足 | 應用程式記錄存取拒絕 | 核對執行角色及目標資料表權限 |
+| 日誌暫時未出現 | 日誌輸出路徑或延遲待查 | 先檢查群組、寫入權限與指標 |
+
+## 實際排查與回歸練習
+
+首先在瀏覽器 Network 記錄請求時間、方法、路徑、HTTP 狀態。如果瀏覽器顯示 CORS 錯誤，分別確認預檢 `OPTIONS` 和實際 `POST` 是否發送與回應；若 HTTP API 已設定 CORS，Gateway 會套用自己的設定，不以後端回傳的 CORS Header 為準（[HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)）。瀏覽器讀不到回應不表示後端沒有執行，避免因此立即重送。
+
+接著根據時間及 Gateway request ID 搜尋該 stage access log，若沒有進入整合的證據，優先核對路由、授權、整合配置。若有對應函式紀錄，依 Lambda invocation ID 找到例外分類、執行時間或 REPORT，在出現逾時時分別檢查外部呼叫及設定。當日誌暫缺時，也可以查看同區域同函式的 CloudWatch `Invocations`、`Errors` 和 `Throttles` [指標](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html) 或整合紀錄作輔助；指標是彙總資訊，不把某次請求是否完成或寫入視為已證明。檢查實際的函式與版本、日誌群組、權限和等待時間，有證據才判斷原因。
+
+在隔離的測試環境事先準備正常、必填不足、不合法 JSON、Lambda 模擬例外、DynamoDB 存取拒絕等各一筆合成資料，記下預期 HTTP 狀態、日誌分類及資料表結果。每次發布後選取必要的安全測試，核對同一 ID 能查到正確紀錄；若出現 `write_succeeded` 但回應失敗，先確認主鍵的狀態。這樣不必用全部請求內容或寬鬆的管理權限「方便除錯」，也讓日後的告警有可重現的處理順序。
 
 ## 保存期間
 
 依故障調查和資料管理需求決定保留期限。個人 MVP 可考慮較短的日誌群組保留期間，例如 7 天或 14 天，以控制儲存成本和資料暴露風險，但只適用於沒有帳戶層保留政策涵蓋的群組。
 
 [帳戶層保留政策](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies)以區域為單位設定，有限期的設定最短為 30 天，可依日誌群組名稱前綴篩選。`RETROACTIVE` 可涵蓋符合條件的既有群組，`NEW_ONLY` 只適用新群組。多項帳戶層政策重疊時，採用保留期限最長的政策，無限期保留視為最長。即使群組原本設定的期限更長，勝出的政策也會覆寫群組設定。建立或變更政策前，先用 [`dryRun` 預覽影響](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html)，確認哪些群組的期限會縮短。
-
-## 故障調查流程
-
-![從 API Gateway 狀態碼著手，在 CloudWatch Logs 用 requestId 找紀錄，再按錯誤類型縮小調查範圍。](/images/blog/lambda-cloudwatch-logs-check/incident-request-correlation.zh-240.jpg)
-
-1. 確認前端的錯誤訊息
-2. 確認 API Gateway 的狀態碼
-3. 查看 Lambda 的 CloudWatch Logs
-4. 確認 DynamoDB 是否有寫入紀錄
-5. 確認 CORS、環境變數、IAM 權限
 
 ## 相關詞彙
 
@@ -91,3 +108,9 @@ Log Stream 會依執行單位或時間單位區分。找出最近的執行紀錄
 補充 7 天或 14 天是個別日誌群組的設定範例，僅在沒有適用的帳戶層保留政策時成立。新增帳戶層政策的最短期限、優先規則和變更前的預覽方式。
 
 依據： [帳戶層保留政策](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies)、[PutAccountPolicy 與預覽影響](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html)。
+
+### 2026-12-29
+
+- 原文將 Lambda 日誌送達 CloudWatch Logs 概括為無條件行為，且未明確區分 API Gateway 與 Lambda 呼叫識別碼。修正為日誌依執行角色權限、設定的群組及送達時間而異；缺少日誌不能證明未執行。HTTP API 與 Lambda 的 request ID 須明確建立對照，而非假定相同。回應失敗也不能單獨證明 DynamoDB 未寫入。
+
+依據：[Lambda 日誌與權限](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html)／[HTTP API 事件格式](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)／[Lambda context](https://docs.aws.amazon.com/lambda/latest/dg/nodejs-context.html)／[Gateway 錯誤處理](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway-errors.html)。

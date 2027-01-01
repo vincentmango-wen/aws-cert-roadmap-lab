@@ -16,120 +16,79 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-12-12"
+updatedAt: "2026-12-29"
 ---
 
 # LambdaのログをCloudWatchで確認する方法
 
-LambdaでAPIを作ったら、CloudWatch Logsでログを確認できる状態にします。問い合わせAPIの障害調査では、最初に見る場所の1つです。
+問い合わせフォームを送信した直後にブラウザで HTTP 502 が表示されたとします。担当者が Lambda のログを見ても、該当するエラーをすぐに見つけられない場合があります。データが未保存だと思って同じフォームを送信し直すと、実際には最初の保存が成功していて、別のレコードを作ってしまうかもしれません。本記事では、架空の問い合わせ HTTP API を例に、リクエストがどの処理段階まで到達したか、異なる識別子をどう照合するか、DynamoDB の書込み結果をどう確認するかを説明します。識別子やログ、結果はすべて教材用の合成例であり、本番環境で測定した実績ではありません。
 
-## 結論
+## 結論：ログは実行や保存の保証ではない
 
-Lambdaの実行ログはCloudWatch Logsに出力されます。エラー時は、Lambdaのロググループを開き、requestIdやエラーメッセージから原因を調査します。
+通常のイベント駆動型 Lambda 関数では、デフォルトで実行ログを収集し、実行ロールに必要な権限がある場合に CloudWatch Logs へ送信します。最初の呼び出し時に作られるデフォルトのロググループは `/aws/lambda/関数名` ですが、独自のロググループも指定できます。また AWS のドキュメントでは、呼び出しからログの表示までに 5～10 分かかることがあると示されています。したがって、ログが見つからないという事実だけで関数が呼び出されていないと結論付けることはできません。同様に、関数の実行が正常に終わったという情報だけでは、データベースへの保存が成功したかどうかを判断できません。
 
-## CloudWatch Logsで見るもの
+[Lambda のログ送信と必要な権限](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html) と [カスタムロググループの設定](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-loggroups.html) を確認してください。ここで扱うのは一般的なイベント関数と API Gateway HTTP API を組み合わせた同期呼び出しです。ほかの Lambda 実行形態や非同期処理のログ経路、再試行の仕様をこのケースにそのまま適用しないようにします。
 
-問い合わせAPIでは、次のようなログを確認します。
+## まずログの出力先と権限を切り分ける
 
-- Lambdaが呼び出されたか
-- バリデーションエラーが出ているか
-- DynamoDB PutItemで失敗していないか
-- CORSやJSONパースで失敗していないか
-- タイムアウトしていないか
+Lambda のモニタリング画面で対象リージョン、関数名、実際に呼び出されたバージョンやエイリアス、設定されたロググループを確認してから、CloudWatch Logs の該当グループやログストリームを開きます。ログストリームは、一回の HTTP リクエストや利用者に対して専用のファイルが一つ割り当てられるという仕組みではありません。同じ実行環境が複数回の呼び出しを処理することがあるため、最新のストリーム名だけを見て対象の送信と決めつけるのは誤りです。時刻の範囲と呼び出しの ID を基に、START、END、REPORT などの実行記録を確認し、必要に応じて Logs Insights で検索します。
 
-## ロググループ
+ロググループを新規作成する必要があれば `logs:CreateLogGroup` が必要になり、ログストリームを作成する `logs:CreateLogStream`、イベントを書き込む `logs:PutLogEvents` など、実際の出力先に必要な権限も確認します。AWS 管理ポリシー `AWSLambdaBasicExecutionRole` はこれらのアクションを含む例です。運用では、対象グループとリソースレベルの権限指定がサポートされる範囲に合わせて限定し、調査のために管理者権限を付与するのは避けます。CLI からカスタムロググループを設定した場合も、欠けている `logs:PutLogEvents` 権限が自動で追加されるわけではないため、実行ロールを明示的に確認します。
 
-Lambdaを実行すると、通常 `/aws/lambda/関数名` のロググループにログが出ます。このプロジェクトなら、contact-submit-prodのロググループを確認します。
+ここで権限を三つに分けて整理します。API Gateway が Lambda を呼び出すための統合権限、Lambda の実行ロールが CloudWatch Logs へ書き込むための権限、関数コードが DynamoDB の `PutItem` を実行するための権限です。関数を呼び出せたとしても、ログや業務データの書込みが許可されているとは限りません。さらに運用担当者がログを閲覧する権限は書込み権限とは別に考えます。必要な権限の不足箇所を分けて確認するほうが、広い権限を与えて一時的に解消するより、再発時にも原因を限定できます。
 
-ログストリームは実行単位や時間単位で分かれます。直近の実行を探し、エラーメッセージを確認します。
+## 二つの識別子で API Gateway と Lambda をつなぐ
 
-## 出してよいログ
+HTTP API の対象ステージでアクセスログを有効にし、送信先となるロググループと形式を設定します。例えば `$context.requestId`、`$context.routeKey`、`$context.status` に加え、必要に応じて `$context.integrationStatus` や `$context.integrationErrorMessage` を記録します。統合先サービスが返す状態、関数コードが組み立てた HTTP 応答、クライアントが受け取る最終ステータスは別の観測点です。[HTTP API のアクセスログ設定](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-logging.html) と [ログ変数の一覧](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-logging-variables.html) を参照してください。
+
+今回の例では Lambda proxy 統合の payload format 2.0 を使用します。関数のアプリケーションログに `event.requestContext.requestId` を `gatewayRequestId` という名前で明示的に記録し、Gateway のアクセスログの `$context.requestId` と照合します。一方、`context.awsRequestId` は `lambdaRequestId` という別のフィールドに保存し、関数自身の呼び出しに対応するログを検索するために使います。二つの ID を同じ値と仮定したり、クライアントから任意に送られてきたヘッダーを信頼できる照合キーとして利用したりしません。`$context.integration.requestId` は AWS 統合エンドポイント側の識別子であり、上記の汎用照合キーと同じだと決めつけないようにします。[HTTP API と Lambda のイベント形式](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)、[Node.js Lambda の context オブジェクト](https://docs.aws.amazon.com/lambda/latest/dg/nodejs-context.html) に基づく切り分けです。
+
+## 出してよいログ、出してはいけないログ
 
 ![ログには処理結果、エラー種別、照合用 ID を記録し、本文とメール全文、認証情報は記録しません。](/images/blog/lambda-cloudwatch-logs-check/safe-operational-logs.ja-240.jpg)
 
-出してよいログは、処理成功、バリデーションエラーのフィールド名、DynamoDB保存失敗、requestId、contactIdなどです。
+構造化されたログに `level`、`event`、二種類の request ID、個人情報を含まない `contactId`、処理時間、エラー分類など検索に使えるフィールドを設計します。実際のデータ書込みが成功したことを確認した後にだけ `write_succeeded` と記録し、入力検証の失敗時はエラーになった検証ルールやフィールド名だけを残します。入力内容そのものを保存する必要はありません。処理段階が変わっても同じ照合情報を使うことで、入力検証で止まったのか、保存処理で失敗したのか、それとも応答の組み立てまで進んだのかを追跡できます。
 
-例として、`INFO contact submitted contactId=contact-xxxx` のようなログは調査に役立ちます。
+問い合わせ本文、メールアドレス全文、Cookie、Authorization ヘッダー、JWT、API キー、AWS 認証情報などを記録しません。調査に便利だからといってイベント全体をログに出力するのも避けます。利用者には共有可能な追跡 ID と適切なエラー説明だけを返し、詳細な情報は権限を制限した運用ログで確認します。ログに個人情報を含めないことを前提に、閲覧者、エクスポート先、保存期間も限定します。一時的にデバッグログを増やす場合は、問題解決後にログの粒度を戻すタイミングを決めておきます。
 
-## 出してはいけないログ
+## 合成ケース：502 でもデータが保存済みの場合
 
-メールアドレス全文、問い合わせ本文全文、AWS認証情報、APIキー、JWTなどはログに出しません。
+![Gateway の応答ステータスから、アプリケーションログに明示的に記録した Gateway request ID を照合し、エラー種別で絞り込みます。](/images/blog/lambda-cloudwatch-logs-check/incident-request-correlation.ja-240.jpg)
 
-ログは運用者が見るものですが、保存期間が長くなると情報漏えいリスクになります。個人情報を出さない設計が必要です。
+図の同じ識別子はアプリケーションが明示的に記録した Gateway request ID のことです。Gateway と Lambda の呼び出し ID が同じという意味ではありません。
+
+架空の `POST /contact` では、入力検証のあと、個人情報を含まない `contactId` をテーブルの主キーとして `PutItem` を実行し、正常時に HTTP 201 を返すものとします。あるテストでは、Gateway のアクセスログに `gatewayRequestId=gw-demo-025` と最終応答 HTTP 502 が記録されました。対応するアプリケーションログには、同じ Gateway ID と別の Lambda ID、保存対象の ID、書込み成功が含まれます。
+
+```json
+{"gatewayRequestId":"gw-demo-025","lambdaRequestId":"lambda-demo-025","contactId":"contact-demo-025","event":"write_succeeded"}
+```
+
+この合成ケースでは、関数が保存処理を完了してから、不正な明示的応答形式、例えば `statusCode` に有効な HTTP ステータスではなくオブジェクトを入れた結果を返したとします。Gateway が応答を正しく解釈できない場合でも、すでにレコードが存在する可能性があります。502 という数値から「保存されていない」と結論付けてフォームを再送するのではなく、対象リージョンと基礎テーブルを確かめ、既知の完全な主キー `contact-demo-025` に対する `GetItem` で期待する保存状態を照合します。同じリージョンの基礎テーブルについて直後の読み取りをする場合は、`ConsistentRead=true` を選択すれば結果整合性による更新前の値の読み取りを避けられます。[GetItem の読み取り整合性](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_GetItem.html) を参照してください。確認結果に応じて復旧処理を決め、重複レコードが発生するような無条件の再送はしません。
+
+payload format 2.0 では、`statusCode` のない有効な JSON を返した場合、Gateway が HTTP 200 を推定できるため、そのフィールドを省くだけでは必ず発生する 502 の再現例になりません。実際の統合が使用する payload バージョン、明示的な応答形式を確認します。[API Gateway と Lambda のエラー処理](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway-errors.html) が説明する同期呼び出しでは、Lambda API が呼び出しを拒否すると 500、関数の実行エラーや不正な応答形式では 502 が返ることがあります。また API Gateway 自身は Lambda 呼び出しを再試行しません。ステータスコードは調査の入口であり、業務の保存結果そのものではありません。
+
+| 合成ケース | 想定される手がかり | 次の確認事項 |
+| --- | --- | --- |
+| 正常 HTTP 201 | 入力検証成功と write_succeeded | 既知の主キーで保存確認 |
+| 関数が HTTP 400 を返す | 入力検証または JSON パースエラー | ルールや項目を確認、本文は残さない |
+| Gateway 側で拒否、例 HTTP 403 | 業務関数の統合まで到達しない | ルート、認可、アクセスログ |
+| 呼び出し拒否／関数エラー／不正な応答 | 500／502 の可能性 | 呼び出し権限、統合エラー、応答形式 |
+| `PutItem` の権限不足 | アプリケーションのアクセス拒否 | 実行ロールと対象テーブル権限 |
+| ログが一時的にない | 送信経路または遅延が未確認 | グループ、書込み権限、メトリクス |
+
+## 障害対応とリリース時の確認手順
+
+調査の出発点は、ブラウザの Network タブに現れる時刻、メソッド、パス、HTTP ステータスです。CORS エラーとして表示された場合は、プリフライトの `OPTIONS` と実際の `POST` が送信されたか、各応答の状態を分けて確認します。HTTP API に CORS を設定している場合、Gateway は自身の設定を反映し、バックエンドから返る CORS ヘッダーをそのまま採用するわけではありません（[HTTP API の CORS 設定](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)）。ブラウザから応答を読めなかっただけで、バックエンドが実行されなかったとは断定できないので、直ちに再送しないようにしましょう。
+
+次に時刻と Gateway の request ID から対象ステージのアクセスログを検索し、統合まで到達した証拠がなければ、ルートや認可、統合先の設定を先に確認します。関数のアプリケーションログを照合できた場合は Lambda invocation ID を使い、実行時の例外分類、処理時間、REPORT などを探し、タイムアウトの場合は外部呼び出しや設定を分けて確認します。ログが見つからないときも、見るべきリージョン、バージョン、グループ、ログ出力権限、送達の遅延を確認します。対象関数の CloudWatch `Invocations`、`Errors`、`Throttles` [メトリクス](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html) や統合側の記録は補助情報になりますが、集計されたメトリクスだけでは一件のリクエストの完了やデータ保存を証明できません。別環境のロググループを見ている場合も似た症状になるため、コード修正を始める前に出力経路と到達経路を切り分けることが重要です。
+
+隔離されたテスト環境では正常送信、必須項目の不足、不正な JSON、意図的な関数エラー、DynamoDB 書込み拒否といった各一件の合成リクエストを準備し、期待する HTTP ステータス、記録されるエラー分類、保存結果を表にしておきます。リリース後に必要な安全なケースを再現し、request ID を起点に正しい実行記録を見つけられるか、応答エラー後に既知のレコードキーの状態を確認できるかを確かめます。調査時の記録は担当者の引き継ぎにも使うため、個人情報の複製や権限の拡大を前提にしない、再現できる運用手順として残すことが大切です。
 
 ## 保存期間
 
 調査とデータ管理に必要な保持期間を決めます。個人の MVP では、ロググループに適用されるアカウントレベルの保持ポリシーがない場合のみ、7 日や 14 日のような短い保持期間を検討し、保存費用や情報の露出を抑えます。
 
 [アカウントレベルの保持ポリシー](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies)はリージョンごとに設定し、有限の保持期間は最短 30 日です。ロググループ名のプレフィックスで対象を絞れます。`RETROACTIVE` は条件に合う既存グループにも適用でき、`NEW_ONLY` は新規グループだけに適用されます。アカウントレベルのポリシーが重複する場合は最長の期間が優先され、無期限が最長として扱われます。採用されたポリシーは、ロググループ自体の保持期間がより長い場合もその設定を上書きします。ポリシーの作成や変更前に [`dryRun` で影響を確認](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html)し、保持期間が短くなるグループを把握します。
-
-## 障害調査の流れ
-
-![応答ステータスから CloudWatch Logs の対象 requestId を探し、エラー種別で絞り込みます。](/images/blog/lambda-cloudwatch-logs-check/incident-request-correlation.ja-240.jpg)
-
-1. フロントエンドのエラーメッセージを確認する
-2. API Gatewayのステータスコードを確認する
-3. LambdaのCloudWatch Logsを見る
-4. DynamoDB保存有無を確認する
-5. CORS、環境変数、IAM権限を確認する
-
-## ログを障害対応の記録として整える
-
-デプロイ直後には、正常送信、必須項目不足、不正な JSON の3ケースを実行し、それぞれの request ID を控えます。正常時には `contactId` と処理時間、入力不備では検証エラーコード、障害時には例外分類が残ることを確認します。これをリリースチェックにすると、ログの出力先やフィールド名を変えたときに、実際に調査できる状態かを確認できます。
-
-障害報告を受けたときは、利用者が見た時刻と画面のHTTPステータスから始め、API Gateway、Lambda、DynamoDB の順に記録をたどります。Lambda のログに `START` が見つからない場合も、関数未到達とは断定せず、リージョン、関数名、エイリアス、ロググループ、実行ロールのログ書き込み権限を確認します。そのうえで、ルート、認可、CORS、統合設定も順番に見ます。Lambda に例外があれば request ID とデプロイバージョンを確認し、同じ時刻に設定変更がなかったかを見ます。調査の入口を決めておくと、ログ検索が単なる文字列探しになりません。
-
-ログ閲覧権限は、実行ロールの書込み権限とは別に考えます。開発者が障害調査できても、問い合わせ本文やSecretsを含むログまで誰もが読める必要はありません。ログに機微情報を出さないことを基本とし、閲覧者・保存期間・エクスポート先を必要な範囲に絞ります。特に一時的なデバッグ出力は、問題解決後に消すか粒度を戻す運用を決めます。
-
-ログの保存量、検索頻度、保持設定はワークロードとリージョンで変わります。コストを固定値で見積もるのではなく、公開後の実際のログ量を確認し、通常時の情報量と障害時に必要な情報量の釣り合いを見直します。
-
-運用手順には、誰がログを確認し、いつ利用者へ状況を返すかも含めます。ログを読める担当者が不在の場合や、個人情報を含む可能性がある場合の連絡経路を決めておくと、技術的な復旧と情報管理を切り離さずに対応できます。定期的に検索手順を試し、古いフィールド名や削除済みのロググループを参照していないかを確認します。
-
-アラームを追加する場合も、通知後に最初に見るロググループ、検索する request ID、確認するIAM変更を手順化します。通知を受けるだけで終わらず、再現、影響範囲、復旧確認まで同じ記録で追える状態を保ちます。
-
-## ロググループとログストリームを理解する
-
-Lambda が標準出力または標準エラーへ書いた内容は CloudWatch Logs に送られます。通常は関数ごとのロググループに、実行環境や実行時間帯ごとのログストリームが作られます。1回の送信だけを調べたいときは、時刻から候補を絞り、開始、アプリケーションログ、終了、実行レポートの順に確認します。
-
-[Lambda 関数のログ記録](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html) には Lambda のログ出力と送信の前提が、[CloudWatch Logs とは](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html) にはログの保存・検索・監視の基本がまとまっています。ログストリームは利用者やAPIルートと一対一ではないため、ストリーム名だけで判断せず、識別子で実行を追います。
-
-ログが増えていない場合は、まず見ているリージョン、関数名、エイリアス、ロググループ、実行ロールの CloudWatch Logs 権限が正しいかを確認します。次に、HTTP メソッドとパスが API Gateway のルートに一致しているか、CORS の preflight で止まっていないか、統合先が意図した関数・エイリアスかを順番に確認します。ログの不在だけで原因を決めつけず、ログの出力経路と API の到達経路を分けて調べることが重要です。
-
-## request IDで1回の処理を追跡する
-
-調査用のログは文章だけでなく、検索できるフィールドを持たせます。`level`、`event`、`requestId`、`contactId`、`statusCode`、`durationMs` を JSON として出力すると、同じ失敗を集計し、成功時との差分を見つけやすくなります。Lambda のコンテキストで得られる request ID と、アプリケーションが発行した `contactId` を合わせると、API Gateway、Lambda、DynamoDB の記録を関連付けられます。
-
-問い合わせ本文、メールアドレス、Authorization ヘッダー、Cookie を丸ごとログに出すのは避けます。再現に必要な場合も、文字数、必須項目の有無、ハッシュ化した識別子などに置き換えます。個人情報をログに複製すると、閲覧権限や保持期間が増えたときの取り扱い範囲も広がります。
-
-利用者へのエラー応答に request ID を含める場合は、内部構造や認証情報を含まない値だけにします。画面で表示する一般的なエラーと、運用者がログで見る詳細を分けると、情報を必要以上に公開せずに問い合わせ対応できます。
-
-## API Gatewayの4xxと5xxを分けて調べる
-
-API Gateway の `4xx` は、JSON の形式不正、必須項目不足、認可、ルート、CORS に近い失敗を確認する入口です。Lambda が入力検証した結果なら、検証ルール名と request ID をログに残し、本文全体は残しません。急増している場合は、フロントエンドのリリースで送信形式が変わっていないかも照合します。
-
-`5xx` は、Lambda の例外、タイムアウト、DynamoDB の権限不足、統合設定の不整合を疑います。`AccessDeniedException` なら IAM ポリシー、タイムアウトなら外部呼び出しや処理量、`502` なら API Gateway が期待する `statusCode`、`headers`、JSON文字列の body を返しているかを確認します。ステータスだけで断定せず、API Gateway のアクセスログと Lambda の request ID を照合します。
-
-スタックトレースを API のレスポンスへ返すのは失敗例です。ブラウザには必要最小限のエラーコードを返し、詳細は request ID を起点にログで確認します。問い合わせAPIのリクエスト全体は[API Gateway + Lambda + DynamoDBで問い合わせAPIを作る流れ](/blog/serverless-contact-api-flow)で確認できます。
-
-## IAMでログ出力の権限を確認する
-
-Lambda の実行ロールには、CloudWatch Logs でログストリームを作成し、イベントを書き込む権限が必要です。ログが出ないときはアプリケーションコードの前に、実行ロールと対象ロググループへの許可を確認します。DynamoDB の `PutItem` 権限と CloudWatch Logs の書込み権限は別の目的なので、どちらが不足しているかをエラーから切り分けます。
-
-権限エラーを解消するために管理者権限を付けるのは避けます。必要な Action と対象 Resource を限定し、デプロイ用ロールと Lambda 実行ロールも分離します。デプロイ後の確認項目に「成功ログを1件確認する」「入力エラーが期待する分類で残る」を入れると、権限変更の影響を早く見つけられます。
-
-## 保存期間とコストを運用で決める
-
-CloudWatch Logs は無制限に保管する前提にせず、障害調査に必要な期間とデータの性質に合わせて保持設定を決めます。トラフィック、ログ量、リージョン、設定で費用や制限に関わる条件は変わるため、「この構成なら必ず無料」「何日なら必ず安全」と固定値で断定しません。
-
-成功時の詳細ログやリクエスト本文を大量に出すと、調査価値より保存量が大きくなります。通常時は要約ログにし、障害調査時だけ追加の診断ログを有効にする方法もあります。適用されるアカウントレベルの保持ポリシーを先に確認し、短いロググループ保持期間の例は対象外のグループにだけ使います。保持設定とアクセス権をインフラ定義に含め、ポリシーの変更前には上記のプレビューで影響を確認します。
-
-## 失敗例から確認手順を作る
-
-「関数は成功しているのにブラウザで CORS エラーになる」場合は、Lambda の成功ログだけで完了とせず、Network タブで `OPTIONS` と `POST` の応答を確認します。許可 Origin、メソッド、ヘッダーが環境に合っているかを照合します。
-
-「ログにエラーがないのに `502` が返る」場合は、Lambda の戻り値が API Gateway の期待する形式かを確認します。「ログが見つからない」場合は、リージョン、関数名、エイリアス、時刻のタイムゾーンを確認します。別環境のロググループを見ている設定ミスは、コード不具合に見える典型例です。
-
-正常送信、必須項目不足、不正JSON、DynamoDB権限不足のケースで、期待するHTTPステータス、ログ項目、アラートの有無を記録します。リリース後に一度再現し、request ID から保存結果まで追えることを確認します。基本的な監視の位置づけは[CloudWatchの基本をCloud Practitioner向けに解説](/blog/clf-monitoring-cloudwatch-basics)も参照してください。
 
 ## 関連用語
 
@@ -149,3 +108,9 @@ CloudWatch Logs は無制限に保管する前提にせず、障害調査に必�
 7 日や 14 日は、該当するアカウントレベルの保持ポリシーがない場合に限るロググループの設定例です。アカウントレベルの最短期間、優先ルール、変更前のプレビューを追記しました。
 
 根拠： [アカウントレベルの保持ポリシー](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies)、[PutAccountPolicy と影響のプレビュー](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html)。
+
+### 2026-12-29
+
+- 原文は Lambda ログの CloudWatch Logs への送信を無条件の動作とし、API Gateway のリクエスト ID と Lambda の呼び出し ID を明確に区別していませんでした。実行ロールの権限、設定されたロググループ、送達時間によってログ出力が変わり、ログがないことだけでは未実行と判断できません。HTTP API と Lambda の識別子は同じ値と仮定せず明示的に照合します。応答の失敗だけでは DynamoDB の書込み失敗も判断できません。
+
+根拠：[Lambda のログと権限](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html)／[HTTP API のイベント形式](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)／[Lambda context](https://docs.aws.amazon.com/lambda/latest/dg/nodejs-context.html)／[Gateway のエラー処理](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway-errors.html)。

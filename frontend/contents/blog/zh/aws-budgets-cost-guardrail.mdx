@@ -16,58 +16,82 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-02"
+updatedAt: "2026-12-28"
 ---
 
 # 用 AWS Budgets 防止個人開發的帳單事故
 
-開始 AWS 個人開發時，最先應該設定的服務之一就是 AWS Budgets。比起實作功能，更應該先建立能夠偵測帳單事故的環境。
+假設你打算在採用按用量計費的 AWS 帳戶上做一個個人作品集，每個月只願意投入十美元，卻還沒有足夠的使用紀錄可以判斷測試環境會花多少錢。在開始撰寫功能前，先決定要觀察哪些費用、看到什麼訊號就需要處理，以及超出預算時如何收尾。AWS Budgets 可以協助執行這套管理流程，但不是一個餘額歸零就無法再刷卡的錢包。
 
-## 結論
+## 先釐清預算通知能做什麼
 
-AWS Budgets 是當 AWS 使用費用接近設定的金額或比例時，會發出通知的服務。在個人開發中，建議設定較低的月度預算，並在 50%、80%、100% 以及預測 100% 時發送通知，這樣的運作方式比較安全。
+一般 AWS Budgets 成本預算會依照已取得的帳務資料，比較實際費用與預測費用是否跨越設定的門檻，再進行通知評估。它不是逐筆監視資源的即時請求，也不會自動停止全帳戶的計費。AWS 說明一般 Budgets 資訊一天最多更新三次，通常相隔 8–12 小時；計費資料本身也可能延遲，因此不能把這個間隔視為通知必定送達的時間保證。使用量可能在跨過門檻後繼續增加，收到信件之後也一樣。參考 [AWS Budgets 成本管理說明](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)。
 
-## 為什麼要最先設定
+這個差異對於剛開始實作的人尤其重要。例如 NAT Gateway、仍在運作的 RDS 資料庫、已配置的負載平衡器，可能即使沒有人造訪網站也會產生費用；資料處理、儲存量及其他計費項目則可能另外增加支出。通知只是調查的起點，不是允許測試環境持續運作直到收到信件的理由。建立資源前應查閱所在地區的定價、確認免費優惠的適用條件，並設定人工收尾時間。若只需要短時間學習，可優先評估不必長期配置資源的架構。
 
-AWS 採用按用量計費的方式。即使是小規模的驗證，如果把建立好的服務放著不管，費用也可能持續累積。
+## 原創練習：每月 USD 10 的成本預算
 
-特別是 NAT Gateway、RDS、ALB、EC2、OpenSearch 等服務，在個人 MVP 開發中容易產生預期外的成本。只要設定好 Budgets，就能在異常發生時提早察覺。
+以下是合成練習，不是本網站帳單，也沒有為驗證而建立 AWS 資源。假設單一付費帳戶只用於學習，每月既有支出估計 USD 4，另預留一些費用做實驗，個人希望月支出控制在 USD 10。為了發現意外在其他區域建立的資源，選擇涵蓋整個帳戶的成本預算，而不是只篩選特定區域或單一服務。期間採用固定金額、每月循環的方式，並記錄幣別、計費期間及成本選項。本例使用未混合成本（Unblended cost），納入相關稅額和費用，但排除抵用金及退款，避免掩蓋資源原本的支出；實際設定時應依照管理目標核對選項，因為不同成本指標、折抵或退款可能改變顯示的金額。參考 [AWS Budgets 最佳實務](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html)。
 
-## Budgets 要監控什麼
+![每月預算與實際費用門檻；圓點代表跨越門檻的時機，不表示收到通知的時間。另設定預測門檻。](/images/blog/aws-budgets-cost-guardrail/budget-thresholds.zh-240.jpg)
 
-![設定每月費用目標。 新增實際費用門檻的通知。 另設預估達到 100% 的通知。](/images/blog/aws-budgets-cost-guardrail/budget-thresholds.zh-240.jpg)
+在 Billing and Cost Management 建立上述成本預算後，設定下列四項通知條件。這些數字只是練習計算，不是已發生的費用。圖中的圓點只代表費用跨越門檻，曲線之後仍往上增加，並非電子郵件送達時機。初版只使用平常會查看的信箱，建立資源前先核對通知地址與垃圾郵件過濾規則，不必刻意消耗付費資源來觸發通知。
 
-在 Budgets 中，可以設定月度成本預算並接收通知。例如設定 1 USD 或更低的預算金額，然後在 Actual 50%、Actual 80%、Actual 100%、Forecasted 100% 時發送通知。
+| 設定 | 數值 | 預期人工處理方式 |
+| --- | --- | --- |
+| 月度成本目標 | USD 10 | 檢查既有費用是否符合預留金額 |
+| Actual 50% | USD 5 | 確認已計入的各項費用 |
+| Actual 80% | USD 8 | 暫停新增實驗，開始查找非預期計費項目 |
+| Actual 100% | USD 10 | 停止非必要作業，調查超支 |
+| Forecasted 100% | USD 10 | 重新評估預測的月底金額和實驗計畫 |
 
-重點是，通知用的電子郵件地址一定要是能確實收到信件的位址。
+預測費用是依可取得的帳務歷史推算未來支出，不保證早於實際費用門檻發出通知。新帳戶可能缺少資料，突然增加的用量也可能未立即反映在預測中。實際門檻對應累積費用；預測門檻是預估的期間總額，不應將兩個數值加總當成額外支出。表中的處理方式是開發者自行制定的人工規則，不是 AWS Budgets 已經執行的動作。
 
-## 與 Cost Explorer 的差異
+## 不產生費用的驗證方式
 
-![Budgets 會通知，不會中止計費。 用 Cost Explorer 找出費用來源。 查看運作中的資源並清除不需要的項目。](/images/blog/aws-budgets-cost-guardrail/alert-to-investigation.zh-240.jpg)
+利用紙筆或試算表演練以下時序。假設上午九點最後一筆已處理的成本資料為 USD 4，十點某個非預期實驗讓已發生的成本變成 USD 12，但看板尚未取得新資料；下一次示意評估時，資料才變為 USD 12。這個例子刻意一次跨越三個 Actual 門檻。正確預期是當資料到達時，超過的條件才具備評估與通知的依據；不能據此保證實際的信件順序、封數或送達時間。
 
-Budgets 是用來「通知預算是否快要超出」的服務。Cost Explorer 則是用來「分析哪個服務花了多少錢」的服務。
+| 階段 | 操作者或評估器可看到的數據 | 預期檢查 |
+| --- | --- | --- |
+| 最後一次成本快照 | USD 4 | 尚未超過任何 Actual 門檻 |
+| 已使用資源但尚未入帳 | 已發生 USD 12，顯示 USD 4 | 不應要求即時通知，人工實驗期限照常生效 |
+| 下一次示意快照 | USD 12 | 已超過三個實際門檻，需要調查而不是期待自動關機 |
+| 完成手動收尾之後 | 預定實驗不再新增用量 | 立即查看資源狀態，之後核對新帳務資料；既有 USD 12 不會被抹除 |
 
-收到帳單通知後，可以在 Cost Explorer 依服務別、區域別確認費用明細。
+這同時包含正向和反向測試。正向測試檢查資料到達後已設定的門檻是否符合預期；反向測試則排除「等 Budgets 顯示正好十美元，就已經自動停止所有作業」的設計。即使信箱沒有收到通知，只要實驗超過預定運作時間，也應停止新增作業並查看實際資源清單。這項演練只驗證人工應變規則，不代表已測試 AWS 的通知送達能力。記錄計費期間與最後可見資料的更新時間，避免把延遲未入帳誤當作清理成功。
 
-## 本專案的使用方式
+## 從收到通知到找出費用來源
 
-本網站使用 S3、CloudFront、API Gateway、Lambda、DynamoDB、CloudWatch Logs。在存取量較少的階段以低成本為目標，但無法保證完全永久零元。
+![收到通知後開始調查，拆解費用，再確認實際資源；這段流程本身不會停止計費。](/images/blog/aws-budgets-cost-guardrail/alert-to-investigation.zh-240.jpg)
 
-因此將 Budgets 設為必備項目，讓系統能夠提早偵測預期外的費用。
+AWS Budgets 提醒預算條件可能已超出門檻；Cost Explorer 則用於解讀計費明細。在 Billing and Cost Management 確認帳戶與期間，盡可能使用與成本預算相同的費用基準，依服務、區域以及使用類型（Usage Type）分組，將資源運作時間、資料處理及儲存等計費項目區分開來。如果金額不一致，利用 Bills 頁面核對稅費及抵用金等項目。Cost Explorer 同樣依賴上游帳務資料，一般至少每 24 小時更新一次，但部分資料可能較晚到達，因此不能取代對現有資源的直接檢查。參考 [Cost Explorer 資料與 API 費用說明](https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html)，分頁 API 請求另有費用，不應無限制地反覆查詢。
 
-## 實務上的注意事項
+找到可能的計費來源後，直接進入相關服務的主控台，確認各區域與資源清單。刪除或停止資源前先核對擁有者及相依關係，避免誤刪其他應用程式仍需使用的資料庫或備份。僅收尾已核准的實驗，保留必要資料，接著再檢查仍存在的磁碟、快照、網路資源及日誌群組。當下確認資源狀態，下一次成本更新再查有無新增費用；停止資源不會退還原本已發生的費用，部分帳務紀錄也可能在清理後才出現。
 
-Budgets 並不是能夠自動停止計費的魔法。收到通知後，要立即確認 Billing Dashboard、Cost Explorer 以及已建立的資源。
+以個人作品集的 MVP 設計來說，可以用 S3 與 CloudFront 提供靜態資源，並考慮 API Gateway、Lambda、DynamoDB、CloudWatch Logs 支援低頻的後端需求。為日誌設定適合的保留期限、確認新增資源的計費方式，可以降低放置實驗資源造成的風險。這是設計範例，不表示這些服務全部已部署或網站的實際帳單為零。不同服務選項即使沒有請求也可能有費用，應配合下方 Serverless 架構文章理解。
 
-不需要的驗證用資源應該刪除，CloudWatch Logs 的保留期間也最好不要設成無限期，這樣比較安全。
+## 其他預算選擇與安全邊界
 
-## 相關名詞
+成本預算追蹤金額，使用量預算則追蹤符合條件的服務使用單位；Reserved Instances 及 Savings Plans 的使用率或涵蓋率預算，適用於檢查既有購買承諾。免費方案的使用通知、帳戶抵用金餘額則與成本預算不同，是否適用取決於帳戶及當時的優惠內容，且不會涵蓋其他無關費用。參考 [AWS Free Tier 使用量追蹤](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/tracking-free-tier-usage.html)，不要假設所有服務都免費。
 
-- [AWS Budgets](/terms/aws-budgets)
-- [Cost Explorer](/terms/cost-explorer)
-- [Amazon CloudWatch](/terms/cloudwatch)
+初版以電子郵件為通知管道即可。若另接 Amazon SNS，需讓 Budgets 具備發布到指定主題的權限，並確認訂閱者已完成訂閱。測試發送成功只能證明 SNS 轉送管道正常，不代表帳務通知會在特定時間送達。依 [AWS Budgets 定價](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/)，一般預算監控與通知免費，啟用了動作的預算則前兩個免費、其他使用中的項目另計費，預算報表也有自己的計費方式。修改設定前應先核對官方價格。
 
-## 延伸閱讀
+Budget Actions 屬於另行配置且有指定範圍的動作，在門檻完成評估後可以依設定自動執行或等待人工核准。例如套用 IAM 政策或 SCP、對指定 EC2 或 RDS 執行動作，但不能停止所有 AWS 服務，也無法撤銷既有費用。如果 EC2 由 Auto Scaling 管理，單純停止執行個體可能導致它被重新建立；範圍過廣的拒絕政策也可能影響正常操作。建議先從通知開始，日後如果需要動作，另外規劃最窄權限、回復方式與安全測試。參考 [Budget Actions 設定說明](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html) 及上述最佳實務文件。
 
-- [為 Cloud Practitioner 整理 AWS 費用基礎](/blog/clf-aws-pricing-basics)
-- [AWS 作品集為什麼選擇 Serverless 架構](/blog/aws-portfolio-serverless-architecture)
+特殊用途的 AI 成本預算是更新頻率的例外，而非一般成本預算也能即時阻擋的依據。AI 成本資料可在數分鐘內更新。依 [Bedrock 阻擋功能說明](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-action-block-bedrock.html)，由 AWS Organizations 管理帳戶替成員帳戶建立符合條件、涵蓋所有模型且只針對 Bedrock 的帳戶層級 AI 成本預算，才可啟用此特定阻擋功能，經過執行延遲後拒絕符合條件的新請求。獨立帳戶或管理帳戶自身的工作負載不適用；已接受的請求不會取消，已產生的費用也不會消失。不能將一般帳戶成本預算當作這種特殊控制。
+
+## 接下來的學習
+
+- [AWS Budgets](/zh/terms/aws-budgets)：了解不同預算類型，再選擇成本範圍。
+- [Cost Explorer](/zh/terms/cost-explorer)：練習依服務、區域、使用類型分析計費來源。
+- [Amazon CloudWatch](/zh/terms/cloudwatch)：理解資源運作指標與日誌保留設定。
+
+若要認識各種計費方式，閱讀 [為 Cloud Practitioner 整理 AWS 費用基礎](/zh/blog/clf-aws-pricing-basics)；若要選擇適合的架構，閱讀 [AWS 作品集為什麼選擇 Serverless 架構](/zh/blog/aws-portfolio-serverless-architecture)。本篇的重點不同，在於事先設定通知、處理帳務資料延遲，以及驗證收尾結果。
+
+## 更正說明
+
+### 2026-12-28
+
+- 原文未充分區分一般成本預算通知與及時的支出限制。AWS Budgets 的一般成本資料與通知可能延遲，費用可能在通知前就超出預算，收到通知後也可能繼續增加。Budget Actions 須另外配置且範圍有限，並非全帳戶的支出上限。一般監控與通知免費，啟用動作的預算及報表則適用不同計費條件。
+
+依據：[一般 Budgets 更新頻率與延遲](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)／[Budget Actions](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html)／[AWS Budgets 定價](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/)。

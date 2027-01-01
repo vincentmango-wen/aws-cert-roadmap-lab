@@ -17,58 +17,93 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-27"
 ---
 
 # 整理 SAA 重點：Multi-AZ 高可用性架構設計
 
-在 Solutions Architect Associate 考試中，高可用性架構設計是常見的考題。其中 Multi-AZ 架構、冗餘設計與消除單一故障點更是必備觀念。
+如果售票網站在尖峰時段只剩一個可用區域（Availability Zone，AZ）可以處理流量，讀者要如何判斷網站是否還能提供服務？這篇文章從入口、應用程式、資料庫與外部相依服務四個層次分析故障影響，並以一組合成案例說明容量與故障轉移的驗證方法。
 
 ![工作若集中在單一可用區域，該區故障就可能中斷服務，因此在另一個區域預備處理資源。](/images/blog/saa-multi-az-high-availability/az-failure.zh-240.jpg)
 
-## 結論
+## 結論：先決定要抵抗哪一種故障
 
-要提升可用性，就不能依賴單一 AZ、單一執行個體或單一元件。在 AWS 中，跨多個 AZ 的架構是基本原則。
+Multi-AZ 是把適當資源配置在同一 AWS 區域的不同 AZ，降低單一 AZ 發生問題時的影響。它不等於所有請求都能成功，也不代表資料庫永遠不會斷線。若一個 AZ 故障後，其他 AZ 缺少健康的處理資源、足夠容量或必要的資料庫連線，僅設定跨 AZ 配置並不夠。AWS 的[全球基礎架構說明](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/global-infrastructure.html)有助於區分 AWS 區域與 AZ：同一區域內的多 AZ 設計，不等同跨區域災難復原。
 
-## 什麼是單一故障點
+單一故障點（Single Point of Failure，SPOF）不只是單一 EC2 執行個體。兩台 EC2 若都在同一 AZ，可能因相同故障同時無法處理請求；跨 AZ 的應用程式若全部依賴同一個缺乏備援的資料庫或網路出口，仍可能一起失去服務。找出故障點時，先沿著請求的路徑標示元件和相依關係，再分別思考執行個體故障、AZ 故障及整個 AWS 區域故障的後果。
 
-單一故障點是指當該處發生故障時，整個系統就會停擺的位置。例如只有一台 EC2、資料庫只放在單一 AZ、未做冗餘的 NAT Gateway 等。
+## ALB 與 Auto Scaling：先有容量，才能轉送流量
 
-SAA 考試常以「這個架構的弱點在哪裡」「如何提升可用性」這類形式出題。
+![在有健康目標的一般情境中，ALB 將流量轉送到跨可用區域的健康 EC2，Auto Scaling 則調整執行個體數量。](/images/blog/saa-multi-az-high-availability/alb-asg.zh-240.jpg)
 
-## 什麼是 Multi-AZ
+一般 Web 層可在兩個 AZ 的子網路中配置 Application Load Balancer（ALB），再將應用程式的 Amazon EC2 執行個體放入跨 AZ 的 Auto Scaling 群組。ALB 使用目標群組的健康檢查，正常狀態下把新請求送往健康目標。Amazon EC2 Auto Scaling 則依設定維持所需容量，在允許的 AZ 補足執行個體或依負載調整數量；若需要依 ALB 健康狀態替換執行個體，須設定適用的 Elastic Load Balancing 健康檢查。
 
-Multi-AZ 是使用多個可用區域 (Availability Zone) 的架構。即使其中一個 AZ 發生故障，也能透過另一個 AZ 持續處理。
+不要把健康檢查理解為絕對的流量封鎖。如果目標群組在所有已啟用 AZ 都只有不健康的註冊目標，ALB 可能啟動 fail-open，在預設行為下仍把流量送往這些目標。可調整目標群組的健康門檻，但不能把 ALB 當成應用程式的安全防線。應觀察 HealthyHostCount、HTTP 錯誤及實際回應，特別是在沒有健康目標的情況下。參考[ALB 健康檢查](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)及[Auto Scaling 健康檢查](https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-checks-overview.html)。
 
-RDS Multi-AZ 是提升資料庫可用性的代表性架構。它與用來提升讀取效能的 Read Replica 角色不同。
+## 一個可檢查的售票查詢架構
 
-## ALB 與 Auto Scaling
+以下是獨立的假想練習，不是實際 AWS 壓力測試結果。售票查詢流量假設為 15 req/s，每台健康且可連線至資料庫的 EC2 經規劃可處理 10 req/s。應用程式跨兩個 AZ，每區兩台。Auto Scaling 最小與期望容量皆為 4，最大容量為 6；資料庫選用同一區域的 Amazon RDS Multi-AZ DB instance，應用程式不保存僅存在單一主機上的必要狀態。
 
-![ALB 將流量轉送到跨可用區域的健康 EC2，Auto Scaling 則調整執行個體數量。](/images/blog/saa-multi-az-high-availability/alb-asg.zh-240.jpg)
+| 設計元件 | 假想設定 | 為何如此選擇 |
+|---|---|---|
+| ALB | AZ A、AZ B，健康檢查 /health | 入口跨 AZ 配置，確認目標正常 |
+| Auto Scaling 群組 | 4 台 EC2，A 區 2 台、B 區 2 台 | 其他 AZ 預先具備處理容量 |
+| 資料庫 | RDS Multi-AZ DB instance，使用 DB endpoint | 跨 AZ 備援，應用程式故障後重新建立連線 |
+| 外部網路 | 各 AZ 與必要相依服務皆可通訊 | 避免共用的單一 zonal NAT 出口成為故障點 |
 
-在 Web 應用程式中，可使用 ALB 將流量分散到跨多個 AZ 的 EC2，並透過 Auto Scaling 調整台數。這樣即使一台 EC2 或單一 AZ 發生故障，也能維持服務運作。
+正常時可用的假想總容量為 40 req/s；單台 EC2 故障後剩餘 30 req/s，整個 AZ A 故障後只剩 B 區兩台、共 20 req/s。與需求 15 req/s 相比，從算式看仍有 5 req/s 的餘裕，因此選擇在兩區預先維持資源，而不是把四台都放在 A 區或期待故障後才擴充。
 
-## Serverless 也要注意高可用性
+這只是在服務可達且剩餘容量可如預期使用時的設計估算，不是吞吐量或可用性的保證。若需求提升至 25 req/s，單一 AZ 的 20 req/s 已不足，應增加預備容量、限制負載或降級非必要查詢。從零擴充需要時間，資料庫連線數與查詢效率也可能成為限制。每次改版後應重新測量，而不是永久把四台視為正確答案。
 
-Lambda、S3、DynamoDB、API Gateway 等託管服務，AWS 已在背後設計了高可用性。但若設定或相依關係設計錯誤，可用性還是會下降。
+把故障情境寫成可重現的檢核表，先在圖上或本機合成模型驗算，不需建立付費資源。若有經核准的測試環境，可觀察目標健康狀態、請求成功率、延遲及資料庫連線錯誤，再和期望比較。
 
-例如，將 Lambda 放在 VPC 內並依賴 NAT Gateway 時，就必須考慮 NAT Gateway 的冗餘設計。
+| 合成事件 | 預期結果 | 如何判斷是否符合需求 |
+|---|---|---|
+| 停用 A 區一台健康目標 | 約 30 req/s 剩餘容量 | 確認該目標不健康後，正常目標收到請求 |
+| 整個 A 區不可用 | B 區約 20 req/s | 15 req/s 的查詢在剩餘容量及相依服務正常時可處理 |
+| 只在 A 區配置四台 | A 區故障後無備用應用程式 | 判定不符合 AZ 故障條件 |
+| 所有註冊目標均不健康 | 可能 fail-open | 不宣稱 ALB 必然拒絕請求，檢查錯誤並告警 |
+| RDS 主要執行個體故障 | 可能有連線錯誤或暫時失敗 | 檢查 DB 事件、重新連線及交易結果 |
 
-## 考試重點
+## RDS Multi-AZ、Read Replica 與故障轉移
 
-- 單一 AZ 架構容易因故障而中斷
-- Multi-AZ 用於提升高可用性
-- Read Replica 主要用於提升讀取效能與讀取流量分散
-- ALB + Auto Scaling 用於 Web 層的冗餘設計
-- 即使是託管服務，也要確認相依關係
+Amazon RDS 的 Multi-AZ 有不同的部署種類，不能用一個答案概括。Multi-AZ DB instance 具有一個在另一 AZ 的備用 DB 執行個體，提供故障轉移，但該備用執行個體不承接讀取流量。若採用 Multi-AZ DB cluster，則是同一 AWS 區域三個 AZ 的一個 writer 與兩個 reader，reader 是故障轉移候選，同時可處理讀取負載；此為不同的部署選項，需確認引擎、版本及區域適用性。上述兩 AZ 的 Web 範例選的是 DB instance，不應畫成三個 AZ 的 DB cluster。參考 [RDS Multi-AZ 部署](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html)和 [Multi-AZ DB cluster](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html)。
 
-## 相關術語
+Read Replica 通常用於分散讀取負載，可能有複寫延遲，不應把新增 Read Replica 當作 Multi-AZ DB instance 自動故障轉移的替代方案。更換需求時應區分「讀取擴充」和「主要資料庫故障後復原」。DB cluster 的應用程式一般透過 writer endpoint 執行寫入，讀取則依需求使用 reader endpoint。參考 [Read Replica](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html)及[叢集連線管理](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts-connection-management.html)。
 
-- [Amazon RDS](/terms/rds)
-- [Elastic Load Balancing](/terms/elb)
-- [Auto Scaling](/terms/auto-scaling)
+Multi-AZ DB instance 發生故障轉移時，RDS 會把原本 DB endpoint 的 DNS 紀錄指向新主要執行個體。既有連線可能斷開，客戶端需要重新解析 DNS、釋放失效的連線，並依適當逾時和上限重試。不要硬編碼資料庫 IP，也不要保證零中斷時間。參考[DB instance 故障轉移](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html)。
+
+例如合成售票訂單使用唯一業務識別碼 `DEMO-42`。可先以資料庫唯一限制建立一筆訂單，再假設提交後、回應到達前發生斷線。重連時先查詢這個識別碼的交易結果；若已存在，應回傳既有訂單狀態，而不是無條件再執行寫入。如果查不到，仍應以相同唯一鍵和交易條件進行有限重試，處理可能同時完成的請求。預期任何重試完成後只存在一筆對應訂單，這是應用程式的冪等設計，不是 RDS 自動替每個應用程式提供的保證。
+
+## 網路出口與其他相依服務
+
+即使使用 AWS 託管服務也要區分服務本身的設計與使用者的配置。若跨 AZ 的 VPC Lambda 函式或 EC2 都依賴 A 區的 *zonal NAT Gateway* 連線至網際網路，A 區故障仍可能影響 B 區。傳統 zonal 設計可讓不同 AZ 的私有子網路使用各自 AZ 的 NAT Gateway 和相應路由；若符合需要，也可評估 Regional NAT Gateway，利用其跨 AZ 的可用性設計。Regional NAT Gateway 與 zonal 模式的配置不同，不應以只有一個 NAT Gateway ID 就認定一定只有一個 AZ。部署時確認服務適用性及新 AZ 的擴展行為。參考 [NAT Gateway 基礎](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html)和 [Regional NAT Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html)。
+
+同樣地，AWS Lambda、Amazon S3、Amazon DynamoDB 與 Amazon API Gateway 的託管特性不保證任意配置或外部相依服務可用。應確認實際服務、儲存類型、區域與資料路徑。若外部售票付款服務暫停，Web 層跨 AZ 也無法替外部系統完成付款；可依業務需求設計清楚的失敗回應或降級查詢。
+
+## 備份、復原目標與成本
+
+高可用性主要降低元件故障造成的服務中斷風險。備份和時間點復原（Point-in-Time Recovery，PITR）則是為了從誤刪、資料損毀等情形還原資料；Multi-AZ 的複寫可能也會複寫錯誤寫入，不能因此移除備份策略。對整個 AWS 區域失效的情況，需另外規劃跨區域復原及演練。設定可接受的復原時間目標（RTO）及復原點目標（RPO），以測試結果確認是否達標，而不是把 Multi-AZ 當成固定 RTO 或 RPO 的保證。參考 [RDS 時間點復原](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html)。
+
+此外，跨 AZ 的資源、資料庫模式、資料傳輸、監控及備用容量可能帶來額外成本。應把相同的需求與故障情境輸入估算，包括正常和故障時所需運算容量、資料庫規格與實際路由，再查閱當時的官方價格。成本較高不一定代表浪費，較低也不一定符合可用性條件。
+
+練習時，先從設計的故障邊界與期望結果推導服務選擇，再比較錯誤選項的後果。這樣學習的是 SAA-C03 所需的架構判斷，而不是背誦某個服務名稱。
+
+## 相關名詞
+
+- [Amazon RDS](/zh/terms/rds)
+- [Elastic Load Balancing](/zh/terms/elb)
+- [Auto Scaling](/zh/terms/auto-scaling)
 
 ## 延伸閱讀
 
-- [Multi-AZ 與 Read Replica 的差異](/comparisons/multi-az-vs-read-replica)
-- [ALB + Auto Scaling + RDS Multi-AZ 高可用性架構](/architectures/high-availability-web-app)
+- [Multi-AZ 與 Read Replica 的差異](/zh/comparisons/multi-az-vs-read-replica)
+- [ALB + Auto Scaling + RDS Multi-AZ 高可用性架構](/zh/architectures/high-availability-web-app)
+
+## 更正說明
+
+### 2026-12-27
+
+- 補正高可用性說明：RDS Multi-AZ 故障轉移可能造成連線中斷，應用程式必須妥善處理重新連線及重試；Multi-AZ DB instance 的單一 standby 不提供讀取流量，而 Multi-AZ DB cluster 的兩個 reader 可承接讀取流量並支援故障轉移。ALB 在所有已啟用 AZ 的註冊目標皆不健康時可能 fail-open，不能假設只送往健康目標或保證服務不中斷。
+
+依據：[RDS Multi-AZ](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html)／[故障轉移](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html)／[ALB 健康檢查](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)。

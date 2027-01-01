@@ -17,60 +17,77 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-02"
+updatedAt: "2026-12-28"
 ---
 
 # 為 SAA 整理 VPC 的 Public Subnet 與 Private Subnet
 
-要在 SAA 解答網路相關題目，必須先理解 VPC、子網路 (Subnet)、路由表、Internet Gateway 與 NAT Gateway 之間的關係。
+想把一個公開的學習網站遷移到 EC2，又不想讓應用程式伺服器直接暴露在網際網路上，應該怎麼配置子網路？不能只記得「前端放公有、後端放私有」。這篇透過兩個 AZ 的合成案例，從路由、位址、存取規則與實際通訊需求四個方向，判斷封包能不能抵達預期目的地。讀完後可以用同一張路由表解釋正常連線與故障原因，不需建立正式資源。
 
 ![公有子網路中的對外 ALB 接收網際網路連線，再轉送至私有子網路中的應用程式。](/images/blog/saa-vpc-public-private-subnet/subnet-layout.zh-240.jpg)
 
-## 結論
+## 先看路由，再看資源
 
-Public Subnet 是用來放置「需要從網際網路存取」資源的地方；Private Subnet 則是放置「不希望從外部直接存取」資源的地方。
+VPC 是 AWS 上的邏輯隔離網路。每個子網路只能位於一個 AZ，所以要將應用程式分布在兩個 AZ，就必須建立對應的子網路。依一般 IPv4 子網路規則，AWS 保留前四個及最後一個位址；例如 /24 的 256 個位址通常有 251 個可供配置。自帶 IPv4 位址範圍有不同規則，不能把一般計算套用到所有情況。參考 [子網路大小](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html)。
 
-## 什麼是 VPC
+公有子網路的特徵，是其關聯的路由表有一條指向 Internet Gateway 的直接路由。不是因為名稱叫 Public，也不是建立之後每台 EC2 就會自動從外界被存取。IPv4 主機要直接連線到網際網路，通常還需要公有 IPv4 位址或 Elastic IP、適用的安全群組與網路 ACL；路由必須涵蓋實際目的地，不一定非得是 0.0.0.0/0。若只允許特定公網位址範圍，更精確的路由也有意義。IPv6 則須另外檢查公開可路由的 IPv6 位址及對應路由。參考 [Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)。
 
-VPC 是在 AWS 上建立的虛擬網路。它是放置 EC2、RDS、ALB 等資源的網路基礎。
+沒有直接通往 Internet Gateway 路由的私有子網路，可以透過 ALB 接受轉送，也可以設計主動出站或透過私有連線溝通；「私有」並不等同所有流量都會被拒絕。隔離子網路則不設通往 VPC 外部的路由。實際安全性仍取決於可達路徑及存取規則。把公有 IPv4 位址配置到私有子網路的主機，也不會因此自動建立缺少的公網路由。
 
-如果是只用 S3、DynamoDB、Lambda、API Gateway 組成的小型 serverless MVP，也可以選擇不使用 VPC。本網站的聯絡表單 Lambda 只需要存取 DynamoDB，因此採用「不連線 VPC」的架構會更簡潔。
+## 合成案例：讓讀者進得來、應用程式不直接出現在公網
 
-## 什麼是 Public Subnet
+假設我們有一個虛構的學習 API，VPC 為 10.42.0.0/16，讀者透過 HTTPS 443 存取，目標應用程式監聽 8080，並且需要從網際網路下載更新。要求是跨兩個 AZ 部署，應用程式 EC2 不分配公有 IP，對外入口只有 ALB。這是設計判斷用的例子，不是本站目前的正式環境或實測結果。
 
-Public Subnet 是指在路由表中，擁有「指向 Internet Gateway 路由」的子網路。常用來放置需要從外部存取的 ALB，或作為跳板機 (bastion host) 用途的 EC2。
+| 區域 | 子網路位址 | 預設 IPv4 路由與用途 |
+| --- | --- | --- |
+| AZ A 公有 | 10.42.10.0/24 | 0.0.0.0/0 → Internet Gateway；ALB、Zonal NAT Gateway A |
+| AZ B 公有 | 10.42.20.0/24 | 0.0.0.0/0 → Internet Gateway；ALB、Zonal NAT Gateway B |
+| AZ A 私有 | 10.42.110.0/24 | 0.0.0.0/0 → NAT Gateway A；應用程式 |
+| AZ B 私有 | 10.42.120.0/24 | 0.0.0.0/0 → NAT Gateway B；應用程式 |
 
-不過要注意，放在 Public Subnet 並不代表一定會公開到網際網路。是否真的可被外部存取，還會受到 public IP、路由表、安全群組 (Security Group) 等因素影響。
+此範例先使用 AWS 自動提供的 10.42.0.0/16 → local 路由，因此 ALB 可以依內部位址向目標傳送請求。路由表依最長前綴匹配選擇符合目的地的路由，不能只看預設路由。VPC 的 local 路由目標也不是永遠不能變更：在符合條件的路由表中，可為流量檢查等架構替換目標為支援的設備或端點，之後再還原。未要求檢查設備的本案例保留預設值，不需新增或改寫 local 路由。[子網路路由表](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html)
 
-## 什麼是 Private Subnet
+ALB 的安全群組允許讀者連入 TCP 443，出站允許連向應用程式的 8080；應用程式安全群組只接受來自 ALB 安全群組的 8080 流量，包含相同埠的健康檢查，並允許必要的更新出站請求。網路 ACL 須允許設計中需要的雙向流量及回應使用的暫時埠。安全群組具有狀態，不需要為已允許的連線另外加回應規則，網路 ACL 則是無狀態的。這些限制比將 8080 開放給所有來源更貼近需求，也能在應用程式誤放公有子網路時減少不必要的公開範圍。參考 [ALB 安全群組](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html)。
 
-![設定路由後，私有子網路中的 EC2 可經公有 NAT Gateway 和 Internet Gateway 主動對外連線。](/images/blog/saa-vpc-public-private-subnet/private-egress.zh-240.jpg)
+## 出站的目標不同，方案就不同
 
-Private Subnet 是指放置「不希望被網際網路直接存取」資源的子網路。常見的配置是把應用程式伺服器或 RDS 放在這裡。
+![IPv4 的區域內 AZ 型公有 NAT 範例：私有子網路 EC2 經 Zonal NAT Gateway 與 Internet Gateway 主動出站。](/images/blog/saa-vpc-public-private-subnet/private-egress.zh-240.jpg)
 
-如果 Private Subnet 內的 EC2 需要對外進行更新等通訊，通常會搭配 NAT Gateway。不過 NAT Gateway 容易產生固定費用，個人 MVP 規模時要謹慎評估是否使用。
+圖中是傳統的 Zonal NAT Gateway 公網出站模式：每個 AZ 的公有 NAT Gateway 位於該 AZ 的公有子網路，配置 Elastic IP，並經由 Internet Gateway 連出。私有子網路的 EC2 主動開始連線，不能因此允許網際網路任意對它發起新連線。
 
-## SAA 常考重點
+也可以比較 Regional NAT Gateway。它是獨立的區域型資源，具有自己的路由表，能跨 AZ 提供 NAT，不需要為它建立公有子網路。若本案例改用 Regional NAT Gateway，兩張應用程式路由表可指向相同的 NAT ID，讀者仍透過原本的 ALB；不要把公共子網路的 Zonal NAT 配置方式硬套為 Regional NAT 的必要條件。[Regional NAT Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html)
 
-- Public Subnet 擁有指向 Internet Gateway 的路由
-- Private Subnet 內的資源不會被外部直接存取
-- NAT Gateway 用於 Private Subnet 對外發出通訊時
-- RDS 基本上會放在 Private Subnet
-- 多 AZ 架構時，子網路也要拆分到不同的 AZ
+如果更新來源只在同一 Region 的 S3 或 DynamoDB，則可評估 Gateway VPC Endpoint，讓對應服務的前綴清單路由優先於預設路由，流量不必走 NAT。Gateway Endpoint 本身沒有額外小時或資料處理費，但服務原本的費用仍可能存在；其他服務使用的 Interface Endpoint 有自己的計價。若目標是 IPv6 網際網路的單向出站，則可評估公開可路由 IPv6 位址與 ::/0 → egress-only Internet Gateway，阻止網際網路主動啟動 IPv6 連線。不要沿用 IPv4 NAT 的路由去解答所有出站問題。參考 [VPC Endpoint 路由模式](https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html) 與 [egress-only Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html)。
 
-## 實務上的注意事項
+成本比較也應寫明需求。NAT Gateway 依可用時數及處理的 GB 數計費，不是因為每個月有固定費就不用考慮流量。Regional NAT 的費用仍涉及實際提供服務的 AZ 等條件；應分開計算區域內各 AZ 的計費時數、處理流量及適用的傳輸費。兩個 AZ 的可用性需求不能只為省費犧牲，若確定所有私有主機只需要存取 S3，就先比較 Gateway Endpoint 是否足以取消 NAT。依 [NAT Gateway 計價](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html) 及 [Amazon VPC 價格](https://aws.amazon.com/vpc/pricing/) 的當期區域資料估算，不假設所有 Region 的單價相同。
 
-VPC 的設計一旦做好，事後要修改會很麻煩。CIDR、子網路切分、AZ 配置、路由表、安全群組這些都要在一開始就整理清楚。
+## 用四個預期結果驗收設計
 
-對初學者的個人開發來說，盡量不要建立用不到的 VPC 連線或 NAT Gateway 會比較安全。即使是為了學習目的而建立，也要把「建立後的刪除確認」一起納入流程。
+先確認每個子網路實際關聯的路由表，不要只看 VPC 的主路由表。再比對 ALB 目標群組的健康檢查埠、目標安全群組、路徑及網路 ACL。以下是同一案例的離線演練，第 1、2 項是應保留的通訊，第 3、4 項是預期拒絕或故障；不是已跑過 AWS 的聲稱。
+
+| 測試 | 預期結果 |
+| --- | --- |
+| 從網際網路以 HTTPS 443 請求 ALB | 目標健康、憑證與規則正確時回應 200 |
+| 私有 EC2 存取允許的更新網址 TCP 443 | 經同 AZ 的 NAT 連出；伺服器可收到反向回應 |
+| 從網際網路直接連向私有 EC2 的 8080 | 不能成功建立該直接連線 |
+| 從 AZ A 私有路由表拿掉預設 NAT 路由，假設沒有其他適用路由 | AZ A 公網更新失敗；VPC 內部正常轉送仍可成立，AZ B 不受這項路由變更影響 |
+
+先釐清失敗的是 DNS、到達目標的路由、還是目標程式本身。ALB 目標檢查失敗時，不應為了方便就把安全群組的來源改成所有位址；應核對目標健康檢查埠及來源群組。私有 EC2 無法下載更新時，先檢查它所屬子網路的預設路由、NAT 與其公網路徑，再檢查相關安全規則。若實際部署，應保留具體輸入、路由設定與測試結果，並刪除不再使用的計費資源。這個初學者練習的價值在於把不同失敗原因拆開，而不是用每條路徑都能通的架構替代原本的安全需求。
+
+## 和其他網路教材一起學
+
+這篇解決的是如何判定通訊路徑及選擇出站設計，並非完整的三層式網站部署手冊。接下來可以閱讀 [Security Group 與 NACL 的差異](/zh/comparisons/security-group-vs-nacl)，判斷哪些規則需要允許反向流量；再用 [VPC 內三層式 Web 應用架構](/zh/architectures/three-tier-vpc) 檢查應用程式與資料庫的安全群組。對沒有 EC2 等資源需求的純靜態網站或只呼叫 DynamoDB 的 Lambda，則可另外評估不建立自己的 VPC 或不將 Lambda 附加至自己的 VPC，不需要為了學習而維持無用的 NAT。
 
 ## 相關術語
 
-- [Amazon VPC](/terms/vpc)
-- [Elastic Load Balancing](/terms/elb)
-- [Amazon RDS](/terms/rds)
+- [Amazon VPC](/zh/terms/vpc)
+- [Elastic Load Balancing](/zh/terms/elb)
+- [Amazon RDS](/zh/terms/rds)
 
-## 延伸閱讀
+## 更正說明
 
-- [Security Group 與 NACL 的差異](/comparisons/security-group-vs-nacl)
-- [VPC 內三層式 Web 應用架構](/architectures/three-tier-vpc)
+### 2026-12-28
+
+- 補正及統一公私子網路的判斷條件：日文原先將 local 路由目標描述為不可修改，但支援的路由表可替換與還原目標；公網通訊須考慮實際目的地路由、位址及安全規則，不能將 IPv4 預設路由等條件一概套用到所有情況。此外，公有子網路配置是 Zonal 公有 NAT Gateway 的一種模式，Regional NAT Gateway 不需要公有子網路。
+
+依據：[子網路路由表](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html)／[Regional NAT Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html)／[Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)。

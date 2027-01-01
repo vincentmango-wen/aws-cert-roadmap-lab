@@ -17,177 +17,119 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-01"
+updatedAt: "2026-12-27"
 ---
 
 # DynamoDB 與 RDS 的差異
 
-## 結論
+想在 AWS 上做一個聯絡表單或訂購系統，卻不知道該從 Amazon DynamoDB 還是 Amazon RDS 開始？先不要只比較哪個資料庫比較快，或認為需要交易就一定得使用關聯式資料庫。應從應用程式實際需要的資料、查詢方式、正確性與費用出發，選擇能滿足需求的資料模型。本文以原先規劃的聯絡表單 MVP 為設計案例，再加入假想的訂單與庫存練習。這些都是使用合成資料的設計與預期驗證，不是本站目前正式環境的測試或上線紀錄。
 
-DynamoDB 是 Serverless 的 NoSQL 資料庫。
+## 先分清楚資料模型
 
-RDS 則是可以使用 MySQL、PostgreSQL 等的關聯式資料庫託管服務。
+DynamoDB 是無伺服器的託管 NoSQL 資料庫，資料表內以項目和屬性組織資料。運算與儲存的基礎設施由 AWS 管理，不需要為應用程式配置或修補資料庫主機。資料模型的核心是主索引鍵：可以只用分割區索引鍵，也可以由分割區索引鍵與排序索引鍵組成複合主索引鍵。設計索引鍵以前，應先列出讀寫的存取模式，而不是先畫出完整關聯式資料模型再試著套用。參考 [DynamoDB 核心組成](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html)。
 
-簡單來說，兩者的使用情境如下。
-
-| 服務 | 適合的用途 |
-|---|---|
-| DynamoDB | 以 key 進行高速讀寫的簡單資料 |
-| RDS | 需要表格之間關聯或 SQL 的資料 |
-
-本網站的聯絡表單儲存功能，預計採用 DynamoDB。
-
-原因是要儲存的資料很單純，不需要複雜的關聯。
-
-## DynamoDB 是什麼
-
-DynamoDB 是 AWS 提供的託管 NoSQL 資料庫。
-
-建立 table，以 Partition Key 為核心儲存資料。
-
-不需要自己管理伺服器。
-
-它能依照存取量輕鬆擴展，而且與 Lambda 的搭配性也很好。
-
-## RDS 是什麼
-
-RDS 是讓你在 AWS 上更容易管理關聯式資料庫的服務。
-
-代表性的引擎包括 MySQL、PostgreSQL、MariaDB、Oracle、SQL Server 等。
-
-可以使用 SQL，進行表格之間的 JOIN，或處理交易（transaction）。
+RDS 是 AWS 的託管關聯式資料庫服務，可以使用 MySQL、PostgreSQL 等引擎，以資料表、資料列和 SQL 組織與查詢資料。依靠關聯與適當索引，可以把分開儲存的訂單、商品、會員等資料連接起來。需求常常改變，且需要依不同欄位篩選、彙整、連接資料的系統，通常會更重視 SQL 的彈性。但也應設計索引、限制查詢範圍及管理連線，而不是以為只要使用 SQL 就一定有效率。
 
 ![DynamoDB 以鍵讀取項目，RDS 則可用 SQL 查詢資料列並連接相關資料表。](/images/blog/dynamodb-vs-rds-beginner/database-models.zh-240.jpg)
 
-## 基本差異
-
-| 項目 | DynamoDB | RDS |
+| 觀點 | DynamoDB | RDS（一般 DB 執行個體） |
 |---|---|---|
-| 種類 | NoSQL | 關聯式資料庫 |
-| 資料結構 | Key-Value、Document | Table、列、欄 |
-| 查詢 | 主要以 key 設計為基礎 | SQL |
-| 伺服器管理 | Serverless | 需管理執行個體 |
-| 擴充性 | 容易水平擴展 | 透過執行個體或 read replica 擴展 |
-| 關聯性 | 不擅長 | 擅長 |
-| JOIN | 基本上不使用 | 可使用 |
-| MVP 成本 | 小規模時容易壓低 | 容易變成固定費用 |
-| Lambda 整合 | 搭配性佳 | 可能需要處理 VPC 或連線管理 |
+| 查詢設計 | 根據已知的索引鍵及存取模式 | SQL、適當索引及關聯 |
+| 交易 | 支援 ACID 交易，不提供原生關聯式 JOIN | 支援引擎的交易機制及 JOIN |
+| 維運 | 不管理資料庫執行個體 | 選擇 DB 執行個體配置，由 AWS 管理底層 |
+| 讀取擴展 | 容量模式、索引設計等 | 執行個體規格、適用的讀取複本等 |
 
-## 應該選哪個
+DynamoDB 並不是只有簡單的鍵值模型才能使用，也可儲存巢狀文件與建立次要索引。但如果查詢條件經常變更，就應重新審視資料複製、次要索引與讀取成本。RDS 有關聯式模型的優點，也不是所有資料都需要拆成多張資料表才算好設計，重點是以明確的查詢需求比較兩種模型。
 
-### 適合 DynamoDB 的情境
-
-DynamoDB 適合以下情境。
-
-- 聯絡表單的儲存
-- 使用者設定的儲存
-- 回答紀錄的儲存
-- session 資訊的儲存
-- 可以用 key 取得的資料
-- 存取模式明確的資料
-- 想採用 Serverless 架構的情況
-
-本網站只需要儲存聯絡資料，DynamoDB 就夠了。
-
-### 適合 RDS 的情境
-
-RDS 適合以下情境。
-
-- 想要 JOIN 多個 table
-- 想用 SQL 彈性地查詢
-- 交易（transaction）很重要
-- 像會計或訂單管理那樣，資料一致性很重要
-- 想活用既有的 MySQL 或 PostgreSQL 知識
-- 想在管理後台做複雜的查詢
-
-例如，電商網站要將訂單、庫存、付款、客戶等細項串接起來時，RDS 就是選項之一。
-
-## 本網站選擇 DynamoDB 的理由
+## 方案一：聯絡表單的設計
 
 ![聯絡表單不需要複雜的資料表連接，因此設計上用 DynamoDB 儲存單筆紀錄。](/images/blog/dynamodb-vs-rds-beginner/contact-storage-choice.zh-240.jpg)
 
-本網站的 MVP 中，要儲存的動態資料只有聯絡表單內容。
+假設一個作品集在原始 MVP 中只需要收集訪客提出的問題。訪客送出後得到聯絡編號，管理者可以用編號查詢處理狀態。沒有依訂單、客戶或其他資料表進行彙整的需求，而且使用量可能很小、不規律。採用 DynamoDB 的設計理由不是 NoSQL 一定比較便宜，而是已知的索引鍵可以完成全部必要操作，不必維持一個專門提供關聯查詢的 DB 執行個體。
 
-要儲存的欄位如下。
-
-| 項目 | 內容 |
+| 欄位 | 合成範例及用途 |
 |---|---|
-| contactId | 聯絡 ID |
-| createdAt | 建立時間 |
-| name | 姓名 |
-| email | 電子郵件 |
-| subject | 主旨 |
-| message | 內容 |
-| status | 處理狀態 |
-| sourcePage | 送出來源頁面 |
+| contactId | CONTACT#42，分割區索引鍵 |
+| createdAt | 2026-01-01T00:00:00Z，建立時間 |
+| name、email | 假名、demo@example.invalid |
+| subject、message | sample、example only |
+| status | NEW，處理狀態 |
+| sourcePage | /contact，送出來源 |
 
-這些資料不需要複雜的 JOIN。
+在獨立的測試環境中，應用程式後端可以執行 PutItem 儲存這筆項目，不讓訪客直接取得資料庫權限。為了避免相同識別碼造成既有資料被覆寫，設定條件表示式 `attribute_not_exists(contactId)`。第一次寫入預期成功，使用相同識別碼的第二筆寫入則應遭到條件拒絕；不需要為了取得資料重新掃描整張表。若未獲得另外的資源與費用核准，也可先用上述輸入及預期結果設計測試。
 
-最重要的是先「能夠儲存」。
+需要核對剛寫入的資料時，依主索引鍵執行 GetItem，並在本練習對基礎資料表設定 `ConsistentRead: true`。預期取得 CONTACT#42 且狀態為 NEW。執行不存在的 CONTACT#99 查詢時，預期不會回傳項目。如果收到意外結果，先確認使用了正確的資料表及主索引鍵，並釐清讀取的一致性選項。將查不到資料解讀成要把每個請求改用 Scan，會讓之後的資料量成長更難掌握成本。[DynamoDB 讀取一致性](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html) 也說明全域次要索引（GSI）及 Streams 只支援最終一致性讀取，不可把基礎資料表的強一致讀取設定直接套用到這些來源。
 
-因此，先以從 Lambda 對 DynamoDB 執行 PutItem 的架構開始。
+如果管理者後來需要依狀態或時間列出待處理項目，原先只使用 contactId 的設計就不足以高效完成此查詢。此時可以依查詢範圍、鍵值分布、資料量設計次要索引，確認額外讀寫與儲存的代價；若管理報表需要跨多張關聯表做未預先定義的查詢，才重新考慮 RDS 等其他方案，而不是一開始就為假設中的報表建立不必要的基礎設施。
 
-## MVP 不採用 RDS 的理由
+## 方案二：交易不是選擇 RDS 的唯一理由
 
-RDS 雖然強大，但對個人開發的 MVP 來說容易顯得太重。
+訂單與庫存同時更新的需求容易被誤認為 DynamoDB 不支援交易。其實 DynamoDB 的 TransactWriteItems 與 TransactGetItems 提供 ACID 交易能力：同一帳號、同一區域內的一個寫入交易可以包含最多 100 個不同項目的動作，交易所包含項目的合計大小不得超過 4 MB。這些限制與原生 SQL JOIN 是不同的問題；不能因為 DynamoDB 沒有原生 JOIN，就推論它無法原子更新多筆資料。[DynamoDB 交易運作與限制](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html)及 [TransactWriteItems API 參考](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_TransactWriteItems.html)。
 
-理由如下。
+以下以獨立的合成資料表（主索引鍵 pk）表達交易設計。起始庫存只有一件商品，兩個訂單使用不同的識別碼。需要滿足的條件是不能超賣，而且庫存不足時不能留下訂單。
 
-| 理由 | 內容 |
+| 起始項目 | 值 |
 |---|---|
-| 固定費用 | 費用會依執行個體運作時間累積 |
-| 維運 | 需要考慮備份、連線、擴展 |
-| 架構 | 需要 VPC、安全群組、連線管理 |
-| 過度配置 | 只是為了儲存聯絡資料，功能太多 |
+| STOCK#A | stock = 1 |
+| ORDER#42、ORDER#43 | 皆不存在 |
 
-這並不是說 RDS 不好。
+用 TransactWriteItems 提交兩個不同項目的寫入動作：
 
-只是對這次的 MVP 來說太過頭。
+- 對 ORDER#42 執行 Put，條件是 `attribute_not_exists(pk)`，內容為商品 A、數量 1。
+- 對 STOCK#A 執行 Update，以 `SET stock = stock - :one` 扣減庫存，條件為 `stock >= :one`，其中 :one 為數字 1。條件應直接放在 Update 內，不要對同一項目再加一個 ConditionCheck 動作。
 
-## 考試會考的重點
+| 驗證步驟 | 預期狀態 |
+|---|---|
+| 初次提交 ORDER#42 | 成功，庫存為 0，ORDER#42 存在 |
+| 以 ORDER#43 提交同樣的扣庫存交易 | 整筆交易失敗，庫存仍為 0，ORDER#43 不存在 |
+| TransactGetItems 讀取三個已知主索引鍵 | 取得一致的交易快照，滿足前兩項結果 |
 
-在 Cloud Practitioner 中，DynamoDB 會以 NoSQL，RDS 會以關聯式資料庫的形式出題。
+這些結果是明確的驗收條件，不是聲稱已在 AWS 執行的輸出。在無其他寫入者的隔離測試中，可以先初始化庫存，再依序提交兩筆交易，最後用 TransactGetItems 查核。若先單獨寫入訂單，再扣庫存，第二個步驟失敗時可能留下不應成立的訂單，所以交易需求的核心是原子性。另一方面，交易完成後資料傳到 GSI、Streams 等來源仍可能有時間差；不要以其中一筆事件或索引查詢立即出現與否判定整個交易是否成功。
 
-在 SAA 中，則會涉及可用性、擴展性、讀取效能、Multi-AZ、Read Replica、key 設計等主題。
+當需求改成管理後台可以依付款方式、客戶資訊、商品分類與任意時間區間綜合產生報表時，關聯式查詢能力才成為另一個重要選擇理由。在 RDS 的合成資料模型中，可將訂單與客戶分為 Orders 和 Customers 兩張表，利用 customer_id 建立關聯。例如 Customers 中有 customer_id 為 C1、名稱為 Demo 的客戶，Orders 中有 order_id 為 42、customer_id 為 C1 的訂單。對下列 SQL 查詢，預期只回傳一筆資料，包含訂單 42 與名稱 Demo。
 
-| 觀點 | DynamoDB | RDS |
-|---|---|---|
-| 可用性 | 託管服務本身具備高可用性 | 考慮 Multi-AZ 架構 |
-| 擴展性 | 容易水平擴展 | 透過執行個體大小或 read replica |
-| 設計 | 從存取模式反推 key 設計 | 正規化與 SQL 設計 |
-| 成本 | 以請求數與儲存容量為主 | 以執行個體運作費用為主 |
-| 用途 | 單純且大量的讀寫 | 複雜的關聯資料 |
+```sql
+SELECT o.order_id, c.name
+FROM Orders o JOIN Customers c ON o.customer_id = c.customer_id
+WHERE o.order_id = 42;
+```
 
-## 常見的誤解
+可以在已有的本機 SQL 測試資料庫中建立兩張表，以這些合成資料驗證結果，不必為此建立 RDS。DynamoDB 若要達到相同讀取需求，應設計對應的項目與索引或依鍵另取資料，由應用程式組合，不是把這句 JOIN 直接搬到資料庫。考量交易與報表的需求後，再決定採用哪個資料模型。
 
-### 認為只要是 NoSQL 就一定快
+## 維運與成本：比較同一組需求
 
-DynamoDB 雖然強大，但如果 key 設計錯誤就會變得難用。
+一般 RDS 由 AWS 負責底層主機、作業系統及多項例行資料庫維運工作，包括修補和備份。使用者仍要選擇資料庫引擎、規格、備份與可用性設定，以及管理資料、帳號權限、連線、索引與應用程式查詢效率。一般 RDS 不允許直接管理底層 OS；需要特殊作業系統或資料庫環境自訂時，才另行評估適用的 RDS Custom 或自行維運的 EC2 資料庫。參考 [RDS 責任分工](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) 與 [RDS Custom](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-custom.html)。
 
-必須先想清楚「資料要怎麼取出」，再來設計 table。
+成本必須區分設定和實際用量。DynamoDB 的隨需模式按讀寫請求用量收費，預置容量模式則按配置的讀寫容量時間計費，即使沒有耗盡容量仍可能產生費用。兩種模式都需依資料大小、存取的一致性與交易方式，以及額外儲存、索引或備份等功能估算。一般 RDS DB 執行個體的運作時間、儲存、備份及依引擎與儲存配置而異的 I/O 或額外 IOPS，也需要納入計算。不能把所有關聯式資料庫配置都視為相同固定月費。
 
-### 認為 RDS 已經過時
+| 相同 30 天的假想情境 | 估算依據 |
+|---|---|
+| 聯絡表單每月寫 100 次、按鍵讀 200 次 | 隨需模式：依項目大小與讀取方式換算請求單位，再加儲存等費用 |
+| 讀寫負載穩定的資料表 | 預置模式：估算所配置的每小時讀寫容量；不可只代入請求次數 |
+| 同期間常駐的一般 RDS 單一 DB 執行個體 | 30 × 24 = 720 小時的運算，加儲存及適用的 I/O 等費用 |
 
-RDS 至今仍然重要。
+以上沒有指定區域、價格或免費使用額度，因此只是估算輸入，不是帳單。應先選相同的區域和可用性需求、讀寫資料量，再以當時的官方價格比較。若是短期、低流量且索引鍵查詢已能滿足需求的表單，DynamoDB 隨需模式值得優先評估；若已有長時間運作的關聯式資料庫且新增查詢不需提升規格，結果可能不同。資料模型所需的新索引、備份與運維工作，也不能忽略。參考 [DynamoDB 容量模式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html)、[DynamoDB 定價](https://aws.amazon.com/dynamodb/pricing/) 與 [RDS 定價](https://aws.amazon.com/rds/pricing/)。
 
-在需要 SQL、JOIN、交易的系統中，RDS 仍是有力的選項。
+## 學習與驗收重點
 
-### 想說「總之先用 RDS」
+先用存取模式選資料模型，再以正向和負向驗證確認選擇是否可行。聯絡表單用單一索引鍵查詢即可滿足起始條件；訂單與庫存雖可使用 DynamoDB 交易，若需要的是大量彈性關聯查詢，RDS 仍可能更合適。完成練習後，應能解釋同一份需求改變後為什麼要調整設計，而不只是記住哪一個服務屬於 NoSQL。
 
-對學習初期的個人開發來說，RDS 有時會顯得太重。
+CLF-C02 的基本概念是辨識託管關聯式與 NoSQL 資料庫；SAA-C03 的架構選擇則應綜合存取模式、擴展、可用性、一致性及成本。上述交易 API 的詳細操作是延伸學習，不代表某一具體指令一定會在考試中出現。
 
-如果只是儲存聯絡資料、學習紀錄、簡單的設定，從 DynamoDB 開始也是合理的選擇。
+## 相關名詞
 
-## 總結
+- [Amazon DynamoDB](/zh/terms/dynamodb)
+- [Amazon RDS](/zh/terms/rds)
 
-DynamoDB 與 RDS 並沒有誰比較好的問題。
+## 延伸閱讀
 
-只是用途不同。
+- [RDS 與 DynamoDB 的服務比較](/zh/comparisons/rds-vs-dynamodb)
+- [無伺服器 API 基本架構](/zh/architectures/serverless-api-basic)
 
-DynamoDB 適合在 Serverless 架構下，高速處理單純的資料。
+## 更正說明
 
-RDS 則適合需要 SQL 或關聯的業務資料。
+### 2026-12-27
 
-本網站的 MVP 中，動態資料只有聯絡表單儲存，所以採用 DynamoDB。
+- 更正 DynamoDB 與 RDS 的交易及維運比較：DynamoDB 支援 ACID 交易，不因缺少原生關聯式 JOIN 而無法進行交易；一般 RDS 由 AWS 管理底層 OS 與主機，RDS Custom 為例外。DynamoDB 的隨需與預置容量模式計費不同，RDS 也有運作時間之外的儲存及適用 I/O 等費用，不能僅以請求次數和固定費用判斷。
 
-能夠說明清楚這個選擇的理由，本身就是 AWS 作品集中很重要的學習成果。
+依據：[DynamoDB 交易](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transactions.html)／[DynamoDB 容量模式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html)／[RDS 服務](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html)／[RDS Custom](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-custom.html)／[RDS 定價](https://aws.amazon.com/rds/pricing/)。

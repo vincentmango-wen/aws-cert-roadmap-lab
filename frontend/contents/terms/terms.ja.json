@@ -43,15 +43,16 @@
     ],
     "costNotes": [
       "CloudFrontやALBで使うパブリック証明書は基本無料",
-      "ドメイン取得費用は別で発生する"
+      "ドメイン取得費用は別で発生する",
+      "ACME・export-certificate API の月間無料枠超過、Essentials/Pro プラン、AWS Private CA には料金が発生し得る"
     ],
     "securityNotes": [
       "期限切れを防ぐためDNS検証を使う",
       "秘密鍵を外部に出さない"
     ],
-    "updatedAt": "2026-12-16",
+    "updatedAt": "2026-12-28",
     "locale": "ja",
-    "practicalNote": "ACM は SSL/TLS 証明書を発行・管理するサービスであり、CloudFront や ALB、API Gateway\nなどの AWS サービスと統合して、HTTPS 通信を簡単に設定できるようにする。実務でもっとも\nよく使われる場面は、独自ドメインを使った Web サイトの HTTPS 化である。Route 53 で\n取得したドメインに対し、ACM でパブリック証明書を発行し、CloudFront や ALB のリスナーに\n紐付けるだけで、証明書の自動更新を含めた HTTPS 配信が完成する。証明書の有効期限が\n近づくと AWS 側で自動的に更新されるため、期限切れ事故を構造的に減らせる点が、自前で\n証明書を管理する方式と比較した最大の利点である。\n\nACM を扱ううえで注意が必要なのは、証明書のリージョン制約である。ALB に紐付ける証明書\nは、ALB と同じリージョンで発行する必要がある。一方、CloudFront に紐付ける証明書は\nグローバルサービスである CloudFront の性質上、必ず us-east-1（バージニア北部）で発行\nしなければならない。リージョンを間違えて発行した証明書は CloudFront のディストリ\nビューションから選択できず、初学者が詰まりやすいポイントになっている。また、ACM が\n発行するのはパブリック証明書とプライベート証明書の 2 種類で、インターネット向けには\nパブリック証明書を、社内システム向けには ACM Private CA で発行するプライベート証明書\nを使い分ける。\n\nCLF-C02 / SAA-C03 では、「HTTPS 化に使うサービスは何か」「CloudFront 用の証明書は\nどのリージョンで発行するか」という形で問われる。検証方式の DNS 検証とメール検証の\n違いも頻出ポイントで、DNS 検証は Route 53 と組み合わせれば自動更新まで含めて完結する\nため、実務では DNS 検証が推奨される。\n\nHTTP 検証は CloudFront の Distribution Tenants 機能でのみ利用でき、ワイルドカードドメインに対応しない。通常は DNS 検証を推奨する。",
+    "practicalNote": "ACM は SSL/TLS 証明書を発行・管理するサービスであり、CloudFront や ALB、API Gateway\nなどの AWS サービスと統合して、HTTPS 通信を簡単に設定できるようにする。実務でもっとも\nよく使われる場面は、独自ドメインを使った Web サイトの HTTPS 化である。Route 53 で\n取得したドメインに対し、ACM でパブリック証明書を発行し、CloudFront や ALB のリスナーに\n紐付けるだけで、証明書の自動更新を含めた HTTPS 配信が完成する。証明書の有効期限が\n近づくと AWS 側で自動的に更新されるため、期限切れ事故を構造的に減らせる点が、自前で\n証明書を管理する方式と比較した最大の利点である。\n\nACM を扱ううえで注意が必要なのは、証明書のリージョン制約である。ALB に紐付ける証明書\nは、ALB と同じリージョンで発行する必要がある。一方、CloudFront に紐付ける証明書は\nグローバルサービスである CloudFront の性質上、必ず us-east-1（バージニア北部）で発行\nしなければならない。リージョンを間違えて発行した証明書は CloudFront のディストリ\nビューションから選択できず、初学者が詰まりやすいポイントになっている。また、ACM が\n発行するのはパブリック証明書とプライベート証明書の 2 種類で、インターネット向けには\nパブリック証明書を、社内システム向けには ACM Private CA で発行するプライベート証明書\nを使い分ける。\n\nCLF-C02 / SAA-C03 では、「HTTPS 化に使うサービスは何か」「CloudFront 用の証明書は\nどのリージョンで発行するか」という形で問われる。検証方式の DNS 検証とメール検証の\n違いも頻出ポイントで、DNS 検証は Route 53 と組み合わせれば自動更新まで含めて完結する\nため、実務では DNS 検証が推奨される。\n\nHTTP 検証は CloudFront の Distribution Tenants 機能でのみ利用でき、ワイルドカードドメインに対応しない。通常は DNS 検証を推奨する。\n\n統合サービスで使用するパブリック証明書は引き続き証明書自体の追加料金がない。エクスポート可能なパブリック証明書や ACME で発行するパブリック証明書も同様だが、ACME および export-certificate API 呼び出しがアカウントごとの月間無料枠を超えると課金される。Essentials と Pro は組織全体の証明書管理を行う任意の有料プランで、ACM の基本的な発行・更新・デプロイには不要。Essentials は複数アカウント・リージョンにわたる ACM 証明書のインベントリと操作を集約し、Pro は AWS Private CA から直接発行された証明書と認証局の管理にも対応する。AWS Private CA の料金は別途発生する。AWS Workload Credentials Provider によるエンドポイントテレメトリは指定リージョンのみで、東京は含まれるが台北は含まれない。利用前に最新の対応状況を確認する。",
     "officialDocs": [
       {
         "label": "AWS Certificate Manager（AWS公式）",
@@ -80,6 +81,14 @@
       {
         "label": "ACM のメール検証廃止スケジュール",
         "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/"
+      },
+      {
+        "label": "ACM の料金と API 無料枠",
+        "url": "https://aws.amazon.com/certificate-manager/pricing/"
+      },
+      {
+        "label": "ACM Essentials と Pro の一般提供",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-certificate-manager-essentials-pro-plans/"
       }
     ],
     "practicalCallout": {
@@ -563,9 +572,9 @@
       "アクセスキー漏えい時の課金増加検知にも役立つ",
       "請求情報の閲覧権限を限定する"
     ],
-    "updatedAt": "2026-12-11",
+    "updatedAt": "2026-12-28",
     "locale": "ja",
-    "practicalNote": "AWS Budgets は、AWS の利用料金や使用量に対して予算を設定し、しきい値を超えた場合に\n通知やアクションを実行できるコスト管理サービスである。実績値に基づくアラートに加え、\n予測値（このままの利用ペースで月末にいくらになるか）に基づくアラートも設定できるため、\n月末に請求書を見て初めて気付くのではなく、月の途中で予算オーバーの兆候を検知できる。\n実務では、検証用アカウントの月額予算を低額（例: USD 10）で設定して学習中の課金事故を\n早めに察知する用途、本番アカウントでサービス別予算を設定して特定サービスのコスト急増を検知する\n用途、組織全体予算を Organizations と組み合わせて全社コストガバナンスを敷く用途で\n利用される。\n\n通常の予算通知は注意喚起であり、支出の上限ではありません。リソースや課金を停止することはありません。利用状況の請求への反映と通知には時間差があり、通知の前後に費用が増え続けることがあります。Budget Actions は別途設定が必要です。しきい値に応じて自動実行するか、手動承認後に実行でき、設定したアクションと対象にのみ作用します。アカウント全体の支出上限にはなりません。\n\nBudgets には複数の種類がある。コスト予算（金額ベース）と使用量予算（時間・GB・転送量\nベース）に加え、リザーブドインスタンスや Savings Plans のカバレッジ予算・使用率予算も\n設定可能である。アクション付き Budget（Budgets Actions）を使うと、しきい値超過時に\nIAM ポリシーをアタッチして特定ユーザーの追加リソース作成を停止する、特定の EC2 を\n停止するといった自動対処も可能だが、誤発火による業務影響を避けるため、本番環境で\n有効化する前に検証環境で挙動を確認する運用が望ましい。Cost Explorer はコストの分析と\n傾向把握を担い、Budgets はしきい値ベースの監視と通知を担うという役割分担になる。\n\nCLF-C02 では、「AWS の使いすぎを検知するサービスは何か」「実績値だけでなく予測値でも\nアラートを設定できるサービスは何か」という形で問われる。誤答として「Cost Explorer\n（分析担当）」「CloudWatch（メトリクス監視担当）」を当て込んでくるパターンがあり、\nそれぞれの守備範囲を分けて理解する必要がある。SAA-C03 以降では、Cost Anomaly Detection\n（機械学習でコスト異常を検知）との使い分け、Organizations を使った組織全体予算の集約、\nアクション付き Budget の権限設計が踏み込んで問われる。\n\n訂正内容（2026-12-11）：少額予算による通知の役割と遅延を明確にし、通常の通知と別途設定する Budget Actions を区別しました。根拠は下記の費用管理と Budget Actions の AWS 公式資料を参照してください。",
+    "practicalNote": "AWS Budgets は、AWS の利用料金や使用量に対して予算を設定し、しきい値を超えた場合に\n通知やアクションを実行できるコスト管理サービスである。実績値に基づくアラートに加え、\n予測値（このままの利用ペースで月末にいくらになるか）に基づくアラートも設定できるため、\n月末に請求書を見て初めて気付くのではなく、月の途中で予算オーバーの兆候を検知できる。\n実務では、検証用アカウントの月額予算を低額（例: USD 10）で設定して学習中の課金事故を\n早めに察知する用途、本番アカウントでサービス別予算を設定して特定サービスのコスト急増を検知する\n用途、組織全体予算を Organizations と組み合わせて全社コストガバナンスを敷く用途で\n利用される。\n\n通常の予算通知は注意喚起であり、支出の上限ではありません。リソースや課金を停止することはありません。利用状況の請求への反映と通知には時間差があり、通知の前後に費用が増え続けることがあります。Budget Actions は別途設定が必要です。しきい値に応じて自動実行するか、手動承認後に実行でき、設定したアクションと対象にのみ作用します。アカウント全体の支出上限にはなりません。\n\nBudgets には複数の種類がある。コスト予算（金額ベース）と使用量予算（時間・GB・転送量\nベース）に加え、リザーブドインスタンスや Savings Plans のカバレッジ予算・使用率予算も\n設定可能である。アクション付き Budget（Budgets Actions）を使うと、しきい値超過時に\nIAM ポリシーをアタッチして特定ユーザーの追加リソース作成を停止する、特定の EC2 を\n停止するといった自動対処も可能だが、誤発火による業務影響を避けるため、本番環境で\n有効化する前に検証環境で挙動を確認する運用が望ましい。Cost Explorer はコストの分析と\n傾向把握を担い、Budgets はしきい値ベースの監視と通知を担うという役割分担になる。\n\nCLF-C02 では、「AWS の使いすぎを検知するサービスは何か」「実績値だけでなく予測値でも\nアラートを設定できるサービスは何か」という形で問われる。誤答として「Cost Explorer\n（分析担当）」「CloudWatch（メトリクス監視担当）」を当て込んでくるパターンがあり、\nそれぞれの守備範囲を分けて理解する必要がある。SAA-C03 以降では、Cost Anomaly Detection\n（機械学習でコスト異常を検知）との使い分け、Organizations を使った組織全体予算の集約、\nアクション付き Budget の権限設計が踏み込んで問われる。\n\nAmazon Bedrock には、AI コスト予算を利用した専用の制御もある。AWS Organizations の全機能と SCP が有効であれば、管理アカウントで全 Bedrock モデルを対象とするアカウント単位の予算を作成し、必要に応じて対象のリンク済みアカウントに絞れる。予算の 100% に達すると、AWS Budgets がサービスコントロールポリシー (SCP) を利用して、対象メンバーアカウントからの新規推論リクエストを遮断する。管理アカウントの利用は遮断されず、すでに実行中のバッチ推論や Provisioned Throughput などは継続し得る。遮断まで数分かかる場合があり、その間の利用にも料金が発生するため、即時のアカウント全体の支出上限ではない。通常の予算通知だけでは課金は止まらない。\n\n訂正内容（2026-12-11）：少額予算による通知の役割と遅延を明確にし、通常の通知と別途設定する Budget Actions を区別しました。根拠は下記の費用管理と Budget Actions の AWS 公式資料を参照してください。",
     "officialDocs": [
       {
         "label": "AWS Budgets（AWS公式）",
@@ -582,6 +591,14 @@
       {
         "label": "Budget Actions の設定（AWS 公式資料）",
         "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html"
+      },
+      {
+        "label": "AI コスト予算による Amazon Bedrock 利用の遮断",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-action-block-bedrock.html"
+      },
+      {
+        "label": "AI コストガバナンスと遮断の時間差",
+        "url": "https://aws.amazon.com/blogs/aws-cloud-financial-management/ai-cost-governance/"
       }
     ]
   },
@@ -1172,9 +1189,9 @@
       "ユーザーIDをリクエストBodyから信用しない",
       "JWT検証済みのclaimsを使って本人確認する"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-30",
     "locale": "ja",
-    "practicalNote": "Amazon Cognito は、Web アプリやモバイルアプリに**ユーザー認証・認可基盤**を追加するための\nフルマネージドサービスである。主要な構成要素は 2 つあり、役割が異なる。\n\n**User Pool** は、ユーザーのサインアップ・サインイン・パスワードリセット・MFA を管理する\n認証ディレクトリである。認証成功後に JWT（ID トークン / アクセストークン / リフレッシュ\nトークン）を発行し、クライアントに返す。API Gateway の JWT Authorizer と組み合わせると、\nLambda に届くリクエストの認証チェックをゲート段階で行える。\n\n**Identity Pool（旧称: フェデレーション ID）** は、認証済みユーザー（Cognito User Pool や\nGoogle / Facebook などの外部 IdP で認証）に対して一時的な AWS 認証情報（IAM ロール\n相当のアクセスキー）を払い出す。S3 バケットや DynamoDB テーブルへユーザーが直接\nアクセスする構成（Mobile SDK からの直接 SDK 呼び出しなど）で使われる。\n\n実装上の重要な注意点として、API から返す個人データの所有権確認には JWT クレームの\n`sub`（subject）を使う。リクエスト Body や URL パスに含まれる `userId` は改ざん可能\nであるため、信頼できる識別子として使ってはならない。Lambda オーソライザーや JWT\nAuthorizer で検証済みのクレームのみをバックエンドの認可ロジックに使う設計が必須\nである。\n\nCLF-C02 では「アプリのユーザー認証に使うサービスはどれか」「ユーザーログインを\n管理するマネージドサービスはどれか」として問われる。SAA-C03 では User Pool と\nIdentity Pool の使い分け、API Gateway との JWT Authorizer 連携、外部 IdP フェデレー\nションの設計が問われる。",
+    "practicalNote": "Amazon Cognito は、Web アプリやモバイルアプリに**ユーザー認証・認可基盤**を追加するための\nフルマネージドサービスである。主要な構成要素は 2 つあり、役割が異なる。\n\n**User Pool** は、ユーザーのサインアップ・サインイン・パスワードリセット・MFA を管理する\n認証ディレクトリである。認証成功後に JWT（ID トークン / アクセストークン / リフレッシュ\nトークン）を発行し、クライアントに返す。API Gateway の JWT Authorizer と組み合わせると、\nLambda に届くリクエストの認証チェックをゲート段階で行える。\n\n**Identity Pool（旧称: フェデレーション ID）** は、認証済みユーザー（Cognito User Pool や\nGoogle / Facebook などの外部 IdP で認証）に対して一時的な AWS 認証情報（IAM ロール\n相当のアクセスキー）を払い出す。S3 バケットや DynamoDB テーブルへユーザーが直接\nアクセスする構成（Mobile SDK からの直接 SDK 呼び出しなど）で使われる。\n\n実装上の重要な注意点として、API から返す個人データの所有権確認には JWT クレームの\n`sub`（subject）を使う。リクエスト Body や URL パスに含まれる `userId` は改ざん可能\nであるため、信頼できる識別子として使ってはならない。Lambda オーソライザーや JWT\nAuthorizer で検証済みのクレームのみをバックエンドの認可ロジックに使う設計が必須\nである。\n\nCLF-C02 では「アプリのユーザー認証に使うサービスはどれか」「ユーザーログインを\n管理するマネージドサービスはどれか」として問われる。SAA-C03 では User Pool と\nIdentity Pool の使い分け、API Gateway との JWT Authorizer 連携、外部 IdP フェデレー\nションの設計が問われる。\n\n**発展学習：マネージドログインのブランディング共有。** 2026 年 12 月 22 日、AWS は同一 User Pool 内の最大 100 個のアプリクライアント（app clients）で、マネージドログインのブランディングスタイルを共有できる機能を追加した。例えば Web 用とモバイル用のアプリクライアントで同じログイン画面の外観を使用でき、共有スタイルの変更は割り当て先すべてに反映される。利用規約やプライバシーポリシーの文書も共有できる。マネージドログインが利用可能な環境が対象であり、User Pool をまたぐ共有や従来のホスト型 UI のブランディングには適用されない。",
     "officialDocs": [
       {
         "label": "Amazon Cognito（AWS公式）",
@@ -1187,6 +1204,14 @@
       {
         "label": "Amazon Cognito ユーザープール（AWS公式ドキュメント）",
         "url": "https://docs.aws.amazon.com/ja_jp/cognito/latest/developerguide/cognito-user-pools.html"
+      },
+      {
+        "label": "マネージドログインのブランディング共有（AWS 発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/cognito-shared-branding/"
+      },
+      {
+        "label": "AssociateManagedLoginBranding（AWS API リファレンス）",
+        "url": "https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AssociateManagedLoginBranding.html"
       }
     ]
   },
@@ -1364,16 +1389,16 @@
       "ec2"
     ],
     "costNotes": [
-      "プロビジョニングした容量に課金される",
+      "通常のボリュームはプロビジョニング容量、gp3a と io2a は使用したストレージと設定した性能に課金",
       "未使用ボリュームの放置に注意する"
     ],
     "securityNotes": [
       "EBS暗号化を有効化する",
       "スナップショット共有範囲を確認する"
     ],
-    "updatedAt": "2026-12-11",
+    "updatedAt": "2026-12-28",
     "locale": "ja",
-    "practicalNote": "Amazon Elastic Block Store (Amazon EBS) は、Amazon EC2 にアタッチして使う**ブロックストレージ**です。OS はボリュームをディスクとして認識し、ファイルシステムをマウントできます。通常の単一 AZ ボリュームをアタッチできるのは、同じアベイラビリティゾーン (AZ) の EC2 インスタンスだけです。\n\n**Amazon EBS Multi-AZ volumes** は、1つのボリューム ID を使い、同じ AWS リージョンの2つの AZ にあるアクティブレプリカとスタンバイレプリカの間でデータを同期複製します。対応リージョンで、対応する Nitro ベースの EC2 インスタンスと gp3 または io2 ボリュームを使用する場合に選べる構成です。スタンバイ側の EC2 にボリュームを事前アタッチするとデバイスは見えますが、昇格するまではスタンバイレプリカの読み取り、書き込み、ファイルシステムのマウントはできません。\n\n利用者がフェイルオーバーを開始し、AZ の役割が入れ替わったことを確認します。事前アタッチ済みなら再アタッチは不要です。未アタッチなら新しいアクティブ AZ でアタッチします。その後、OS の手順に沿って必要に応じてディスクを再スキャンし、ファイルシステムをマウントします。アプリケーションの起動、確認、トラフィックの切り替えは別の作業で、EBS はこれらを自動では行いません。\n\n**オブジェクト、ブロック、ファイルストレージ**は用途が異なります。S3 は API でアクセスするオブジェクトストレージで、EBS は EC2 にブロックデバイスを提供します。EBS Multi-Attach は、同じ AZ の対応インスタンスで有効化済みの io1 または io2 を利用する別機能で、Multi-AZ ボリュームには対応しません。複数の AZ の EC2 から同じファイルに同時アクセスする場合は Regional EFS を選びます。\n\n**ボリュームタイプ**はワークロードに応じて選択する。汎用 SSD の gp3 は最も一般的\nな選択肢でコスト効率に優れる。プロビジョンド IOPS SSD の io2 は高 IOPS が必要な\nデータベース用途に使う。スループット最適化 HDD（st1）は大容量の順次読み書きに向き\n（ログ・ビッグデータ処理）、コールド HDD（sc1）は低頻度アクセスの大容量データに\n向く低コスト選択肢である。\n\n**EBS スナップショット**は、S3 に保存される増分方式の時点バックアップです。利用者は保存先のバケットに直接アクセスしません。同じリージョンの別 AZ で復元するには、リージョン内のスナップショットから対象 AZ に新しい EBS ボリュームを作成し、その AZ の EC2 にアタッチします。AZ 間でスナップショットをコピーする必要はありません。これは時点復元であり、同期複製や元のボリュームの昇格とは異なります。別リージョンへのスナップショットコピーは別の災害復旧手段です。\n\n重要な注意点として、**EC2 インスタンスを停止してもアタッチされた EBS ボリュームには\n課金が継続する**。不要なボリュームは明示的に削除しないとコストが発生し続ける。\n\nCLF-C02 の学習では、EC2 用のブロックストレージ、通常の単一 AZ のアタッチ制約、スナップショットによるバックアップを区別します。SAA-C03 の学習では、同じ AZ 内の Multi-Attach、Multi-AZ のアクティブ・スタンバイ構成、Regional EFS のファイル共有を区別し、ボリュームタイプ、KMS による暗号化、スナップショットのライフサイクルも検討します。",
+    "practicalNote": "Amazon Elastic Block Store (Amazon EBS) は、Amazon EC2 にアタッチして使う**ブロックストレージ**です。OS はボリュームをディスクとして認識し、ファイルシステムをマウントできます。通常の単一 AZ ボリュームをアタッチできるのは、同じアベイラビリティゾーン (AZ) の EC2 インスタンスだけです。\n\n**Amazon EBS Multi-AZ volumes** は、1つのボリューム ID を使い、同じ AWS リージョンの2つの AZ にあるアクティブレプリカとスタンバイレプリカの間でデータを同期複製します。対応リージョンで、対応する Nitro ベースの EC2 インスタンスと gp3 または io2 ボリュームを使用する場合に選べる構成です。スタンバイ側の EC2 にボリュームを事前アタッチするとデバイスは見えますが、昇格するまではスタンバイレプリカの読み取り、書き込み、ファイルシステムのマウントはできません。\n\n利用者がフェイルオーバーを開始し、AZ の役割が入れ替わったことを確認します。事前アタッチ済みなら再アタッチは不要です。未アタッチなら新しいアクティブ AZ でアタッチします。その後、OS の手順に沿って必要に応じてディスクを再スキャンし、ファイルシステムをマウントします。アプリケーションの起動、確認、トラフィックの切り替えは別の作業で、EBS はこれらを自動では行いません。\n\n**オブジェクト、ブロック、ファイルストレージ**は用途が異なります。S3 は API でアクセスするオブジェクトストレージで、EBS は EC2 にブロックデバイスを提供します。EBS Multi-Attach は、同じ AZ の対応インスタンスで有効化済みの io1 または io2 を利用する別機能で、Multi-AZ ボリュームには対応しません。複数の AZ の EC2 から同じファイルに同時アクセスする場合は Regional EFS を選びます。\n\n**ボリュームタイプ**はワークロードに応じて選択する。汎用 SSD の gp3 は最も一般的\nな選択肢でコスト効率に優れる。プロビジョンド IOPS SSD の io2 は高 IOPS が必要な\nデータベース用途に使う。スループット最適化 HDD（st1）は大容量の順次読み書きに向き\n（ログ・ビッグデータ処理）、コールド HDD（sc1）は低頻度アクセスの大容量データに\n向く低コスト選択肢である。\n\n**Adaptive Volumes（gp3a と io2a）**は gp3 や io2 とは異なるストレージ課金方式です。通常のボリュームタイプの多くはプロビジョニングした容量に課金されますが、Adaptive Volumes は使用したストレージが課金対象となり、ストレージと性能は別々に設定・課金されます。gp3 と異なり、gp3a には無料のベースライン IOPS とスループットは含まれない一方、io2a は設定した IOPS に応じてスループットが変わる仕組みで、スループットに対する別料金はありません。OS から見える最大容量は引き続き指定する必要があり、その容量はクォータに算入されます。ファイルを削除して OS が TRIM（discard）を実行すると、解放したブロックは Adaptive Volumes のストレージの課金対象から除かれます。Adaptive Volumes は Multi-AZ に構成できないため、選択前に公式のボリュームタイプガイドで対応リージョンと配置場所の制約を確認します。\n\n**EBS スナップショット**は、S3 に保存される増分方式の時点バックアップです。利用者は保存先のバケットに直接アクセスしません。同じリージョンの別 AZ で復元するには、リージョン内のスナップショットから対象 AZ に新しい EBS ボリュームを作成し、その AZ の EC2 にアタッチします。AZ 間でスナップショットをコピーする必要はありません。これは時点復元であり、同期複製や元のボリュームの昇格とは異なります。別リージョンへのスナップショットコピーは別の災害復旧手段です。\n\n重要な注意点として、**EC2 インスタンスを停止しても EBS の課金は停止しません**。Adaptive Volumes も含め、ストレージや設定した性能に応じた該当料金は EC2 の稼働時間と無関係に発生します。不要なボリュームはデータが不要であることを確認してから削除します。\n\nCLF-C02 の学習では、EC2 用のブロックストレージ、通常の単一 AZ のアタッチ制約、スナップショットによるバックアップを区別します。SAA-C03 の学習では、同じ AZ 内の Multi-Attach、Multi-AZ のアクティブ・スタンバイ構成、Regional EFS のファイル共有を区別し、ボリュームタイプ、KMS による暗号化、スナップショットのライフサイクルも検討します。",
     "officialDocs": [
       {
         "label": "Amazon EBS（AWS公式）",
@@ -1406,6 +1431,18 @@
       {
         "label": "AWS のフェイルオーバー手順とディスクの再スキャン",
         "url": "https://aws.amazon.com/blogs/storage/building-resilient-workloads-with-amazon-ebs-multi-az-volumes/"
+      },
+      {
+        "label": "EBS Adaptive Volumes の発表",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-adaptive-volumes/"
+      },
+      {
+        "label": "Amazon EBS のボリュームタイプと制約",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+      },
+      {
+        "label": "Amazon EBS の料金",
+        "url": "https://aws.amazon.com/ebs/pricing/"
       }
     ]
   },
@@ -2015,16 +2052,16 @@
       "serverless-container"
     ],
     "costNotes": [
-      "vCPU、メモリ、実行時間で課金される",
+      "要求したリソース構成と課金対象の実行時間に応じて課金される",
       "静的サイトMVPでは不要"
     ],
     "securityNotes": [
       "タスクロールと実行ロールを分ける",
       "コンテナイメージに秘密情報を含めない"
     ],
-    "updatedAt": "2026-11-21",
+    "updatedAt": "2026-12-27",
     "locale": "ja",
-    "practicalNote": "AWS Fargate は、Amazon ECS および Amazon EKS でコンテナを実行する際の「サーバーレス」\nコンピュートエンジンである。従来の ECS / EKS では EC2 インスタンスを起動してコンテナ\nホストとして管理する必要があったが、Fargate を使うとコンテナを動かす EC2 インスタンスを\nユーザーが意識する必要がなくなる。タスク定義（または Pod 定義）で vCPU・メモリ・\nネットワーク設定を指定すると、AWS 側が自動でキャパシティをプロビジョニングしてコンテナを\n起動する。OS パッチ適用・ホスト管理・キャパシティ確保が不要になり、運用負荷を大幅に\n削減できる。\n\nFargate と EC2 起動タイプの主な違いは、課金モデルと管理範囲である。EC2 起動タイプは\nインスタンスごとの時間課金で、空きキャパシティの分も課金対象になる。Fargate はタスク\nごとに vCPU・メモリ・実行時間で課金されるため、コンテナ単位で必要な分だけ課金され、\nリソース利用率が高ければ EC2 起動タイプより安く、低ければ高くなる傾向がある。SAA-C03\nでは「常時稼働 API」「短時間バッチ」「不定期な処理」のどのパターンで Fargate が向くか、\nEC2 起動タイプとどちらを選ぶかの判断が問われる。\n\n代表的なユースケースは、Web API のサーバーレスコンテナ実行、CI/CD パイプラインから\n起動する短時間バッチジョブ、機械学習の推論コンテナ実行、サードパーティイメージ\n（OSS ツール）の単発実行などである。イベント駆動の Lambda 関数には呼び出しごとのタイムアウトがある一方、Fargate はコンテナのタスクや Pod を実行し、常時稼働するサービスや時間がかかるコンテナジョブにも適しています。Lambda に一律の時間上限を想定せず、処理要件で選びます。試験文脈では、CLF-C02 で「EC2 を管理せずにコンテナを実行する\nサービスはどれか」という形で出題され、ECS / EKS / Fargate の関係を取り違えないかが\n問われる。\n\n訂正内容（2026-11-21）：AWS は 2026-11-19 に、商用リージョンのオンデマンド Lambda Event Functions で、1 回の呼び出しのタイムアウトを最大 30 分に設定できると発表しました。これは既定値でも、すべての Lambda 実行方式に共通する上限でもありません。Lambda Managed Instances の上限は呼び出し方式で異なり、呼び出し元、連携サービス、イベントソースにより短い制限が適用される場合があります。下記の AWS 公式発表と技術解説を参照してください。",
+    "practicalNote": "AWS Fargate は、Amazon ECS および Amazon EKS でコンテナを実行する際の「サーバーレス」\nコンピュートエンジンである。従来の ECS / EKS では EC2 インスタンスを起動してコンテナ\nホストとして管理する必要があったが、Fargate を使うとコンテナを動かす EC2 インスタンスを\nユーザーが意識する必要がなくなる。タスク定義（または Pod 定義）で vCPU・メモリ・\nネットワーク設定を指定すると、AWS 側が自動でキャパシティをプロビジョニングしてコンテナを\n起動する。OS パッチ適用・ホスト管理・キャパシティ確保が不要になり、運用負荷を大幅に\n削減できる。\n\nEC2 はインスタンスの稼働時間に応じて課金され、未使用の容量も課金対象となる。Fargate はタスク／Pod が要求した vCPU、メモリ、OS、CPU アーキテクチャ、追加の有料ストレージを基に、イメージの取得開始から終了まで課金される（最小課金時間が適用される）。実測 CPU 使用率による課金ではない。短時間・不定期の処理ではアイドルホストを維持せずに済む一方、継続稼働し容量を効率よく共有できる EC2 クラスターはコストを抑えられる場合がある。稼働時間、リソース構成・配置密度、リージョン、購入オプション、アーキテクチャ、関連サービス料金を比較する。一律の使用率基準や必ず安い方式はない。SAA-C03 では処理と運用の要件に応じた選択が重要である。\n\n代表的なユースケースは、Web API のサーバーレスコンテナ実行、CI/CD パイプラインから\n起動する短時間バッチジョブ、機械学習の推論コンテナ実行、サードパーティイメージ\n（OSS ツール）の単発実行などである。イベント駆動の Lambda 関数には呼び出しごとのタイムアウトがある一方、Fargate はコンテナのタスクや Pod を実行し、常時稼働するサービスや時間がかかるコンテナジョブにも適しています。Lambda に一律の時間上限を想定せず、処理要件で選びます。試験文脈では、CLF-C02 で「EC2 を管理せずにコンテナを実行する\nサービスはどれか」という形で出題され、ECS / EKS / Fargate の関係を取り違えないかが\n問われる。\n\n訂正内容（2026-11-21）：AWS は 2026-11-19 に、商用リージョンのオンデマンド Lambda Event Functions で、1 回の呼び出しのタイムアウトを最大 30 分に設定できると発表しました。これは既定値でも、すべての Lambda 実行方式に共通する上限でもありません。Lambda Managed Instances の上限は呼び出し方式で異なり、呼び出し元、連携サービス、イベントソースにより短い制限が適用される場合があります。下記の AWS 公式発表と技術解説を参照してください。",
     "officialDocs": [
       {
         "label": "AWS Fargate（AWS公式）",
@@ -2041,6 +2078,14 @@
       {
         "label": "AWS Compute Blog：Lambda のタイムアウトと呼び出し方式の制約",
         "url": "https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/"
+      },
+      {
+        "label": "AWS Fargate の料金",
+        "url": "https://aws.amazon.com/fargate/pricing/"
+      },
+      {
+        "label": "Amazon EC2 オンデマンド料金",
+        "url": "https://aws.amazon.com/ec2/pricing/on-demand/"
       }
     ]
   },
@@ -2286,9 +2331,9 @@
       "AdministratorAccessの常用を避ける",
       "AWSアクセスキーをGitHubにコミットしない"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-28",
     "locale": "ja",
-    "practicalNote": "AWS Identity and Access Management（IAM）は、AWS リソースへのアクセスを認証・認可する\nためのサービスである。IAM ユーザー、IAM グループ、IAM ロール、IAM ポリシーという\n4 つの要素を組み合わせて、「誰が、どの AWS リソースに対して、どの操作を許可されているか」\nを制御する。IAM ポリシーは JSON 形式で記述し、Action（許可・拒否する API 操作）と\nResource（対象リソース）と Condition（追加条件）を指定する。\n\nIAM ロールは、IAM ユーザーに直接付与するのではなく、AWS サービス（EC2、Lambda など）、\n別 AWS アカウント、外部 ID 連携（SAML / OIDC）などに対して権限を委任する仕組みである。\nたとえば Lambda 関数が S3 にオブジェクトを書き込む場合、関数にアクセスキーを直書きする\nのではなく、S3 への PutObject 権限を持つ IAM ロールを Lambda に割り当てて利用する。\nこれによりアクセスキーの漏洩リスクを抑え、キーローテーションの運用負荷も減らせる。\n\nCLF-C02 では root ユーザーと IAM ユーザーの違い、MFA の重要性、最小権限の原則、IAM\nロールによる権限委任が頻出論点となる。SAA-C03 以降ではクロスアカウントアクセスにおける\n信頼ポリシーの設計、IAM ポリシーと S3 バケットポリシー・KMS キーポリシーの優先順位、\nIAM Identity Center を使った組織横断のシングルサインオンなど、より踏み込んだ設計が\n問われる。IAM 自体の利用に追加料金はかからないが、権限ミスによる不要リソース作成や\n意図しない API 呼び出しは課金事故につながるため、運用設計の重要度は高い。",
+    "practicalNote": "AWS Identity and Access Management（IAM）は、AWS リソースへのアクセスを認証・認可する\nためのサービスである。IAM ユーザー、IAM グループ、IAM ロール、IAM ポリシーという\n4 つの要素を組み合わせて、「誰が、どの AWS リソースに対して、どの操作を許可されているか」\nを制御する。IAM ポリシーは JSON 形式で記述し、Action（許可・拒否する API 操作）と\nResource（対象リソース）と Condition（追加条件）を指定する。\n\nIAM ロールは、IAM ユーザーに直接付与するのではなく、AWS サービス（EC2、Lambda など）、\n別 AWS アカウント、外部 ID 連携（SAML / OIDC）などに対して権限を委任する仕組みである。\nたとえば Lambda 関数が S3 にオブジェクトを書き込む場合、関数にアクセスキーを直書きする\nのではなく、S3 への PutObject 権限を持つ IAM ロールを Lambda に割り当てて利用する。\nこれによりアクセスキーの漏洩リスクを抑え、キーローテーションの運用負荷も減らせる。\n\nCLF-C02 では root ユーザーと IAM ユーザーの違い、MFA の重要性、最小権限の原則、IAM\nロールによる権限委任が頻出論点となる。SAA-C03 以降ではクロスアカウントアクセスにおける\n信頼ポリシーの設計、IAM ポリシーと S3 バケットポリシー・KMS キーポリシーの優先順位、\nIAM Identity Center を使った組織横断のシングルサインオンなど、より踏み込んだ設計が\n問われる。IAM 自体の利用に追加料金はかからないが、権限ミスによる不要リソース作成や\n意図しない API 呼び出しは課金事故につながるため、運用設計の重要度は高い。\n\nIAM Access AnalyzerはIAM自体とは区別する。外部アクセスの分析は追加料金なしだが、内部アクセスと未使用アクセスの分析には通常それぞれの料金体系がある。2026年12月11日以降、IAM role managerを無効化した対象アカウントには、1回限り120日間、未使用アクセスのアナライザーが無償で提供される。従来の90日間の対象も、当初のアナライザー作成日から120日間に延長される。対象は商用AWSリージョンであり、検出結果は未使用アクセスを示すだけで、権限は自動で変更しない。期限になるとAWSがアナライザーと検出結果を削除するが、ロールや権限は変更しない。自分で作成した未使用アクセスのアナライザーには通常の料金が適用される。\n\nIAM cross-organization delegation and access（CODA）は、対象AWS Supportプランのプロバイダーが顧客アカウントへの範囲と期限を限定したアクセスを申請できるオプトイン機能である。一般的なクロスアカウントロールやGitHub OIDCの代替ではない。顧客が範囲と期間を承認し、CloudFormationでロールを展開する（組織やOUにはStackSetsを利用可能）。AWS STSの一時認証情報でアクセスし、CloudTrailで監査できる。承認を取り消すと新規の許可は停止するが、既存セッションは最長1時間有効な場合がある。導入前にプロバイダーの前提条件を確認する。",
     "officialDocs": [
       {
         "label": "AWS Identity and Access Management とは（AWS公式ドキュメント）",
@@ -2301,6 +2346,22 @@
       {
         "label": "IAM のセキュリティのベストプラクティス（AWS公式ドキュメント）",
         "url": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/best-practices.html"
+      },
+      {
+        "label": "120日間の無償アナライザー（AWS公式発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/iam-extends-no-cost-analyzer/"
+      },
+      {
+        "label": "IAM Access Analyzerの料金",
+        "url": "https://aws.amazon.com/iam/access-analyzer/pricing/"
+      },
+      {
+        "label": "CODAとは（AWS公式ドキュメント）",
+        "url": "https://docs.aws.amazon.com/coda/latest/userguide/what-is-coda.html"
+      },
+      {
+        "label": "CODAのプロバイダー前提条件",
+        "url": "https://docs.aws.amazon.com/coda/latest/userguide/provider-prerequisites.html"
       }
     ]
   },
@@ -2351,9 +2412,9 @@
       "検出結果を放置しない運用ルールを決める",
       "重大度の高い脆弱性から修正する"
     ],
-    "updatedAt": "2026-06-07",
+    "updatedAt": "2027-01-01",
     "locale": "ja",
-    "practicalNote": "Amazon Inspector は、Amazon EC2 インスタンス、Amazon ECR に保存されたコンテナイメージ、\nAWS Lambda 関数に対して、脆弱性および予期しないネットワーク到達可能性を継続的に検出\nするマネージド型の脆弱性管理サービスである。サービスを有効化すると対象リソースが自動的に\n検出され、CVE データベースを基準としたソフトウェア脆弱性の検出が継続的に実行される。\n検出結果は重大度（Critical / High / Medium / Low / Informational）付きで提示され、\nSecurity Hub や Amazon EventBridge を経由した通知・自動対応に連携できる。\n\nECR コンテナイメージスキャンでは、イメージプッシュ時の単発スキャンに加え、登録済み\nイメージに対する継続的スキャンが可能であり、新規 CVE が公開された際にも遡って影響範囲を\n把握できる。Lambda 関数のスキャンでは、関数コードと依存ライブラリの脆弱性が検出対象と\nなる。EC2 のスキャンには SSM エージェントとの連携が必要であり、エージェント未導入の\nインスタンスはスキャン対象外となる。\n\n試験文脈では GuardDuty との役割の違いがよく問われる。GuardDuty は「環境の不審な操作・\n通信を検知する」のに対し、Inspector は「リソースの脆弱性そのものを検出する」という違い\nがある。コンテナ運用では ECR の標準スキャン（Basic scanning）と Inspector の拡張スキャン\n（Enhanced scanning）の使い分けも問われやすい。料金はスキャン対象のリソース数と\nスキャン頻度に応じた従量課金で、MVP では費用対効果を確認したうえで導入を判断する運用が\n一般的である。",
+    "practicalNote": "Amazon Inspector は、条件を満たす Amazon EC2 インスタンス、Amazon ECR のコンテナイメージ、AWS Lambda 関数のソフトウェアパッケージ脆弱性を評価するマネージド型の脆弱性管理サービスである。ネットワーク到達可能性の検出結果は EC2 インスタンスに限られる。サービスを有効化すると対象リソースが自動的に\n検出され、CVE データベースを基準としたソフトウェア脆弱性の検出が継続的に実行される。\n検出結果は重大度（Critical / High / Medium / Low / Informational）付きで提示され、\nSecurity Hub や Amazon EventBridge を経由した通知・自動対応に連携できる。\n\nECR コンテナイメージスキャンでは、イメージプッシュ時の単発スキャンに加え、登録済み\nイメージに対する継続的スキャンが可能であり、新規 CVE が公開された際にも遡って影響範囲を\n把握できる。Lambda 標準スキャンは条件を満たす関数とレイヤーのアプリケーション依存パッケージを検査する。独自のアプリケーションコードの脆弱性を調べるには、標準スキャンを先に有効化し、オプションの Lambda コードスキャンも有効化する必要があり、それぞれがサポートするランタイムと対象条件を満たす必要がある。EC2 のパッケージ脆弱性スキャンには二つの方式がある。エージェントベースの方式は AWS Systems Manager (SSM) Agent でソフトウェアインベントリを収集する。ハイブリッドスキャンモードでは、SSM 管理外、インベントリなし、または古いインベントリの状態にある適格な EC2 インスタンスに対し、Amazon EBS スナップショットを用いるエージェントレス方式も利用できる。SSM Agent がないだけで必ず対象外になるわけではなく、スキャンモードと対象条件を確認する必要がある。\n\n試験文脈では GuardDuty との役割の違いがよく問われる。GuardDuty は「環境の不審な操作・\n通信を検知する」のに対し、Inspector は「リソースの脆弱性そのものを検出する」という違い\nがある。コンテナ運用では ECR の標準スキャン（Basic scanning）と Inspector の拡張スキャン\n（Enhanced scanning）の使い分けも問われやすい。料金はスキャン対象のリソース数と\nスキャン頻度に応じた従量課金で、MVP では費用対効果を確認したうえで導入を判断する運用が\n一般的である。",
     "officialDocs": [
       {
         "label": "Amazon Inspector とは（AWS公式ドキュメント）",
@@ -2362,6 +2423,22 @@
       {
         "label": "Amazon Inspector（AWS公式）",
         "url": "https://aws.amazon.com/jp/inspector/"
+      },
+      {
+        "label": "EC2 のスキャン方式 (AWS 公式ドキュメント)",
+        "url": "https://docs.aws.amazon.com/ja_jp/inspector/latest/user/scanning-ec2.html"
+      },
+      {
+        "label": "Lambda スキャン (AWS 公式ドキュメント)",
+        "url": "https://docs.aws.amazon.com/ja_jp/inspector/latest/user/scanning-lambda.html"
+      },
+      {
+        "label": "Inspector の検出結果タイプ (AWS 公式ドキュメント)",
+        "url": "https://docs.aws.amazon.com/ja_jp/inspector/latest/user/findings-types.html"
+      },
+      {
+        "label": "サポート対象の OS とプログラミング言語 (AWS 公式ドキュメント)",
+        "url": "https://docs.aws.amazon.com/ja_jp/inspector/latest/user/supported.html"
       }
     ]
   },
@@ -2540,9 +2617,9 @@
       "実行ロールは必要なDynamoDBテーブルだけに絞る",
       "ログに個人情報や秘密情報を出さない"
     ],
-    "updatedAt": "2026-11-21",
+    "updatedAt": "2026-12-27",
     "locale": "ja",
-    "practicalNote": "AWS Lambda は、サーバーをプロビジョニング・管理することなくコードを実行できる\nサーバーレスコンピューティングサービスである。利用者は実行したい関数コードと\n実行環境（ランタイム）、メモリ・タイムアウトなどの設定を登録するだけで、AWS 側が\n実行基盤を自動で確保・スケールする。コードはイベント（API Gateway からの HTTP\nリクエスト、S3 のオブジェクト作成、DynamoDB Streams、EventBridge スケジュール、\nSQS メッセージ受信など）をトリガーとして起動する。\n\n料金は「リクエスト数」と「実行時間 × 割り当てメモリ量」の組み合わせで課金される。\nアイドル時はリソースが起動しないため、リクエストが無い時間帯の料金は発生しない。\n無料利用枠として、毎月 100 万リクエストと 40 万 GB 秒の実行時間が用意されている。\n\n主要なユースケースは、API Gateway と組み合わせたサーバーレス API、S3 や DynamoDB\nイベントに応答するデータ処理、EventBridge スケジュールによる定期ジョブ、Step\nFunctions によるワークフローの 1 ステップとしての利用などである。サポートされる\nランタイムは Python・Node.js・Java・Go・.NET・Ruby のマネージドランタイムに加え、\nカスタムランタイム・コンテナイメージにも対応する。関数の設定には呼び出しごとのタイムアウトがあり、デプロイパッケージと一時ストレージ（/tmp）には別の制限があります。処理が適用条件を超える場合は、AWS Batch、ECS、または Step Functions で処理を分割する方法を検討します。\n\n訂正内容（2026-11-21）：AWS は 2026-11-19 に、商用リージョンのオンデマンド Lambda Event Functions で、1 回の呼び出しのタイムアウトを最大 30 分に設定できると発表しました。これは既定値でも、すべての Lambda 実行方式に共通する上限でもありません。Lambda Managed Instances の上限は呼び出し方式で異なり、呼び出し元、連携サービス、イベントソースにより短い制限が適用される場合があります。下記の AWS 公式発表と技術解説を参照してください。",
+    "practicalNote": "AWS Lambda は、サーバーをプロビジョニング・管理することなくコードを実行できる\nサーバーレスコンピューティングサービスである。利用者は実行したい関数コードと\n実行環境（ランタイム）、メモリ・タイムアウトなどの設定を登録するだけで、AWS 側が\n実行基盤を自動で確保・スケールする。コードはイベント（API Gateway からの HTTP\nリクエスト、S3 のオブジェクト作成、DynamoDB Streams、EventBridge スケジュール、\nSQS メッセージ受信など）をトリガーとして起動する。\n\n既定のオンデマンド Event Functions は、リクエスト数と課金対象の実行時間・割り当てメモリ量に応じて課金される。適用される月間無料枠は 100 万リクエストと 40 万 GB 秒。呼び出しがなければこれらの使用量は発生しないが、Lambda 全体が無料とは限らない。Provisioned Concurrency は設定した同時実行数・メモリ量・有効時間に応じて、リクエストがなくても課金され、該当するオンデマンド無料枠の対象外である。Managed Instances は EC2 インスタンス料金、管理料金、リクエスト料金で構成され、個々のリクエストの実行時間は別途課金されない。対象ランタイムの SnapStart キャッシュやログなどにも料金が発生する場合がある。\n\n主要なユースケースは、API Gateway と組み合わせたサーバーレス API、S3 や DynamoDB\nイベントに応答するデータ処理、EventBridge スケジュールによる定期ジョブ、Step\nFunctions によるワークフローの 1 ステップとしての利用などである。サポートされる\nランタイムは Python・Node.js・Java・Go・.NET・Ruby のマネージドランタイムに加え、\nカスタムランタイム・コンテナイメージにも対応する。関数の設定には呼び出しごとのタイムアウトがあり、デプロイパッケージと一時ストレージ（/tmp）には別の制限があります。処理が適用条件を超える場合は、AWS Batch、ECS、または Step Functions で処理を分割する方法を検討します。\n\n訂正内容（2026-11-21）：AWS は 2026-11-19 に、商用リージョンのオンデマンド Lambda Event Functions で、1 回の呼び出しのタイムアウトを最大 30 分に設定できると発表しました。これは既定値でも、すべての Lambda 実行方式に共通する上限でもありません。Lambda Managed Instances の上限は呼び出し方式で異なり、呼び出し元、連携サービス、イベントソースにより短い制限が適用される場合があります。下記の AWS 公式発表と技術解説を参照してください。",
     "officialDocs": [
       {
         "label": "AWS Lambda とは（AWS公式ドキュメント）",
@@ -2559,6 +2636,10 @@
       {
         "label": "AWS Compute Blog：Lambda のタイムアウトと呼び出し方式の制約",
         "url": "https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/"
+      },
+      {
+        "label": "AWS Lambda の料金",
+        "url": "https://aws.amazon.com/lambda/pricing/"
       }
     ]
   },
@@ -2608,9 +2689,9 @@
       "管理アカウントのMFAを必須にする",
       "SCPで危険なリージョンやサービスを制限できる"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-28",
     "locale": "ja",
-    "practicalNote": "AWS Organizations は、複数の AWS アカウントを 1 つの組織として一元管理するための\nサービスである。組織（Organization）の下に組織単位（OU: Organizational Unit）を\n作成し、その配下にメンバーアカウントを配置できる。アカウントを階層構造で整理する\nことで、用途別（本番・検証・サンドボックス）・部門別・プロジェクト別といった切り口で\n管理しやすくなる。\n\n主要な機能としては、新規 AWS アカウントのプログラム的な作成、サービスコントロール\nポリシー（SCP: Service Control Policy）による組織全体やOU 単位のアクセス権限の\n上限制御、すべてのメンバーアカウントの請求を組織の管理アカウントに集約する一括請求\n（Consolidated Billing）、AWS CloudTrail / AWS Config / Security Hub / GuardDuty\nなどの組織全体への一括展開と集約管理が挙げられる。\n\n典型的なユースケースは、企業や個人開発者が複数アカウントを使い分けるマルチアカウント\n戦略の基盤として用いるケースである。たとえば本番ワークロードと開発・検証ワークロードを\n別アカウントに分離し、SCP で開発アカウントから本番リソースへのアクセスを構造的に\n禁止する、といった統制が組める。料金面では、Organizations 自体は追加料金なしで利用\nでき、一括請求によりリザーブドインスタンスや Savings Plans、無料利用枠が組織全体で\n共有・最適化されるため、複数アカウント運用時のコスト管理が単純化される。",
+    "practicalNote": "AWS Organizations は、複数の AWS アカウントを 1 つの組織として一元管理するための\nサービスである。組織（Organization）の下に組織単位（OU: Organizational Unit）を\n作成し、その配下にメンバーアカウントを配置できる。アカウントを階層構造で整理する\nことで、用途別（本番・検証・サンドボックス）・部門別・プロジェクト別といった切り口で\n管理しやすくなる。\n\n主要な機能としては、新規 AWS アカウントのプログラム的な作成、サービスコントロール\nポリシー（SCP: Service Control Policy）による組織全体やOU 単位のアクセス権限の\n上限制御、すべてのメンバーアカウントの請求を組織の管理アカウントに集約する一括請求\n（Consolidated Billing）、AWS CloudTrail / AWS Config / Security Hub / GuardDuty\nなどの組織全体への一括展開と集約管理が挙げられる。\n\n典型的なユースケースは、企業や個人開発者が複数アカウントを使い分けるマルチアカウント\n戦略の基盤として用いるケースである。たとえば本番ワークロードと開発・検証ワークロードを\n別アカウントに分離し、SCP で開発アカウントから本番リソースへのアクセスを構造的に\n禁止する、といった統制が組める。料金面では、Organizations 自体は追加料金なしで利用\nでき、一括請求によりリザーブドインスタンスや Savings Plans、無料利用枠が組織全体で\n共有・最適化されるため、複数アカウント運用時のコスト管理が単純化される。\n\nOrganizationsの管理アカウントでは、プライマリEメールアドレスの変更にmulti-party approval（MPA）を任意で設定できる。管理アカウントのrootユーザー、または許可されたIAMロールが変更を申請し、新しいEメールの検証後に、IAM Identity Centerを利用する承認チームの審査が始まる。rootからの申請でも承認が必要で、24時間以内に承認されなければアドレスは変わらない。商用AWSリージョンで追加料金なく利用でき、監査証跡が残る。日常の操作にrootを使う理由にはならない。\n\n自分で閉鎖したAWSアカウントは、閉鎖時に未払い残高がなく有効な支払い方法が登録されていれば、閉鎖後90日以内にセルフサービスで再開できる。従来のアカウントはrootユーザーでコンソールを利用し、新しいAWSエクスペリエンスのアカウントはAWS Settingsを利用する。管理アカウントが閉鎖したメンバーアカウントは、管理アカウントからAWS Supportに問い合わせる必要がある。AWSが閉鎖したアカウントもSupportへの問い合わせが必要である。メンバー自身の再開はSCPで制限される場合があり、管理アカウントが有効でなければならない。再開後は課金が再開し、すべてのリソースが復元されるとは限らない。直接のセルフサービスは商用AWSリージョン向けで、AWS GovCloud（US）と中国は対象外である。",
     "officialDocs": [
       {
         "label": "AWS Organizations とは（AWS公式ドキュメント）",
@@ -2619,6 +2700,18 @@
       {
         "label": "AWS Organizations（AWS公式）",
         "url": "https://aws.amazon.com/jp/organizations/"
+      },
+      {
+        "label": "プライマリEメール変更のMPA（AWS公式発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/multi-party-approval-primary-email/"
+      },
+      {
+        "label": "アカウントのセルフサービス再開（AWS公式発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-account-management-self-service-reopening/"
+      },
+      {
+        "label": "AWSアカウントの再開（AWS公式ドキュメント）",
+        "url": "https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-reopening.html"
       }
     ]
   },
@@ -3309,9 +3402,9 @@
       "本番秘密情報をGitに置かない",
       "Session Manager利用時はIAM権限とログ出力を設定する"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-30",
     "locale": "ja",
-    "practicalNote": "AWS Systems Manager（SSM）は、AWS リソースとオンプレミスサーバーの運用管理を統合\n的に行うサービス群である。単一のサービスではなく、Parameter Store・Session Manager・\nRun Command・Patch Manager・State Manager・Automation など複数の機能（Capability）\nの集合体として提供される。EC2 インスタンスや オンプレサーバーに SSM Agent を導入する\nことで、これらの機能から各サーバーを管理対象として扱えるようになる。\n\n実務でよく使われる機能は次の通りである。Parameter Store は設定値・接続文字列・\n暗号化済みシークレットを階層構造で管理し、Lambda や EC2 から取得できる（Secrets\nManager より安価で、機密情報を扱わない設定値に向く）。Session Manager は SSH キーや\nインバウンドポート開放なしに EC2 へターミナル接続できる仕組みで、踏み台サーバー\nを不要にする。Run Command は複数の EC2 に対して一斉にスクリプトやコマンドを実行\nできる仕組みで、定型運用作業の自動化に使われる。Patch Manager は OS パッチ適用、\nState Manager は構成ドリフト管理を担う。\n\n料金は機能ごとに異なり、Session Manager・Run Command・Parameter Store の Standard\nティアは無料で利用できる（Advanced Parameter Store やオンプレ管理拡張は有料）。\nCLF-C02 では Systems Manager 全体が「運用管理サービス群」として問われ、特に\nParameter Store による設定値管理と Session Manager による SSH 不要接続が頻出\n論点となる。Secrets Manager との使い分け（機密性が高く自動ローテーションが必要なら\nSecrets Manager、コスト優先で平文・SecureString での管理で十分なら Parameter Store）\nも整理しておくと選択肢の絞り込みが速くなる。",
+    "practicalNote": "AWS Systems Manager（SSM）は、AWS リソースとオンプレミスサーバーの運用管理を統合\n的に行うサービス群である。単一のサービスではなく、Parameter Store・Session Manager・\nRun Command・Patch Manager・State Manager・Automation など複数の機能（Capability）\nの集合体として提供される。EC2 インスタンスや オンプレサーバーに SSM Agent を導入する\nことで、これらの機能から各サーバーを管理対象として扱えるようになる。\n\n実務でよく使われる機能は次の通りである。Parameter Store は設定値・接続文字列・\n暗号化済みシークレットを階層構造で管理し、Lambda や EC2 から取得できる（Secrets\nManager より安価で、機密情報を扱わない設定値に向く）。Session Manager は SSH キーや\nインバウンドポート開放なしに EC2 へターミナル接続できる仕組みで、踏み台サーバー\nを不要にする。Run Command は複数の EC2 に対して一斉にスクリプトやコマンドを実行\nできる仕組みで、定型運用作業の自動化に使われる。Patch Manager は OS パッチ適用、\nState Manager は構成ドリフト管理を担う。\n\n料金は機能ごとに異なり、Session Manager・Run Command・Parameter Store の Standard\nティアは無料で利用できる（Advanced Parameter Store やオンプレ管理拡張は有料）。\nCLF-C02 では Systems Manager 全体が「運用管理サービス群」として問われ、特に\nParameter Store による設定値管理と Session Manager による SSH 不要接続が頻出\n論点となる。Secrets Manager との使い分け（機密性が高く自動ローテーションが必要なら\nSecrets Manager、コスト優先で平文・SecureString での管理で十分なら Parameter Store）\nも整理しておくと選択肢の絞り込みが速くなる。\n\n**発展学習：Quick Setup。** AWS Systems Manager Quick Setup は、あらかじめ用意された自動化テンプレートによってサービスやリソースの設定を標準化する機能である。AWS Organizations と組み合わせれば、対応する設定を複数のアカウントや AWS リージョンに展開できる。2026 年 12 月 23 日、AWS はアジアパシフィック（台北）を含む 15 の追加リージョンで Quick Setup の提供を開始した。展開前に設定タイプ、権限、対応リージョンを確認すること。この拡大は、すべての設定がすべてのリージョンで利用可能であることを意味しない。",
     "officialDocs": [
       {
         "label": "AWS Systems Manager とは（AWS公式ドキュメント）",
@@ -3320,6 +3413,14 @@
       {
         "label": "AWS Systems Manager（AWS公式）",
         "url": "https://aws.amazon.com/jp/systems-manager/"
+      },
+      {
+        "label": "Quick Setup のリージョン拡大（AWS 発表）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/systems-manager-quick-setup-15-regions/"
+      },
+      {
+        "label": "AWS Systems Manager Quick Setup（AWS 公式ドキュメント）",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-quick-setup.html"
       }
     ]
   },
@@ -3443,9 +3544,9 @@
       "管理用ポートを0.0.0.0/0に開けない",
       "プライベートリソースはパブリックサブネットに置かない"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-29",
     "locale": "ja",
-    "practicalNote": "Amazon VPC は、AWS アカウント内に論理的に分離されたネットワーク空間（仮想プライベート\nクラウド）を作成するサービスである。CIDR ブロック（例: 10.0.0.0/16）でアドレス空間を\n定義し、その中に複数のサブネット（パブリックサブネット / プライベートサブネット）を\nアベイラビリティゾーン単位で切り分けて配置する。サブネット間のルーティングはルート\nテーブルで制御し、インターネットへの出口は Internet Gateway、プライベートサブネット\nからの外向き通信は NAT Gateway で実現する。これらの構成要素を組み合わせることで、\nオンプレミスのネットワーク設計に近い構造を AWS 上に再現できる。\n\n通信制御は Security Group（インスタンスレベル・ステートフル・許可ルールのみ）と\nNetwork ACL（サブネットレベル・ステートレス・許可と拒否の両方を記述可能）の 2 層で\n行う。Security Group は「このインスタンスにどこから入って来てよいか」「どこへ\n出ていってよいか」を許可型で定義し、Network ACL はサブネット単位での粗い制御を担う。\n両者は併用され、Security Group での細かい制御と Network ACL での包括的な遮断を\n組み合わせる構成が一般的である。\n\n実務では、Web 三層構成（パブリックサブネットに ALB、プライベートサブネットに\nEC2・ECS、データベースサブネットに RDS）を VPC 上に構築する設計が典型的である。\n複数の VPC を接続する場合は VPC Peering、複数アカウント・複数 VPC を集約する場合は\nTransit Gateway、AWS サービスへの閉域アクセスは VPC Endpoint（Gateway 型 / Interface\n型）を使う。VPC 本体・サブネット・ルートテーブル・Internet Gateway・Security Group・\nNetwork ACL の作成自体は無料で、NAT Gateway・VPC Endpoint・データ転送量に課金が\n発生する。CLF-C02 では VPC の基本構成要素（サブネット・ルートテーブル・IGW・NAT・\nSecurity Group・Network ACL）の役割分担が繰り返し問われる。",
+    "practicalNote": "Amazon VPC は、AWS アカウント内に論理的に分離されたネットワーク空間（仮想プライベート\nクラウド）を作成するサービスである。CIDR ブロック（例: 10.0.0.0/16）でアドレス空間を\n定義し、その中に複数のサブネット（パブリックサブネット / プライベートサブネット）を\nアベイラビリティゾーン単位で切り分けて配置する。サブネット間のルーティングはルート\nテーブルで制御し、インターネットへの出口は Internet Gateway、プライベートサブネット\nからの外向き通信は NAT Gateway で実現する。これらの構成要素を組み合わせることで、\nオンプレミスのネットワーク設計に近い構造を AWS 上に再現できる。\n\n通信制御は Security Group（インスタンスレベル・ステートフル・許可ルールのみ）と\nNetwork ACL（サブネットレベル・ステートレス・許可と拒否の両方を記述可能）の 2 層で\n行う。Security Group は「このインスタンスにどこから入って来てよいか」「どこへ\n出ていってよいか」を許可型で定義し、Network ACL はサブネット単位での粗い制御を担う。\n両者は併用され、Security Group での細かい制御と Network ACL での包括的な遮断を\n組み合わせる構成が一般的である。\n\n実務では、Web 三層構成（パブリックサブネットに ALB、プライベートサブネットに\nEC2・ECS、データベースサブネットに RDS）を VPC 上に構築する設計が典型的である。\n複数の VPC を接続する場合は VPC Peering、複数アカウント・複数 VPC を集約する場合は\nTransit Gateway、AWS サービスへの閉域アクセスは VPC Endpoint（Gateway 型 / Interface\n型）を使う。VPC 本体・サブネット・ルートテーブル・Internet Gateway・Security Group・\nNetwork ACL の作成自体は無料で、NAT Gateway・VPC Endpoint・データ転送量に課金が\n発生する。CLF-C02 では VPC の基本構成要素（サブネット・ルートテーブル・IGW・NAT・\nSecurity Group・Network ACL）の役割分担が繰り返し問われる。\n\n2026 年 12 月 21 日以降、対応するネットワークインターフェースでは、セキュリティグループごとに MaxRules を設定できる。全グループに一律のアカウントレベルのクォータを引き上げる必要はない。MaxRules 未設定時のデフォルトは方向ごとに 60 ルール、インターフェースあたり 5 グループ（調整可能）。関連する全グループが MaxRules を使用する場合も、各上限の合計はインターフェースのルールクォータ内に収める必要があり、最大 16 グループはデフォルトではない。新旧方式が混在する間はアカウントレベルのクォータで計算され、低い個別上限でクォータを節約することはできない。機能自体の追加料金はなく、ステートフル・許可のみという動作は変わらない。",
     "officialDocs": [
       {
         "label": "Amazon Virtual Private Cloud とは（AWS公式ドキュメント）",
@@ -3454,6 +3555,14 @@
       {
         "label": "Amazon Virtual Private Cloud（AWS公式）",
         "url": "https://aws.amazon.com/jp/vpc/"
+      },
+      {
+        "label": "セキュリティグループの MaxRules（AWS公式）",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/set-security-group-max-rules.html"
+      },
+      {
+        "label": "個別ルール上限の発表（AWS公式）",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/custom-rule-limits/"
       }
     ]
   },

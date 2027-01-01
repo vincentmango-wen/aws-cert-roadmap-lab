@@ -14,7 +14,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-11-20"
-updatedAt: "2026-11-20"
+updatedAt: "2026-12-29"
 ---
 
 # AgentCore 工具授權與 Guardrails：先判斷能不能查，再判斷能不能顯示
@@ -41,6 +41,14 @@ updatedAt: "2026-11-20"
 顧客 A 查自己的訂單，授權通過，唯讀工具已執行，但結果誤帶電子郵件。若 AgentCore Gateway 的政策使用 Guardrails 偵測出電子郵件，且 `suppressOutput` 條件成立，Gateway 就不把整個工具回覆交給呼叫端，而不是遮掉電子郵件後繼續傳送狀態。助理只能說目前無法顯示查詢結果。工具已執行，不會回滾。
 
 應用程式另可使用 Amazon Bedrock Guardrails 在回覆中遮罩個資；這和 Gateway 的整筆抑制不同。偵測不能保證找出所有敏感資訊，也無法取代最小權限、從來源移除不必要欄位，或避免將原始結果寫入日誌。
+
+### 另一種做法：保留訂單狀態，只遮罩電子郵件
+
+若使用相容的 MCP 目標，可以另行設計採用 `redactOutput` 的政策。假設已授權的工具回傳合成文字 `訂單 ORD-1001：已出貨；電子郵件：shopper@example.com`，在回覆端使用 Amazon Bedrock Guardrails 的 SensitiveInformation 檢查 `EMAIL`。如果偵測到該電子郵件且能遮罩，呼叫端可收到 `訂單 ORD-1001：已出貨；電子郵件：{EMAIL}`。有用的訂單狀態得以保留，與上圖的整份結果抑制不同。若結果同時包含文字與結構化內容，應在同一次檢查中用適當的資料路徑涵蓋兩份資料。
+
+此替代方案適用於政策指定的 MCP 工具動作：若以 SSE 串流回傳，由 Gateway 檢查最後的工具結果或工具錯誤；若未串流，則檢查單一 JSON 回覆。進度通知、日誌通知及伺服器請求不受這些輸出政策檢查，應在來源端避免其中出現敏感資訊。不要在同一動作同時設定 `redactOutput` 與 `suppressOutput`，試圖兼得遮罩與攔截；存在抑制政策時，偵測到需遮罩的資訊可能直接拒絕回覆，而非遮罩。遮罩並非授權，仍須先由後端核對身分與訂單歸屬。
+
+遮罩所用的檢查必須能定位敏感文字。東京區域的案例使用 Amazon Bedrock Guardrails；移至其他區域前，應確認區域、目標類型與支援的檢查。若需使用第三方供應商，必須先註冊且其檢查支援敏感文字定位。AgentCore 會將政策選定的內容傳給該供應商，由供應商依客戶與其約定的條款處理，因此應先確認其服務條款與資料處理方式。詳見 [以 Guardrails 檢查串流回覆](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-streaming.html) 與 [第三方 Guardrail 供應商](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-third-party-guardrails.html)。
 
 ## AIF-C01 學習重點
 

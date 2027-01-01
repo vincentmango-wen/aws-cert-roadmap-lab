@@ -16,62 +16,75 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-12-12"
+updatedAt: "2026-12-29"
 ---
 
 # How to Check Lambda Logs in CloudWatch
 
-After building an API with Lambda, make sure you can review its logs in CloudWatch Logs. When you investigate issues with a contact form API, this is one of the first places to look.
+Suppose a contact form returns HTTP 502 after submission. Searching for an error in the Lambda logs might produce nothing, and the record might already be saved. This walkthrough uses a fictional contact form HTTP API to identify which component handled a request, correlate the two request identifiers, and verify the database outcome separately. Every identifier and result is synthetic, not evidence from a deployed production system.
 
-## Summary
+## Start with the conditions for log delivery
 
-Lambda execution logs are written to CloudWatch Logs. When an error happens, open the Lambda log group and use the `requestId` and error messages to find the cause.
+An ordinary Lambda event function captures execution logs by default and delivers them to CloudWatch Logs when its execution role has the necessary permissions. The default log group is `/aws/lambda/<function-name>`; another group can be configured. AWS also warns that logs may take five to ten minutes to appear after invocation. A missing log is not proof that Lambda did not run, and a successful invocation log does not establish that a database write succeeded. See [Lambda logging permissions](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html) and [custom log groups](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-loggroups.html). This example concerns a synchronous HTTP API invocation of an ordinary event function, not the different delivery or retry behavior of other Lambda modes.
 
-## What to Look for in CloudWatch Logs
+## Verify the delivery path before debugging code
 
-For a contact form API, check the following points:
+Open the Lambda monitoring page for the intended Region and function, confirm the invoked version or alias and actual log group, and find the relevant log stream in CloudWatch Logs. A stream belongs to an execution environment, not exclusively to one HTTP request or user. Use the time window and invocation identifier to narrow the search; START, END, and REPORT records and Logs Insights can help identify an execution.
 
-- Whether the Lambda function was invoked
-- Whether validation errors occurred
-- Whether DynamoDB `PutItem` failed
-- Whether CORS or JSON parsing failed
-- Whether the function timed out
+The applicable execution-role permissions include `logs:CreateLogGroup` if a group must be created, `logs:CreateLogStream`, and `logs:PutLogEvents`. The managed `AWSLambdaBasicExecutionRole` policy is an example containing these actions; scope permissions to the necessary groups and supported resources rather than granting administrator access. Configuring a custom group with the CLI does not automatically add a missing `logs:PutLogEvents` permission. Check the role explicitly.
 
-## Log Groups
+Keep three permissions separate: permission for API Gateway to invoke Lambda, permission for the execution role to write logs, and permission for the function to call DynamoDB `PutItem`. A function can run yet fail to write either logs or data. The operator's permission to read logs is another distinct concern.
 
-When Lambda runs, it usually writes logs to a log group named `/aws/lambda/<function-name>`. In this project, you would check the log group for `contact-submit-prod`.
+## Correlate the two identifiers
 
-Log streams are split by execution unit or time window. Find the most recent execution and read the error messages.
+Enable access logging for the intended HTTP API stage and configure the log group and format. Useful fields include `$context.requestId`, `$context.routeKey`, `$context.status`, and integration diagnostics such as `$context.integrationStatus` and `$context.integrationErrorMessage`. An integration service status, an application response status, and the final HTTP status are different observations. See [HTTP API access logging](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-logging.html) and [access-log variables](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-logging-variables.html).
 
-## Logs You Should Emit
+This example uses Lambda proxy payload format 2.0. Explicitly emit `event.requestContext.requestId` as `gatewayRequestId` in the application's structured log; join it to the Gateway log's `$context.requestId`. Emit `context.awsRequestId` separately as `lambdaRequestId` to find the invocation's own logs. These IDs need not match. Do not trust arbitrary incoming client headers or assume `$context.integration.requestId`, the AWS endpoint's request identifier, is the same universal join key. See the [HTTP API Lambda event format](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html) and [Lambda context object](https://docs.aws.amazon.com/lambda/latest/dg/nodejs-context.html).
+
+## Log outcomes, not private messages
 
 ![Log outcomes, error types and correlation IDs, but omit messages, full email addresses and credentials.](/images/blog/lambda-cloudwatch-logs-check/safe-operational-logs.en-240.jpg)
 
-Logs that are safe and useful to emit include: successful processing, the field name that failed validation, DynamoDB save failures, `requestId`, and `contactId`.
+Choose searchable fields such as `level`, `event`, the two request IDs, an opaque `contactId`, timing, and an error classification. Record `write_succeeded` only after confirming the write and record the validation rule rather than its invalid input. Do not dump the entire request event, message body, full email address, Cookie or Authorization header, JWT, API key, or AWS credentials. Provide a shareable correlation identifier and a suitable generic error to the user, keeping operational details in restricted logs. Limit readers, export destinations and retention; decide when temporary debug logging will be removed before enabling it.
 
-For example, a log line such as `INFO contact submitted contactId=contact-xxxx` is helpful during investigation.
+## Worked example: a 502 after a successful write
 
-## Logs You Must Not Emit
+![Start with the API Gateway status and its request ID explicitly recorded in application logs, then narrow the error type.](/images/blog/lambda-cloudwatch-logs-check/incident-request-correlation.en-240.jpg)
 
-Do not log full email addresses, full message bodies, AWS credentials, API keys, or JWTs.
+The shared identifier in the diagram is the Gateway request ID explicitly recorded by the application, not an assumption that the Gateway and Lambda invocation IDs are identical.
 
-Logs are read by operators, but as retention grows, they also become a data leak risk. Design your logging so it never includes personal information.
+The fictional route `POST /contact` validates the submitted fields, uses an opaque `contactId` as the table's primary key, calls `PutItem`, and normally returns HTTP 201. Suppose the stage access log shows `gatewayRequestId=gw-demo-025` and HTTP 502. The corresponding application log records the same Gateway identifier, a different Lambda identifier, and a successful write:
+
+```json
+{"gatewayRequestId":"gw-demo-025","lambdaRequestId":"lambda-demo-025","contactId":"contact-demo-025","event":"write_succeeded"}
+```
+
+Suppose the function then returns a malformed explicit response envelope, such as an object rather than a valid HTTP status in `statusCode`. The record may already exist even though Gateway cannot interpret the response. Before resubmitting, check the intended Region and base table using `GetItem` with the exact known key `contact-demo-025` and verify the expected state. For an immediate check in the same Region, set `ConsistentRead=true` to avoid a false miss due to eventual consistency. See [GetItem consistency](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_GetItem.html). Use the result to decide how to recover instead of blindly submitting again and risking another record.
+
+With payload format 2.0, valid JSON without `statusCode` can be interpreted as HTTP 200, so missing that field alone is not a reliable malformed-response experiment. Identify the integration's actual payload version. In the synchronous scenario described in [Lambda error handling with API Gateway](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway-errors.html), an invocation rejected by the Lambda API produces 500, while a function error or invalid response can produce 502. API Gateway does not retry Lambda invocations itself. These statuses guide investigation; they do not establish the database outcome.
+
+| Synthetic case | Expected clue | Next check |
+| --- | --- | --- |
+| Normal HTTP 201 | Validation and write_succeeded | Verify the known record key |
+| Application HTTP 400 | Validation or JSON parsing error | Verify rule and field, not body |
+| Gateway rejection, e.g. HTTP 403 | No business function integration | Check route, authorization and access log |
+| Invocation denied, function error or invalid response | Possible 500 or 502 | Check invoke permission, integration errors and response format |
+| `PutItem` denied | Application access-denied classification | Review role and target table permission |
+| Logs temporarily missing | Delivery path or delay unknown | Verify group, write permissions and metrics |
+
+## A repeatable incident procedure
+
+Start with the request time, method, route and status in the browser Network tab. If a CORS error occurs, inspect `OPTIONS` and the actual `POST` separately. When HTTP API CORS is configured, Gateway applies its own CORS configuration rather than the backend's CORS headers ([HTTP API CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html)). The browser's inability to read the response does not prove the backend did not run.
+
+Find the stage access log by time and Gateway request ID; without evidence of an integration, check route, authorization and configuration first. With a matching function log, use the Lambda invocation ID to find an error classification, timing or REPORT. For missing logs, check the actual Region, function version, group, permissions and delivery delay. CloudWatch `Invocations`, `Errors` and `Throttles` [metrics](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html) can supplement investigation, but aggregate metrics cannot prove completion or the outcome of any one write. For a timeout, investigate dependencies and configuration rather than treating every 5xx as the same failure.
+
+In an isolated test environment prepare one synthetic request each for success, missing required fields, malformed JSON, a simulated function error, and a denied database write. Record expected response status, log classification and database outcome. Repeat the necessary safe checks after a release, confirming the correlation method still works and verifying the stored key after an apparent response failure. This yields a useful troubleshooting routine without copying customer information or relaxing permissions for convenience.
 
 ## Retention
 
 Choose a retention period that matches troubleshooting and data-management needs. For a personal MVP, a short log-group retention such as 7 or 14 days can limit storage costs and exposure, but only when no account-level retention policy applies to the group.
 
 With [account-level retention policies](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies), a finite retention period must be at least 30 days. Policies are scoped to a Region and can match groups by name prefix. `RETROACTIVE` can cover matching existing groups; `NEW_ONLY` applies only to new groups. When account-level policies overlap, the longest wins, and never expiring is treated as the longest. The winning policy replaces the log group’s own retention even if the group was configured to keep logs longer. Before creating or changing a policy, [preview the impact with `dryRun`](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html) to identify groups whose retention would be shortened.
-
-## Incident Investigation Flow
-
-![Use the API Gateway response status and requestId to find the relevant CloudWatch Logs entry and narrow down the error.](/images/blog/lambda-cloudwatch-logs-check/incident-request-correlation.en-240.jpg)
-
-1. Check the error message in the frontend
-2. Check the API Gateway status code
-3. Read the Lambda CloudWatch Logs
-4. Confirm whether the record was saved in DynamoDB
-5. Check CORS, environment variables, and IAM permissions
 
 ## Related Terms
 
@@ -91,3 +104,9 @@ With [account-level retention policies](https://docs.aws.amazon.com/AmazonCloudW
 Clarified that the example of 7 or 14 days is a log-group setting only when no account-level retention policy applies. Added the minimum, precedence rules, and dry-run preview for account-level policies.
 
 Sources: [Account-level retention policies](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies), [PutAccountPolicy and dry-run preview](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html).
+
+### 2026-12-29
+
+- The original wording implied unconditional delivery of Lambda logs to CloudWatch Logs and did not distinguish the API Gateway request ID from the Lambda invocation ID. Delivery depends on execution-role permissions, the configured log group and delivery time; missing logs do not prove an invocation did not occur. Correlate the HTTP API and Lambda identifiers explicitly instead of assuming they match. A failed response alone also does not establish that a DynamoDB write failed.
+
+Sources: [Lambda logging and permissions](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html) / [HTTP API event format](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html) / [Lambda context](https://docs.aws.amazon.com/lambda/latest/dg/nodejs-context.html) / [Gateway error handling](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway-errors.html).

@@ -22,7 +22,7 @@ describe("localized ACM practical-use callout", () => {
     expect(callout).toContain("CNAME");
     expect(callout).toContain("ARN");
     expect(html.replace(callout!, "")).toContain("Distribution Tenants");
-    expect(term.updatedAt).toBe("2026-12-16");
+    expect(term.updatedAt).toBe("2026-12-28");
     expect(renderToStaticMarkup(<TermDetailContent locale={locale} term={getTermById(locale, "s3")!} />)).not.toContain("data-term-practical-callout");
   });
 

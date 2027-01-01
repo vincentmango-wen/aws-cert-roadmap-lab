@@ -16,60 +16,87 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-20"
+updatedAt: "2026-12-25"
 ---
 
 # What Is Amazon CloudFront? A Beginner's Guide to CDN
 
-Amazon CloudFront is the CDN service provided by AWS. It is used for static website delivery, image delivery, API acceleration, and similar use cases.
+When serving images and pages to readers in different regions, not every request needs to reach the original server. Amazon CloudFront is AWS's content delivery network (CDN). This article uses a small learning website to show how to choose a cache policy, when requests reach the origin, and how to verify the version readers actually receive after a release. These distinctions also help with exam scenarios involving latency, origin protection, and cost.
 
 ![CloudFront can serve a cache hit at the edge and fetches from the origin when the response cannot be served from cache.](/images/blog/cloudfront-beginner-cdn/edge-hit-miss.en-240.jpg)
 
-## Summary
+## Summary: caching is a design decision
 
-CloudFront delivers content from edge locations close to your users, improving both response speed and availability.
+CloudFront directs viewer requests to an appropriate edge location based on network conditions, not necessarily the physically closest facility. If a usable cached response exists, the edge can return it and reduce requests to the origin; otherwise CloudFront needs to fetch or revalidate content. Turning caching on is not enough. Identify which responses can be shared, how often they change, and which requests require fresh processing. A CDN does not guarantee that every request will succeed if the origin fails.
 
-## What Is a CDN?
+Readers in Taiwan and Japan may use the same public illustrations. If every view requires a distant S3 object request, the origin must handle more traffic. A longer cache lifetime for immutable images can help. HTML, which points to the assets of the current release, often needs a shorter lifetime. A personalized API response must not be shared simply because requests use the same path.
 
-CDN stands for Content Delivery Network. It is a mechanism that caches content close to users and delivers it from those nearby locations.
+## Cache keys: which requests represent the same content?
 
-For example, if users in Japan access a server in the United States every time, the response will be slow. With CloudFront, content can be returned from a nearby edge location's cache, which improves loading speed.
+A cache key identifies which requests can reuse the same cached response. A cache policy determines which query strings, headers, and cookies are included in addition to the path. If `?lang=ja` and `?lang=zh` genuinely change the content at the same URL, the cache must distinguish them. Adding a tracking parameter that never changes the content unnecessarily creates different cache entries for the same image and reduces the hit ratio. Values needed at the origin but not in the response identity can be configured separately with an origin request policy.
 
-## Combining CloudFront With S3
+For an API that checks an individual user's permissions, a safer beginner choice is to disable caching for that behavior instead of applying the same policy as public assets. Forwarding Authorization without properly separating the cache can serve one user's response to another. See [cache policies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-key-understand-cache-policy.html) and [managed cache policies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html). In a synthetic test, use two identities and check that their responses are not mixed.
 
-For static websites, a common pattern is to store HTML, CSS, JavaScript, and images in S3 and deliver them through CloudFront.
+## Pairing S3 with CloudFront: origin versus public entry point
 
-In this setup, do not expose S3 directly. Instead, use CloudFront OAC so that S3 can only be accessed through CloudFront. This is a more secure design.
+The static HTML, CSS, JavaScript, and illustrations of a learning site can live in a regular S3 bucket while CloudFront serves readers. Keep S3 Block Public Access enabled, configure Origin Access Control (OAC) to always sign requests, and use a bucket policy scoped to the intended distribution and its objects. OAC cannot be used directly with an S3 website endpoint. A private S3 origin using OAC must be configured as a regular S3 bucket origin. Authorized operators and anonymous readers are different access scenarios.
 
-## HTTPS Delivery
+CloudFront's public entry point does not remove the need for API Gateway, ALB, or authorization at the origin when those services are part of the architecture. Requests that cannot use a cached response still need an appropriate origin. This article focuses on the distinct roles of the CDN and origin; see the OAC design article and [AWS OAC documentation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html) for the access policy itself.
 
-CloudFront is also used for HTTPS delivery. When you use a custom domain, issue a certificate with ACM and attach it to the CloudFront distribution.
+## HTTPS has two separate connection legs
 
-Note that ACM certificates for CloudFront must be requested in a specific region, so pay attention to the region requirement.
+The default CloudFront domain can use the default CloudFront certificate. For a custom domain on a standard distribution, configure a matching viewer certificate. If using AWS Certificate Manager (ACM), request or import the certificate in US East (N. Virginia), `us-east-1`, and associate it with CloudFront. A bucket in Tokyo does not mean a viewer certificate should also be created in Tokyo. An eligible third-party certificate can also be used, with renewal managed according to the chosen method.
+
+The browser-to-CloudFront HTTPS connection and the CloudFront-to-origin connection are separate settings. Configure viewer HTTP redirection or HTTPS separately from origin protocol settings for the relevant origin type. With OAC set to always sign, CloudFront accesses the S3 origin over HTTPS. A padlock in a browser does not demonstrate that the origin is private, that routing is correct, or that every API is authorized. See [CloudFront TLS certificate requirements](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html).
 
 ## What Is Invalidation?
 
 ![An S3 file update may leave an older CloudFront cache entry; invalidation clears the affected path from the cache.](/images/blog/cloudfront-beginner-cdn/cached-update.en-240.jpg)
 
-Because CloudFront caches content, a new file uploaded to S3 may not be reflected right away. Invalidation is used in this case.
+Updating an object at the origin under the same name does not immediately update every edge cache. Cache policy minimum, default, and maximum TTL settings work with source response Cache-Control or Expires headers to determine cache lifetime. If you can wait for an old entry to expire, invalidation is unnecessary. If the same URL must return new content before expiry, consider invalidating the affected path. For frequently revised files, consider filenames that include a version or content hash instead. Versioned filenames and S3 bucket Versioning address different problems.
 
-In a CI/CD pipeline, run CloudFront Invalidation after an `S3 sync` to make sure updates are reflected.
+Invalidation requests remove entries from CloudFront caches; they do not guarantee eviction from browser or corporate proxy caches. Changing TTL settings also does not immediately refresh entries already cached. See [cache expiration](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html) and [invalidation and versioned files](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html). Choose according to the update requirement rather than unconditionally invalidating every path after every deployment.
 
-## Key Points for the Exam
+## Worked exercise: verify two static releases
 
-- CloudFront is a CDN service
-- It delivers content from edge locations
-- It can be combined with S3 to deliver static websites
-- It is used for HTTPS delivery and cache control
-- Use Invalidation to apply updates
+This is a synthetic sandbox scenario with expected results, not a measurement of this site's production traffic. Suppose the learning page `/index.html` initially refers to `/assets/app.v1.js`, which contains the marker `revision=v1`. The cache policy uses origin Cache-Control, has a minimum TTL of zero, and has a maximum TTL that allows the example settings. HTML uses 60 seconds and versioned assets use 86400 seconds. Inspect the actual response on the first request and on subsequent requests. At the same edge location you may see a miss followed by a hit; different routing or cache state may produce another miss, so do not require the second request always to be a hit.
+
+| Path and action | Expected result |
+|---|---|
+| Initially request `/index.html` and `/assets/app.v1.js` | HTML points to v1, and the asset contains v1 |
+| Upload `/assets/app.v2.js` before changing the HTML reference | New URL contains `revision=v2`; the old v1 URL still works |
+| Request the HTML before its TTL expires | An existing cached response may still point to v1 |
+| Request after HTML expiry, or invalidate `/index.html` when urgent and wait for completion | HTML references v2 and the new asset loads |
+
+Publishing the new asset before switching the HTML avoids references to a file that does not yet exist. Keep old assets while older pages may still need them. Reject the alternative of overwriting every same-name, long-lived asset and immediately invalidating `/*` on every release: that can force another origin fetch for many paths, increase origin load, and incur invalidation charges. If the home page has aliases such as `/` and `/index.html`, verify the actual cache behavior and cover affected paths rather than assuming they share a cache entry.
+
+## Common misconceptions and troubleshooting
+
+On an already approved sandbox, use browser developer tools or `curl -sS -D - https://<CF_HOST>/index.html` to record HTTP status, the response's version marker, X-Cache, Age if present, and Cache-Control. A single latency value or cache hit is not proof that the latest version was served. If old HTML remains but the new asset URL returns v2, inspect HTML cache lifetime first. If the new URL does not return the new content, check origin file existence, path and permissions rather than repeatedly requesting invalidations. Record expected and observed outcomes separately. This exercise itself does not require creating resources or incurring fees.
+
+## Exam and operational takeaways
+
+- A CDN distributes and caches content; it does not replace database queries.
+- Cache policies determine which responses can be shared. Do not share personalized responses indiscriminately.
+- A CloudFront viewer certificate in ACM belongs in `us-east-1`; configure the origin connection separately.
+- Immediate refresh of an unchanged URL, expiry, and versioned assets are different update methods.
+- Checking private-origin access, release correctness, and cost exposure are separate tasks.
 
 ## Related Terms
 
-- [Amazon CloudFront](/terms/cloudfront)
-- [Amazon S3](/terms/s3)
-- [AWS Certificate Manager](/terms/acm)
+- [Amazon CloudFront](/en/terms/cloudfront)
+- [Amazon S3](/en/terms/s3)
+- [AWS Certificate Manager](/en/terms/acm)
 
-## Recommended Next Reads
+## Further Reading
 
-- [ALB vs NLB vs CloudFront](/comparisons/alb-vs-nlb-vs-cloudfront)
-- [Securely Delivering a Static Site With S3 and CloudFront OAC](/blog/saa-s3-cloudfront-oac-design)
+- [ALB vs NLB vs CloudFront](/en/comparisons/alb-vs-nlb-vs-cloudfront)
+- [Secure static site delivery with S3 and CloudFront OAC](/en/blog/saa-s3-cloudfront-oac-design)
+
+## Corrections
+
+### 2026-12-25
+
+- Corrected the implication that every content update requires Invalidation: alternatives are waiting for cache expiry, using versioned filenames, or invalidating affected paths when an unchanged URL needs immediate refresh. Clarified that a custom-domain CloudFront viewer certificate in ACM must be requested or imported in `us-east-1`, and distinguished the viewer and origin settings.
+
+Sources: [Updating existing objects](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html) / [Invalidation and versioning](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html) / [CloudFront certificate requirements](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html).

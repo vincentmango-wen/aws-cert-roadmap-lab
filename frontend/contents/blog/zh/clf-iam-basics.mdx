@@ -16,65 +16,118 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-11-21"
+updatedAt: "2026-12-30"
 ---
 
 # 為 Cloud Practitioner 整理 IAM 的基礎概念
 
-IAM 是 AWS 的權限管理服務。無論是 Cloud Practitioner 或 SAA 都很重要，是安全使用 AWS 的基礎。
+假設有一個聯絡表單函式，只需要將新紀錄寫入指定資料表，卻不應讀取或刪除其他紀錄。開發者該如何提供存取權限，又不必在程式裡放入憑證？本文透過 AWS Identity and Access Management (IAM) 區分提出請求的身分、驗證方式與授權政策，讓初學者能理解角色的兩類政策如何配合，並在不向正式資料表寫入的情況下檢查限縮權限的設計。
 
 ## 結論
 
 ![使用者是帳號內的身分。 群組可一起管理多位使用者。 角色是暫時擔任的身分。](/images/blog/clf-iam-basics/identity-types.zh-240.jpg)
 
-IAM 管理的是「誰」「對什麼」「能做什麼」這三件事。初學者首先要釐清 IAM User、IAM Group、IAM Role、IAM Policy 這四者的差異。
+先掌握四個要素。IAM User 是帳戶內的身分；IAM Group 集中管理多位 IAM User 的權限；IAM Role 是受信任主體可以用短期憑證承接的身分；IAM Policy 則描述允許或拒絕的存取範圍。群組本身並非可以登入或承接角色的主體，只是將成員的權限集中管理的方式。角色會持續存在，直到被變更或移除，但透過角色工作階段取得的憑證會到期。可參考 [IAM 概念](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html) 與 [IAM 主體](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html)。
 
 ## IAM User
 
-IAM User 是 AWS 帳戶內可持有密碼或存取金鑰等長期憑證的身分。人員日常存取 AWS 時，不使用 root 使用者，而是優先透過 IAM Identity Center 等方式進行身分聯邦，使用短期憑證承接 IAM Role。
+IAM User 可以持有主控台密碼、存取金鑰等長期憑證，但並非一定要同時設定兩者。日常人員存取不應預設為每個人建立 IAM User；優先透過 AWS IAM Identity Center 等身分識別提供者進行身分聯邦，取得短期憑證。工作負載也應利用角色的短期憑證，而非將人員的存取金鑰複製到應用程式設定中。只有特定用途無法使用短期憑證時，才選用長期憑證，並限縮權限、移除不使用的金鑰、不與他人共用金鑰。
 
-只有在短期憑證無法滿足特定需求時，才考慮使用長期憑證。若必須使用，請落實最小權限、在可用時啟用 MFA，並移除不用的存取金鑰。
+AWS 帳戶的 root 使用者是具有強大權限的帳戶身分，並非 IAM User 或 IAM Role。日常作業不使用 root，僅在必須由 root 執行的任務中使用，並以多因素驗證 (MFA) 保護登入，避免建立 root 存取金鑰。參考 [IAM 安全最佳實務](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html) 及 [root 使用者最佳實務](https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html)。註冊 MFA 可以保護登入，卻不代表用長期存取金鑰簽署的 API 請求會自動受到 MFA 保護。IAM User 的程式化 MFA 保護需要支援 MFA 驗證的短期工作階段及適用的政策條件；使用身分聯邦時可以運用身分識別提供者的驗證脈絡，不能假設每個工作階段都有 `aws:MultiFactorAuthPresent`。參考 [MFA 保護的 API 存取](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_configure-api-require.html)。
 
 ## IAM Group
 
-IAM Group 是把多個使用者集中管理權限的機制。個人開發較少用到，但團隊開發時可以用「開發者」「維運人員」這類角色來區分。
+假設舊系統有三位 IAM User，需要相同的開發環境讀取權限，可以將身分型政策附加到 IAM Group，再管理群組成員，比逐一複製相同政策更容易維護。群組沒有自己的登入憑證，也不能作為角色信任政策中的 Principal。採用身分聯邦時，則應使用身分識別提供者或 IAM Identity Center 的群組及權限集，不應將 IAM Group 或開發者的存取金鑰交給函式使用。
 
 ## IAM Role
 
-IAM Role 是可暫時承接的身分。工作負載存取 AWS 時，應優先使用 IAM Role 取得短期憑證，不要在程式碼中放入長期存取金鑰。
-
-例如 Lambda 要寫入 DynamoDB 時，會在 Lambda 執行角色（Execution Role）上授予 DynamoDB PutItem 權限。從 GitHub Actions 部署到 AWS 時，也可以採用透過 OIDC 承接 IAM Role 的架構。
+角色不持有永久的使用者密碼或存取金鑰。信任政策決定哪些主體及哪種 AWS Security Token Service (AWS STS) 操作可以承接角色；權限政策則定義承接角色後可執行哪些操作。舉例來說，AWS Lambda 事件函式的服務主體可透過 `sts:AssumeRole` 承接執行角色。若改由 GitHub Actions 使用 OpenID Connect (OIDC) 部署，聯邦主體、權杖條件及 `sts:AssumeRoleWithWebIdentity` 操作都不一樣，不能直接沿用 Lambda 的信任政策。允許承接角色不代表允許操作所有服務。參考 [IAM Role](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) 及 [Lambda 執行角色](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html)。
 
 ## IAM Policy
 
-IAM Policy 是用 JSON 定義「允許」或「拒絕」哪些操作的設定，會指定 Action、Resource、Effect 等欄位。
+身分型政策 (Identity-based policy) 附加到 IAM User、Group 或 Role。典型的權限陳述包含 `Effect`、`Action`、`Resource`，也可以加入 `Condition`。身分型政策不包含 `Principal` 欄位，而是對附加的使用者、角色或群組成員授予權限。資源型政策 (Resource-based policy) 則附加在支援此類政策的資源上，例如 Amazon Simple Storage Service (Amazon S3) 儲存貯體，指定哪些主體在何種條件下可存取資源。角色信任政策就是附加在角色本身的資源型政策，透過 `Principal` 與對應的 STS 操作規定承接者，不包含 `Resource` 欄位。參考 [政策類型](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_identity-vs-resource.html) 及 [政策驗證規則](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-reference-policy-checks.html)。
 
-重點是不要隨便使用 `*`，要把權限縮限到必要的服務、必要的操作、必要的資源。
+以一般角色工作階段為例，請求若沒有適用的允許陳述，就會遭到隱含拒絕；適用的明確拒絕會優先於允許。在同一帳戶中身分型與資源型政策的一般評估情境，允許可能來自任一類政策，其他權限界限、工作階段政策、組織層級政策、信任及跨帳戶規則則可能影響結果，不能只看單一政策就斷定實際權限。詳細條件參考 [政策評估邏輯](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)。在支援資源層級限制的操作中，盡量指定確切操作與資源識別碼；部分操作必須使用 `Resource: "*"`，萬用字元並非一律錯誤。不要為了避免錯誤就放寬全部權限，而要檢查該操作支援的資源類型。
 
 ## 最小權限原則
 
-![Lambda 擔任自己的執行角色。 此任務只允許 DynamoDB PutItem。 將權限限於目標資料表。](/images/blog/clf-iam-basics/narrow-permissions.zh-240.jpg)
+![Lambda 承接執行角色；範例的 DynamoDB 業務權限只允許目標資料表的 PutItem，不代表完整執行角色權限。](/images/blog/clf-iam-basics/narrow-permissions.zh-240.jpg)
 
-最小權限（Least Privilege）指的是只授予作業所需的權限。本網站的設計就是：Lambda 只給 DynamoDB 的 PutItem,GitHub Actions 也只給 S3 sync 與 CloudFront Invalidation 所需的權限。
+圖中呈現的是資料庫操作，並非 Lambda 執行角色的所有權限。最小權限原則是依照任務及資源授予必要權限，也包含函式確實需要的基礎設施權限。日誌屬於不同需求，不是放寬整個 DynamoDB 存取範圍的理由。
+
+## 實例練習：限縮為一張資料表的寫入者
+
+假設 Lambda 事件函式將聯絡表單寫入既有的 Amazon DynamoDB 資料表 `DemoContacts`。需求只允許函式對這張表執行 `PutItem`，不能透過此政策讀取或刪除項目，也不能寫入另一張 `DemoAudit` 表。這是同一帳戶的合成授權設計，資源名稱與識別碼均為佔位或虛構資料，不代表本站正式配置或實際執行過的雲端測試。以下只展示這個函式的信任政策與資料庫權限。
+
+**1. 誰能承接角色？** 在 Lambda 執行角色上設定下列信任政策，並將角色與函式關聯。此政策允許 Lambda 服務承接角色，本身不授予 DynamoDB 操作權限。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"Service": "lambda.amazonaws.com"},
+    "Action": "sts:AssumeRole"
+  }]
+}
+```
+
+**2. 承接角色後可以做什麼？** 將另一份獨立的身分型權限政策附加到角色。若在另行授權的測試環境應用，將佔位符換成目標 AWS 區域及帳戶；資料表 ARN 限定單一資料表，不需要在函式裡放入人員的存取金鑰。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": "dynamodb:PutItem",
+    "Resource": "arn:aws:dynamodb:<REGION>:<ACCOUNT_ID>:table/DemoContacts"
+  }]
+}
+```
+
+[AWS 資料表政策文件](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/iam-policy-specific-table-indexes.html) 說明資料表層級的資源授權。這裡再限縮為單一業務操作，並非完整的執行角色設定。若函式需要將日誌送至 Amazon CloudWatch Logs，執行角色也必須具備適用的 `logs:CreateLogGroup`（需要建立日誌群組時）、`logs:CreateLogStream` 及 `logs:PutLogEvents` 權限。`AWSLambdaBasicExecutionRole` 受管政策包含基本日誌權限；應依實際日誌群組配置檢查，選擇適當的最小資源範圍。參考 [Lambda 日誌需求](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html) 及 [自訂日誌群組](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-loggroups.html)。外部服務呼叫此函式需要的授權又是另一件事。
+
+有寫入權限不代表表單已通過驗證，也不保證寫入成功。例如 `PutItem` 可能覆寫相同主鍵的既有項目；若業務需求不允許覆寫，還需要適當的條件運算式，資料表本身及配置也必須可用。參考 [PutItem 文件](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_PutItem.html)。這些需求都不能作為直接授予 `dynamodb:*` 的理由，應先核對函式實際需要的操作。
+
+### 核對政策，不操作正式資料表
+
+使用 [IAM Policy Simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html) 的自訂政策模式，以有效的合成 ARN 代換範例，確認角色工作階段已建立的前提下，沒有其他授權、明確拒絕、工作階段限制、權限界限或組織層級限制。輸入以下操作與資源組合，對照預期的授權判斷：
+
+| 模擬請求 | 預期授權結果 |
+| --- | --- |
+| 對 `DemoContacts` 執行 `dynamodb:PutItem` | 允許 |
+| 對 `DemoAudit` 執行 `dynamodb:PutItem` | 隱含拒絕 |
+| 對 `DemoContacts` 執行 `dynamodb:GetItem` 或 `dynamodb:DeleteItem` | 隱含拒絕 |
+| 對 `DemoContacts` 執行 `dynamodb:PutItem` 並另有適用的明確拒絕 | 明確拒絕 |
+
+最後一列僅是向模擬輸入加入符合條件的暫時 Deny 陳述，不修改實際角色。另行查看信任政策：指定的受信任服務為 Lambda，不包含 Amazon Elastic Compute Cloud (Amazon EC2) 等其他服務。自訂權限政策的模擬不能驗證角色是否真的可以被承接。這些都是預期的授權判斷，未執行實際測試，也不代表寫入成功。模擬器不會向服務送出實際請求，尤其在複雜政策組合下，結果可能與真實授權不同；若要實際導入，再於授權的測試環境內核對。
+
+### 避免直接授予管理員權限
+
+若函式收到 AccessDenied，先確認是哪個主體與操作遭拒，再核對預期資源 ARN 及適用政策。若承接角色失敗，先檢查信任配置；若執行成功但日誌未出現，則檢查日誌權限，也要留意日誌可能延遲送達。有適用的明確拒絕時，加入更廣的允許陳述並不能消除拒絕。為了讓錯誤消失而直接授予管理員權限，會開放不相關操作且讓原因更難辨識。應修正欠缺或衝突的權限，再重複正反例核對，而非對正式業務資料執行刪除來證明權限不足。
 
 ## 考試重點
 
-- root 使用者不用於日常作業
-- 啟用 MFA
-- 用 IAM Policy 定義權限
-- 人員優先使用身分聯邦及短期憑證；工作負載優先使用 IAM Role 及短期憑證
-- 最小權限原則非常重要
+閱讀情境題時，依序確認操作者是人員、工作負載或外部系統，據此辨識驗證途徑；接著確認需要的操作與資源，再選擇適當的政策類型及範圍；最後考量其他適用政策，以及選項是否真的能改善憑證保護。MFA 保護驗證過程，最小權限縮小授權範圍，兩者解決不同問題，不能互相取代。
+
+- 人員優先使用身分聯邦及短期憑證；長期憑證保留給例外用途，不使用 root 進行例行作業。
+- IAM Group 集中管理 IAM User 的權限，不是能通過驗證的主體。
+- 角色信任政策決定誰能承接；權限政策及適用的控制措施決定能做什麼。
+- 檢查授權與拒絕的適用情境，區分資料庫、日誌及呼叫函式所需的權限。
+
+自行學習時可參考 [CLF-C02 考試指南](https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html) 的資安與合規範圍。著重理解上述決策界線，而非假定所有 IAM 政策語法細節都屬於考試要求。
 
 ## 相關名詞
 
-- [IAM](/terms/iam)
-- [AWS Lambda](/terms/lambda)
-- [Amazon DynamoDB](/terms/dynamodb)
+- [IAM](/zh/terms/iam)
+- [AWS Lambda](/zh/terms/lambda)
+- [Amazon DynamoDB](/zh/terms/dynamodb)
 
 ## 延伸閱讀
 
-- [IAM User、IAM Role、IAM Policy 的差異](/comparisons/iam-user-vs-role-vs-policy)
-- [用 GitHub OIDC 安全地部署 AWS](/blog/github-actions-oidc-deploy)
+- [IAM User、IAM Role、IAM Policy 的差異](/zh/comparisons/iam-user-vs-role-vs-policy)
+- [CLF-C02 練習題](/zh/questions/clf)，可找題號 `clf-010`，確認自己是否理解 IAM Role 的用途。
+- [用 GitHub OIDC 安全地部署 AWS](/zh/blog/github-actions-oidc-deploy)
 
 ## 更正說明
 
@@ -83,3 +136,9 @@ IAM Policy 是用 JSON 定義「允許」或「拒絕」哪些操作的設定，
 - 更正人員日常存取 AWS 的建議：優先使用身分聯邦及短期憑證，而非預設選用 IAM User；工作負載優先使用 IAM Role，長期憑證僅用於無法使用短期憑證的例外。
 
 參考：[AWS IAM 安全最佳實務](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)。
+
+### 2026-12-30
+
+- 原文未明確區分身分型權限政策與資源型政策，並將範例的資料庫操作權限描述成完整的執行角色權限。更正為：政策可附加至身分或支援資源型政策的資源；角色信任政策指定受信任的主體 `Principal` 與對應的 STS 操作 (例如 Lambda 的 `sts:AssumeRole`)，不包含 `Resource` 欄位。實際操作權限由獨立的權限政策及其他適用政策決定。`dynamodb:PutItem` 只是範例的資料庫權限；若 Lambda 要將日誌送至 CloudWatch Logs，仍需具備必要的日誌權限。
+
+依據：[IAM 政策類型](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_identity-vs-resource.html)／[IAM 政策驗證規則](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-reference-policy-checks.html)／[Lambda 執行角色](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html)／[Lambda 日誌](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html)。

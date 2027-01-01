@@ -27,7 +27,8 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-01",
-    updatedAt: "2026-06-01",
+    updatedAt: "2026-12-30",
+    publicUpdatesDate: "2026-06-01",
   },
   {
     postId: "blog-002",
@@ -45,7 +46,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-01",
-    updatedAt: "2026-11-09",
+    updatedAt: "2027-01-01",
   },
   {
     postId: "blog-003",
@@ -63,7 +64,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-01",
-    updatedAt: "2026-06-01",
+    updatedAt: "2026-12-25",
   },
   {
     postId: "blog-004",
@@ -100,7 +101,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-01",
-    updatedAt: "2026-06-01",
+    updatedAt: "2026-12-27",
   },
   {
     postId: "blog-006",
@@ -119,7 +120,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-02",
+    updatedAt: "2026-12-29",
   },
   {
     postId: "blog-007",
@@ -177,7 +178,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-11-21",
+    updatedAt: "2026-12-30",
   },
   {
     postId: "blog-010",
@@ -215,7 +216,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-20",
+    updatedAt: "2026-12-27",
   },
   {
     postId: "blog-012",
@@ -234,7 +235,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-02",
+    updatedAt: "2026-12-28",
   },
   {
     postId: "blog-013",
@@ -366,7 +367,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-20",
+    updatedAt: "2026-12-28",
   },
   {
     postId: "blog-020",
@@ -384,7 +385,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-20",
+    updatedAt: "2026-12-25",
   },
   {
     postId: "blog-021",
@@ -402,7 +403,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-20",
+    updatedAt: "2026-12-28",
   },
   {
     postId: "blog-022",
@@ -420,7 +421,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-08-02",
+    updatedAt: "2026-12-28",
   },
   {
     postId: "blog-023",
@@ -475,7 +476,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-06-07",
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-29",
   },
 {
   "postId": "blog-026",
@@ -509,7 +510,7 @@ export const blogPosts: BlogPostMeta[] = [
     author: "AWS Cert Roadmap Lab",
     published: true,
     publishedAt: "2026-11-20",
-    updatedAt: "2026-11-20",
+    updatedAt: "2026-12-29",
   },
   {
     postId: "blog-028",
@@ -569,5 +570,19 @@ export const blogPosts: BlogPostMeta[] = [
     published: true,
     publishedAt: "2026-12-20",
     updatedAt: "2026-12-20",
+  },
+  {
+    postId: "blog-032",
+    examCodes: ["DVA-C03"],
+    slug: "lambda-concurrency-reserved-provisioned-sqs",
+    title: "AWS Lambda の同時実行をどう制御するか：予約済み・プロビジョニング済み・SQS の上限",
+    description: "架空のステータス API と二つの SQS キューを使い、同時実行の予約、事前初期化、下流の負荷制御を区別します。",
+    category: "Serverless",
+    tags: ["AWS Lambda", "Amazon SQS", "DVA-C03"],
+    targetKeywords: ["Lambda 同時実行数", "SQS 最大同時実行数"],
+    author: "AWS Cert Roadmap Lab",
+    published: true,
+    publishedAt: "2026-12-31",
+    updatedAt: "2026-12-31",
   },
 ];

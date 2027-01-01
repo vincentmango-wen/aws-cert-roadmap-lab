@@ -27,11 +27,25 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
   vi.spyOn(perAnnouncement, "readPerAnnouncement").mockImplementation((files) => {
     const rows = readAnnouncements(files);
     // This historical homepage predates these undated first-deployment entries.
+    rows.delete("clf-c02-193-242");
+    rows.delete("clf-c02-243-292");
     rows.delete("aif-c01-141-190");
+    rows.delete("aif-c01-191-240");
     rows.delete("issue-584-ecs");
     rows.delete("saa-c03-109-158");
     rows.delete("saa-c03-159-208");
+    rows.delete("saa-c03-209-258");
+    rows.delete("saa-c03-259-308");
+    rows.delete("dva-c03-001-050");
+    rows.delete("dva-c03-051-100");
+    rows.delete("aif-c01-241-290");
+    rows.delete("issue-622-clf-033-s3-https");
     rows.delete("issue-587-cloudtrail");
+    rows.delete("issue-618-lambda-pricing");
+    rows.delete("issue-618-fargate-pricing");
+    rows.delete("issue-626-ebs-adaptive-volume-pricing");
+    rows.delete("issue-649-aif-nova-canvas-retirement");
+    rows.delete("issue-667-inspector-scan-coverage");
     return rows;
   });
   for (const Component of [Page, Home]) {

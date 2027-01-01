@@ -24,6 +24,7 @@ const JSON_FILES = new Map([
   ["questions/saa-c03.zh.json", QUESTION],
   ["questions/clf-c02.zh.json", QUESTION],
   ["questions/aif-c01.zh.json", QUESTION],
+  ["questions/dva-c03.zh.json", QUESTION],
   ["terms/terms.zh.json", {
     id: "termId",
     text: ["name", "shortName", "summary", "oneLine", "practicalNote"],

@@ -17,11 +17,11 @@ describe.each(["zh", "ja", "en"] as const)("certification guide data (%s)", (loc
       expect(guide.guideUrl).toMatch(/^https:\/\/docs\.aws\.amazon\.com\/aws-certification\/latest\//);
       if (guide.localHref) {
         const prefix = locale === "ja" ? "" : `/${locale}`;
-        expect(guide.localHref).toMatch(new RegExp(`^${prefix}/questions/(clf|saa|aif)$`));
+        expect(guide.localHref).toMatch(new RegExp(`^${prefix}/questions/(clf|saa|aif|dva)$`));
         expect(existsSync(path.join(process.cwd(), "src/app/(site)", guide.localHref, "page.tsx"))).toBe(true);
       }
     }
-    expect(guides.filter((g: { localHref?: string }) => g.localHref)).toHaveLength(3);
+    expect(guides.filter((g: { localHref?: string }) => g.localHref)).toHaveLength(4);
   });
   it("uses the verified current DVA exam and keeps unresolved MLA claims distinct", async () => {
     expect(existsSync(path.resolve(__dirname, "../data.ts"))).toBe(true);

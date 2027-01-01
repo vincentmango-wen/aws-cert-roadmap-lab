@@ -16,65 +16,88 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-08-02"
+updatedAt: "2026-12-29"
 ---
 
 # AWS Shared Responsibility Model Explained for Beginners
 
-The Shared Responsibility Model is one of the first concepts you should learn for the AWS Cloud Practitioner exam. It does not mean "AWS takes care of everything for you." Instead, it is a framework that separates what AWS is responsible for from what you, the customer, are responsible for.
+Suppose you run a small product catalog on AWS. An operator accidentally deletes a product, even though the network and database infrastructure remain healthy. Who is responsible for recovering that record? The answer helps you understand the Shared Responsibility Model better than memorizing a list of services. You need to distinguish who manages each layer, who decides how data is protected, and who verifies recovery when a mistake occurs.
 
 ![AWS protects cloud infrastructure. You protect data and manage permissions, such as configuring S3 access.](/images/blog/clf-shared-responsibility-model/responsibility-split.en-240.jpg)
 
-## The Short Answer
+## Security of the cloud and security in the cloud
 
-AWS is responsible for the cloud infrastructure itself. You are responsible for how you configure and use that infrastructure.
+AWS is responsible for securing the physical facilities, hardware, networking infrastructure, and virtualization layers. Customers are responsible for the way they configure and use the services, including data classification, access, application security, and chosen service settings. The [AWS Shared Responsibility Model](https://aws.amazon.com/compliance/shared-responsibility-model/) distinguishes these as security of the cloud and security in the cloud.
 
-In short, AWS is responsible for the "security of the cloud," and you are responsible for the "security in the cloud."
+Patching is a useful example. AWS patches the underlying virtualization infrastructure, while an EC2 customer patches the guest operating system and application software. A secure host does not fix an application vulnerability, and the customer is not responsible for maintaining the physical host.
 
-## What AWS Is Responsible For
+AWS also distinguishes inherited, shared, and customer-specific controls. Physical facility protection is inherited. Patching, configuration management, and security awareness are shared, with different responsibilities at different layers. Data classification, deciding who can access a file, and choosing appropriate retention are customer-specific. The key question is not merely whether a task concerns security, but which layer and which decision it concerns.
 
-AWS is responsible for the physical data centers, hardware, networking, and virtualization layers. You will never need to enter a data center to protect a server. AWS manages all of that.
-
-For example, AWS handles physical server failures, data center access control, power, and cooling.
-
-## What You Are Responsible For
-
-You are responsible for things like IAM user and IAM role permissions, S3 bucket access settings, EC2 OS configuration, application-level security, and the data you store on AWS.
-
-For example, if you accidentally make an S3 bucket public, that is generally your configuration mistake. Even though AWS operates the S3 service securely, an incorrect public access setting on your side can lead to a data leak.
-
-## Responsibilities Change Based on the Service
+## A responsibility matrix for four services
 
 ![You manage the guest OS on EC2, while AWS manages the underlying OS on Lambda. You still manage data, access, and applications in both.](/images/blog/clf-shared-responsibility-model/service-boundary.en-240.jpg)
 
-The Shared Responsibility Model shifts depending on which AWS service you use.
+Managed services remove some infrastructure work without removing customer responsibility. Compare these common configurations; special deployment modes require their own service documentation.
 
-With EC2, you are still responsible for the OS and middleware. With managed services like Lambda or DynamoDB, AWS handles most of the server management for you.
+| Service | Primary AWS responsibility | Customer decisions and verification |
+| --- | --- | --- |
+| Amazon EC2 | Physical infrastructure, host layer, virtualization | Guest OS patches, applications, security groups, data |
+| Amazon S3 | Object storage infrastructure and durability design | Access policies, versioning, retention, lifecycle, recovery |
+| Amazon RDS | OS and engine maintenance for ordinary RDS, automated backup mechanisms | Database users, network, maintenance windows, upgrade choices, retention, recovery tests |
+| AWS Lambda | Underlying compute and OS, scaling, updates for supported environments | Code, dependencies, execution role, runtime update mode, container rebuild and redeployment |
 
-This is a common exam topic. The more managed a service is, the less you worry about infrastructure, and the more you focus on data, permissions, configuration, and your application.
+Start with business requirements rather than the service name. An ordinary relational catalog that does not require control of the database host OS can use RDS instead of a database installed on EC2. That choice does not remove the need to choose retention, maintain compatibility during engine upgrades, or verify network access.
 
-## Exam Topics to Remember
+For Lambda, supported managed runtimes in Auto mode receive updates applied by Lambda. In Function update mode, customers must update the function regularly to receive runtime updates. In Manual mode, the customer chooses when to move to a newer runtime version. When using a container image, the customer rebuilds and redeploys the function image using an updated base image. Customer-managed runtime publishers also have their own patching responsibility. See [Lambda runtime update responsibilities](https://docs.aws.amazon.com/lambda/latest/dg/runtime-management-configure-settings.html).
 
-For the Cloud Practitioner exam, expect questions on points like these:
+## Worked exercise: restore an accidentally deleted product
 
-- AWS manages the data centers and physical infrastructure
-- You manage IAM, your data, and application configuration
-- For EC2, you have more responsibility (such as OS patching)
-- For managed services, AWS takes on more of the management
+This is a synthetic exercise, not an account of the production site or a completed AWS operation. Assume an ordinary RDS DB instance serves a private application, with seven days of automated backup retention. Recovery must not overwrite the existing database, and only the application's security group should reach the database port. The goal is to show that the business record can be recovered, not simply that the database status is Available.
 
-## Practical Considerations
+| Synthetic event | Input or action | Expected verification |
+| --- | --- | --- |
+| 10:00 | Insert product ID 101 with stock 8 | A query returns 101 and stock 8 |
+| 10:15 | Operator mistakenly deletes product 101 | The original database no longer returns the record |
+| Select 10:14 | Verify the point is within the restorable window and restore to a new DB instance | The new database should contain 101 with stock 8 |
+| Negative access check | Try a connection from an unapproved source | Access should be denied, not opened to everyone to make the exercise pass |
 
-In real-world use, the key idea is not "AWS is safe by default" but "Have I configured AWS securely?" IAM, S3, security groups, and CloudWatch Logs are common areas where beginners make mistakes.
+Reject two tempting alternatives. First, do not assume that a managed database always makes automated recovery possible. An ordinary RDS DB instance supports 0–35 days of retention, with zero disabling automated backups subject to exceptions: a source DB instance with read replicas cannot set zero, nor can RDS Custom for Oracle. A Multi-AZ DB cluster supports 1–35 days and cannot disable automated backups. Moving an ordinary DB instance between zero and nonzero retention causes an outage, so do not experiment on a production system. See [RDS backup retention](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html) and [CreateDBInstance constraints](https://docs.aws.amazon.com/cli/latest/reference/rds/create-db-instance.html).
 
-On this site, for example, we do not expose S3 directly. Instead, we serve content through CloudFront with OAC, and we limit the IAM permissions used by GitHub Actions to only S3 deploys and CloudFront invalidations.
+Second, do not direct production traffic to the recovery target just because it is available. Check the earliest and latest restorable times before selecting 10:14, restore to a separate target, compare the record count and the expected product, and confirm the network and permissions of that target. A restore can take time and creates billable resources; carry it out only in an authorized exercise and clean up the test resources afterwards. See [restoring an RDS DB instance to a point in time](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_RestoreDBInstanceToPointInTime.html).
 
-## Related Terms
+You can inspect configuration without changing it in an authorized test account:
 
-- [IAM](/terms/iam)
-- [Amazon S3](/terms/s3)
-- [Amazon CloudFront](/terms/cloudfront)
+```bash
+aws rds describe-db-instances --db-instance-identifier YOUR_DB_INSTANCE \
+  --query 'DBInstances[0].{Retention:BackupRetentionPeriod,Public:PubliclyAccessible,Latest:LatestRestorableTime}'
+aws rds describe-db-clusters --db-cluster-identifier YOUR_MULTI_AZ_CLUSTER \
+  --query 'DBClusters[0].{Retention:BackupRetentionPeriod,Latest:LatestRestorableTime}'
+aws s3api get-bucket-versioning --bucket YOUR_BUCKET_NAME
+```
 
-## Recommended Next Reads
+For the chosen instance, expect seven days of retention, nonpublic access, and a latest restorable time to compare with the desired recovery point. Only run the second query for an existing Multi-AZ DB cluster; inspect its retention without treating the instance and cluster as interchangeable. The third query checks whether S3 versioning has been enabled. If permission is denied, the resource is absent, or the result is empty, investigate before proceeding rather than interpreting an unknown setting as safe or granting broad administrative access just to complete the exercise.
 
-- [IAM User vs IAM Role vs IAM Policy](/comparisons/iam-user-vs-role-vs-policy)
-- [Practice Questions for AWS Cloud Practitioner](/questions)
+## Three misconceptions to avoid
+
+First, storage durability is not the same as recoverability after customer deletion. With S3 Versioning enabled, deleting an object without a version ID creates a delete marker; an older version can be recovered only while that version still exists. A permanently deleted or lifecycle-expired version cannot be recovered through versioning alone. Replication is not a backup guarantee either: delete markers may propagate to the destination when delete marker replication is enabled. Decide retention and rehearse restoration separately. See [S3 Versioning](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html) and [delete marker replication](https://docs.aws.amazon.com/AmazonS3/latest/userguide/delete-marker-replication.html).
+
+Second, permitting all IPv4 sources on the database port in a security group does not by itself make the database reachable from the internet. Public accessibility, subnet routing, network ACLs and other path conditions also matter. Broad ingress is still inappropriate for the exercise; permit the application security group and verify that an unapproved source cannot connect. See [RDS infrastructure security](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/infrastructure-security.html).
+
+Third, customer choices still govern IAM permissions and log content. An administrator-like Lambda execution role can turn an application vulnerability into unauthorized actions against other resources. Managed services do not automatically remove secrets written to logs. Scope permissions to the operations needed and inspect what the application records.
+
+## Exam preparation and next steps
+
+When reading a Cloud Practitioner scenario, identify the service boundary and determine whether the question concerns physical facilities, the guest OS, data, code, permissions, or recovery. Availability is another design responsibility: AWS provides isolated infrastructure such as Availability Zones, but the customer must choose the deployment and recovery arrangement that fits the requirement.
+
+- [IAM User vs IAM Role vs IAM Policy](/en/comparisons/iam-user-vs-role-vs-policy): distinguish identity and permissions.
+- [Security Group vs Network ACL](/en/comparisons/security-group-vs-nacl): compare network control layers.
+- [Amazon RDS](/en/terms/rds): connect the backup, maintenance and recovery decisions to the service.
+- [Practice Questions for AWS Cloud Practitioner](/en/questions): practice classifying responsibility.
+
+## Corrections
+
+### 2026-12-29
+
+- The earlier guidance treated zero-day RDS retention too broadly and did not distinguish S3 recovery conditions or Lambda runtime patching responsibilities sufficiently. Zero-day DB instance retention has exceptions and Multi-AZ DB clusters require automated backups. S3 recovery depends on retained versions; replication does not guarantee backups. Lambda update responsibilities depend on the update and packaging mode. Internet reachability of RDS also depends on more than security groups.
+
+Sources: [RDS retention](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html) / [S3 Versioning](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html) / [Lambda updates](https://docs.aws.amazon.com/lambda/latest/dg/runtime-management-configure-settings.html) / [RDS network security](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/infrastructure-security.html).

@@ -1,0 +1,79 @@
+---
+postId: "blog-032"
+slug: "lambda-concurrency-reserved-provisioned-sqs"
+title: "AWS Lambda 並行執行怎麼設定？保留容量、預先初始化與 SQS 上限"
+description: "以合成的狀態 API 和兩條 SQS 佇列區分並行容量、預先初始化以及下游負載控制。"
+category: "Serverless"
+tags: ["AWS Lambda", "Amazon SQS", "DVA-C03"]
+targetKeywords: ["Lambda 並行執行", "SQS 最大並行數"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2026-12-31"
+updatedAt: "2026-12-31"
+---
+
+# AWS Lambda 並行執行怎麼設定？保留容量、預先初始化與 SQS 上限
+
+假設電商網站在促銷時有大量客戶查詢訂單，同時背景通知服務必須呼叫合作方的 API。查詢頁面要控制初始化導致的延遲，合作方則只能接受二十個同時呼叫。兩個問題都要求我們理解並行容量，但不能只把 Lambda 擴展速度調高。以下運用兩個獨立的合成工作負載說明配置：同步 StatusApi 使用自己的資料儲存服務；背景 OrderWorker 從兩條佇列接收訊息，只有它會呼叫合作方。數字是計算練習，不是 AWS 實際壓測結果。範圍限單一商用 AWS 區域、按需 Lambda Event Functions，以及 SQS Standard 佇列的標準模式事件來源映射，不包含其他 Lambda 執行模式。
+
+## 先把請求速率換成並行容量
+
+![StatusApi 的合成配置保留 24 個並行容量，20 個預先初始化、4 個為按需容量空間；當 24 個都在處理時，第 25 個同時請求受到限流。](/images/blog/lambda-concurrency-reserved-provisioned-sqs/capacity.zh-240.jpg)
+
+並行執行數表示同時間正在執行的叫用數，不等於每秒請求數。假設每秒有 80 次叫用，平均每次執行 0.25 秒，穩定流量下約需二十個並行容量。這只是估算：如果資料庫變慢或流量突發，即使平均到達速率不變，同時處理的請求也可能增加。執行非常短時，請求速率及擴展限制甚至可能先於並行容量成為瓶頸。實際配置必須核對帳號、區域以及其他函式的需求，參考 [Lambda 擴展與配額](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/lambda-concurrency.html)。
+
+保留並行數（Reserved Concurrency，RC）把帳號的一部分並行容量專屬留給該函式，並限制該函式最多同時使用多少容量，但不會預先初始化執行環境，也不保證吞吐量。將保留並行數設成零會禁止新的叫用，但不會取消已經執行中的請求。佈建並行數（Provisioned Concurrency，PC）則提前準備執行環境，目標是降低初始化延遲，不等於最大並行數。當請求超過準備好的容量時，仍可能溢出到可用的按需容量。設定 PC 時必須選已發布的版本或別名，不能選 `$LATEST`，實際叫用也要指向已準備完成的相應版本或別名。詳見 [RC 配置](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/configuration-concurrency.html)與 [PC 配置](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/provisioned-concurrency.html)。
+
+| StatusApi 配置 | 合成值 | 目的 |
+| --- | --- | --- |
+| RC | 24 | 保留與限制函式容量 |
+| PC | 已就緒的 LIVE 別名 20 | 應付預期流量的初始化需求 |
+| 平均執行時間 | 0.25 秒 | 估算每秒 80 次叫用所需容量 |
+| 剩餘容量 | 4 | 按需空間，不是四個已預先啟動的環境 |
+
+假設配額及擴展條件都允許，二十次同時叫用可使用預先準備的容量。如果二十個都在忙，另外四次可以使用按需容量，可能要等待初始化。當全部二十四個都正在處理時，第二十五個同時請求會受到限流，但不能事先保證各種入口回傳相同 HTTP 狀態碼。演練時還要驗證叫用的限定詞：若呼叫未限定的函式，就不會使用 LIVE 別名的 PC。已設定 RC 時，PC 不得超過 RC，其他版本及別名的容量分配也要一併計算。只設 RC 無法解決初始化延遲；反過來，只因觀察到延遲就增加 PC，也可能把真正的慢查詢問題藏起來。
+
+## 對兩條佇列分別限制並行數
+
+![兩條標準 SQS 佇列的事件來源上限分別為 12 與 8，共用保留並行容量 20 的 OrderWorker；假設每次叫用最多一個合作方 API 同時呼叫，其餘訊息在佇列等待。](/images/blog/lambda-concurrency-reserved-provisioned-sqs/queues.zh-240.jpg)
+
+OrderWorker 的唯一兩個事件來源是 SQS Standard 佇列 A 與 B。每次叫用取一個訊息，任一時刻最多一個同步合作方呼叫，不在 handler 中平行派發多個呼叫，也不會在 handler 結束後繼續背景工作。這樣才可把二十個並行叫用連結到合作方的二十個同時呼叫預算。若另有服務共用合作方額度，或每次叫用可同時送出兩個呼叫，就須重新計算容量，不能宣稱 RC 是全系統的每秒請求上限。
+
+| OrderWorker 配置 | 合成值 | 目的 |
+| --- | --- | --- |
+| RC | 20 | 函式總並行上限 |
+| 映射 A／B 的 `ScalingConfig.MaximumConcurrency` | 12／8 | 每條映射各自的並行叫用上限 |
+| `BatchSize` | 1 | 每次叫用處理一個訊息 |
+| 函式配置的 `Timeout` | 2 秒 | 執行時間上限 |
+| 最大批次視窗 | 0 秒 | 無額外批次等待時間 |
+| 佇列 `VisibilityTimeout` | 12 秒 | 以配置 timeout 的六倍計算 |
+
+事件來源映射各自的最大並行數不是保留容量，也不是最低保證。函式的 RC 至少要涵蓋已配置的映射上限總和，而且仍須核對其他入口及下游能力。[SQS 擴展文件](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/services-sqs-scaling.html)亦說明 provisioned poller 模式使用事件輪詢器的最小與最大數目，不可和標準模式的 MaximumConcurrency 同時配置。函式的 PC 和映射的佈建輪詢器是不同的設定。FIFO 佇列還可能受有效 message group 數目限制，本案例不使用 FIFO。
+
+如果 A 每秒到達 36 個、B 每秒到達 24 個訊息，平均處理時間都是 0.25 秒，理想需求分別是九與六個並行容量，尚未碰到各自上限。假設高峰時到達速率提高到 60 與 40 個訊息每秒，而且映射已經擴展到各自的限制，理想處理上限約每秒 48 與 32 個。每秒多到達約二十個訊息，等待處理的積壓會增加，但不必接受更多下游同時呼叫。實際吞吐還受到輪詢、擴展、執行時間、錯誤、重試及配額影響，所以這些數字不是服務保證。
+
+現在只把 RC 改為 16，而保留兩條映射的 12 與 8。兩條佇列都有負載時，可能競爭有限的函式容量，出現限流、重試或訊息等待時間上升，不能假定每條映射獲得固定數目。只有合作方容量允許，才可回復 RC20；如果合作方實際只能接受十六個同時呼叫，則先考慮修改映射上限為十與六，並重新核對到達速率。單純替 Worker 設 PC20 不會阻止繼續擴展到可用的按需環境，且會增加成本，因此不是這個風險的解法。
+
+## 可見性逾時不等同於平均處理時間
+
+[AWS 配置指引](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/services-sqs-configure.html)建議可見性逾時至少為函式**配置的 Timeout** 六倍，若使用最大批次視窗，再加上該時間。本例配置兩秒，視窗為零，所以建議十二秒，不是把平均 0.25 秒乘以六。如果佇列可見性逾時短於函式 Timeout，映射配置可能無法成立。訊息還是可能重複交付；重試、保留期間及死信佇列政策也會影響尚未處理的工作。參考 [SQS 錯誤處理](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/services-sqs-errorhandling.html)，避免把並行數限制誤當成恰好一次的業務處理。
+
+## 先讀指標，再決定是否調整設定
+
+依 [Lambda 指標定義](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/monitoring-metrics-types.html)先查相應函式與限定詞的維度。如果 `ConcurrentExecutions` 的 Maximum 接近保留容量、`Throttles` 的 Sum 大於零，就核對函式上限、帳號並行配額、其他映射或入口。被限流的叫用不計入 Invocations 或 Errors；不應看到限流就不問理由提高上限，因為這可能只把問題推到合作方。
+
+StatusApi 在正確別名上的 `ProvisionedConcurrencySpilloverInvocations`（Sum）大於零，代表部分叫用使用按需環境；同時比對 PC 利用率、PC 叫用數、請求延遲及可取得的初始化證據。handler 的 Duration 不包含初始化時間，如果查詢資料庫或依賴服務才是主因，即使沒有冷啟動也可能很慢。這時應先查程式與依賴服務，才決定是否增加 PC。
+
+對背景工作，`ApproximateNumberOfMessagesVisible` 和 `ApproximateAgeOfOldestMessage` 同時升高而 Lambda 沒有限流，可能只是刻意設定的映射上限低於到達量，也可能是處理變慢或出錯重試。再比對兩條佇列的 `ApproximateNumberOfMessagesNotVisible`、函式 Duration／Errors，以及合作方的實際延遲及錯誤。SQS 指標是近似值，有問題的訊息、死信政策和過期刪除都可能影響這些指標。請看 [SQS CloudWatch 指標](https://docs.aws.amazon.com/zh_tw/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html)，不要把 stream 的 IteratorAge 當成 SQS 積壓指標。RC16 和 RC20 的差異是要驗證的預期情境，並非已完成的壓測。
+
+## 容量保留、初始化與費用的取捨
+
+RC 和標準事件來源的最大並行數設定本身沒有額外設定費，不代表 Lambda 叫用與運算、SQS 輪詢和 API、監控或下游資源完全免費。PC 則在配置預先初始化環境期間，即使沒有請求也會產生額外費用。以二十個 512 MiB 環境維持一小時為例，合成容量用量為 36,000 provisioned GB-seconds；這不是實際美元帳單，初始化與執行的計費、進位、折扣、免費額度及區域價格都要另行核對。參考 [Lambda 定價](https://aws.amazon.com/lambda/pricing/)與 [SQS 定價](https://aws.amazon.com/sqs/pricing/)。可預測的促銷時段，才考慮排程或 Application Auto Scaling 提前配置 PC，並預留就緒時間；要在尖峰延遲與空閒待命費用間取捨。
+
+最後，在設計審查時先問：需要保留且限制哪個函式？哪些環境必須在請求之前初始化？哪條佇列的工作要限制？三個控制項互相獨立，卻必須一起滿足負載預算。官方 [DVA-C03 領域一](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain1.html) 包含函式配置與事件來源，[領域四](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain4.html) 包含並行概念、訊息最佳化和指標排錯；本案例只說明相關學習範圍，不預測特定題目。
+
+## 延伸學習
+
+- [DVA-024：佈建並行數](/zh/questions/dva-024)、[DVA-050：SQS 負載與可見性](/zh/questions/dva-050)。
+- [Lambda](/zh/terms/lambda)、[SQS](/zh/terms/sqs)、[CloudWatch](/zh/terms/cloudwatch) 用語。
+- [Lambda 呼叫方式](/zh/comparisons/lambda-invocation-modes)、[SQS 與 Lambda 非同步架構](/zh/architectures/sqs-lambda-async-processing)。

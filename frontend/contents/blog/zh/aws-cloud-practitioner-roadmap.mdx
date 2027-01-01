@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-01"
+updatedAt: "2026-12-30"
 ---
 
 # AWS Cloud Practitioner 學習方法
@@ -34,7 +34,7 @@ updatedAt: "2026-06-01"
 4. 費用、帳單與支援
 5. 透過模擬題確認理解程度
 
-Cloud Practitioner 並不是深入建構 AWS 架構的考試。
+Cloud Practitioner（CLF-C02）不是深入建構 AWS 架構的考試。依照 [AWS 官方 CLF-C02 考試指南](https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html)，目標是理解雲端概念、服務在什麼情境適用、安全與成本。撰寫程式、設計架構、故障排除、實作及負載測試不屬於此考試要求。以下的實作練習是延伸學習，而非應考必備的作業。
 
 它要確認的是「AWS 能做什麼」、「哪個服務用在什麼場景」、「是否理解費用與安全性的基本概念」。
 
@@ -49,10 +49,12 @@ Cloud Practitioner 並不是深入建構 AWS 架構的考試。
 | 降低初期費用 | 不需要事先購買實體伺服器 |
 | 可以馬上開始 | 能在短時間內建立所需資源 |
 | 易於擴展 | 可以隨著存取量增加調整架構 |
-| 用多少付多少 | 依照實際使用量計費 |
+| 依用量計費 | 多數服務可依用量計價，須確認個別定價模式 |
 | 全球佈署 | 可使用世界各地的 Region |
 
 理解了這個觀念後，EC2、S3、Lambda、DynamoDB 等服務的角色也會更容易記住。
+
+依用量計費不表示沒有流量就一定免費；資料儲存、已配置的容量或承諾型方案可能仍有費用。先確定服務計費單位和免費方案適用條件，再比較架構。參考 [AWS 定價模式](https://aws.amazon.com/pricing/)。
 
 ## 考試範圍的全貌
 
@@ -62,12 +64,12 @@ Cloud Practitioner 考的並不是細節實作，而是 AWS 的基本思考方�
 
 | 領域 | 學習內容 |
 |---|---|
-| Cloud Concepts | 雲端的優點、可擴展性、可用性 |
-| Security and Compliance | 責任共擔模型、IAM、MFA、加密 |
-| Cloud Technology and Services | EC2、S3、RDS、Lambda、VPC 等 |
-| Billing, Pricing, and Support | 免費方案、帳單、支援方案、成本管理 |
+| Cloud Concepts（24%） | 雲端的優點、可擴展性、可用性 |
+| Security and Compliance（30%） | 責任共擔模型、IAM、MFA、加密 |
+| Cloud Technology and Services（34%） | EC2、S3、RDS、Lambda、VPC 等 |
+| Billing, Pricing, and Support（12%） | 免費方案、帳單、支援方案、成本管理 |
 
-把這四個領域分開學習，腦袋會更容易整理清楚。
+把這四個領域分開學習，腦袋會更容易整理清楚。上表比例為官方指南的計分內容權重，不能直接換算成答對題數或合格機率。若只有十小時可安排初次複習，合成範例如下：雲端概念 2 小時、安全與責任 3 小時、核心服務 3.5 小時、帳單與支援 1.5 小時。每段保留時間確認錯題理由。若安全領域已理解、帳單觀念卻常答錯，下一輪可以把複習時間移向帳單；學習進度應依自己的錯誤記錄調整，而不是照百分比猜題。
 
 ## 學習順序
 
@@ -91,7 +93,7 @@ Cloud Practitioner 考的並不是細節實作，而是 AWS 的基本思考方�
 
 AWS 負責的是雲端基礎設施本身。
 
-使用者負責的是設定、資料、帳號管理、存取權限等。
+使用者負責的是設定、資料、帳號管理、存取權限等。責任分界須依服務而定：例如 EC2 的客體作業系統更新由使用者管理，S3 的底層基礎設施由 AWS 管理，而資料與存取設定仍是使用者責任。參考 [AWS 責任共擔模型](https://aws.amazon.com/compliance/shared-responsibility-model/)。
 
 舉例來說，如果把 S3 bucket 設成公開，那是使用者的責任。
 
@@ -138,11 +140,27 @@ AWS 負責的是雲端基礎設施本身。
 
 像這樣用比較的方式記憶，就比較容易刪除選項。
 
+### 合成練習：從一個錯誤答案找出漏看的條件
+
+假設負責一個小型測試環境，昨天有人透過 AWS 管理主控台變更了 EC2 security group 的規則。現在只想查出哪個身分執行了操作，不更改任何資源。從 CloudWatch、CloudTrail、AWS Config 中選出最適合的服務。這是獨立編寫的假設練習，不是官方試題，也不需要建立 AWS 資源。
+
+假設第一次選 CloudWatch，理由是它能查看日誌。但這裡漏看了「哪個身分執行操作」這個條件，問題要的是 API 活動的稽核證據，而不是應用程式健康指標。因此應選 CloudTrail：在事件發生的 Region 查看管理事件歷史，確認操作名稱、時間、身分等欄位；若查詢時間與 Region 不符，不能因為找不到事件就斷言沒有變更。AWS Config 能在已設定記錄的情況下提供資源設定變化與評估結果，但不能代替這個身分稽核問題。
+
+| 想回答的問題 | 選擇 | 預期檢查證據 |
+|---|---|---|
+| 誰修改安全群組規則？ | AWS CloudTrail | 正確 Region 的管理事件記錄 |
+| CPU 是否超過設定門檻？ | Amazon CloudWatch | 相關指標與已配置的警報 |
+| 安全群組設定是否符合規則？ | AWS Config | 已記錄的資源設定與已啟用規則的評估 |
+
+把錯題記成一筆：錯選 CloudWatch；遺漏的是身分與 API 操作；回顧 [AWS 監控服務選擇指南](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/monitoring-on-aws-how-to-choose.html) 及 [CloudTrail 事件歷史說明](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html)。可再讀 [CloudTrail 名詞](/zh/terms/cloudtrail)、[CloudWatch 名詞](/zh/terms/cloudwatch) 和 [AWS Config 名詞](/zh/terms/aws-config)，逐一說明另外兩個選項為什麼不符合題目的主要需求。
+
+隔天不看答案再做三個不同的合成情境：查誰透過 API 修改 IAM 政策；確認 CPU 是否超過門檻；判斷資源設定是否符合已配置的規則。預期依序選 CloudTrail、CloudWatch、AWS Config。只有能說出每個答案的條件與證據，才把它記為理解完成。這三個預期答案不是實際使用 AWS 的測試結果，也不是合格分數；若仍答錯，就用錯誤記錄安排下一輪複習。
+
 ## 透過實作來理解
 
 只靠考證照來學習，不如做一個簡單的網站來得更深入。
 
-例如，本站使用以下架構：
+例如，可把本站所介紹的服務串成以下練習架構：先分析一個小型聯絡表單網站，將靜態檔案、請求入口、處理、資料儲存和監控分開。以下是合成設計，並非宣稱已實際部署每一項服務。
 
 | AWS 服務 | 角色 |
 |---|---|
@@ -155,7 +173,9 @@ AWS 負責的是雲端基礎設施本身。
 | IAM | 權限管理 |
 | AWS Budgets | 費用監控 |
 
-這些都是 Cloud Practitioner 常出題的服務。
+先不部署也能檢查設計：S3 負責檔案，CloudFront 負責傳遞；如果只需閱讀靜態內容，先不加入 API、Lambda 與資料庫。若要接收表單，再加入後端；安全設定、費用與清除步驟不是可省略的項目。若自行實作，先查各項定價、設定一般預算通知並在練習結束後確認資源及費用；[AWS Budgets 最佳實務](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html) 說明通知可能延遲，因此不能視為即時硬性費用上限。不要為了練習而建立不需要的資源。
+
+這些是理解 CLF-C02 服務用途的例子，不代表一定會在考試中出現。
 
 實際使用後，就不再只是單字背誦，而能理解「在什麼場景使用」。
 
@@ -173,10 +193,10 @@ AWS 負責的是雲端基礎設施本身。
 
 本站建議依以下順序學習：
 
-1. 在 [AWS 名詞集](/terms) 確認主要服務
-2. 在 [服務比較](/comparisons) 理解相似服務的差異
-3. 在 [模擬題](/questions) 確認理解程度
-4. 在 [架構圖](/architectures) 看服務之間的連結
+1. 在 [AWS 名詞集](/zh/terms) 確認主要服務
+2. 在 [服務比較](/zh/comparisons) 理解相似服務的差異
+3. 在 [CLF 練習題](/zh/questions/clf) 確認理解程度
+4. 在 [架構圖](/zh/architectures) 看服務之間的連結
 
 ## 結語
 

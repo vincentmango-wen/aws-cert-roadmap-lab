@@ -43,15 +43,16 @@
     ],
     "costNotes": [
       "Public certificates for CloudFront and ALB are basically free",
-      "Domain registration fees are charged separately"
+      "Domain registration fees are charged separately",
+      "ACME and export-certificate API calls beyond their monthly allowances, Essentials/Pro plans, and AWS Private CA can incur charges"
     ],
     "securityNotes": [
       "Use DNS validation to avoid expiration",
       "Do not expose private keys externally"
     ],
-    "updatedAt": "2026-12-16",
+    "updatedAt": "2026-12-28",
     "locale": "en",
-    "practicalNote": "ACM is a service that issues and manages SSL/TLS certificates, integrating with AWS services such as CloudFront, ALB, and API Gateway so that HTTPS communication can be configured with minimal effort. The most common real-world scenario is enabling HTTPS for websites that use a custom domain. By issuing a public certificate from ACM for a domain obtained via Route 53 and attaching it to a CloudFront distribution or an ALB listener, HTTPS delivery — including automatic certificate renewal — is complete. As the expiration date approaches, AWS automatically renews the certificate, which structurally reduces the risk of expiration-related incidents and is the biggest advantage compared to managing certificates manually.\n\nA key consideration when working with ACM is the region constraint of certificates. A certificate attached to an ALB must be issued in the same region as the ALB. On the other hand, because CloudFront is a global service, certificates attached to CloudFront must always be issued in us-east-1 (N. Virginia). Certificates issued in the wrong region cannot be selected from a CloudFront distribution, which is a common pitfall for beginners. ACM also distinguishes between public and private certificates: public certificates are used for internet-facing systems, while private certificates issued by ACM Private CA are used for internal systems.\n\nCLF-C02 / SAA-C03 frequently ask questions like \"Which service is used to enable HTTPS?\" and \"In which region must a certificate for CloudFront be issued?\". The difference between DNS validation and email validation is also a common topic. DNS validation, when combined with Route 53, can fully automate the renewal process, which is why it is the recommended option in production.\n\nHTTP validation is available only through CloudFront Distribution Tenants and does not support wildcard domains. DNS validation remains the recommended default.",
+    "practicalNote": "ACM is a service that issues and manages SSL/TLS certificates, integrating with AWS services such as CloudFront, ALB, and API Gateway so that HTTPS communication can be configured with minimal effort. The most common real-world scenario is enabling HTTPS for websites that use a custom domain. By issuing a public certificate from ACM for a domain obtained via Route 53 and attaching it to a CloudFront distribution or an ALB listener, HTTPS delivery — including automatic certificate renewal — is complete. As the expiration date approaches, AWS automatically renews the certificate, which structurally reduces the risk of expiration-related incidents and is the biggest advantage compared to managing certificates manually.\n\nA key consideration when working with ACM is the region constraint of certificates. A certificate attached to an ALB must be issued in the same region as the ALB. On the other hand, because CloudFront is a global service, certificates attached to CloudFront must always be issued in us-east-1 (N. Virginia). Certificates issued in the wrong region cannot be selected from a CloudFront distribution, which is a common pitfall for beginners. ACM also distinguishes between public and private certificates: public certificates are used for internet-facing systems, while private certificates issued by ACM Private CA are used for internal systems.\n\nCLF-C02 / SAA-C03 frequently ask questions like \"Which service is used to enable HTTPS?\" and \"In which region must a certificate for CloudFront be issued?\". The difference between DNS validation and email validation is also a common topic. DNS validation, when combined with Route 53, can fully automate the renewal process, which is why it is the recommended option in production.\n\nHTTP validation is available only through CloudFront Distribution Tenants and does not support wildcard domains. DNS validation remains the recommended default.\n\nPublic certificates used with integrated services are still free of additional certificate charges. Exportable public certificates and those issued via ACME also have no additional certificate charge, but ACME and export-certificate API calls above each account’s monthly allowance are billed. The optional Essentials and Pro plans are paid organization-wide certificate-management plans; basic ACM issuance, renewal and deployment require neither. Essentials centralizes ACM certificate inventory and actions across accounts and Regions, while Pro additionally covers certificates issued directly by AWS Private CA and its certificate authorities. AWS Private CA charges separately. Endpoint telemetry through AWS Workload Credentials Provider is limited to designated Regions; Tokyo is listed, Taipei is not. Check the current availability before relying on telemetry.",
     "officialDocs": [
       {
         "label": "AWS Certificate Manager (AWS Official)",
@@ -80,6 +81,14 @@
       {
         "label": "ACM email validation retirement schedule",
         "url": "https://aws.amazon.com/blogs/security/aws-certificate-manager-will-discontinue-email-validation-to-prove-domain-validation-for-certificates/"
+      },
+      {
+        "label": "ACM pricing and API allowances",
+        "url": "https://aws.amazon.com/certificate-manager/pricing/"
+      },
+      {
+        "label": "ACM Essentials and Pro general availability",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-certificate-manager-essentials-pro-plans/"
       }
     ],
     "practicalCallout": {
@@ -563,9 +572,9 @@
       "Useful for detecting billing spikes from access key leaks",
       "Limit who can view billing information"
     ],
-    "updatedAt": "2026-12-11",
+    "updatedAt": "2026-12-28",
     "locale": "en",
-    "practicalNote": "AWS Budgets is a cost management service that lets you set budgets for AWS costs and usage, sending notifications or triggering actions when thresholds are exceeded. Beyond alerts based on actual values, it supports alerts based on forecasted values (how much month-end spending will be at the current usage pace), allowing budget overruns to be detected during the month rather than only when receiving the bill. In practice, it is used to set a low monthly budget (e.g., USD 10) on a sandbox account to detect unexpected learning costs early, to set per-service budgets on production accounts to detect sudden cost spikes in specific services, and to enforce organization-wide cost governance by combining with Organizations.\n\nOrdinary budget alerts are informational, not spending caps: they do not stop resources or billing. Usage may take time to appear in billing and alerts may be delayed, so charges can continue before and after an alert. Budget Actions require separate configuration. They can run automatically at a configured threshold or after manual approval, and only affect the specified actions and targets, not total account spending.\n\nBudgets supports multiple types. In addition to cost budgets (amount-based) and usage budgets (hour / GB / transfer-based), it also supports coverage budgets and utilization budgets for Reserved Instances and Savings Plans. With Action-enabled Budgets (Budgets Actions), automatic responses are possible when thresholds are exceeded — such as attaching IAM policies to stop resource creation for specific users, or stopping specific EC2 instances. However, to avoid business impact from false triggers, validate behavior in a staging environment before enabling Actions in production. Cost Explorer handles cost analysis and trend tracking, while Budgets handles threshold-based monitoring and notification — this role separation is the key distinction.\n\nCLF-C02 asks questions such as \"Which service detects AWS overspending?\" and \"Which service can alert on both actual and forecasted values?\". Distractor options often plant \"Cost Explorer (analytics)\" or \"CloudWatch (metrics monitoring)\". The respective scope of each service must be understood separately. Starting at SAA-C03, the distinction from Cost Anomaly Detection (which uses machine learning to detect cost anomalies), organization-wide budget aggregation via Organizations, and permission design for Action-enabled Budgets are explored in more depth.\n\nCorrection (2026-12-11): Clarified how a small budget provides alerts, why alerts may be delayed, and how they differ from separately configured Budget Actions. See the official AWS cost management and Budget Actions references below.",
+    "practicalNote": "AWS Budgets is a cost management service that lets you set budgets for AWS costs and usage, sending notifications or triggering actions when thresholds are exceeded. Beyond alerts based on actual values, it supports alerts based on forecasted values (how much month-end spending will be at the current usage pace), allowing budget overruns to be detected during the month rather than only when receiving the bill. In practice, it is used to set a low monthly budget (e.g., USD 10) on a sandbox account to detect unexpected learning costs early, to set per-service budgets on production accounts to detect sudden cost spikes in specific services, and to enforce organization-wide cost governance by combining with Organizations.\n\nOrdinary budget alerts are informational, not spending caps: they do not stop resources or billing. Usage may take time to appear in billing and alerts may be delayed, so charges can continue before and after an alert. Budget Actions require separate configuration. They can run automatically at a configured threshold or after manual approval, and only affect the specified actions and targets, not total account spending.\n\nBudgets supports multiple types. In addition to cost budgets (amount-based) and usage budgets (hour / GB / transfer-based), it also supports coverage budgets and utilization budgets for Reserved Instances and Savings Plans. With Action-enabled Budgets (Budgets Actions), automatic responses are possible when thresholds are exceeded — such as attaching IAM policies to stop resource creation for specific users, or stopping specific EC2 instances. However, to avoid business impact from false triggers, validate behavior in a staging environment before enabling Actions in production. Cost Explorer handles cost analysis and trend tracking, while Budgets handles threshold-based monitoring and notification — this role separation is the key distinction.\n\nCLF-C02 asks questions such as \"Which service detects AWS overspending?\" and \"Which service can alert on both actual and forecasted values?\". Distractor options often plant \"Cost Explorer (analytics)\" or \"CloudWatch (metrics monitoring)\". The respective scope of each service must be understood separately. Starting at SAA-C03, the distinction from Cost Anomaly Detection (which uses machine learning to detect cost anomalies), organization-wide budget aggregation via Organizations, and permission design for Action-enabled Budgets are explored in more depth.\n\nOne more specific option is the AI cost budget for Amazon Bedrock. With AWS Organizations all features and SCPs enabled, the management account can configure an account-level budget for all Bedrock models, optionally limited to linked accounts. At 100% of its limit, AWS Budgets uses a service control policy (SCP) to block new inference requests in the member accounts within scope. The management account is not blocked, and work already running, including batch inference and Provisioned Throughput, can continue. Blocking can take minutes and usage in that interval is still billed; this is not an immediate account-wide spending cap. A regular budget alert still does not stop charges.\n\nCorrection (2026-12-11): Clarified how a small budget provides alerts, why alerts may be delayed, and how they differ from separately configured Budget Actions. See the official AWS cost management and Budget Actions references below.",
     "officialDocs": [
       {
         "label": "AWS Budgets (AWS Official)",
@@ -582,6 +591,14 @@
       {
         "label": "Configuring Budget Actions (AWS official documentation)",
         "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html"
+      },
+      {
+        "label": "Block Amazon Bedrock usage with an AI cost budget",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-action-block-bedrock.html"
+      },
+      {
+        "label": "AI cost governance and blocking delay",
+        "url": "https://aws.amazon.com/blogs/aws-cloud-financial-management/ai-cost-governance/"
       }
     ]
   },
@@ -1172,9 +1189,9 @@
       "Do not trust user IDs taken from the request body",
       "Verify identity using JWT-verified claims"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-30",
     "locale": "en",
-    "practicalNote": "Amazon Cognito is a fully managed service for adding **user authentication and authorization infrastructure** to web and mobile applications. It has two main components with different roles.\n\n**User Pool** is an authentication directory that manages user sign-up, sign-in, password reset, and MFA. After successful authentication, it issues JWTs (ID token / access token / refresh token) and returns them to the client. When combined with API Gateway's JWT Authorizer, authentication checks for requests reaching Lambda can be performed at the gate stage.\n\n**Identity Pool (formerly: Federated Identities)** issues temporary AWS credentials (essentially IAM role credentials) to authenticated users (authenticated via Cognito User Pool or external IdPs such as Google or Facebook). It is used in configurations where users access S3 buckets or DynamoDB tables directly (e.g., direct SDK calls from a Mobile SDK).\n\nA critical implementation note: when verifying ownership of personal data returned from an API, use the JWT claim `sub` (subject). The `userId` included in the request body or URL path can be tampered with and must not be used as a trusted identifier. Only claims verified by a Lambda Authorizer or JWT Authorizer must be used in the backend's authorization logic — this design is essential.\n\nCLF-C02 asks about Cognito as \"the service used for application user authentication\" or \"the managed service that handles user login\". SAA-C03 covers the distinction between User Pool and Identity Pool, JWT Authorizer integration with API Gateway, and the design of external IdP federation.",
+    "practicalNote": "Amazon Cognito is a fully managed service for adding **user authentication and authorization infrastructure** to web and mobile applications. It has two main components with different roles.\n\n**User Pool** is an authentication directory that manages user sign-up, sign-in, password reset, and MFA. After successful authentication, it issues JWTs (ID token / access token / refresh token) and returns them to the client. When combined with API Gateway's JWT Authorizer, authentication checks for requests reaching Lambda can be performed at the gate stage.\n\n**Identity Pool (formerly: Federated Identities)** issues temporary AWS credentials (essentially IAM role credentials) to authenticated users (authenticated via Cognito User Pool or external IdPs such as Google or Facebook). It is used in configurations where users access S3 buckets or DynamoDB tables directly (e.g., direct SDK calls from a Mobile SDK).\n\nA critical implementation note: when verifying ownership of personal data returned from an API, use the JWT claim `sub` (subject). The `userId` included in the request body or URL path can be tampered with and must not be used as a trusted identifier. Only claims verified by a Lambda Authorizer or JWT Authorizer must be used in the backend's authorization logic — this design is essential.\n\nCLF-C02 asks about Cognito as \"the service used for application user authentication\" or \"the managed service that handles user login\". SAA-C03 covers the distinction between User Pool and Identity Pool, JWT Authorizer integration with API Gateway, and the design of external IdP federation.\n\n**Further reading — shared managed login branding:** On December 22, 2026, AWS added support for reusing a managed login branding style across up to 100 app clients in the same user pool. For example, separate web and mobile app clients can share the same sign-in appearance; changing that style affects all assigned clients. Terms-of-use and privacy-policy documents can also be shared. The feature applies where managed login is available, not to branding across user pools or to the classic hosted UI.",
     "officialDocs": [
       {
         "label": "Amazon Cognito (AWS Official)",
@@ -1187,6 +1204,14 @@
       {
         "label": "Amazon Cognito User Pools (AWS Official Documentation)",
         "url": "https://docs.aws.amazon.com/ja_jp/cognito/latest/developerguide/cognito-user-pools.html"
+      },
+      {
+        "label": "Shared managed login branding (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/cognito-shared-branding/"
+      },
+      {
+        "label": "AssociateManagedLoginBranding (AWS API reference)",
+        "url": "https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AssociateManagedLoginBranding.html"
       }
     ]
   },
@@ -1364,16 +1389,16 @@
       "ec2"
     ],
     "costNotes": [
-      "Billed based on provisioned capacity",
+      "Ordinary volumes: provisioned capacity; gp3a and io2a: used storage plus provisioned performance charges",
       "Be careful not to leave unused volumes running"
     ],
     "securityNotes": [
       "Enable EBS encryption",
       "Check the sharing scope of snapshots"
     ],
-    "updatedAt": "2026-12-11",
+    "updatedAt": "2026-12-28",
     "locale": "en",
-    "practicalNote": "Amazon Elastic Block Store (Amazon EBS) provides **block storage** for Amazon EC2. The operating system sees an attached volume as a disk and can mount its file system. An ordinary single-AZ EBS volume can attach only to an EC2 instance in the same Availability Zone (AZ).\n\n**Amazon EBS Multi-AZ volumes** use one volume ID and synchronously replicate between an active and a standby replica in two AZs within the same AWS Region. This optional configuration is available for gp3 and io2 volumes in supported Regions on eligible Nitro-based EC2 instances. You can attach the volume to a standby EC2 instance in advance. The instance can see the device, but it cannot read or write data on the standby replica or mount its file system before promotion.\n\nThe operator initiates failover and confirms the AZ roles have switched. If the volume is already attached to the standby instance, it does not need reattachment. If it was not pre-attached, attach it in the newly active AZ. Then follow the operating system procedure to rescan the disk if needed and mount the file system. Start and verify the application and redirect traffic separately; EBS does not do this automatically.\n\n**Object, block, and file storage** serve different purposes. S3 stores objects accessed through APIs; EBS provides a block device to EC2. EBS Multi-Attach is a separate feature for enabled io1 and io2 volumes on eligible instances in the same AZ and is not supported on Multi-AZ volumes. Choose Regional EFS when multiple EC2 instances across AZs need concurrent access to the same files.\n\n**Volume types** are selected according to the workload. General purpose SSD gp3 is the most common choice and offers good cost efficiency. Provisioned IOPS SSD io2 is used for database workloads that require high IOPS. Throughput-optimized HDD (st1) suits large-volume sequential read/write workloads (logs, big data processing), and Cold HDD (sc1) is a low-cost option for infrequently accessed large volumes of data.\n\n**EBS snapshots** are incremental, point-in-time backups stored in S3 without direct access to the underlying buckets. To recover in another AZ within the same Region, create a new EBS volume from the regional snapshot in that AZ and attach it to EC2 there. No snapshot copy between AZs is needed. This is point-in-time restore, not synchronous replication or promotion of the original volume. Copying a snapshot to another Region is a separate disaster recovery option.\n\nAn important note: **even if you stop the EC2 instance, the attached EBS volume continues to incur charges**. Unused volumes will continue to generate costs unless they are explicitly deleted.\n\nFor CLF-C02 study, distinguish EC2 block storage, its ordinary single-AZ attachment constraint, and snapshot backups. For SAA-C03 study, separate same-AZ Multi-Attach, Multi-AZ active/standby storage, and Regional EFS file sharing; also consider volume type, KMS encryption, and snapshot lifecycle management.",
+    "practicalNote": "Amazon Elastic Block Store (Amazon EBS) provides **block storage** for Amazon EC2. The operating system sees an attached volume as a disk and can mount its file system. An ordinary single-AZ EBS volume can attach only to an EC2 instance in the same Availability Zone (AZ).\n\n**Amazon EBS Multi-AZ volumes** use one volume ID and synchronously replicate between an active and a standby replica in two AZs within the same AWS Region. This optional configuration is available for gp3 and io2 volumes in supported Regions on eligible Nitro-based EC2 instances. You can attach the volume to a standby EC2 instance in advance. The instance can see the device, but it cannot read or write data on the standby replica or mount its file system before promotion.\n\nThe operator initiates failover and confirms the AZ roles have switched. If the volume is already attached to the standby instance, it does not need reattachment. If it was not pre-attached, attach it in the newly active AZ. Then follow the operating system procedure to rescan the disk if needed and mount the file system. Start and verify the application and redirect traffic separately; EBS does not do this automatically.\n\n**Object, block, and file storage** serve different purposes. S3 stores objects accessed through APIs; EBS provides a block device to EC2. EBS Multi-Attach is a separate feature for enabled io1 and io2 volumes on eligible instances in the same AZ and is not supported on Multi-AZ volumes. Choose Regional EFS when multiple EC2 instances across AZs need concurrent access to the same files.\n\n**Volume types** are selected according to the workload. General purpose SSD gp3 is the most common choice and offers good cost efficiency. Provisioned IOPS SSD io2 is used for database workloads that require high IOPS. Throughput-optimized HDD (st1) suits large-volume sequential read/write workloads (logs, big data processing), and Cold HDD (sc1) is a low-cost option for infrequently accessed large volumes of data.\n\n**Adaptive volumes (gp3a and io2a)** use a different storage billing model from gp3 and io2. Most ordinary volume types charge for provisioned capacity; adaptive volumes charge for used storage, and performance is provisioned and billed separately from storage. Unlike gp3, gp3a does not include baseline IOPS or throughput at no charge; for io2a, throughput scales with provisioned IOPS without a separate throughput charge. You still set a maximum capacity visible to the operating system, and that capacity counts toward your quota. When files are deleted and the operating system issues TRIM (discard), those freed blocks no longer contribute to the adaptive storage charge. Adaptive volumes cannot be configured as Multi-AZ volumes. Check the supported Regions and deployment-location restrictions in the EBS volume types guide before selecting a volume.\n\n**EBS snapshots** are incremental, point-in-time backups stored in S3 without direct access to the underlying buckets. To recover in another AZ within the same Region, create a new EBS volume from the regional snapshot in that AZ and attach it to EC2 there. No snapshot copy between AZs is needed. This is point-in-time restore, not synchronous replication or promotion of the original volume. Copying a snapshot to another Region is a separate disaster recovery option.\n\nAn important note: **stopping the EC2 instance does not stop EBS billing**. Storage usage and applicable provisioned performance fees continue independently of EC2 running time, including on adaptive volumes. Delete volumes you no longer need after confirming that their data is no longer required.\n\nFor CLF-C02 study, distinguish EC2 block storage, its ordinary single-AZ attachment constraint, and snapshot backups. For SAA-C03 study, separate same-AZ Multi-Attach, Multi-AZ active/standby storage, and Regional EFS file sharing; also consider volume type, KMS encryption, and snapshot lifecycle management.",
     "officialDocs": [
       {
         "label": "Amazon EBS (AWS Official)",
@@ -1406,6 +1431,18 @@
       {
         "label": "AWS failover walkthrough and disk rescan",
         "url": "https://aws.amazon.com/blogs/storage/building-resilient-workloads-with-amazon-ebs-multi-az-volumes/"
+      },
+      {
+        "label": "EBS Adaptive Volumes announcement",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-adaptive-volumes/"
+      },
+      {
+        "label": "Amazon EBS volume types and restrictions",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+      },
+      {
+        "label": "Amazon EBS pricing",
+        "url": "https://aws.amazon.com/ebs/pricing/"
       }
     ]
   },
@@ -2015,16 +2052,16 @@
       "serverless-container"
     ],
     "costNotes": [
-      "Billed by vCPU, memory, and execution time",
+      "Billed by requested resource configuration and billable runtime",
       "Not needed for static-site MVPs"
     ],
     "securityNotes": [
       "Separate the task role and the execution role",
       "Do not include secrets in container images"
     ],
-    "updatedAt": "2026-11-21",
+    "updatedAt": "2026-12-27",
     "locale": "en",
-    "practicalNote": "AWS Fargate is a \"serverless\" compute engine for running containers on Amazon ECS and Amazon EKS. With traditional ECS / EKS, users had to launch and manage EC2 instances as container hosts, but with Fargate, users no longer need to be aware of the EC2 instances that run the containers. When you specify vCPU, memory, and network settings in the task definition (or Pod definition), AWS automatically provisions the capacity and launches the containers. OS patching, host management, and capacity reservation become unnecessary, significantly reducing the operational burden.\n\nThe main differences between Fargate and the EC2 launch type lie in the billing model and the scope of management. The EC2 launch type charges per instance per unit of time, and idle capacity is also billed. Fargate charges per task based on vCPU, memory, and execution time, so charges are incurred only for what is needed per container. The cost tends to be lower than the EC2 launch type when resource utilization is high, and higher when it is low. SAA-C03 asks about which Fargate is suited for among patterns such as \"always-on API\", \"short-running batch\", and \"irregular processing\", and how to choose between Fargate and the EC2 launch type.\n\nTypical use cases include serverless container execution for web APIs, short-running batch jobs triggered by CI/CD pipelines, machine learning inference container execution, and one-off execution of third-party images (OSS tools). Unlike event-driven Lambda functions with a per-invocation timeout, Fargate runs container tasks or pods and can suit continuously running services and longer container jobs. Choose based on the workload rather than a blanket Lambda duration. In the exam context, CLF-C02 asks questions such as \"which service runs containers without managing EC2?\" and tests whether you confuse the relationships among ECS / EKS / Fargate.\n\nCorrection (2026-11-21): On 2026-11-19, AWS announced that on-demand Lambda Event Functions in commercial Regions support a configurable timeout of up to 30 minutes per invocation. This is not the default or a universal Lambda limit. Lambda Managed Instances limits depend on the invocation method; callers, integrations, or event sources may impose shorter limits. See the official AWS announcement and technical article below.",
+    "practicalNote": "AWS Fargate is a \"serverless\" compute engine for running containers on Amazon ECS and Amazon EKS. With traditional ECS / EKS, users had to launch and manage EC2 instances as container hosts, but with Fargate, users no longer need to be aware of the EC2 instances that run the containers. When you specify vCPU, memory, and network settings in the task definition (or Pod definition), AWS automatically provisions the capacity and launches the containers. OS patching, host management, and capacity reservation become unnecessary, significantly reducing the operational burden.\n\nEC2 bills instance running time, including unused capacity. Fargate bills the requested vCPU, memory, OS, CPU architecture, and chargeable additional storage from image download until the task or pod terminates (subject to minimum billing durations), not measured CPU utilization. Short, intermittent tasks can avoid maintaining idle hosts; steady workloads on well-packed EC2 clusters may amortize capacity costs. Compare runtime, resource sizing and placement density, Region, purchasing options, architecture, and other service charges. There is no universal utilization cutoff or cheapest option. For SAA-C03, choose based on workload and operational requirements.\n\nTypical use cases include serverless container execution for web APIs, short-running batch jobs triggered by CI/CD pipelines, machine learning inference container execution, and one-off execution of third-party images (OSS tools). Unlike event-driven Lambda functions with a per-invocation timeout, Fargate runs container tasks or pods and can suit continuously running services and longer container jobs. Choose based on the workload rather than a blanket Lambda duration. In the exam context, CLF-C02 asks questions such as \"which service runs containers without managing EC2?\" and tests whether you confuse the relationships among ECS / EKS / Fargate.\n\nCorrection (2026-11-21): On 2026-11-19, AWS announced that on-demand Lambda Event Functions in commercial Regions support a configurable timeout of up to 30 minutes per invocation. This is not the default or a universal Lambda limit. Lambda Managed Instances limits depend on the invocation method; callers, integrations, or event sources may impose shorter limits. See the official AWS announcement and technical article below.",
     "officialDocs": [
       {
         "label": "AWS Fargate (AWS Official)",
@@ -2041,6 +2078,14 @@
       {
         "label": "AWS Compute Blog: Lambda timeouts and invocation constraints",
         "url": "https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/"
+      },
+      {
+        "label": "AWS Fargate pricing",
+        "url": "https://aws.amazon.com/fargate/pricing/"
+      },
+      {
+        "label": "Amazon EC2 On-Demand pricing",
+        "url": "https://aws.amazon.com/ec2/pricing/on-demand/"
       }
     ]
   },
@@ -2286,9 +2331,9 @@
       "Avoid routine use of AdministratorAccess",
       "Do not commit AWS access keys to GitHub"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-28",
     "locale": "en",
-    "practicalNote": "AWS Identity and Access Management (IAM) is a service for authenticating and authorizing access to AWS resources. By combining the four elements of IAM users, IAM groups, IAM roles, and IAM policies, it controls \"who is allowed to perform which operations against which AWS resources\". IAM policies are written in JSON and specify Action (API operations to allow or deny), Resource (target resources), and Condition (additional conditions).\n\nIAM roles are a mechanism for delegating permissions not directly to IAM users but to AWS services (EC2, Lambda, etc.), other AWS accounts, or external identity federation (SAML / OIDC). For example, when a Lambda function writes an object to S3, instead of hard-coding access keys in the function, you assign an IAM role with PutObject permission for S3 to the Lambda. This reduces the risk of access key leakage and also lowers the operational burden of key rotation.\n\nIn CLF-C02, frequent topics include the differences between the root user and IAM users, the importance of MFA, the principle of least privilege, and permission delegation via IAM roles. From SAA-C03 onward, more advanced design topics are asked, such as designing trust policies for cross-account access, the priority among IAM policies and S3 bucket policies / KMS key policies, and organization-wide single sign-on using IAM Identity Center. IAM itself incurs no additional charges, but permission mistakes can lead to unintended resource creation or unintended API calls that result in billing incidents, so the importance of operational design is high.",
+    "practicalNote": "AWS Identity and Access Management (IAM) is a service for authenticating and authorizing access to AWS resources. By combining the four elements of IAM users, IAM groups, IAM roles, and IAM policies, it controls \"who is allowed to perform which operations against which AWS resources\". IAM policies are written in JSON and specify Action (API operations to allow or deny), Resource (target resources), and Condition (additional conditions).\n\nIAM roles are a mechanism for delegating permissions not directly to IAM users but to AWS services (EC2, Lambda, etc.), other AWS accounts, or external identity federation (SAML / OIDC). For example, when a Lambda function writes an object to S3, instead of hard-coding access keys in the function, you assign an IAM role with PutObject permission for S3 to the Lambda. This reduces the risk of access key leakage and also lowers the operational burden of key rotation.\n\nIn CLF-C02, frequent topics include the differences between the root user and IAM users, the importance of MFA, the principle of least privilege, and permission delegation via IAM roles. From SAA-C03 onward, more advanced design topics are asked, such as designing trust policies for cross-account access, the priority among IAM policies and S3 bucket policies / KMS key policies, and organization-wide single sign-on using IAM Identity Center. IAM itself incurs no additional charges, but permission mistakes can lead to unintended resource creation or unintended API calls that result in billing incidents, so the importance of operational design is high.\n\nIAM Access Analyzer is separate from IAM itself: external access findings are available at no additional charge, while internal and unused access analyzers normally have their own pricing. Since December 11, 2026, an eligible account that turns off IAM role manager receives a one-time, no-cost unused access analyzer for 120 days; the original 90-day offer is extended to 120 days from the analyzer's initial creation date. This applies in commercial AWS Regions. Findings identify unused access, not automatic permission changes. When the offer expires, AWS removes the analyzer and its findings, not the roles or their permissions; self-created unused access analyzers follow standard pricing.\n\nIAM cross-organization delegation and access (CODA) is an opt-in approach for eligible AWS Support plan providers to request scoped, time-bound access to customer accounts (not an alternative to ordinary cross-account roles or GitHub OIDC). Customers approve the scope and duration; roles are deployed through CloudFormation, including StackSets for an organization or organizational units, with temporary AWS STS credentials and CloudTrail audit records. Revoking approval prevents new grants, but existing sessions can remain valid for up to one hour. Review the provider prerequisites before considering enrollment.",
     "officialDocs": [
       {
         "label": "What is AWS Identity and Access Management (AWS Official Documentation)",
@@ -2301,6 +2346,22 @@
       {
         "label": "IAM Security Best Practices (AWS Official Documentation)",
         "url": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/best-practices.html"
+      },
+      {
+        "label": "120-day no-cost analyzer (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/iam-extends-no-cost-analyzer/"
+      },
+      {
+        "label": "IAM Access Analyzer pricing",
+        "url": "https://aws.amazon.com/iam/access-analyzer/pricing/"
+      },
+      {
+        "label": "What is CODA (AWS Official Documentation)",
+        "url": "https://docs.aws.amazon.com/coda/latest/userguide/what-is-coda.html"
+      },
+      {
+        "label": "CODA provider prerequisites",
+        "url": "https://docs.aws.amazon.com/coda/latest/userguide/provider-prerequisites.html"
       }
     ]
   },
@@ -2351,17 +2412,33 @@
       "Establish an operational rule to not leave findings unaddressed",
       "Remediate high-severity vulnerabilities first"
     ],
-    "updatedAt": "2026-06-07",
+    "updatedAt": "2027-01-01",
     "locale": "en",
-    "practicalNote": "Amazon Inspector is a managed vulnerability management service that continuously detects vulnerabilities and unexpected network reachability for Amazon EC2 instances, container images stored in Amazon ECR, and AWS Lambda functions. Once the service is enabled, target resources are automatically discovered, and software vulnerability detection based on the CVE database runs continuously. Detection results are presented with severity (Critical / High / Medium / Low / Informational) attached, and can be linked to notifications and automated responses via Security Hub or Amazon EventBridge.\n\nIn ECR container image scanning, in addition to one-off scans at image push time, continuous scanning of already-registered images is possible, enabling assessment of impact scope retroactively when new CVEs are published. In Lambda function scanning, the function code and dependent libraries are subject to detection. EC2 scanning requires integration with the SSM agent, and instances without the agent installed are excluded from scanning.\n\nIn the exam context, the difference in roles from GuardDuty is frequently asked. The difference is that GuardDuty \"detects suspicious operations and communications in the environment\", while Inspector \"detects the vulnerabilities of resources themselves\". In container operations, the differentiation between ECR's standard scanning (Basic scanning) and Inspector's extended scanning (Enhanced scanning) is also often asked. Pricing is usage-based according to the number of scan target resources and scan frequency. For MVPs, the common practice is to judge adoption after confirming the cost-effectiveness.",
+    "practicalNote": "Amazon Inspector is a managed vulnerability management service that assesses eligible Amazon EC2 instances, Amazon ECR container images, and AWS Lambda functions for software package vulnerabilities. Network reachability findings are exclusive to EC2 instances. Once the service is enabled, target resources are automatically discovered, and software vulnerability detection based on the CVE database runs continuously. Detection results are presented with severity (Critical / High / Medium / Low / Informational) attached, and can be linked to notifications and automated responses via Security Hub or Amazon EventBridge.\n\nIn ECR container image scanning, in addition to one-off scans at image push time, continuous scanning of already-registered images is possible, enabling assessment of impact scope retroactively when new CVEs are published. Lambda standard scanning examines application dependencies in eligible functions and layers. To assess vulnerabilities in custom application code, enable standard scanning first and the optional Lambda code scanning in addition, subject to each scan type's supported runtimes and resource eligibility. EC2 package vulnerability scans have two methods. The agent-based method collects software inventory through AWS Systems Manager (SSM) Agent. In hybrid scanning mode, eligible EC2 instances that are unmanaged by SSM or have missing or stale inventory can also be assessed through agentless scanning using Amazon EBS snapshots. The absence of SSM Agent therefore does not automatically exclude an instance from scans; verify the scanning mode and coverage requirements.\n\nIn the exam context, the difference in roles from GuardDuty is frequently asked. The difference is that GuardDuty \"detects suspicious operations and communications in the environment\", while Inspector \"detects the vulnerabilities of resources themselves\". In container operations, the differentiation between ECR's standard scanning (Basic scanning) and Inspector's extended scanning (Enhanced scanning) is also often asked. Pricing is usage-based according to the number of scan target resources and scan frequency. For MVPs, the common practice is to judge adoption after confirming the cost-effectiveness.",
     "officialDocs": [
       {
         "label": "What is Amazon Inspector (AWS Official Documentation)",
-        "url": "https://docs.aws.amazon.com/ja_jp/inspector/latest/user/what-is-inspector.html"
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
       },
       {
         "label": "Amazon Inspector (AWS Official)",
-        "url": "https://aws.amazon.com/jp/inspector/"
+        "url": "https://aws.amazon.com/inspector/"
+      },
+      {
+        "label": "EC2 scanning (AWS documentation)",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/scanning-ec2.html"
+      },
+      {
+        "label": "Lambda scanning (AWS documentation)",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/scanning-lambda.html"
+      },
+      {
+        "label": "Inspector finding types (AWS documentation)",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/findings-types.html"
+      },
+      {
+        "label": "Supported operating systems and programming languages (AWS documentation)",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/supported.html"
       }
     ]
   },
@@ -2540,9 +2617,9 @@
       "Restrict the execution role to only the required DynamoDB tables",
       "Do not output personal or secret information in logs"
     ],
-    "updatedAt": "2026-11-21",
+    "updatedAt": "2026-12-27",
     "locale": "en",
-    "practicalNote": "AWS Lambda is a serverless compute service that runs code without the need to provision or manage servers. Users register the function code they want to run, along with the runtime, memory, timeout, and other settings, and AWS automatically provisions and scales the execution environment. The code is triggered by events such as HTTP requests from API Gateway, S3 object creation, DynamoDB Streams, EventBridge schedules, and SQS message reception.\n\nPricing is based on a combination of the number of requests and the execution time multiplied by the allocated memory. Because no resources run during idle periods, no charges accrue when there are no requests. The free tier provides one million requests and 400,000 GB-seconds of execution time per month.\n\nMajor use cases include serverless APIs combined with API Gateway, data processing that responds to S3 or DynamoDB events, scheduled jobs triggered by EventBridge, and use as a single step within a Step Functions workflow. Supported runtimes include managed runtimes for Python, Node.js, Java, Go, .NET, and Ruby, with additional support for custom runtimes and container images. Function configuration includes an invocation timeout, and deployment packages and temporary storage (/tmp) have separate limits. If a batch or large-file workload exceeds the applicable constraints, consider AWS Batch, ECS, or dividing the work into steps with Step Functions.\n\nCorrection (2026-11-21): On 2026-11-19, AWS announced that on-demand Lambda Event Functions in commercial Regions support a configurable timeout of up to 30 minutes per invocation. This is not the default or a universal Lambda limit. Lambda Managed Instances limits depend on the invocation method; callers, integrations, or event sources may impose shorter limits. See the official AWS announcement and technical article below.",
+    "practicalNote": "AWS Lambda is a serverless compute service that runs code without the need to provision or manage servers. Users register the function code they want to run, along with the runtime, memory, timeout, and other settings, and AWS automatically provisions and scales the execution environment. The code is triggered by events such as HTTP requests from API Gateway, S3 object creation, DynamoDB Streams, EventBridge schedules, and SQS message reception.\n\nDefault on-demand Event Functions are billed primarily for requests and billable duration multiplied by allocated memory. The applicable monthly free allowance is one million requests and 400,000 GB-seconds. No invocations means no usage of those two meters, not necessarily zero total Lambda costs. Provisioned Concurrency is billed for configured concurrency, memory, and enabled time even without requests; its charges are outside the applicable on-demand free allowance. Managed Instances charge for EC2 instances, management, and requests, without separately billing each request's execution duration. Applicable SnapStart caching and logging can also incur charges.\n\nMajor use cases include serverless APIs combined with API Gateway, data processing that responds to S3 or DynamoDB events, scheduled jobs triggered by EventBridge, and use as a single step within a Step Functions workflow. Supported runtimes include managed runtimes for Python, Node.js, Java, Go, .NET, and Ruby, with additional support for custom runtimes and container images. Function configuration includes an invocation timeout, and deployment packages and temporary storage (/tmp) have separate limits. If a batch or large-file workload exceeds the applicable constraints, consider AWS Batch, ECS, or dividing the work into steps with Step Functions.\n\nCorrection (2026-11-21): On 2026-11-19, AWS announced that on-demand Lambda Event Functions in commercial Regions support a configurable timeout of up to 30 minutes per invocation. This is not the default or a universal Lambda limit. Lambda Managed Instances limits depend on the invocation method; callers, integrations, or event sources may impose shorter limits. See the official AWS announcement and technical article below.",
     "officialDocs": [
       {
         "label": "What is AWS Lambda (AWS Official Documentation)",
@@ -2559,6 +2636,10 @@
       {
         "label": "AWS Compute Blog: Lambda timeouts and invocation constraints",
         "url": "https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/"
+      },
+      {
+        "label": "AWS Lambda pricing",
+        "url": "https://aws.amazon.com/lambda/pricing/"
       }
     ]
   },
@@ -2608,9 +2689,9 @@
       "Require MFA on the management account",
       "Use SCPs to restrict risky regions or services"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-28",
     "locale": "en",
-    "practicalNote": "AWS Organizations is a service for centrally managing multiple AWS accounts as a single organization. Under the organization, organizational units (OUs) can be created, with member accounts placed beneath them. Organizing accounts in a hierarchical structure makes it easier to manage them by purpose (production, staging, sandbox), department, or project.\n\nMajor features include the programmatic creation of new AWS accounts, the use of Service Control Policies (SCPs) to enforce upper-bound access permissions across the entire organization or specific OUs, consolidated billing that aggregates the bills of all member accounts under the management account, and centralized deployment and aggregation of services such as AWS CloudTrail, AWS Config, Security Hub, and GuardDuty across the entire organization.\n\nA typical use case is serving as the foundation for a multi-account strategy used by enterprises and individual developers who operate multiple accounts. For example, production workloads and development or testing workloads can be separated into different accounts, with SCPs structurally preventing access from the development account to production resources. From a pricing perspective, Organizations itself is available at no additional cost, and consolidated billing allows Reserved Instances, Savings Plans, and free tier benefits to be shared and optimized across the entire organization, which simplifies cost management in multi-account operations.",
+    "practicalNote": "AWS Organizations is a service for centrally managing multiple AWS accounts as a single organization. Under the organization, organizational units (OUs) can be created, with member accounts placed beneath them. Organizing accounts in a hierarchical structure makes it easier to manage them by purpose (production, staging, sandbox), department, or project.\n\nMajor features include the programmatic creation of new AWS accounts, the use of Service Control Policies (SCPs) to enforce upper-bound access permissions across the entire organization or specific OUs, consolidated billing that aggregates the bills of all member accounts under the management account, and centralized deployment and aggregation of services such as AWS CloudTrail, AWS Config, Security Hub, and GuardDuty across the entire organization.\n\nA typical use case is serving as the foundation for a multi-account strategy used by enterprises and individual developers who operate multiple accounts. For example, production workloads and development or testing workloads can be separated into different accounts, with SCPs structurally preventing access from the development account to production resources. From a pricing perspective, Organizations itself is available at no additional cost, and consolidated billing allows Reserved Instances, Savings Plans, and free tier benefits to be shared and optimized across the entire organization, which simplifies cost management in multi-account operations.\n\nMulti-party approval (MPA) can optionally protect the primary email address of an Organizations management account. A management-account root user or authorized IAM role initiates the change, verification of the new email starts the approval process, and an approval team using IAM Identity Center must approve it even if root initiated the request. Without approval within 24 hours, the address remains unchanged. The feature is available without additional charge in commercial AWS Regions, supports audit trails, and is not a reason to use root for routine operations.\n\nA self-closed AWS account can now be reopened through self-service during its 90-day post-closure period if there was no outstanding balance at closure and a valid payment method remains on file. Traditional accounts use the root-user console; accounts using the new AWS experience use AWS Settings. A member account closed by its management account must instead be reopened via the management account contacting AWS Support; accounts closed by AWS also require Support. An SCP may prevent a member account from reopening itself, and its management account must be active. Billing resumes after reopening; not all resources necessarily return. Direct self-service is available in commercial AWS Regions, not AWS GovCloud (US) or China.",
     "officialDocs": [
       {
         "label": "What is AWS Organizations (AWS Official Documentation)",
@@ -2619,6 +2700,18 @@
       {
         "label": "AWS Organizations (AWS Official)",
         "url": "https://aws.amazon.com/jp/organizations/"
+      },
+      {
+        "label": "MPA for primary email changes (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/multi-party-approval-primary-email/"
+      },
+      {
+        "label": "Self-service account reopening (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-account-management-self-service-reopening/"
+      },
+      {
+        "label": "Reopening an AWS account (AWS Official Documentation)",
+        "url": "https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-reopening.html"
       }
     ]
   },
@@ -3309,9 +3402,9 @@
       "Do not commit production secrets to Git",
       "Configure IAM permissions and logging when using Session Manager"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-30",
     "locale": "en",
-    "practicalNote": "AWS Systems Manager (SSM) is a suite of services for integrated operational management of AWS resources and on-premises servers. Rather than being a single service, it is provided as a collection of multiple capabilities, including Parameter Store, Session Manager, Run Command, Patch Manager, State Manager, and Automation. By installing the SSM Agent on EC2 instances or on-premises servers, each server becomes a manageable target for these capabilities.\n\nThe most commonly used features in practice are as follows. Parameter Store manages configuration values, connection strings, and encrypted secrets in a hierarchical structure, allowing retrieval from Lambda or EC2 (it is cheaper than Secrets Manager and is well suited to configuration values that are not sensitive secrets). Session Manager provides terminal access to EC2 without SSH keys or open inbound ports, eliminating the need for bastion hosts. Run Command allows scripts or commands to be executed simultaneously against multiple EC2 instances and is used to automate routine operational tasks. Patch Manager handles OS patching, and State Manager manages configuration drift.\n\nPricing varies by capability, with the Standard tier of Session Manager, Run Command, and Parameter Store available at no cost (Advanced Parameter Store and on-premises management extensions are paid). In CLF-C02, Systems Manager as a whole is asked as a suite of operational management services, with Parameter Store-based configuration management and Session Manager's SSH-less access being especially frequent topics. The choice between Secrets Manager and Parameter Store (Secrets Manager when high confidentiality and automatic rotation are required, Parameter Store when cost is the priority and plaintext or SecureString management is sufficient) is also worth keeping organized for quicker elimination of choices.",
+    "practicalNote": "AWS Systems Manager (SSM) is a suite of services for integrated operational management of AWS resources and on-premises servers. Rather than being a single service, it is provided as a collection of multiple capabilities, including Parameter Store, Session Manager, Run Command, Patch Manager, State Manager, and Automation. By installing the SSM Agent on EC2 instances or on-premises servers, each server becomes a manageable target for these capabilities.\n\nThe most commonly used features in practice are as follows. Parameter Store manages configuration values, connection strings, and encrypted secrets in a hierarchical structure, allowing retrieval from Lambda or EC2 (it is cheaper than Secrets Manager and is well suited to configuration values that are not sensitive secrets). Session Manager provides terminal access to EC2 without SSH keys or open inbound ports, eliminating the need for bastion hosts. Run Command allows scripts or commands to be executed simultaneously against multiple EC2 instances and is used to automate routine operational tasks. Patch Manager handles OS patching, and State Manager manages configuration drift.\n\nPricing varies by capability, with the Standard tier of Session Manager, Run Command, and Parameter Store available at no cost (Advanced Parameter Store and on-premises management extensions are paid). In CLF-C02, Systems Manager as a whole is asked as a suite of operational management services, with Parameter Store-based configuration management and Session Manager's SSH-less access being especially frequent topics. The choice between Secrets Manager and Parameter Store (Secrets Manager when high confidentiality and automatic rotation are required, Parameter Store when cost is the priority and plaintext or SecureString management is sufficient) is also worth keeping organized for quicker elimination of choices.\n\n**Further reading — Quick Setup:** AWS Systems Manager Quick Setup uses preconfigured automation templates to help standardize service and resource settings. With AWS Organizations, eligible configurations can be deployed across multiple accounts and AWS Regions. On December 23, 2026, AWS expanded Quick Setup to 15 additional Regions, including Asia Pacific (Taipei). Verify the chosen configuration type, permissions, and supported Regions before deployment; the expansion does not imply that every configuration is available in every Region.",
     "officialDocs": [
       {
         "label": "What is AWS Systems Manager (AWS Official Documentation)",
@@ -3320,6 +3413,14 @@
       {
         "label": "AWS Systems Manager (AWS Official)",
         "url": "https://aws.amazon.com/jp/systems-manager/"
+      },
+      {
+        "label": "Quick Setup Region expansion (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/systems-manager-quick-setup-15-regions/"
+      },
+      {
+        "label": "AWS Systems Manager Quick Setup (AWS documentation)",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-quick-setup.html"
       }
     ]
   },
@@ -3443,9 +3544,9 @@
       "Do not open admin ports to 0.0.0.0/0",
       "Do not place private resources in public subnets"
     ],
-    "updatedAt": "2026-06-01",
+    "updatedAt": "2026-12-29",
     "locale": "en",
-    "practicalNote": "Amazon VPC is a service that creates a logically isolated network space (a virtual private cloud) within an AWS account. The address space is defined by a CIDR block (such as 10.0.0.0/16), within which multiple subnets (public subnets and private subnets) are partitioned and placed per availability zone. Routing between subnets is controlled by route tables, the exit to the internet is provided by an Internet Gateway, and outbound communication from private subnets is realized through a NAT Gateway. By combining these building blocks, a structure similar to on-premises network designs can be reproduced on AWS.\n\nCommunication control is performed in two layers: Security Groups (instance-level, stateful, allow-only rules) and Network ACLs (subnet-level, stateless, supporting both allow and deny rules). Security Groups define, in an allow-list style, where traffic may enter and exit an instance, while Network ACLs handle coarser control at the subnet level. The two are used together, with a common configuration combining fine-grained control via Security Groups and broader blocking via Network ACLs.\n\nIn practice, a typical design builds a three-tier web architecture on a VPC, placing the ALB in public subnets, EC2 or ECS in private subnets, and RDS in database subnets. To connect multiple VPCs, VPC Peering is used, while Transit Gateway aggregates multiple accounts and multiple VPCs, and VPC Endpoints (Gateway type or Interface type) provide private access to AWS services. Creation of the VPC itself, subnets, route tables, the Internet Gateway, Security Groups, and Network ACLs is free of charge, while charges accrue for NAT Gateways, VPC Endpoints, and data transfer. In CLF-C02, the division of roles among the basic VPC components (subnets, route tables, IGW, NAT, Security Groups, Network ACLs) is repeatedly asked.",
+    "practicalNote": "Amazon VPC is a service that creates a logically isolated network space (a virtual private cloud) within an AWS account. The address space is defined by a CIDR block (such as 10.0.0.0/16), within which multiple subnets (public subnets and private subnets) are partitioned and placed per availability zone. Routing between subnets is controlled by route tables, the exit to the internet is provided by an Internet Gateway, and outbound communication from private subnets is realized through a NAT Gateway. By combining these building blocks, a structure similar to on-premises network designs can be reproduced on AWS.\n\nCommunication control is performed in two layers: Security Groups (instance-level, stateful, allow-only rules) and Network ACLs (subnet-level, stateless, supporting both allow and deny rules). Security Groups define, in an allow-list style, where traffic may enter and exit an instance, while Network ACLs handle coarser control at the subnet level. The two are used together, with a common configuration combining fine-grained control via Security Groups and broader blocking via Network ACLs.\n\nIn practice, a typical design builds a three-tier web architecture on a VPC, placing the ALB in public subnets, EC2 or ECS in private subnets, and RDS in database subnets. To connect multiple VPCs, VPC Peering is used, while Transit Gateway aggregates multiple accounts and multiple VPCs, and VPC Endpoints (Gateway type or Interface type) provide private access to AWS services. Creation of the VPC itself, subnets, route tables, the Internet Gateway, Security Groups, and Network ACLs is free of charge, while charges accrue for NAT Gateways, VPC Endpoints, and data transfer. In CLF-C02, the division of roles among the basic VPC components (subnets, route tables, IGW, NAT, Security Groups, Network ACLs) is repeatedly asked.\n\nSince December 21, 2026, supported network interfaces can use a separate MaxRules limit for each security group instead of raising the account-level quota uniformly. Without MaxRules, the default is 60 rules per direction and five security groups per network interface (adjustable). When all attached groups use MaxRules, their limits are summed against the interface rule quota; up to 16 groups is a maximum, not the default. During a mixed migration, groups still count at the account-level rule quota rather than their smaller individual limits. The feature has no additional charge and does not change stateful, allow-only filtering.",
     "officialDocs": [
       {
         "label": "What is Amazon Virtual Private Cloud (AWS Official Documentation)",
@@ -3454,6 +3555,14 @@
       {
         "label": "Amazon Virtual Private Cloud (AWS Official)",
         "url": "https://aws.amazon.com/jp/vpc/"
+      },
+      {
+        "label": "Set security group MaxRules (AWS official documentation)",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/set-security-group-max-rules.html"
+      },
+      {
+        "label": "Per-group rule limits (AWS announcement)",
+        "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/custom-rule-limits/"
       }
     ]
   },

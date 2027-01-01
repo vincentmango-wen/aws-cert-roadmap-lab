@@ -17,191 +17,114 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-01"
-updatedAt: "2026-06-01"
+updatedAt: "2026-12-25"
 ---
 
 # 用 S3 與 CloudFront 公開靜態網站的方法
 
-## 結論
-
-要在 AWS 上公開靜態網站，S3 + CloudFront 架構是基本作法。
-
-把 HTML、CSS、JavaScript、圖片放在 S3 上，再透過 CloudFront 提供給使用者。
-
-在這個架構中，不會直接公開 S3，而是只允許從 CloudFront 存取 S3。
-
-為了實現這一點，要使用的就是 CloudFront Origin Access Control，也就是 OAC。
+想把一個 Next.js 作品集公開到網際網路，又不想為了提供 HTML、CSS 與圖片而維運一台常駐伺服器，可以把建置完成的靜態檔案放在 Amazon S3，再以 Amazon CloudFront 對外傳遞。本文以一個只有公開教材的獨立靜態網站為原創練習，從輸出檔案、來源權限到發布驗收逐步說明如何設計，以及如何判斷更新後的內容真的可以讀取。這不是要求讀者在正式環境建立或變更資源的手順，也不假設能負擔額外費用。
 
 ## 整體架構
 
 ![瀏覽器向 CloudFront 取檔，快取未命中時才由 CloudFront 透過 OAC 存取私有 S3。](/images/blog/s3-cloudfront-static-site/private-origin-flow.zh-240.jpg)
 
-整體流程如下。
+瀏覽器讀的是 CloudFront 的公開 URL。如果有效快取已經存在，CloudFront 可以直接提供回覆；需要回來源取得物件時，CloudFront 使用 Origin Access Control（OAC）簽署對私有 S3 的請求。公開網站並不表示每一項來源儲存資源都要公開；這是將發布入口與儲存分離的理由。另一方面，CloudFront 回傳成功也不等於所有動態應用程式功能都已正常運作。
 
-| 順序 | 處理 |
-|---|---|
-| 1 | 使用者用瀏覽器存取網站 |
-| 2 | CloudFront 接收請求 |
-| 3 | 如果 CloudFront 有快取就直接回傳 |
-| 4 | 沒有快取的話就從 S3 取得檔案 |
-| 5 | S3 只允許來自 CloudFront 的存取 |
-| 6 | 使用者看到網頁 |
-
-透過這個架構，不必啟動伺服器就能公開網站。
-
-## 為什麼不只用 S3 來公開
-
-S3 本身有靜態網站託管（Static Website Hosting）的功能。
-
-不過在這個專案中，方針是不直接公開 S3。
-
-理由是經由 CloudFront 可以得到以下優點。
-
-| 觀點 | 經由 CloudFront 的理由 |
-|---|---|
-| 安全性 | 不直接公開 S3 bucket |
-| HTTPS | 可以透過 CloudFront 提供 HTTPS |
-| 效能 | 透過快取可以加快顯示速度 |
-| 維運 | 可以集中管理快取控制與自訂網域設定 |
-| 作品集 | 可以解說 CDN 與 Origin 分離的設計 |
-
-## 使用的 AWS 服務
-
-### Amazon S3
-
-S3 是靜態檔案的存放位置。
-
-用 Next.js 進行靜態輸出時，會在 `out/` 目錄產生 HTML 與 JavaScript。
-
-把這些檔案上傳到 S3。
-
-S3 這邊維持 Public Access Block 啟用的狀態。
-
-### Amazon CloudFront
-
-CloudFront 是把檔案提供給使用者的入口。
-
-瀏覽器不是直接存取 S3，而是存取 CloudFront。
-
-CloudFront 會從 S3 取得檔案再回傳給使用者。
-
-### CloudFront OAC
-
-OAC 是讓 CloudFront 安全地存取 S3 的機制。
-
-透過 S3 bucket policy，只允許來自特定 CloudFront Distribution 的存取。
-
-這樣即使直接存取 S3 物件的 URL，也不會顯示內容。
-
-### IAM
-
-IAM 用來控制存取 S3 與 CloudFront 的權限。
-
-如果使用 GitHub Actions 部署，就建立一個只允許上傳到 S3 與執行 CloudFront Invalidation 的角色（Role）。
+假設這個作品集包含首頁 `/index.html`、說明頁 `/about.html` 與初版的 `/assets/app.v1.js`。讀者不需要登入即可取得這些檔案，但不能直接向 S3 發出匿名請求來讀取物件。只有負責發布的維運身分和指定的 CloudFront distribution 根據各自權限工作。在這種需求下，採用一般 S3 bucket 作為私有來源，比直接公開 S3 網站端點更符合要求；不需要執行伺服器端程式，也不必額外使用 EC2。需要動態運算、資料庫寫入或登入時，應另行設計 API 與權限，而不能把靜態匯出看成完整的應用程式伺服器。
 
 ## 實作步驟
 
-![將 Next.js 靜態輸出放入私有 S3 並設定 OAC，確認 CloudFront 可讀取而 S3 直連遭拒。](/images/blog/s3-cloudfront-static-site/static-export-check.zh-240.jpg)
+![Next.js 匯出至 out/ 並放入私有 S3；以匿名 GET 驗證 CloudFront 回傳 HTTP 200、直接存取 S3 REST 端點回傳 HTTP 403（預期結果）。](/images/blog/s3-cloudfront-static-site/static-export-check.zh-240.jpg)
 
-### 1. 將 Next.js 設定為靜態輸出
+### 1. 先確認 Next.js 的輸出，而不是先建立雲端資源
 
-在 `next.config.js` 或 `next.config.mjs` 中啟用靜態輸出。
+這個假想網站只會把建置好的檔案公開。先在 Next.js 設定檔啟用 `output: 'export'`，按照專案的建置命令執行 `npm run build`（該命令應呼叫 `next build`）。靜態匯出會產生 `out/` 資料夾；檢查其中是否包含首頁、說明頁及被 HTML 引用的資產。需要每次請求才執行的伺服器端功能並非都能靜態匯出，遇到建置錯誤應先釐清應用程式的需求。參考 [Next.js 靜態匯出文件](https://nextjs.org/docs/app/guides/static-exports)。
 
-設定的目的是產生可以上傳到 S3 的 HTML 檔案。
+練習時可以在首頁放一段無敏感內容的版本標記 `release=v1`，並以本機靜態 HTTP 服務驗證 HTML 及引用檔案的內容。實際上傳的是 `out/` 內的文件，而非把原始碼、套件目錄或環境設定檔一併公開。確認鍵值與相對路徑對應，例如首頁物件是 `index.html`，不是在來源端另多一層 `out/index.html`。若源檔結構不符合預期，先修正建置產物，否則改 CDN 或 bucket policy 都無法補回缺少的檔案。
 
-在這個專案中，目標是執行 `npm run build` 後產生 `out/` 目錄。
+### 2. 將 S3 設為私有的一般 bucket
 
-### 2. 建立 S3 bucket
-
-S3 bucket 是靜態檔案的存放處。
-
-設定方針如下。
-
-| 項目 | 方針 |
+| 項目 | 本練習的設定 |
 |---|---|
-| Public Access | 全部封鎖 |
-| Static website hosting | 不使用 |
-| 加密 | SSE-S3 |
-| 版本管理（Versioning） | MVP 階段可選 |
+| Block Public Access | 四項皆開啟 |
+| Object Ownership | Bucket owner enforced |
+| 靜態網站託管 | 不啟用，使用一般 S3 REST 來源 |
+| 預設加密 | SSE-S3 |
+| 檔案範圍 | 只放此網站的公開建置產物 |
 
-不直接公開 S3 是重點。
+OAC 不能使用 S3 靜態網站端點，因此保留上述私有 REST 來源，不為了讓瀏覽器顯示頁面而解除 Block Public Access。這個練習採用 SSE-S3；如果改成 SSE-KMS，還要依官方要求另行設計 KMS key policy。Bucket owner enforced 也讓這個練習不必以物件 ACL 管理公開權限。這些是來源端配置，和下一步 CloudFront 面向瀏覽器的 HTTPS 政策不同。
 
-### 3. 建立 CloudFront Distribution
+### 3. 設定 CloudFront 與來源的權限範圍
 
-在 CloudFront 中，將 Origin 指定為 S3 bucket。
+將標準 CloudFront distribution 的 origin 指向一般的 S3 bucket，使用 OAC 並選擇 Always sign，這樣 CloudFront 對 S3 的簽名請求也使用 HTTPS。面向瀏覽者的協定政策另選擇將 HTTP 轉向 HTTPS；允許 GET 與 HEAD，預設根物件設定為 `index.html`。這個公開教材的練習不需要允許瀏覽器直接把資料寫到 S3。設定的根物件只解決根 URL，不應假設 CloudFront 會自動把所有子目錄請求轉成該目錄的 `index.html`。請依建置輸出的實際路徑和已設計的路由對應驗證每一頁，參考 [CloudFront 預設根物件](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html)。
 
-設定方針如下。
+以下是一段僅供此合成案例說明的 bucket policy。`<BUCKET>`、`<ACCOUNT_ID>` 與 `<DISTRIBUTION_ID>` 都是占位符，沒有實際帳號或資源；也不應直接替換後套用到既有 bucket，必須先核對資源範圍及原政策。
 
-| 項目 | 方針 |
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "AllowReadFromExpectedDistribution",
+    "Effect": "Allow",
+    "Principal": {"Service": "cloudfront.amazonaws.com"},
+    "Action": "s3:GetObject",
+    "Resource": "arn:aws:s3:::<BUCKET>/*",
+    "Condition": {
+      "StringEquals": {
+        "AWS:SourceArn": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
+      }
+    }
+  }]
+}
+```
+
+這個 Allow 僅允許 CloudFront 服務代表指定 distribution 讀取此靜態網站 bucket 中的物件；不授予任意 distribution 寫入、刪除或列舉權限。它不是拒絕其他所有 IAM 身分的 Deny。具有適當身分、資源與其他政策授權的維運者，仍可能合法使用簽名的 SDK 或 CLI 讀取及上傳檔案。在安全驗收中，不能把具有權限的登入使用者成功存取私有 S3，誤判為 bucket 已公開。相反地，不應為了讓匿名 S3 URL 讀得到內容而關閉公開存取封鎖。詳見 [OAC 與 S3 權限設定](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html) 及 [S3 封鎖公開存取](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)。
+
+若要使用 CI/CD，發布角色與 CloudFront 讀取角色的目的不同。發布身分應使用短期憑證與最小權限，依實際部署需求分開限制 bucket 層級的列舉、物件層級的上傳，以及必要時指定 distribution 的失效操作。不要把上述 OAC 的 bucket policy 改成瀏覽器能寫入的規則，也不要因為一次測試失敗就將整個 bucket 開放。
+
+### 4. 先驗收讀取，再決定是否需要刷新快取
+
+這裡假設首頁物件確實存在且 CloudFront 已完成配置，測試環境沒有額外要求登入。下表是練習的預期結果，不是本網站的實測正式流量。只有在已核准的沙盒中才進行讀取測試；不要把占位符當成真實網址。
+
+| 檢查 | 預期結果與判斷 |
 |---|---|
-| Origin | S3 bucket |
-| Origin access | OAC |
-| Viewer protocol policy | Redirect HTTP to HTTPS |
-| Allowed methods | GET, HEAD |
-| Default root object | index.html |
-| WAF | MVP 階段不使用 |
+| 匿名 GET CloudFront `/index.html` | HTTP 200，內容標記 `release=v1` |
+| 匿名 GET 一般 S3 REST 來源的同一既有物件 | HTTP 403，不能讀取正文 |
+| 已授權維運身分對來源發送簽名讀取 | 依其實際權限可讀；不是匿名公開測試 |
+| CloudFront `/about.html` 與 `/assets/app.v1.js` | HTTP 200，路徑及檔案內容符合產物 |
 
-### 4. 設定 S3 Bucket Policy
+例如以兩個沒有附加 AWS 憑證的普通 HTTPS GET 分別檢查 CloudFront URL 與 S3 REST URL，記下 HTTP 狀態以及首頁內容標記。第二條路徑是已知存在的物件，匿名讀取遭拒才符合本練習的公開入口限制。若來源存在但 CloudFront 取不到物件，檢查 OAC 簽署設定、bucket policy 的 SourceArn、物件鍵值和加密條件；若兩條匿名路徑都成功，則應停止發布並檢查封鎖公開存取與資源政策。授權角色的簽名請求屬於另一項驗收，不能混入匿名測試。
 
-在 S3 Bucket Policy 中，只允許 CloudFront 進行讀取。
+首版驗收後，如果新資產以 `/assets/app.v2.js` 發布，先上傳新檔案並確認可讀，再換成指向新資產的 HTML，暫時保留仍被舊 HTML 引用的舊檔案。若同名 HTML 可以等到快取到期，就不必發出新的 Invalidation；若必須在到期前立即刷新同一 URL，才讓受影響的路徑失效並等待完成。由此可見，S3 上傳成功、CloudFront 已更新，以及瀏覽器讀到新版是三個不同的檢查。參閱 [CloudFront 更新既有物件](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html) 與 [Invalidation 和版本化檔名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)。
 
-允許的操作是 `s3:GetObject`。
+## 常見誤解與故障排查
 
-對象範圍用 CloudFront Distribution 的 ARN 來限定。
+看到 HTTP 403 不應立即判斷檔案不存在，因為存取控制與物件鍵值都可能影響回應。看到 HTTP 200 也不代表使用者已讀到最新版，還需要比對內容標記或檔案雜湊。若前端空白，但首頁回傳成功，先檢查 HTML 引用的 JavaScript 或 CSS 路徑、回應狀態與內容，而不是一律執行全站失效。這樣的分層排查可區分建置、權限、來源與 CDN 快取問題。
 
-這樣就能讓其他路徑無法取得 S3 物件。
+採用靜態架構也不是保證永久免費。保留的物件、請求、傳輸、可能收費的失效請求以及其他啟用功能，都應依所選用的方案與目前費率評估。練習結束可只保留這份產物清單、設定表與預期驗收紀錄；若曾在核准的沙盒建立資源，依原先約定的範圍清理並確認，不要未經同意影響正式網站。
 
-### 5. 用 CloudFront URL 確認
+## 考試重點
 
-最後用 CloudFront 的網域確認網站。
+- S3 保存物件，CloudFront 負責傳遞；OAC 是 CloudFront 對私有 S3 來源的存取控制。
+- 一般 S3 REST 來源與 S3 網站端點的用途及限制不同。
+- 避免不必要的公開權限；匿名 GET 和簽名的維運請求須分開驗證。
+- 靜態輸出、路徑映射與快取更新是不同階段，各有預期結果。
 
-也要確認用 S3 的直接 URL 無法顯示。
+## 相關術語
 
-如果 S3 URL 還能顯示內容，請重新檢查 bucket policy 或 Public Access Block 的設定。
+- [Amazon S3](/zh/terms/s3)
+- [Amazon CloudFront](/zh/terms/cloudfront)
 
-## 考試會考的重點
+## 延伸閱讀
 
-Cloud Practitioner 會考到 S3、CloudFront、IAM、費用、責任共擔模型（Shared Responsibility Model）等相關內容。
+- [S3 與 CloudFront 靜態網站架構](/zh/architectures/static-site-s3-cloudfront)
+- [CloudFront CDN 入門與快取刷新](/zh/blog/cloudfront-beginner-cdn)
+- [用 S3 與 CloudFront OAC 安全傳遞的設計](/zh/blog/saa-s3-cloudfront-oac-design)
 
-SAA 則會考到靜態網站發布、快取、Origin 存取控制、HTTPS、自訂網域、可用性等。
+## 更正說明
 
-特別要記住的重點如下。
+### 2026-12-25
 
-| 重點 | 內容 |
-|---|---|
-| S3 | 物件儲存 |
-| CloudFront | CDN |
-| OAC | 從 CloudFront 到 S3 的安全存取控制 |
-| IAM | 權限管理 |
-| HTTPS | 透過 CloudFront 提供 |
-| 成本 | 不使用 EC2 因此容易壓低固定費用 |
+- 釐清 OAC 使用一般 S3 REST 來源，不適用 S3 網站端點；私有來源應拒絕直接的匿名存取，但不代表已授權維運身分一定無法簽名存取。原文的快取更新說法更正為依需求採用自然到期、版本化檔名，或需要在到期前更新同名 URL 時執行受影響路徑的 Invalidation。
 
-## 常見錯誤
-
-### 把 S3 設為公開存取
-
-這是學習過程中常見的錯誤。
-
-如果要使用 CloudFront，就不要直接公開 S3。
-
-### 忘記處理 CloudFront 的快取
-
-即使更新了檔案，CloudFront 上有時還會留有舊的快取。
-
-這時候要執行 Invalidation。
-
-不過每次都把所有路徑都失效化的話，會增加維運上的浪費。
-
-### 圖片檔案過大
-
-圖片太大會影響 S3 的儲存量與 CloudFront 的傳輸量。
-
-初期 MVP 階段，建議採取控制圖片張數與大小的方針比較安全。
-
-## 總結
-
-S3 + CloudFront 是在 AWS 上公開靜態網站的基本架構。
-
-重點是不直接公開 S3，而是使用 CloudFront OAC，把存取限定在經由 CloudFront 的路徑。
-
-理解這個架構之後，不只是 Cloud Practitioner 的服務理解，也能銜接到 SAA 會考的發布、安全性、成本最佳化的思考方式。
+依據：[S3 來源 OAC 設定](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)／[S3 封鎖公開存取](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)／[更新既有物件](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html)／[Invalidation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html)。

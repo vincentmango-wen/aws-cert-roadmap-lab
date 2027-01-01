@@ -1,0 +1,5879 @@
+[
+  {
+    "questionId": "dva-001",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "一個包裹運費試算服務提供 HTTPS 端點。使用者送出包裹尺寸後，必須在同一個 HTTP 回應中看到實際計算結果，運算由 Lambda 負責。應如何整合？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "透過 EventBridge Scheduler 預約運算。"
+      },
+      {
+        "choiceId": "B",
+        "text": "設定 API Gateway 的 Lambda 代理整合。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將每筆請求送入 SQS 佇列。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將每筆請求發布至 SNS 主題。"
+      }
+    ],
+    "explanation": "API Gateway 的 Lambda 代理整合可在收到請求時呼叫函數，並將符合指定格式的函數回應傳回客戶端，無須等待非同步佇列中的工作。",
+    "choiceExplanations": {
+      "A": "排程叫用不會完成目前尚在等待的客戶端請求。",
+      "B": "API Gateway 可將符合格式的函數回應直接傳回請求端。",
+      "C": "佇列受理請求不代表能在同一回應中取得函數結果。",
+      "D": "發布回應只代表訊息已受理，並非後續的計算結果。"
+    },
+    "practicalNote": "應在設定的請求逾時前完成運算，測試正確與錯誤尺寸，並由處理常式回傳明確的 HTTP 狀態碼。\n\n在測試環境分別送出有效包裹估價和無效地址的請求，確認成功及輸入錯誤時的狀態碼、回應標頭、本文皆符合用戶端契約，並檢查能否正確解析回應內容。再模擬整合後端逾時或處理失敗，確認畫面不會把尚未完成的估價顯示為成功。這樣可以區別函數執行結果與 HTTP 介面的實際行為。若前端需顯示處理中的狀態，也應先確認 API 契約定義該狀態，避免將非同步流程與即時結果混為一談。",
+    "officialDocs": [
+      {
+        "label": "API Gateway 中的 Lambda 代理整合 - Amazon API Gateway",
+        "url": "https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-002",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "Lambda 應用程式部署套件會讀取函數設定的非敏感功能開關。測試人員修改未發布函數的環境變數，但透過正式環境別名的請求仍使用舊值。哪個說明正確？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只有替換執行角色才會套用新的設定。"
+      },
+      {
+        "choiceId": "B",
+        "text": "正式別名改指其他版本前，已發布版本仍保留原設定。"
+      },
+      {
+        "choiceId": "C",
+        "text": "修改 Lambda 環境變數必須變更應用程式套件內容。"
+      },
+      {
+        "choiceId": "D",
+        "text": "別名會自動讀取未發布函數的環境變數。"
+      }
+    ],
+    "explanation": "已發布的 Lambda 版本會保留其環境變數設定。變更未發布函數不會變更既有已發布版本；驗證後需發布新版本並更新別名。",
+    "choiceExplanations": {
+      "A": "發布更新的設定不需要替換原本執行角色。",
+      "B": "環境變數的設定會在發布版本時鎖定。",
+      "C": "可以在不重新建置套件的情況下修改函數設定。",
+      "D": "別名參照已設定版本，而不是可編輯的未發布設定。"
+    },
+    "practicalNote": "把設定更新視為發布流程的一部分，確認別名所指向的版本。一般部署設定中不應直接保存明文機密資料。\n\n例如發布功能開關為 false 的版本，再僅修改未發布函數的設定為 true。使用合成輸入分別叫用兩個版本參照，確認舊別名在切換前仍維持 false。新版本驗證預期行為後才切換別名，並記錄之前版本參照供日後回復。這可避免在調整設定時無意間把尚未驗收的功能啟用於正式環境。驗收記錄可同時列出別名、實際版本及功能開關值，讓設定差異在部署前便可核對。",
+    "officialDocs": [
+      {
+        "label": "使用 Lambda 環境變數 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/configuration-envvars.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-003",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "倉儲系統已將每筆庫存更新發布一次至 SNS，但請款和補貨工作程式會競爭同一個已訂閱的 SQS 佇列訊息，造成其中一個服務遺漏更新。兩者都需要獨立保留的副本。應採取哪兩個變更？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將原共用佇列的可見性逾時設為零。"
+      },
+      {
+        "choiceId": "B",
+        "text": "新增一個 SQS 佇列並訂閱現有 SNS 主題。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將請款及補貨工作程式設定為接收各自佇列的訊息。"
+      },
+      {
+        "choiceId": "D",
+        "text": "維持原本共用佇列並讓兩個工作程式長輪詢。"
+      },
+      {
+        "choiceId": "E",
+        "text": "讓兩個工作程式將收到的訊息從兩個佇列都刪除。"
+      }
+    ],
+    "explanation": "讓每個服務各有一個 SQS 佇列訂閱現有 SNS 主題，並讓每個工作程式只處理自己的佇列。每次發布可傳遞獨立的訊息副本至兩個佇列。",
+    "choiceExplanations": {
+      "A": "同時可見不是每個服務持久保存訊息的機制。",
+      "B": "兩個訂閱可讓各佇列分別收到自己的訊息副本。",
+      "C": "各接收端可以獨立處理並刪除自己的工作訊息。",
+      "D": "工作程式仍競爭同一份副本而非分別取得副本。",
+      "E": "其中一個工作程式可能誤刪另一個尚未處理的副本。"
+    },
+    "practicalNote": "維持訂閱與佇列政策限於相關主題。各服務僅刪除自己已處理的訊息，並安全處理重複傳遞。\n\n暫停補貨工作程式後只發布一筆合成庫存事件 E-001。確認請款工作程式能獨立處理並刪除自己的訊息，而補貨佇列仍保留另一份尚未處理的副本。恢復補貨工作程式後驗證處理結果及重複傳遞行為，並確認事件產生端不因任一工作程式停止而無法受理新事件。測試時可記錄兩個下游的獨立處理結果，不能只查看 SNS 發布成功數便認定每個服務都已完成。",
+    "officialDocs": [
+      {
+        "label": "將 Amazon SNS 通知分散至 Amazon SQS 佇列以進行非同步處理 - Amazon Simple Notification Service",
+        "url": "https://docs.aws.amazon.com/zh_tw/sns/latest/dg/sns-sqs-as-subscriber.html"
+      }
+    ],
+    "relatedServices": [
+      "sns",
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sns",
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "sns-vs-sqs-vs-eventbridge"
+    ],
+    "tags": [
+      "sns",
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "questionId": "dva-004",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "一個對帳工作透過 AWS SDK 列出 S3 通用儲存貯體內的所有發票物件金鑰。首次 ListObjectsV2 回應顯示結果已截斷，但工作不得漏掉後續物件。開發人員應實作哪種處理？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "對儲存貯體呼叫 GetObject 取得下一頁。"
+      },
+      {
+        "choiceId": "B",
+        "text": "不帶接續權杖重複呼叫 ListObjectsV2。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用 NextContinuationToken 直到 IsTruncated 為 false。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將 MaxKeys 提高到一百萬以上並一次列出。"
+      }
+    ],
+    "explanation": "每次回應被截斷時，將回傳的接續權杖用於下一次 ListObjectsV2 請求，直到沒有後續結果。也可以使用 SDK 提供的分頁工具。",
+    "choiceExplanations": {
+      "A": "GetObject 讀取指定的物件，不會列出下一頁清單。",
+      "B": "重複原請求會重新列出清單開頭，而不是接續結果。",
+      "C": "API 回傳的不透明權杖會指示從何處取得下一頁。",
+      "D": "此 API 每次請求最多回傳 1000 個物件金鑰。"
+    },
+    "practicalNote": "大量物件應逐頁處理，避免將全部金鑰留在記憶體，並處理服務或解析錯誤，不能假定 HTTP 成功回應中的 XML 一定有效。\n\n建立數量超過清單分頁大小的合成物件，使用回傳的接續權杖逐頁讀到完成，比較取得總數與實際準備數量。另測試空清單和讀取途中重試，確認程式不會將第一頁誤判為全部資料已取得。以每頁處理的方式亦可控制記憶體使用量，必要時保存具明確語意的繼續處理狀態。接續權杖應視為不透明資訊，不自行假定它就是上一筆物件鍵，也不應以鍵名稱排序推測下一頁。",
+    "officialDocs": [
+      {
+        "label": "ListObjectsV2 - Amazon S3（英文）",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-005",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "DynamoDB 庫存資料表使用 productId 作為分割區索引鍵。新的報表需查詢特定類別的商品並依 updatedAt 排序，這兩個欄位目前都不是索引鍵，且不得掃描整張表。應新增什麼？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立以 category 與 updatedAt 為索引鍵的全域次要索引。"
+      },
+      {
+        "choiceId": "B",
+        "text": "執行帶有類別篩選條件的 Scan。"
+      },
+      {
+        "choiceId": "C",
+        "text": "新增存放更新時間的 TTL 屬性。"
+      },
+      {
+        "choiceId": "D",
+        "text": "建立以 category 與 updatedAt 為索引鍵的本機次要索引。"
+      }
+    ],
+    "explanation": "全域次要索引可將 category 定為分割區索引鍵，updatedAt 定為排序索引鍵。對索引執行 Query 即可查詢指定類別的排序結果，GSI 支援最終一致性讀取。",
+    "choiceExplanations": {
+      "A": "GSI 可以使用與基礎資料表不同的分割區與排序索引鍵。",
+      "B": "掃描後的篩選不會避免讀取資料表中的項目。",
+      "C": "TTL 用來處理項目到期刪除，而非增進查詢效率。",
+      "D": "LSI 必須採用與基礎資料表相同的分割區索引鍵。"
+    },
+    "practicalNote": "僅投影報表必要欄位，並評估類別基數以避免流量集中。GSI 不支援強一致性讀取。\n\n註冊兩個類別且更新時間不同的合成商品，查詢其中一個類別及特定時間範圍，核對是否只取得預期商品。量測對索引的寫入成本及更新反映延遲。如果各類別的項目量分布十分不均，另外確認存取分布，避免認為增加索引便能改善所有效能問題。應將索引查詢結果與主要資料更新需求分開考量。另須確認查詢使用索引鍵條件，而非掃描後才套用條件，並檢查讀取容量消耗的實際差異。",
+    "officialDocs": [
+      {
+        "label": "在 DynamoDB 中使用全域次要索引 - Amazon DynamoDB",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/GSI.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-006",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "一個 Lambda 應用程式需連線至相同帳戶與區域中僅能私下存取的 RDS 資料庫。函數尚未設定客戶 VPC，資料庫網路規則限制只有核准的客戶端才能連線。哪項設定符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將 RDS 資料庫設為可公開存取。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只為執行角色新增 RDS API 權限。"
+      },
+      {
+        "choiceId": "C",
+        "text": "單獨將網際網路閘道連接至 Lambda。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將 Lambda 連入 VPC 並允許安全群組之間的連線。"
+      }
+    ],
+    "explanation": "將函數連接至資料庫 VPC 中適合的子網路，允許 Lambda 安全群組連入資料庫連接埠，並提供 Lambda 管理網路介面的相關權限。",
+    "choiceExplanations": {
+      "A": "會建立公開存取路徑，違反僅限私有存取的需求。",
+      "B": "控制平面的操作權限不會建立資料庫網路連線。",
+      "C": "網際網路閘道無法取代 VPC 與安全群組設定。",
+      "D": "可建立私有網路路徑並允許資料庫連線。"
+    },
+    "practicalNote": "選擇具有足夠 IP 位址的子網路，為執行角色設定網路介面操作權限。若需存取網際網路，則須另外設定對外路徑。\n\n從測試函數解析資料庫主機名稱並嘗試連線至指定資料庫連接埠，確認資料庫安全群組允許函數安全群組的流量，不接受無關來源。應分別檢查無法建立網路連線，以及連線建立後資料庫身分驗證失敗這兩種不同的錯誤，以免只增加權限或開放更多來源仍無法解決實際問題。比較核對結果時應記錄連線目的與錯誤分類，避免每遇到驗證錯誤就先增加公開的網路路由。",
+    "officialDocs": [
+      {
+        "label": "讓 Lambda 事件函數存取 Amazon VPC 中的資源 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/configuration-vpc.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "rds",
+      "vpc"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "rds",
+      "vpc"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "rds",
+      "vpc",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-007",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "Lambda 取用端讀取 SQS 標準佇列的批次，並為每筆訂單向 DynamoDB 寫入不可變更的收據。部分紀錄偶爾失敗，但其他紀錄成功。團隊必須只重試失敗項目，且任何重複傳遞都不得重複寫入成功收據。哪兩項措施可搭配使用？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "啟用 ReportBatchItemFailures 並回傳失敗紀錄識別碼。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只要一筆紀錄失敗就擲出例外。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在處理紀錄前刪除佇列中每個訊息。"
+      },
+      {
+        "choiceId": "D",
+        "text": "每次嘗試都以隨機方式產生收據 ID。"
+      },
+      {
+        "choiceId": "E",
+        "text": "以唯一訂單 ID 為索引鍵執行條件式 PutItem。"
+      }
+    ],
+    "explanation": "啟用部分批次回應，回傳失敗訊息識別碼。再以訂單 ID 為索引鍵使用條件式寫入，即使標準佇列再次傳遞相同訊息，也能防止覆寫既有收據。",
+    "choiceExplanations": {
+      "A": "部分失敗時可避免將成功紀錄一起列入重試。",
+      "B": "整個批次會被視為失敗，成功的紀錄也會被重試。",
+      "C": "若處理失敗，可能永久遺失尚未成功的工作。",
+      "D": "每次重試會建立不同項目，無法達到去除重複的目的。",
+      "E": "條件能拒絕相同收據的重複寫入，且避免覆寫。"
+    },
+    "practicalNote": "測試成功與失敗混合的批次，以及相同業務 ID 的重複訊息。若已有相同的收據，應視為成功，而不是可重試的通訊錯誤。\n\n建立三筆合成訊息批次，包含一筆處理失敗及一筆已有業務識別碼的重複訊息。檢查回傳的失敗識別碼及儲存記錄，再重送失敗和重複訊息，核對已成功的業務結果不會再次寫入。應分開驗證回報批次內失敗項目的機制，以及業務層級防止重複處理的冪等性。批次回應的失敗識別碼須使用訊息識別碼，不能誤用業務訂單識別碼而使事件來源無法辨識。",
+    "officialDocs": [
+      {
+        "label": "在 Lambda 中處理 SQS 事件來源的錯誤 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/services-sqs-errorhandling.html"
+      },
+      {
+        "label": "DynamoDB 條件表達式 CLI 範例 - Amazon DynamoDB",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "sqs",
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "sqs",
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "sqs",
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-008",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "商品編輯應用程式在單一區域 DynamoDB 資料表更新價格。確認端點向 GSI 送出強式一致性 Query 卻遭 DynamoDB 拒絕，但已經取得基礎資料表的完整主索引鍵。應如何修正失敗請求且不放寬立即讀取已寫入資料的要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "改成對 GSI 執行 Scan 而非 Query。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在 GSI Query 移除 ConsistentRead 並回傳第一筆結果。"
+      },
+      {
+        "choiceId": "C",
+        "text": "針對同一 GSI 以啟用 ConsistentRead 的 Query 重試。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用完整主索引鍵對基礎資料表執行強式一致性 GetItem。"
+      }
+    ],
+    "explanation": "對基礎資料表執行啟用 ConsistentRead 的 GetItem。GSI 不支援強式一致性，但基礎資料表的強式一致性讀取能反映之前成功的寫入。",
+    "choiceExplanations": {
+      "A": "變更讀取操作不會啟用 GSI 的強式一致性。",
+      "B": "最終一致性的 GSI 仍可能傳回舊資料。",
+      "C": "GSI 不支援強式一致性讀取因此該請求會失敗。",
+      "D": "基礎資料表提供所需一致性及依完整鍵直接讀取。"
+    },
+    "practicalNote": "可接受最終一致性的搜尋保留 GSI，確認端點應改用獨立的單筆讀取方式。在寫入成功後分別測試兩種操作。\n\n合成項目 P-001 更新成功後，分別以基礎主索引鍵單筆讀取以及使用 GSI Query。依各 API 官方的一致性保證來比對結果，不可因某次 GSI 恰好立即更新就認定具備強式一致性。亦應記錄失敗訊息並定義確認端點需要替代讀取路徑時的行為，避免錯誤顯示舊價格。確認端點不應在基礎資料表讀取失敗時默默回傳 GSI 舊值，應保留符合商業需求的失敗狀態。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB 讀取一致性 - Amazon DynamoDB",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-009",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "Lambda 函數需要讀取特定 S3 前綴的資料以產生月報。開發人員需授權這些 SDK 請求，但不得在程式碼或函數設定中儲存長期存取金鑰。應採用哪一種機制？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用開發人員的主控台工作階段權杖。"
+      },
+      {
+        "choiceId": "B",
+        "text": "建立 IAM 存取金鑰並寫入程式碼。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只設定函數的資源型叫用政策。"
+      },
+      {
+        "choiceId": "D",
+        "text": "指派採取最小權限的 Lambda 執行角色。"
+      }
+    ],
+    "explanation": "指派信任 Lambda 的 IAM 執行角色，並授予必要的最小 S3 讀取權限。Lambda 會擔任該角色，提供暫時憑證供執行階段使用。",
+    "choiceExplanations": {
+      "A": "個人的主控台工作階段並非適當的工作負載執行憑證。",
+      "B": "會將長期存取憑證寫入程式碼，違反需求。",
+      "C": "函數叫用權限不會授予函數向 S3 發出的 API 操作權限。",
+      "D": "Lambda 會擔任執行角色並提供暫時憑證。"
+    },
+    "practicalNote": "將政策限定於相關物件資源與操作。若需列出物件，也應另外授予必要的儲存貯體層級權限，而非廣泛讀取權限。\n\n使用只允許讀取某個合成物件前綴的測試角色，確認函數能讀取允許的物件，而無關前綴的請求遭到拒絕。另核對應用程式部署套件未內含固定存取金鑰，只使用執行環境取得的憑證便能正常操作。錯誤時應檢查資源及操作範圍，不應為排錯而廣泛加入不必要的權限。測試還須能區分函數執行角色本身的許可與資源端其他政策，避免將所有錯誤歸因於 IAM 金鑰。",
+    "officialDocs": [
+      {
+        "label": "使用 執行角色定義 Lambda 事件函數許可 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/lambda-intro-execution-role.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "iam",
+      "s3"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "iam",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "lambda",
+      "iam",
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-010",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "帳戶 A 的應用程式角色需要暫時讀取帳戶 B 所擁有的 S3 儲存貯體部署成品。開發人員打算擔任帳戶 B 的角色，且沒有適用的明確拒絕。哪項政策配置可以授權擔任角色與讀取成品？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "允許來源擔任受信任且具有有限 S3 讀取權限的目的地角色。"
+      },
+      {
+        "choiceId": "B",
+        "text": "授予目的地角色讀取權限，但不信任來源。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只授予兩個角色 S3 讀取權限。"
+      },
+      {
+        "choiceId": "D",
+        "text": "授予來源 AssumeRole 權限，但不更新目的地信任。"
+      }
+    ],
+    "explanation": "目的地 B 的角色必須信任來源主體，帳戶 A 的角色需具有擔任該角色的權限。目的地角色也需要指定 S3 物件的讀取權限。",
+    "choiceExplanations": {
+      "A": "信任與擔任權限授權角色切換，目的地角色權限控制 S3 存取。",
+      "B": "呼叫者仍無法擔任未信任來源的目的地角色。",
+      "C": "S3 讀取權限不會建立角色信任或擔任角色所需的權限。",
+      "D": "僅有來源端的權限無法授權跨帳戶擔任角色。"
+    },
+    "practicalNote": "限制信任的主體，以及 A 端 sts:AssumeRole 可操作的角色資源。B 端只授權必要的成品前綴，避免使用萬用字元主體。\n\n準備兩個測試帳戶及無害的合成產物，確認只有指定呼叫端能承擔資源所在帳戶的角色，其他呼叫端會被拒絕。角色承擔成功後，另驗證允許的產物可讀取、超出操作範圍的請求遭拒絕。應區分信任政策決定的角色承擔關係與角色權限決定的實際資源存取能力。應確認測試角色的暫時憑證失效後不可繼續存取，並確保不會將憑證內容寫入驗證紀錄。",
+    "officialDocs": [
+      {
+        "label": "IAM 教學課程：使用 IAM 角色在 AWS 帳戶之間委派存取權 - AWS Identity and Access Management",
+        "url": "https://docs.aws.amazon.com/zh_tw/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam",
+      "s3"
+    ],
+    "relatedComparisons": [
+      "iam-user-vs-role-vs-policy"
+    ],
+    "tags": [
+      "iam",
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-011",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "私有 S3 儲存貯體接收瀏覽器用戶端上傳的 PDF。後端驗證使用者身分並指定物件金鑰及 application/pdf 內容類型，需在不發放 AWS 憑證且不公開儲存貯體下，授權直接上傳。應如何做？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "改為回傳 GET 預先簽章 URL。"
+      },
+      {
+        "choiceId": "B",
+        "text": "回傳儲存貯體的 S3 網站端點。"
+      },
+      {
+        "choiceId": "C",
+        "text": "回傳限定範圍的 PUT 預先簽章 URL。"
+      },
+      {
+        "choiceId": "D",
+        "text": "上傳期間設為可公開寫入的儲存貯體。"
+      }
+    ],
+    "explanation": "以指定的物件金鑰與要求的內容類型簽署 PUT 預先簽章 URL。瀏覽器使用該 URL 傳送相符的標頭與內容，不必取得可重複使用的 AWS 憑證。",
+    "choiceExplanations": {
+      "A": "針對 GET 簽署的 URL 無法授權 PUT。",
+      "B": "網站端點不會授予私有物件的上傳權限。",
+      "C": "URL 授權對指定物件執行已簽章的操作。",
+      "D": "會開放超出已認證使用者與指定金鑰的存取範圍。"
+    },
+    "practicalNote": "由伺服器決定物件金鑰與較短的到期時間，避免將具有存取權限的 URL 記入日誌。內容類型並不等同已驗證實際檔案格式。\n\n針對合成索引鍵 test/a.pdf 與指定 Content-Type 產生短效 URL，確認正確的 PUT 上傳能成功，更改索引鍵或已簽署標頭時則會失敗。另測試 URL 逾期，避免將完整預先簽署 URL 寫進日誌。應在應用程式端限定驗證上傳結果的範圍，且不應因方便測試而將私有物件改成公開。上傳驗收時除了檢查 HTTP 回應，亦可讀回允許範圍內物件的中繼資料，確認標頭符合預期。",
+    "officialDocs": [
+      {
+        "label": "使用預先簽章的 URL 上傳物件 - Amazon Simple Storage Service",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonS3/latest/userguide/PresignedUrlUploadObject.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-012",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "使用 RDS 的 Lambda 應用程式已有 Secrets Manager 資料庫機密且啟用支援的輪換功能。輪換成功後重複使用的執行環境卻嘗試用快取的舊密碼連線。哪項變更能讓應用程式不必重新部署便可繼續使用輪換後的憑證？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將舊密碼複製到新的部署套件。"
+      },
+      {
+        "choiceId": "B",
+        "text": "每次輪換後只調整 Lambda 記憶體配置。"
+      },
+      {
+        "choiceId": "C",
+        "text": "刷新快取的機密值並以目前憑證重新連線。"
+      },
+      {
+        "choiceId": "D",
+        "text": "停用輪換及永久保留快取中的舊密碼。"
+      }
+    ],
+    "explanation": "快取到期或驗證顯示憑證已過時時重新取得目前的機密值，並使用更新後的值建立新連線。維持受管輪換啟用。",
+    "choiceExplanations": {
+      "A": "重新封裝舊憑證不能取得輪換後的機密值。",
+      "B": "記憶體配置不會更新快取的資料庫憑證值。",
+      "C": "應用程式可以在不用重新部署時取得輪換後目前的值。",
+      "D": "保留原始憑證違反了所需的憑證輪換要求。"
+    },
+    "practicalNote": "採用具適當權限及有限次數的快取更新策略。區別舊憑證與一般網路錯誤，不要將機密值記錄到日誌。\n\n在受控資料庫輪換測試中，保留合成應用程式快取的舊憑證後輪換測試機密。確認舊密碼驗證失敗時能執行適當更新，新連線不必重新部署便能成功。過程不記錄機密值，且需測試網路錯誤等其他原因不會造成無限更新機密。如此可獨立驗證機密輪換、取得及使用三個環節。應另確認輪換程序能更新資料庫真正的密碼，而非只更新機密儲存值卻未更新目標系統。",
+    "officialDocs": [
+      {
+        "label": "輪換 AWS Secrets Manager 秘密 - AWS Secrets Manager",
+        "url": "https://docs.aws.amazon.com/zh_tw/secretsmanager/latest/userguide/rotating-secrets.html"
+      },
+      {
+        "label": "在 Lambda 函式中使用 Secrets Manager 秘密 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/with-secrets-manager.html"
+      }
+    ],
+    "relatedServices": [
+      "secrets-manager",
+      "rds",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "secrets-manager",
+      "rds",
+      "lambda"
+    ],
+    "relatedComparisons": [
+      "secrets-manager-vs-parameter-store"
+    ],
+    "tags": [
+      "secrets-manager",
+      "rds",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-013",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "客戶支援應用程式將自由輸入的訊息送往 Bedrock 基礎模型。團隊需避免偵測到的電子郵件地址進入模型，且仍能處理不含敏感資訊的一般請求。開發人員應設定哪個控制？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為輸入的敏感資訊篩選條件設定匿名化。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只以 IP 限制 Bedrock 服務端點的存取。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只設定應用程式日誌群組的靜態加密。"
+      },
+      {
+        "choiceId": "D",
+        "text": "提高模型的 temperature 以隱藏聯絡資訊。"
+      }
+    ],
+    "explanation": "針對輸入設定敏感資訊篩選條件，對電子郵件地址選擇適當的阻擋或匿名化行為，依需求在叫用模型前評估，或於模型叫用時套用防護機制。",
+    "choiceExplanations": {
+      "A": "可在模型處理前對偵測出的電子郵件地址進行匿名化。",
+      "B": "網路存取控制不會偵測提示中的電子郵件地址。",
+      "C": "日誌加密不會移除送往模型的輸入內容中的識別資訊。",
+      "D": "抽樣設定無法提供可靠的個人資訊防護機制。"
+    },
+    "practicalNote": "同時測試含個人資訊及一般內容的輸入。篩選條件不保證偵測所有個人識別資訊，仍應搭配資料最小化與存取控制。\n\n使用虛構電子郵件地址和普通訊息進行輸入防護測試，核對命中過濾條件時在叫用模型前完成阻擋或匿名化，非敏感請求則正常處理。不得假定任何機密資料都會被完全偵測，因此仍應搭配權限限制和資料最小化。測試記錄不應直接包含原本的機密資訊。處理未命中的情況也需明確定義，並確認原始輸入在不必要的除錯記錄中不會再次出現。",
+    "officialDocs": [
+      {
+        "label": "使用敏感資訊篩選條件從對話中移除 PII - Amazon Bedrock",
+        "url": "https://docs.aws.amazon.com/zh_tw/bedrock/latest/userguide/guardrails-sensitive-filters.html"
+      }
+    ],
+    "relatedServices": [
+      "bedrock"
+    ],
+    "relatedTerms": [
+      "bedrock"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "bedrock",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-014",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "hard",
+    "question": "應用程式以對稱 KMS 金鑰及加密內容 tenant=blue 加密中繼資料。blue 角色必須受限於只能解密該租戶的加密內容。開發人員發現解密請求未附加內容且另一租戶的資料有時會傳到工作程式。哪兩項保護能正確因應？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在解密請求提供確切相符的租戶加密內容。"
+      },
+      {
+        "choiceId": "B",
+        "text": "允許所有加密內容的解密後只篩選顯示資料。"
+      },
+      {
+        "choiceId": "C",
+        "text": "省略加密內容並只依賴金鑰 ARN。"
+      },
+      {
+        "choiceId": "D",
+        "text": "為角色設定 kms:EncryptionContext:tenant 的權限條件。"
+      },
+      {
+        "choiceId": "E",
+        "text": "將租戶識別碼用作機密金鑰材料。"
+      }
+    ],
+    "explanation": "在解密請求提供加密時完全相同的非敏感加密內容，並使用 IAM 條件限制角色有效 KMS Decrypt 權限只能用自己的租戶內容。加密內容與密文綁定。",
+    "choiceExplanations": {
+      "A": "KMS 需要相同且區分大小寫的加密內容才能解密。",
+      "B": "顯示篩選無法強制執行租戶範圍的 KMS 權限。",
+      "C": "密文在加密時包含需要在解密之際相符的加密內容。",
+      "D": "政策條件能限制可使用的加密內容值。",
+      "E": "加密內容屬於非敏感驗證資料而非金鑰材料。"
+    },
+    "practicalNote": "測試相符的加密內容會成功，省略或修改會失敗，未授權租戶內容遭拒絕。加密內容不是機密且有可能顯示在日誌。\n\n以 blue 與 green 加密內容分別加密兩筆獨立合成記錄，驗證相符內容的解密只有獲授權角色會成功，省略或變更內容時不能得到原本明文。分開記錄授權條件與密文綁定檢查的失敗，並避免將機密或個人資料儲存在加密內容本身。此測試可確認跨租戶資料不會僅依賴顯示層篩選來保護。另外確認政策中沒有其他更廣泛解密允許，且拒絕測試不會在應用程式端把錯誤忽略成成功。",
+    "officialDocs": [
+      {
+        "label": "加密內容 - AWS Key Management Service",
+        "url": "https://docs.aws.amazon.com/zh_tw/kms/latest/developerguide/encrypt_context.html"
+      }
+    ],
+    "relatedServices": [
+      "kms",
+      "iam"
+    ],
+    "relatedTerms": [
+      "kms",
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "iam",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-015",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "開發人員已在工作站建立 Docker 映像檔，需存入現有的 AWS 私有容器登錄檔，讓獨立部署系統之後依標籤取得指定版本。下列哪個操作符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "不推送映像檔，只註冊 ECS 任務定義。"
+      },
+      {
+        "choiceId": "B",
+        "text": "從本機映像檔路徑建立 Lambda 函數。"
+      },
+      {
+        "choiceId": "C",
+        "text": "不標記映像檔，直接啟動本機 Docker 容器。"
+      },
+      {
+        "choiceId": "D",
+        "text": "驗證 ECR 並標記映像檔後推送。"
+      }
+    ],
+    "explanation": "使用有效授權權杖讓 Docker 驗證 ECR 登錄檔，再依儲存庫 URI 標記映像檔並推送。ECR 負責儲存成品，由其他運算服務執行映像檔。",
+    "choiceExplanations": {
+      "A": "註冊部署定義不會上傳本機建立的成品。",
+      "B": "指定本機路徑不會把映像檔上傳至登錄檔。",
+      "C": "只在本機啟動容器並不會發布映像檔至 ECR。",
+      "D": "這能將容器映像檔儲存在私有登錄檔。"
+    },
+    "practicalNote": "發布時應採用唯一版本標籤或摘要。推送主體需具備對應 ECR 儲存庫的操作權限，不需要通用管理員權限。\n\n使用有唯一測試標籤的可拋棄映像，驗證登入正確的登錄端點後推送成功，核對映像摘要值與標籤。另確認獨立的部署身分能從允許的儲存庫提取映像，不需要給予整個登錄的寫入權限。推送成功只代表映像已保存，並不等於執行中的容器已經更新。亦應確認推送的是預期帳戶與區域的儲存庫，避免相同儲存庫名稱造成測試產物被傳到其他環境。",
+    "officialDocs": [
+      {
+        "label": "將 Docker 映像推送至 Amazon ECR 私有儲存庫 - Amazon ECR",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonECR/latest/userguide/docker-push-ecr-image.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr"
+    ],
+    "relatedTerms": [
+      "ecr"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecr",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-016",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "Lambda 服務新增結帳功能，需在測試環境與正式環境各自啟用。兩個環境必須使用完全相同的部署套件，設定變更也需與程式碼建置分開發布。團隊應採用哪個方案？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為各功能旗標值建立不同的 ECR 映像標籤。"
+      },
+      {
+        "choiceId": "B",
+        "text": "為所有環境增加 Lambda 的逾時設定。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在各 Lambda ZIP 檔案寫入不同的功能旗標。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 AppConfig 功能旗標設定描述檔及環境。"
+      }
+    ],
+    "explanation": "在 AWS AppConfig 定義功能旗標，向兩個環境部署不同設定，並讓應用程式取得已部署的設定值。即可將旗標變更與部署成品建置分開。",
+    "choiceExplanations": {
+      "A": "映像檔標籤本身不會修改正在執行的功能旗標。",
+      "B": "逾時控制執行時間，不會修改應用程式功能設定。",
+      "C": "無法符合兩個環境重複使用同一成品的條件。",
+      "D": "可為各個環境獨立部署對應的功能設定值。"
+    },
+    "practicalNote": "利用設定驗證與適當的逐步部署策略，在部署設定前，應分別測試功能旗標啟用及停用時的應用程式行為。\n\n將包含允許值的合成功能開關部署至測試環境，再嘗試含不合法值的設定，確認驗證能阻止部署。比較各環境設定，確認只在一個環境進行逐步變更不會無意改變其他環境。應用程式亦應定義收到無效值或無法取得目前設定時的安全預設行為。必要時使用已核准的回復程序恢復之前有效的配置，並確認配置回復不必改變 Lambda 套件本身。",
+    "officialDocs": [
+      {
+        "label": "在 中建立功能標記組態描述檔 AWS AppConfig - AWS AppConfig",
+        "url": "https://docs.aws.amazon.com/zh_tw/appconfig/latest/userguide/appconfig-creating-configuration-and-profile-feature-flags.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-017",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "開發人員維護一個在 AWS SAM 範本中定義的 Lambda 價格換算處理常式。部署至測試帳戶之前，需以代表性 JSON 事件在本機執行該函數並確認回傳內容。應採用哪種方式？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在 AWS 測試帳戶建立 EventBridge 規則。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只執行 CloudFormation validate-template。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在正式環境執行 sam deploy 並檢查堆疊輸出。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以代表性事件檔執行 sam local invoke。"
+      }
+    ],
+    "explanation": "使用 sam local invoke，指定函數邏輯 ID 及 JSON 事件檔。SAM 會在本機容器叫用函數，讓開發人員在部署雲端前確認處理常式行為。",
+    "choiceExplanations": {
+      "A": "規則會叫用 AWS 資源，並未執行本機的處理常式。",
+      "B": "範本驗證不會執行函數程式碼並取得回傳內容。",
+      "C": "這是部署資源的操作，並未在本機執行處理常式。",
+      "D": "SAM 可依傳入事件在本機叫用指定函數。"
+    },
+    "practicalNote": "若僅驗證本機處理常式，應模擬外部服務呼叫。本機叫用成功不能證明部署後的 IAM 權限或實際整合皆能運作。\n\n使用有效合成輸入和不合法的事件在本機叫用函數，比較預期的 JSON 回應及記錄的錯誤。相依服務以受控測試替代，避免使用真實資料與不必要的存取權限。本機執行無法確認 AWS 權限或部署後的事件連接，因此還需在已獲核准的環境獨立完成整合測試。測試應保留相同的輸入樣本與預期結果，以便在部署後重新驗證，不必依賴人工記住測試行為。",
+    "officialDocs": [
+      {
+        "label": "使用 進行測試的簡介 sam local invoke - AWS Serverless Application Model",
+        "url": "https://docs.aws.amazon.com/zh_tw/serverless-application-model/latest/developerguide/using-sam-cli-local-invoke.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-018",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "多個採用 ZIP 部署方式的 Lambda 函數使用相同的大型影像處理函式庫。函數的執行階段與架構相容，且函式庫變更需與應用程式碼獨立管理版本。哪種套件機制可減少重複的相依項目？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為通用函式庫建立具有版本的 Lambda layer。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將二進位函式庫套件存放於環境變數。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將函數別名當成共用的相依套件。"
+      },
+      {
+        "choiceId": "D",
+        "text": "把函式庫指定為處理常式的名稱。"
+      }
+    ],
+    "explanation": "將函式庫封裝於相容的 Lambda layer 並發布，讓各函數都使用相同且明確的 layer 版本。應用程式成品可保持分離，共用相依項目也能獨立管理版本。",
+    "choiceExplanations": {
+      "A": "相容的函數可以使用相同的外部相依函式庫。",
+      "B": "環境變數是設定字串，並非仰賴的函式庫壓縮檔。",
+      "C": "函數別名會指向函數版本，而不是函式庫套件。",
+      "D": "處理常式名稱只識別執行入口，不會封裝相依性。"
+    },
+    "practicalNote": "確認執行階段與架構的相容性及套件大小限制。發布新的 layer 版本不會自動修改仍指向舊版本的函數。\n\n發布包含已知相容相依程式庫的測試層版本，明確將該版本掛至兩個合成函數，驗證兩者都能正常匯入。再發布測試層下一個版本，核對各函數在參照尚未更新前不會自行改變依賴版本。亦應保留先前版本資訊供回復，確保共享套件變更的影響範圍能逐一驗證。如果相依程式庫有原生執行檔，還需檢查目標執行環境及 CPU 架構相容性，才能正確載入。",
+    "officialDocs": [
+      {
+        "label": "使用 layer 管理 Lambda 事件函數相依性 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/chapter-layers.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-019",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "hard",
+    "question": "發布管道建置應用程式，並在測試環境驗證產生的套件。正式環境必須部署完全相同的已測試成品，且發布負責人須於測試完成後明確核准部署。哪兩項 CodePipeline 設計可同時符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在測試環境開始測試之前核准管道。"
+      },
+      {
+        "choiceId": "B",
+        "text": "核准後才從最新分支重新建置套件。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在測試完成與正式部署之間新增手動核准動作。"
+      },
+      {
+        "choiceId": "D",
+        "text": "正式部署進行時只寄送發布通知。"
+      },
+      {
+        "choiceId": "E",
+        "text": "將同一個建置輸出成品交給正式部署動作。"
+      }
+    ],
+    "explanation": "將已驗證的建置輸出成品作為正式部署的輸入，而非重新建置原始碼。在測試環境驗證完成與正式部署之間加入手動核准動作。",
+    "choiceExplanations": {
+      "A": "未能滿足驗證測試結果之後才可核准的要求。",
+      "B": "重新建置的成品可能與測試通過的版本不同。",
+      "C": "管道能在獲得核准人員的同意之前暫停進行。",
+      "D": "通知無法強制在獲得明確核准之前停止部署。",
+      "E": "成品傳遞機制可保留測試環境中驗證過的完全相同套件。"
+    },
+    "practicalNote": "於建置時記錄成品雜湊，並在後續階段比對，限制具有核准權限的身分。核准關卡應位於測試完成後與正式部署前。\n\n只建置一次合成產物並記錄其摘要，確認測試所用輸入與正式部署階段使用的是同一份產物參照。在指定審查人員核准前正式階段不得繼續執行，若拒絕核准則不能部署候選版。也應確認核准後不會重新建置另一份內容不同的產物，防止驗收與部署的檔案不一致。審查紀錄應能對應到確切產物版本及測試結果，以便正式部署後追蹤實際運行的候選版。",
+    "officialDocs": [
+      {
+        "label": "將手動核准動作新增至階段 - AWS CodePipeline",
+        "url": "https://docs.aws.amazon.com/zh_tw/codepipeline/latest/userguide/approvals.html"
+      },
+      {
+        "label": "輸入和輸出成品 - AWS CodePipeline",
+        "url": "https://docs.aws.amazon.com/zh_tw/codepipeline/latest/userguide/welcome-introducing-artifacts.html"
+      }
+    ],
+    "relatedServices": [
+      "codepipeline",
+      "codebuild"
+    ],
+    "relatedTerms": [
+      "codepipeline",
+      "codebuild"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codepipeline",
+      "codebuild",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-020",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "easy",
+    "question": "Lambda 服務將結構化的應用程式日誌寫入 CloudWatch Logs。開發人員調查出貨失敗時，已知請求識別碼與大致時間，必須搜尋多個日誌串流而不用手動逐一開啟。哪個功能可協助？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "設定 CloudWatch 帳單警示。"
+      },
+      {
+        "choiceId": "B",
+        "text": "列出函數的 IAM 政策。"
+      },
+      {
+        "choiceId": "C",
+        "text": "執行 CloudWatch Logs Insights 查詢。"
+      },
+      {
+        "choiceId": "D",
+        "text": "啟用新的 AWS Config 規則。"
+      }
+    ],
+    "explanation": "使用 CloudWatch Logs Insights 選擇相關日誌群組與時間範圍，以請求識別碼等結構化欄位或訊息欄位進行篩選，即可取得相符的日誌事件。",
+    "choiceExplanations": {
+      "A": "帳單警示不具備搜尋應用程式日誌項目的功能。",
+      "B": "權限檢查無法找出特定已記錄的請求日誌。",
+      "C": "可跨越選定的日誌串流搜尋已收集的日誌事件。",
+      "D": "組態評估不會查詢應用程式的日誌訊息。"
+    },
+    "practicalNote": "限制於事件相關的時間範圍與日誌群組，減少不必要的掃描資料，並在結構化日誌中記錄非敏感的關聯識別碼。\n\n在兩個日誌串流寫入具有不同請求識別碼的合成日誌，指定其中一個識別碼及較窄時間範圍執行查詢，核對只有符合的請求出現。不要因排錯而搜尋或保存不必要的敏感承載，應以所需的結構化欄位及日誌保留期間管理調查範圍，並區別不同服務各自產生的識別碼。若查詢得到多個具有相同識別碼的日誌，應檢查來源與時間順序，避免只選取第一筆便判定根因。",
+    "officialDocs": [
+      {
+        "label": "使用 CloudWatch Logs Insights 分析日誌資料 - Amazon CloudWatch Logs",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonCloudWatch/latest/logs/AnalyzingLogData.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-021",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "easy",
+    "question": "應用程式將文件轉換失敗數量發布為 CloudWatch 自訂指標。維運團隊需要在評估期間的錯誤數量持續高於指定門檻時收到電子郵件。開發人員應採用哪項設定？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "為舊日誌檔建立 S3 生命週期規則。"
+      },
+      {
+        "choiceId": "B",
+        "text": "設定會向 SNS 主題發布通知的 CloudWatch 警示。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只建立允許存取 CloudWatch 的 IAM 角色。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只啟用 CloudTrail 管理事件記錄。"
+      }
+    ],
+    "explanation": "建立包含指定門檻與評估期間的 CloudWatch 指標警示，將訂閱電子郵件的 SNS 主題設為警示動作。符合條件的狀態轉換時便能發出通知。",
+    "choiceExplanations": {
+      "A": "物件到期設定並不會監控應用程式的錯誤指標。",
+      "B": "警示能評估指標值並在符合條件的狀態轉換時通知。",
+      "C": "存取權限不會評估指定門檻或傳送通知。",
+      "D": "管理 API 記錄不會建立所需的指標型警示。"
+    },
+    "practicalNote": "應挑選正確的指標維度及評估期間，確認 SNS 電子郵件訂閱，並用受控的指標值測試完整通知路徑。\n\n依評估期間所需次數分別發布低於及超過門檻的合成指標值，確認會轉換為 ALARM 狀態並送達已確認的測試訂閱。另確認缺少資料時的處理方式和最後回到 OK 狀態的行為。不能只因訊息可發布就認定監控流程成功，應完整驗證指標評估及通知送達路徑。若測試指標超過門檻卻未收到通知，應先確認警示狀態與訂閱確認結果，而非直接修改門檻。",
+    "officialDocs": [
+      {
+        "label": "使用 Amazon CloudWatch 警示 - Amazon CloudWatch",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonCloudWatch/latest/monitoring/CloudWatch_Alarms.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch",
+      "sns"
+    ],
+    "relatedTerms": [
+      "cloudwatch",
+      "sns"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "sns",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-022",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "API Gateway 的 REST API 在後端變更後突然變慢。團隊想區分等待整合後端的時間與處理用戶端請求的整體時間。開發人員應比較哪些 CloudWatch 指標？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "Count 與 4XXError。"
+      },
+      {
+        "choiceId": "B",
+        "text": "IntegrationLatency 與 Latency。"
+      },
+      {
+        "choiceId": "C",
+        "text": "CacheHitCount 與 CacheMissCount。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只有 5XXError 與 Count。"
+      }
+    ],
+    "explanation": "以相同維度與統計值比較 IntegrationLatency 與 Latency。前者表示與整合端的處理時間，後者還包含 API Gateway 額外處理所需的時間，可協助縮小延遲位置。",
+    "choiceExplanations": {
+      "A": "表示請求數量與用戶端錯誤，而非整合處理時間。",
+      "B": "可區別整合後端處理時間與整體請求延遲。",
+      "C": "表示快取行為，而不是整體請求的處理時間。",
+      "D": "錯誤數及請求量無法區分耗費時間的處理區間。"
+    },
+    "practicalNote": "應使用相同的 API、階段、方法及時間範圍比較。平均值可能掩蓋部分高度延遲的請求，必要時也應檢視可用的百分位數。\n\n模擬後端延遲後，比較相同 API 與時間區間的 IntegrationLatency 和 Latency。兩者差異可以提供調查整合端之外額外處理的線索，但不能單靠差值斷定是特定元件造成。還須檢查錯誤率及請求追蹤，並避免用不同維度的指標互相比較而得到不正確的延遲推論。若只有整合端延遲增加而非請求量增加，可再從後端指標調查原因，不能將相關性當成因果證明。",
+    "officialDocs": [
+      {
+        "label": "Amazon API Gateway 維度和指標 - Amazon API Gateway",
+        "url": "https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/api-gateway-metrics-and-dimensions.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "api-gateway",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-023",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "Lambda 工作流程會呼叫多個下游 HTTP 服務，已完成追蹤工具設定並將追蹤資料送往 X-Ray。開發人員需找出耗時的下游呼叫，並依非敏感的租戶方案類別篩選追蹤紀錄。哪個方式符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只以未建立索引的中繼資料當成註釋進行搜尋。"
+      },
+      {
+        "choiceId": "B",
+        "text": "檢查 X-Ray 追蹤資料並新增會建立索引的註釋。"
+      },
+      {
+        "choiceId": "C",
+        "text": "延長各函數的日誌保留期間。"
+      },
+      {
+        "choiceId": "D",
+        "text": "改為啟用 S3 請求指標。"
+      }
+    ],
+    "explanation": "檢查代表呼叫鏈中各請求的區段與子區段耗時，將租戶方案類別記錄成 X-Ray 註釋。註釋會建立索引，可作為搜尋及篩選追蹤紀錄的條件。",
+    "choiceExplanations": {
+      "A": "中繼資料不像可搜尋的註釋會建立索引。",
+      "B": "可透過追蹤區段確認耗時，並以註釋篩選特定追蹤。",
+      "C": "增加日誌保留期間無法建立相關呼叫的耗時追蹤。",
+      "D": "S3 請求指標無法呈現分散式 HTTP 呼叫鏈。"
+    },
+    "practicalNote": "使用受支援的工具追蹤相依服務，並以請求識別碼關聯資料。具搜尋索引的追蹤內容只應使用非敏感屬性。\n\n建立包含兩個已設定追蹤的下游呼叫及虛構租戶方案類型註釋的合成追蹤資料，確認可辨識較耗時的子區段，且以指定註釋篩選能回傳預期追蹤記錄。索引內不使用個人資料，另外需要區分已設定追蹤的相依端與尚未設定的依賴端，避免把未觀測到的耗時判斷為零。當追蹤紀錄不完整時須檢查是否啟用相應的量測，不應為了索引便利而記錄完整客戶資料。",
+    "officialDocs": [
+      {
+        "label": "AWS X-Ray 概念 - AWS X-Ray",
+        "url": "https://docs.aws.amazon.com/zh_tw/xray/latest/devguide/xray-concepts.html"
+      }
+    ],
+    "relatedServices": [
+      "x-ray",
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "x-ray",
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "x-ray",
+      "lambda",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-024",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "預約服務採用 Lambda，每天開放預約時會有可預測的流量尖峰。效能分析顯示初始化是首次請求延遲的主因，團隊可接受該時段預先初始化環境的額外費用。哪項設定可直接改善延遲？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在開放預約的流量尖峰前設定佈建並行。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只提高保留並行的上限。"
+      },
+      {
+        "choiceId": "C",
+        "text": "提高函數的最大逾時限制。"
+      },
+      {
+        "choiceId": "D",
+        "text": "延長 CloudWatch Logs 的日誌保留期間。"
+      }
+    ],
+    "explanation": "在尖峰前為被叫用的已發布函數版本或別名設定佈建並行，可預先初始化執行環境，降低預先準備的容量範圍內請求的初始化延遲。",
+    "choiceExplanations": {
+      "A": "可在符合條件的請求抵達前準備已初始化的執行環境。",
+      "B": "僅保留並行配額不會預先初始化執行環境。",
+      "C": "延長允許的執行時間不會消除初始化延遲。",
+      "D": "日誌保留時間不會影響執行環境的初始化行為。"
+    },
+    "practicalNote": "排定適當佈建量並測試預期負載。保留並行可控制並行配額及上限，但本身不會預先初始化環境，閒置的佈建容量也可能產生費用。\n\n分別在啟用與未啟用佈建並行時執行合成負載測試，包含超過準備容量的請求。比較初始化時間、請求延遲及預估費用，並在量測前確認別名指向設定的目標版本。將等待流量時仍可能產生的費用納入評估，不可假定所有超過預先佈建容量的請求也一定沒有冷啟動。可先以預期到達時間前的測試請求確認預先容量已準備妥當，再逐步提高測試並行量。",
+    "officialDocs": [
+      {
+        "label": "設定事件函數的佈建並行 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/provisioned-concurrency.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-025",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "共用 DAX 用戶端函式變更後，對基礎資料表的每個 GetItem 都設定 ConsistentRead=true。瀏覽頁面的延遲與資料表讀取消耗因而增加。瀏覽可接受最終一致性，但購買後的確認仍需強式一致性。哪項變更可在不放寬確認要求下恢復快取效益？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "瀏覽使用最終一致性，購買後確認使用強式一致性讀取。"
+      },
+      {
+        "choiceId": "B",
+        "text": "兩者維持強式一致性並延長 DAX 快取 TTL。"
+      },
+      {
+        "choiceId": "C",
+        "text": "兩者使用最終一致性並縮短 DAX 快取 TTL。"
+      },
+      {
+        "choiceId": "D",
+        "text": "瀏覽直接強式讀取資料表，確認使用最終一致性快取。"
+      }
+    ],
+    "explanation": "分離兩種請求路徑。DAX 將強式一致性請求傳至 DynamoDB 且不會快取其結果，因此強制瀏覽也採用強式一致性會失去快取效益。恢復瀏覽的最終一致性讀取，同時保留確認流程的強式一致性。",
+    "choiceExplanations": {
+      "A": "依流程個別設定能兼顧瀏覽的快取效益及確認的一致性。",
+      "B": "延長 TTL 並不會使強式一致性讀取變成可快取結果。",
+      "C": "縮短 TTL 不保證所有已成功寫入的資料都能立即讀到。",
+      "D": "確認會失去必要的一致性，而瀏覽依然不會利用快取。"
+    },
+    "practicalNote": "在變更叢集容量前檢查共用請求函式的組態。確認使用完整索引鍵對基礎資料表的強式一致性 GetItem 屬有效操作，但其結果不會更新 DAX 快取，也不代表後續所有快取讀取都具有強式一致性。\n\n採用相同合成瀏覽流量比較恢復最終一致性前後的結果，另獨立驗證寫入成功後立即進行的確認流程。記錄快取使用率、資料表讀取消耗、延遲和確認結果，不能因快取讀取速度很快便認為資料具有強式一致性的保證；應依各流程的資料新鮮度需求選擇讀取方式。",
+    "officialDocs": [
+      {
+        "label": "DAX 與 DynamoDB 一致性模式 - Amazon DynamoDB",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/DAX.consistency.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-026",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "照片上傳 API 將縮圖工作放入 SQS，避免工作程式短暫停止影響 API。一個工作程式收到訊息且已成功保存縮圖。若要結束這筆緩衝的工作，應接著執行什麼操作？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "每完成一個縮圖就刪除整個 SQS 佇列。"
+      },
+      {
+        "choiceId": "B",
+        "text": "每筆工作處理後移除 API 的 SendMessage 權限。"
+      },
+      {
+        "choiceId": "C",
+        "text": "再發一筆相同訊息當作確認。"
+      },
+      {
+        "choiceId": "D",
+        "text": "成功處理後使用收據控制代碼刪除訊息。"
+      }
+    ],
+    "explanation": "工作成功後使用收據控制代碼刪除 SQS 訊息。收到訊息通常會暫時不可見，但獨立消費者成功處理不會自動刪除訊息。",
+    "choiceExplanations": {
+      "A": "刪除整個佇列亦會移除其他尚待處理的工作。",
+      "B": "調整產生端權限並不會確認已處理的訊息。",
+      "C": "傳送另一筆訊息會新增工作而非刪除已完成訊息。",
+      "D": "刪除訊息可將已完成的工作從佇列移除。"
+    },
+    "practicalNote": "處理失敗時不要確認工作完成。應確保重試與重複傳遞可安全處理，產生端不必依賴消費端的可用性。\n\n將兩筆合成縮圖工作放入佇列，短暫停止工作程式後再恢復。成功處理及刪除第一筆工作，第二筆則刻意讓它失敗。確認尚未完成的工作可在可見性逾時後再次傳遞、訊息產生端未因暫停處理而無法受理請求。標準佇列可能再度傳遞已處理的訊息，因此另驗證重複傳遞時仍保持冪等性，不會造成已完成的業務結果重複產生。刪除應使用收到訊息時返回的控制代碼，不應只拿先前收到的同一訊息識別碼嘗試確認完成。",
+    "officialDocs": [
+      {
+        "label": "什麼是 Amazon Simple Queue Service？ - Amazon Simple Queue Service",
+        "url": "https://docs.aws.amazon.com/zh_tw/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-027",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "購物車服務已在 DynamoDB 的到期屬性啟用 TTL。開發人員發現新項目以毫秒儲存 Unix 時間戳記，過期記錄並未如預期移除。寫入程式應變更什麼？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將 Unix Epoch 毫秒以 String 屬性儲存。"
+      },
+      {
+        "choiceId": "B",
+        "text": "按照時間戳記調整資料表的寫入容量。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將 Unix Epoch 秒數以數值存入已設定的 TTL 屬性。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只將項目的到期日期寫在分割區索引鍵名稱。"
+      }
+    ],
+    "explanation": "將到期屬性存成 DynamoDB Number 並使用 Unix Epoch 秒數。TTL 以秒為單位解讀時間戳記，非同步移除過期項目，而不是在精確到期時刻刪除。",
+    "choiceExplanations": {
+      "A": "字串與不正確的時間單位都不符合 TTL 格式要求。",
+      "B": "容量配置不能修正無效的到期屬性。",
+      "C": "TTL 需要以秒數表示的數值型到期時間戳記。",
+      "D": "TTL 讀取已設定的屬性而非解讀索引鍵名稱。"
+    },
+    "practicalNote": "建立時間戳記時應核對單位，保留應用程式本身到期檢查。既有錯誤屬性需受控修正，不應依賴 TTL 立即刪除。\n\n建立一筆以 Epoch 秒數正確設定到期的合成購物車，以及另一筆使用錯誤毫秒數值的購物車。檢查應用程式時間轉換和讀取時排除過期項目的邏輯，持續觀察過期記錄狀態。不應假定 TTL 執行時刻固定，應獨立驗證到期資料不再顯示的業務條件，而非等待背景刪除完成。可見的時間戳記需要先轉成統一的時間基準，避免將使用者時區格式字串直接當成到期屬性。",
+    "officialDocs": [
+      {
+        "label": "使用 DynamoDB 的存留時間 (TTL) 功能 - Amazon DynamoDB",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/TTL.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-028",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "報表產生程式透過 AWS SDK 呼叫 DynamoDB，在短暫流量尖峰偶爾收到限流錯誤，格式錯誤的請求也會收到驗證錯誤。開發人員應如何可靠地處理這些錯誤？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "對可重試錯誤使用有限次數且含退避與抖動的 SDK 重試。"
+      },
+      {
+        "choiceId": "B",
+        "text": "所有錯誤立即重試直到成功。"
+      },
+      {
+        "choiceId": "C",
+        "text": "停用 SDK 重試並提高請求並行數。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只針對驗證錯誤重送原請求。"
+      }
+    ],
+    "explanation": "使用支援的 SDK 重試模式，對可重試錯誤設定有限次數的指數退避與隨機抖動；應修正無效請求，而非持續傳送同一筆無效資料。",
+    "choiceExplanations": {
+      "A": "分散重試時間可降低暫時限流期間同時發生的請求負載。",
+      "B": "無限立即重試會加重負載，亦無法修正無效請求。",
+      "C": "提高並行數可能惡化限流而非處理暫時錯誤。",
+      "D": "無效輸入必須先修正內容才能重新傳送。"
+    },
+    "practicalNote": "檢查重試設定與整體請求期限，避免在數個應用程式層重複疊加重試，使單次操作變成無限重試。\n\n建立先回傳限流後成功的受控測試用戶端，以及回傳輸入無效錯誤的情境。確認暫時性錯誤的重試次數有上限，且多個用戶端的重試延遲不會集中在同一時刻。無效輸入則應採用獨立的錯誤處理流程並停止重試；也需驗證整個請求期限，避免有限次重試仍累積超出容許時間。可以另外統計每次總嘗試次數及最後錯誤類型，確定上層呼叫程式不會再多重疊加重試。",
+    "officialDocs": [
+      {
+        "label": "重試行為 - AWS SDKs和工具",
+        "url": "https://docs.aws.amazon.com/zh_tw/sdkref/latest/guide/feature-retry-behavior.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-029",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "兩個分析應用程式均需獨立處理 Kinesis 資料串流的全部記錄，已經完成增強型扇出註冊，但程式仍使用 GetRecords 且競爭共享讀取容量。開發人員應實作哪種 API 行為使用專屬消費者輸送量？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "刪除串流並增加資料保留期間。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用各已註冊消費者 ARN 訂閱分片。"
+      },
+      {
+        "choiceId": "C",
+        "text": "繼續使用 GetRecords 並提高輪詢頻率。"
+      },
+      {
+        "choiceId": "D",
+        "text": "每次寫入都修改產生端分割區索引鍵。"
+      }
+    ],
+    "explanation": "對各分片使用已註冊的消費者 ARN 呼叫 SubscribeToShard，透過增強型扇出接收記錄。標準 GetRecords 輪詢仍會使用共享讀取容量。",
+    "choiceExplanations": {
+      "A": "保留期間不能將消費者切換成增強型扇出。",
+      "B": "SubscribeToShard 提供各消費者增強型扇出的記錄傳遞。",
+      "C": "GetRecords 仍使用分片的共享讀取容量。",
+      "D": "產生端路由並非用來選擇專屬消費者 API。"
+    },
+    "practicalNote": "監控處理延遲並在訂閱結束後適當重新連線。消費者專屬輸送量不會變更產生端的寫入容量。\n\n使用一個受控分片及兩個已註冊測試消費者，比較共享輪詢與增強型扇出的處理延遲，追蹤重新連線後的記錄接收情況，分別核對每個消費者收到並處理預期的記錄識別碼。即使消費者有專屬讀取容量，也須另外量測消費者本身耗時的運算工作，避免混淆資料傳遞和應用程式效能。不同消費者的處理檢查點需要各自管理，不要以某個消費者的進度代表整條串流已處理完成。",
+    "officialDocs": [
+      {
+        "label": "開發具有專用輸送量的增強型廣發消費者 - Amazon Kinesis Data Streams",
+        "url": "https://docs.aws.amazon.com/zh_tw/streams/latest/dev/enhanced-consumers.html"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [
+      "kinesis"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kinesis",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-030",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "AI 程式助理建議變更發票應用程式的相依套件與金額四捨五入邏輯，既有 CodeBuild 管線可以執行測試。開發人員須驗證建議的程式碼，避免無意間改變發票金額。應採用哪個做法？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "因為能成功編譯就接受建議。"
+      },
+      {
+        "choiceId": "B",
+        "text": "審查差異與相依套件，並透過 CodeBuild 執行發票回歸測試。"
+      },
+      {
+        "choiceId": "C",
+        "text": "刪除失敗斷言直到 CodeBuild 回報成功。"
+      },
+      {
+        "choiceId": "D",
+        "text": "立即部署，之後再檢查客戶抱怨。"
+      }
+    ],
+    "explanation": "檢查相依套件變更與產生的程式差異是否安全且正確，新增或更新已知發票金額測試，在接受修改前透過 CodeBuild 執行測試。",
+    "choiceExplanations": {
+      "A": "編譯成功不代表發票金額計算正確或程式安全。",
+      "B": "人工審查與實際執行測試可提供發現非預期變更的證據。",
+      "C": "移除有效斷言可能隱藏回歸錯誤而非修正問題。",
+      "D": "正式環境的使用者反應不是事前驗證的安全替代方式。"
+    },
+    "practicalNote": "產生的程式碼是建議而非正確性證明。先測試邊界值、檢查相依套件的差異，再進行已獲核准的審查及部署。\n\n例如準備具有小數進位邊界的合成發票和另一筆稅額為零的發票，在變更程式前明確定義預期金額。審查建議的相依套件變更，執行變更前後的測試以核對金額是否一致。應以實際執行的斷言與審查結果作為接受變更的證據，而非只依賴 AI 產生的文字摘要。若測試失敗，應先調查建議是否違反原本的財務規則，不宜直接把預期結果改成新程式的輸出。",
+    "officialDocs": [
+      {
+        "label": "中的測試報告 AWS CodeBuild - AWS CodeBuild",
+        "url": "https://docs.aws.amazon.com/zh_tw/codebuild/latest/userguide/test-reporting.html"
+      },
+      {
+        "label": "Content Domain 1: Development with AWS Services - AWS Certified Developer - Associate（英文）",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain1.html"
+      }
+    ],
+    "relatedServices": [
+      "codebuild"
+    ],
+    "relatedTerms": [
+      "codebuild"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codebuild",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-031",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "開發團隊收到存在 Amazon S3 的掃描發票影像，需要擷取表格欄位與列的結構關係供後續核對，不想自行建構並訓練機器學習模型。應使用哪項服務及功能？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只使用 Amazon S3 物件標籤。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用 Amazon Textract 文件分析的 TABLES 功能。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只使用 Amazon Comprehend 情緒分析。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 Amazon Translate 翻譯掃描影像。"
+      }
+    ],
+    "explanation": "Amazon Textract 文件分析的 TABLES 功能可識別支援文件的表格、儲存格及關係。應用程式可處理回傳的區塊，不必自行訓練擷取模型。",
+    "choiceExplanations": {
+      "A": "物件標籤無法辨識掃描文件內部的表格結構。",
+      "B": "受管文件分析服務能回傳表格儲存格的結構化資訊。",
+      "C": "情緒分析不會擷取發票影像中表格版面。",
+      "D": "翻譯功能不能從影像擷取結構化表格儲存格。"
+    },
+    "practicalNote": "寫入財務記錄前應核對擷取金額及信心分數；需要非同步分析的文件，應使用對應的 Textract 非同步操作。\n\n分析包含已知標籤及金額的兩列合成發票影像，依回傳的區塊關係重新建構表格，將擷取的列與欄位置及金額與預期結果比對。信心分數較低的數值或位置不明確的儲存格應交由人工確認，不應只因文件分析成功就判定業務資料已完成核對。測試應包含模糊或缺少欄位的案例。將擷取結果寫入資料庫前可先在隔離資料集進行核對，避免直接把低信心數值當成確定金額。",
+    "officialDocs": [
+      {
+        "label": "分析文件 - Amazon Textract",
+        "url": "https://docs.aws.amazon.com/zh_tw/textract/latest/dg/how-it-works-analyzing.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-032",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "訂購服務在 DynamoDB 將庫存和訂單分為不同項目，同時收到多個請求時不能讓庫存低於零，也不能重複使用既有訂單識別碼。兩項變更必須一起成功。哪兩項操作能滿足需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "不使用條件直接以 BatchWriteItem 變更兩項。"
+      },
+      {
+        "choiceId": "B",
+        "text": "加入庫存充足和先前不存在訂單的條件。"
+      },
+      {
+        "choiceId": "C",
+        "text": "先讀庫存之後在沒有條件下分別寫入兩項。"
+      },
+      {
+        "choiceId": "D",
+        "text": "用已完成訂單 TTL 作為一致性機制。"
+      },
+      {
+        "choiceId": "E",
+        "text": "使用 TransactWriteItems 更新庫存與新增訂單。"
+      }
+    ],
+    "explanation": "使用 TransactWriteItems 更新庫存並新增訂單，透過條件表達式確認庫存充足且訂單識別碼不存在。任一條件未達成便讓交易失敗，不會出現部分變更。",
+    "choiceExplanations": {
+      "A": "批次寫入不提供具有條件且全有全無的交易寫入。",
+      "B": "條件式操作能防止同時存取時發生無效更新。",
+      "C": "其他用戶端可能在各個獨立操作間更新庫存。",
+      "D": "使項目到期無法強制庫存限制或保障原子性。",
+      "E": "交易可將不同資料項目的變更以原子方式執行。"
+    },
+    "practicalNote": "直接在交易操作設定條件而非依賴交易外的舊讀取結果；應處理交易取消及衝突，避免盲目重試無效請求。\n\n將合成庫存設為一件，同時以兩個不同訂單識別碼送出競爭預約。確認只有一筆能提交、庫存不會變負數，重送已提交的訂單識別碼不能再建立訂單或重複扣減庫存。應保留條件拒絕的測試記錄並提供安全確認競爭結果的流程，避免在拒絕後盲目重新寫入相同交易。交易取消時讀回兩個項目的實際狀態，以確認沒有部分修改，不應只依 API 逾時假設寫入成功。",
+    "officialDocs": [
+      {
+        "label": "Amazon DynamoDB Transactions：運作方式 - Amazon DynamoDB",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/transaction-apis.html"
+      },
+      {
+        "label": "DynamoDB 條件表達式 CLI 範例 - Amazon DynamoDB",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-033",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "網頁應用程式使用 Cognito 提供顧客登入。一名新開發人員建議利用身分識別集區為不需要 AWS 憑證的既有應用程式 API 簽發 JSON Web Token。應如何正確釐清各身分驗證元件的用途？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立 S3 存取點以簽發顧客權杖。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用使用者集區驗證並簽發應用程式權杖，無須身分識別集區。"
+      },
+      {
+        "choiceId": "C",
+        "text": "產生 IAM 存取金鑰取代存取權杖。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只使用身分識別集區管理使用者密碼目錄。"
+      }
+    ],
+    "explanation": "Cognito 使用者集區負責身分驗證並簽發應用程式使用的 ID、存取及更新權杖。身分識別集區則在需要該獨立功能時取得暫時 AWS 憑證。",
+    "choiceExplanations": {
+      "A": "S3 存取點提供儲存存取設定而非簽發使用者驗證權杖。",
+      "B": "使用者集區能簽發應用程式需要的身分驗證權杖。",
+      "C": "AWS 存取金鑰不是應用程式使用者的身分驗證權杖。",
+      "D": "身分識別集區提供暫時 AWS 憑證而非管理使用者密碼。"
+    },
+    "practicalNote": "設定應用程式用戶端與 API 的權杖驗證及授權。不應為無須使用 AWS 憑證的顧客配置 IAM 使用者或 AWS 憑證。\n\n在測試應用程式用戶端以不同測試帳號取得驗證權杖，核對 API 預期的簽發者和權杖屬性。確認登入成功時不會配置不必要的 AWS 服務憑證，不合法或到期權杖也應遭到拒絕。登入身分驗證與 API 功能個別的授權需求要分開管理，避免只因成功登入就讓使用者操作所有功能。支援多種驗證方式時也需逐一核對權杖簽發來源及到期處理，而非將外部身分令牌全部視為相同。",
+    "officialDocs": [
+      {
+        "label": "使用 Amazon Cognito 使用者集區驗證使用者 - Amazon Cognito",
+        "url": "https://docs.aws.amazon.com/zh_tw/cognito/latest/developerguide/cognito-user-pools.html"
+      }
+    ],
+    "relatedServices": [
+      "cognito",
+      "iam"
+    ],
+    "relatedTerms": [
+      "cognito",
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cognito",
+      "iam",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-034",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "應用程式角色有允許向私有 S3 儲存貯體執行 PutObject 的身分政策。儲存貯體政策明確拒絕 aws:SecureTransport 為 false 的 PutObject 操作。工程師使用該角色分別直接以 HTTPS 和 HTTP 上傳。其他條件都符合時，預期哪個結果？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "HTTPS 可成功，HTTP 受到明確拒絕。"
+      },
+      {
+        "choiceId": "B",
+        "text": "HTTP 成功，HTTPS 受到安全傳輸條件拒絕。"
+      },
+      {
+        "choiceId": "C",
+        "text": "儲存貯體政策有 Deny 因此兩種上傳均失敗。"
+      },
+      {
+        "choiceId": "D",
+        "text": "身分政策允許 PutObject 因此兩種上傳均成功。"
+      }
+    ],
+    "explanation": "HTTPS 上傳可依現有身分政策允許而成功。HTTP 上傳因 aws:SecureTransport 為 false，受到儲存貯體政策的明確拒絕，該拒絕優先於身分政策的允許。",
+    "choiceExplanations": {
+      "A": "拒絕條件只適用於未使用安全傳輸的上傳。",
+      "B": "false 指的是不安全連線而非受到保護的 HTTPS。",
+      "C": "條件式拒絕只適用於條件成立的請求。",
+      "D": "適用的明確拒絕會優先於身分政策的允許。"
+    },
+    "practicalNote": "使用受控測試物件來驗證兩種傳輸方式。安全傳輸條件與儲存貯體的靜態資料加密設定互相獨立。\n\n準備位於允許測試前綴的無害合成物件，執行 HTTPS 的允許案例後，再用合成資料測試 HTTP 拒絕案例，核對明確拒絕的結果。不需要使用正式資料或改變儲存貯體的公開存取設定，靜態資料加密則應另行檢查。測試記錄應呈現請求方式與允許或拒絕結果，不含敏感物件內容。若 HTTPS 測試仍失敗，應檢查其他生效政策及請求範圍，不宜先移除安全傳輸條件來排除錯誤。",
+    "officialDocs": [
+      {
+        "label": "使用條件索引鍵的儲存貯體政策範例 - Amazon Simple Storage Service",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonS3/latest/userguide/amazon-s3-policy-keys.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "iam"
+    ],
+    "relatedTerms": [
+      "s3",
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "iam",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-035",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "文件應用程式必須使用指定的客戶受管 KMS 金鑰加密新的 S3 物件。已具有 S3 GetObject 權限的讀取者，在讀取用此金鑰加密的物件時卻得到 AccessDenied。哪個設定可同時滿足需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用 SSE-S3 並只授予 S3 GetObject。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用指定 SSE-KMS 金鑰但只授予 kms:DescribeKey。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用指定金鑰的 SSE-KMS 並授予適當 kms:Decrypt 權限。"
+      },
+      {
+        "choiceId": "D",
+        "text": "啟用 S3 版本控制，不變更金鑰權限。"
+      }
+    ],
+    "explanation": "以指定客戶受管金鑰設定 SSE-KMS，並授權讀取者使用該金鑰的 kms:Decrypt。S3 授權及 KMS 金鑰授權都必須允許相關操作。",
+    "choiceExplanations": {
+      "A": "SSE-S3 並不使用指定的客戶受管金鑰。",
+      "B": "描述金鑰的權限不允許解密資料內容。",
+      "C": "物件使用指定金鑰且讀取者能夠解密內容。",
+      "D": "保留物件版本無法授予 KMS 解密權限。"
+    },
+    "practicalNote": "確認金鑰政策、IAM 權限以及上傳所需的 KMS 操作權限。只設定儲存貯體預設加密不會授予金鑰使用權限。\n\n使用指定 KMS 金鑰上傳小型合成檔案，比較沒有解密權限的讀取角色和獲授權角色的結果，另核對物件確實使用指定金鑰的 SSE-KMS 加密。不可因讀取而對角色授予廣泛的金鑰管理權限，應分別檢查上傳與讀取所需的操作權限，避免在排錯時無意間擴大資料解密的範圍。讀回加密中繼資料時只需驗證金鑰參照與演算法，毋須將機密材料或物件內容寫進測試紀錄。",
+    "officialDocs": [
+      {
+        "label": "搭配 AWS KMS 金鑰使用伺服器端加密 (SSE-KMS) - Amazon Simple Storage Service",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "kms"
+    ],
+    "relatedTerms": [
+      "s3",
+      "kms"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "kms",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-036",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "團隊在東京區域的 API Gateway 部署公開區域型 REST API，希望設定自訂 HTTPS 網域但不變更 API 端點類型。該網域的 ACM 憑證必須位於何處？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將憑證存在 S3 物件而不匯入。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只使用維吉尼亞北部區域的憑證。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用 IAM 存取金鑰當成 TLS 憑證。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用東京區域的 ACM 憑證。"
+      }
+    ],
+    "explanation": "在區域型自訂網域相同區域的 ACM 取得或匯入網域憑證。不同區域的憑證無法選用於此區域型端點。",
+    "choiceExplanations": {
+      "A": "API Gateway 不能選擇一般 S3 物件當成網域憑證。",
+      "B": "該區域限制適用邊緣最佳化而非所有自訂網域。",
+      "C": "存取金鑰用於 AWS 呼叫驗證而非網域憑證。",
+      "D": "區域型自訂網域須使用相同區域的憑證。"
+    },
+    "practicalNote": "驗證自訂網域後，把 DNS 設定指向產生的區域型網域。憑證所在區域的要求與邊緣最佳化自訂網域不同。\n\n在可拋棄的測試設定中核對憑證的網域名稱及區域。即使另一區域的憑證有效，對此區域型網域仍可能無法選用。切換正式流量之前，分別檢查 DNS 解析、憑證是否符合預期主機名稱，以及 API 對映是否正確，以便區別憑證區域問題與 DNS 或路由設定問題。若 DNS 已解析但憑證驗證失敗，應核對指定的主機名稱與憑證涵蓋範圍，不必立即修改 API 定義。",
+    "officialDocs": [
+      {
+        "label": "在 API Gateway 中設定區域性自訂網域名稱 - Amazon API Gateway",
+        "url": "https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/apigateway-regional-api-custom-domain-create.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway",
+      "acm"
+    ],
+    "relatedTerms": [
+      "api-gateway",
+      "acm"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "acm",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-037",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "Bedrock 應用程式使用 InvokeModel 直接叫用唯一已核准的基礎模型。角色已新增限於指定模型 ARN 的 Allow，但先前允許對全部模型資源執行 bedrock:InvokeModel 的 Allow 仍存在。開發人員應變更什麼以強制限制？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "移除廣泛叫用允許或將其限制於已核准模型。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在模型提示詞加上指示禁止其他模型。"
+      },
+      {
+        "choiceId": "C",
+        "text": "保留兩種允許，因為 IAM 會選擇最具體的 Allow。"
+      },
+      {
+        "choiceId": "D",
+        "text": "改成降低模型回應的權杖上限。"
+      }
+    ],
+    "explanation": "移除或縮小先前廣泛的叫用允許，只保留限於已核准模型 ARN 的所需操作允許並確保沒有其他適用的廣泛允許。新增狹窄的允許無法取消原本廣泛權限。",
+    "choiceExplanations": {
+      "A": "不應保留仍可對其他模型生效的廣泛叫用權限。",
+      "B": "提示詞內容無法變更應用程式有效 IAM 權限。",
+      "C": "狹窄的允許不會自動覆寫原本適用的廣泛允許。",
+      "D": "權杖數量上限無法限制 AWS 模型資源權限。"
+    },
+    "practicalNote": "應核對變更前後的有效權限，測試已核准模型的叫用及未核准模型請求遭到拒絕。\n\n檢查測試角色所有適用身分政策陳述式，包含先前的萬用字元範圍。分別核對所需模型及無關模型的權限評估，精確記錄權限變更而非依賴提示詞層級指示。其他管理操作若非應用程式所需，就不應因能叫用一個模型而給予廣泛管理 API 的權限。驗證應避免使用真實敏感輸入。模型核准名單若有變更，應更新對應資源參照並重跑允許與拒絕案例，避免日後權限範圍逐步擴大。",
+    "officialDocs": [
+      {
+        "label": "Amazon Bedrock 的身分型政策範例 - Amazon Bedrock",
+        "url": "https://docs.aws.amazon.com/zh_tw/bedrock/latest/userguide/security_iam_id-based-policy-examples.html"
+      }
+    ],
+    "relatedServices": [
+      "bedrock",
+      "iam"
+    ],
+    "relatedTerms": [
+      "bedrock",
+      "iam"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "bedrock",
+      "iam",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-038",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "hard",
+    "question": "私有子網路應用程式已有獲授權的 Bedrock Runtime 介面端點，但私有 DNS 停用導致標準區域型主機名稱解析為公有位址。此外因端點安全群組缺少入站規則，測試端點私有位址也逾時。哪兩項變更能處理這些問題且不用新增網際網路存取？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將工作負載直接路由至公有網際網路。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在端點安全群組允許工作負載群組的 TCP 443 入站。"
+      },
+      {
+        "choiceId": "C",
+        "text": "不修介面端點而建立 S3 閘道端點。"
+      },
+      {
+        "choiceId": "D",
+        "text": "啟用 Bedrock Runtime 介面端點私有 DNS。"
+      },
+      {
+        "choiceId": "E",
+        "text": "繼續使用標準主機名稱並停用 VPC DNS 支援。"
+      }
+    ],
+    "explanation": "啟用 Bedrock Runtime 介面端點的私有 DNS，並在端點安全群組允許來自工作負載群組的 TCP 443 入站流量。所需出站與 VPC DNS 屬性亦須啟用。",
+    "choiceExplanations": {
+      "A": "公有路由違反了指定的私有連線需求。",
+      "B": "這能允許應用程式透過 HTTPS 存取該端點。",
+      "C": "S3 閘道端點不能解決 Bedrock Runtime 連線問題。",
+      "D": "一般服務主機名稱就可以解析為 VPC 內部私有位址。",
+      "E": "停用 DNS 解析會阻礙透過主機名稱建立私有連線。"
+    },
+    "practicalNote": "分別驗證私有位址解析和 HTTPS 連線。叫用模型的授權不代表端點網路存取已成功。\n\n從私有測試工作負載解析平常使用的 Runtime 主機名稱，將解析位址與端點網路介面的位址比對。再分別驗證 TCP 443 連線和已獲授權的無害請求。IAM 拒絕與網路逾時是不同的錯誤，應依結果調查真正的失敗環節，不必為了排錯而額外開放不需要的公有網路存取。也應核對工作負載本身的出站規則及 DNS 屬性，缺少任一條件都可能讓端點仍無法正常連線。",
+    "officialDocs": [
+      {
+        "label": "使用介面 VPC 端點 (AWS PrivateLink) 即可在 VPC 與 Amazon Bedrock 之間建立私有連線。 - Amazon Bedrock",
+        "url": "https://docs.aws.amazon.com/zh_tw/bedrock/latest/userguide/vpc-interface-endpoints.html"
+      }
+    ],
+    "relatedServices": [
+      "bedrock",
+      "vpc"
+    ],
+    "relatedTerms": [
+      "bedrock",
+      "vpc"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "bedrock",
+      "vpc",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-039",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "hard",
+    "question": "客服應用程式使用經過 Cognito 驗證的使用者和 Bedrock 代理維持對話脈絡，共用後端角色負責呼叫代理。開發人員應如何防止某位應用程式使用者透過自行提供的工作階段識別碼讀取或繼續另一位使用者的對話？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將各識別碼綁定已驗證的擁有者並在伺服器端驗證所有權。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只將應用程式工作階段中繼資料進行靜態加密。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只在代理提示詞要求不要洩漏資料。"
+      },
+      {
+        "choiceId": "D",
+        "text": "所有通過身分驗證的使用者共用同一識別碼。"
+      }
+    ],
+    "explanation": "將個別對話工作階段識別碼綁定到通過身分驗證的擁有者。每次讀取或繼續對話前由後端核對所有權，再將對應的識別碼傳給 Bedrock，而非只信任用戶端提供的識別碼。",
+    "choiceExplanations": {
+      "A": "後端授權可避免未經授權重複使用其他人的工作階段。",
+      "B": "加密無法驗證請求者是否為工作階段的擁有者。",
+      "C": "提示詞無法強制執行工作階段讀取的後端授權。",
+      "D": "共用識別碼有可能混合不同使用者的對話脈絡。"
+    },
+    "practicalNote": "使用兩個合成測試使用者確認跨使用者存取會遭拒絕。代理的工作階段脈絡不能取代應用程式的授權界線。\n\n建立兩個已通過驗證的合成使用者及由其中一位擁有的對話，確認擁有者合法繼續對話會成功，再以另一位的身分及相同工作階段識別碼嘗試讀取，驗證尚未呼叫代理前即遭拒絕。不能將對話擁有權交由模型判斷，應在後端統一強制執行且記錄拒絕結果。測試階段識別碼可由後端產生且限制使用範圍，不能把難以猜到的識別碼本身當成充分的授權驗證。",
+    "officialDocs": [
+      {
+        "label": "控制代理程式工作階段內容 - Amazon Bedrock",
+        "url": "https://docs.aws.amazon.com/zh_tw/bedrock/latest/userguide/agents-session-state.html"
+      }
+    ],
+    "relatedServices": [
+      "bedrock",
+      "cognito"
+    ],
+    "relatedTerms": [
+      "bedrock",
+      "cognito"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "bedrock",
+      "cognito",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-040",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "REST API 的部署已分別關聯 dev 與 prod 階段。開發人員須以預設 execute-api 主機名稱測試 dev 的部署，不將請求傳到正式環境。應如何選擇部署？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "開始開發測試前刪除 prod 階段。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將 IAM 使用者顯示名稱改為 dev。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用 dev 階段 URL 呼叫 API。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 prod 階段 URL 加上任意 dev 標頭。"
+      }
+    ],
+    "explanation": "在呼叫 URL 的資源路徑前面指定 dev 階段名稱。REST API 階段是部署的邏輯參照，且可具有各階段專用設定。",
+    "choiceExplanations": {
+      "A": "呼叫獨立 dev 階段不需要刪除正式環境。",
+      "B": "使用者命名無法修改 API 的部署階段設定。",
+      "C": "URL 中的階段名稱可以選擇已設定的部署。",
+      "D": "自訂標頭不會自動選擇 API 部署階段。"
+    },
+    "practicalNote": "測試前確認完整端點與階段。對某個階段發布新部署時，不必變更另一個階段所參照的部署。\n\n準備回傳不同標記的合成開發版和模擬正式版，分別呼叫各預設階段 URL 來確認取得正確結果。只更新開發階段的部署參照，核對模擬正式階段仍維持原本的部署。測試用戶端也應管理各環境端點設定，避免原本要測試開發版的請求誤送至正式階段而影響真實資料。若兩階段使用不同後端設定，應分別記錄部署識別碼及回應標記，讓回復時能確認正確的參照目標。",
+    "officialDocs": [
+      {
+        "label": "在 API Gateway 中為 REST API 設定階段 - Amazon API Gateway",
+        "url": "https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/set-up-stages.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "api-gateway"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-041",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "Lambda 函數會解析 S3 事件的物件資訊並回傳結果，不變更外部狀態。開發人員希望在連接新測試儲存貯體前，先針對事件解析進行功能冒煙測試。哪個方式合適？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立 CloudWatch 警示但不叫用函數。"
+      },
+      {
+        "choiceId": "B",
+        "text": "啟用儲存貯體加密並檢查政策。"
+      },
+      {
+        "choiceId": "C",
+        "text": "測試前加入允許全部 S3 操作的 IAM 權限。"
+      },
+      {
+        "choiceId": "D",
+        "text": "透過 Lambda 用代表性的 S3 事件測試承載叫用函數。"
+      }
+    ],
+    "explanation": "建立具代表性的 S3 事件測試承載，利用 Lambda 主控台測試功能叫用函數。檢查回應與日誌，獨立於觸發設定驗證解析功能。",
+    "choiceExplanations": {
+      "A": "警示不會使用代表性輸入執行函數。",
+      "B": "加密設定不能測試函數的事件解析處理。",
+      "C": "合成輸入的解析測試不需要廣泛的存取權限。",
+      "D": "函數能取得預期的事件結構並進行獨立測試。"
+    },
+    "practicalNote": "使用合成事件資料並另外測試缺少欄位及格式錯誤的情況。直接叫用成功不保證外部事件觸發器已正確設定。\n\n準備物件鍵含編碼字元的合成事件以及缺少預期欄位的合成事件，分別驗證解析器會依規格成功或適當失敗。正式依賴事件整合前，還須在可拋棄的儲存貯體進行獨立觸發測試，核對單獨執行函數未能驗證的權限及通知設定。禁止因直接叫用成功便省略整體觸發驗收。若事件處理需要外部資源，此類抽離解析的測試不應直接寫入真實資料，需以受控依賴進行驗收。",
+    "officialDocs": [
+      {
+        "label": "在主控台中測試 Lambda 事件函數 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/testing-functions.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "s3"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-042",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "行動裝置團隊正在根據 REST API 契約開發功能，但實際後端服務還未完成。他們需要 API Gateway 不呼叫其他後端便回傳預先定義的測試回應。開發人員應設定哪種整合？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "設定連往尚未提供服務後端的 HTTP 代理整合。"
+      },
+      {
+        "choiceId": "B",
+        "text": "對尚未有回應的端點啟用 API Gateway 快取。"
+      },
+      {
+        "choiceId": "C",
+        "text": "設定預先定義回應的模擬整合。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在沒有整合服務下設定 VPC Link。"
+      }
+    ],
+    "explanation": "設定 API Gateway REST API 的模擬整合及預期回應對映，即可在不呼叫外部整合後端的情況下產生回應。",
+    "choiceExplanations": {
+      "A": "代理必須有正常運作的整合端點才能回傳回應。",
+      "B": "快取未命中時不會自行產生所需的預先定義回應。",
+      "C": "此整合能不叫用後端就產生所需測試回應。",
+      "D": "VPC Link 提供連線能力而非預先定義的模擬回應。"
+    },
+    "practicalNote": "模擬整合應用於受控的契約測試並與真實後端驗收區分。實際後端完成後，再獨立驗證整合功能。\n\n定義一個合成成功回應及預期的用戶端錯誤回應，測試行動裝置用戶端能解析 REST API 模擬整合回傳的兩種格式。之後以真實後端替換模擬整合後再執行相同契約測試。不能只因模擬整合測試成功，便認為實際後端授權、錯誤處理與相依服務也都已完成驗證。當模擬回應更新時應重新核對用戶端契約與錯誤處理，不能以模擬器的任意值取代真正的規格。",
+    "officialDocs": [
+      {
+        "label": "API Gateway 中 REST API 的模擬整合 - Amazon API Gateway",
+        "url": "https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/how-to-mock-integration.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "api-gateway"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-043",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "修正日期轉換錯誤後，AI 助理建議撰寫回歸測試。團隊使用 CodeBuild，希望取得確實重現特定錯誤並已修復的證據。哪個方式提供最具價值的驗證？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "自動把舊預期時間戳記改為目前輸出。"
+      },
+      {
+        "choiceId": "B",
+        "text": "檢查確切斷言並在舊版和修正版執行測試。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只接受產生的測試名稱而不執行。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只因測試涵蓋率提高便核准修正。"
+      }
+    ],
+    "explanation": "確認建議測試會驗證明確的預期時間戳記，先以舊程式重現原始失敗，再透過 CodeBuild 執行修正版測試並檢查結果。",
+    "choiceExplanations": {
+      "A": "盲目更新預期值可能將原始錯誤行為視為正確。",
+      "B": "舊版失敗和修正版通過可證明回歸測試的有效性。",
+      "C": "測試名稱無法證明斷言已經實際執行完成。",
+      "D": "涵蓋率衡量執行範圍而非所需要的結果是否正確。"
+    },
+    "practicalNote": "應保留原始失敗案例及日期邊界值。只有自動產生測試名稱，或沒有實際執行斷言的報告，不是行為已經驗證的證據。\n\n例如使用跨兩個時區的合成月底時間，明確對轉換後的預期時間戳記設定斷言。在舊實作重現錯誤、候選版確認通過，並檢查測試未為接受程式傳回的任意數值而放寬條件。如此可核對 AI 產生的測試是否真正包含偵測缺陷的斷言，而不只是增加沒有有效檢查的測試內容。可在 CI 保存失敗與通過的測試報告，讓審查能核對此次修正確實涵蓋原始錯誤及其邊界情境。",
+    "officialDocs": [
+      {
+        "label": "中的測試報告 AWS CodeBuild - AWS CodeBuild",
+        "url": "https://docs.aws.amazon.com/zh_tw/codebuild/latest/userguide/test-reporting.html"
+      },
+      {
+        "label": "Content Domain 3: Testing and Deployment - AWS Certified Developer - Associate（英文）",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain3.html"
+      }
+    ],
+    "relatedServices": [
+      "codebuild"
+    ],
+    "relatedTerms": [
+      "codebuild"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codebuild",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-044",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "Fargate 服務採用 ECS 滾動部署，任務定義參照 ECR 映像的 v1 標籤。開發人員推送 v2 後未更改任務定義便強制重新部署，替換任務仍全部使用 v1。應採取何種操作？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用未變更的 v1 任務定義再次強制部署。"
+      },
+      {
+        "choiceId": "B",
+        "text": "修改容器登錄名稱而不更新任務定義。"
+      },
+      {
+        "choiceId": "C",
+        "text": "註冊含 v2 的新修訂版並更新 ECS 服務。"
+      },
+      {
+        "choiceId": "D",
+        "text": "強制部署舊修訂版前先刪除 v1 映像。"
+      }
+    ],
+    "explanation": "註冊參照 v2 的新任務定義修訂版，並將 ECS 服務更新至該修訂版。強制部署原本任務定義仍會使用舊修訂版已儲存的映像參照。",
+    "choiceExplanations": {
+      "A": "替換任務不會變更已儲存的舊映像參照。",
+      "B": "變更登錄設定不會選擇新的映像參照。",
+      "C": "替換的任務將會參照新版本的映像標籤。",
+      "D": "移除被參照的映像可能導致新任務無法啟動。"
+    },
+    "practicalNote": "在滾動更新時監控服務健康狀態並保留 v1 供回復。須讓部署的任務定義指向唯一新標籤，才會選到指定版本。\n\n在測試服務推送健康回應分別標記 v1 和 v2 的兩個不同映像，確認使用原本任務定義重新部署仍回傳 v1。選擇新修訂版之後驗證替換任務回傳 v2 且健康。記錄映像與任務定義修訂版的對應關係，更新失敗時才能依核准流程回復到先前版本，而非只根據目前的映像標籤推測。注意使用可變標籤時行為不同，因此此測試特別採用兩個唯一標籤，讓版本差異和任務定義可追蹤。",
+    "officialDocs": [
+      {
+        "label": "使用主控台更新 Amazon ECS 任務定義 - Amazon Elastic Container Service",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonECS/latest/developerguide/update-task-definition-console-v2.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs",
+      "fargate",
+      "ecr"
+    ],
+    "relatedTerms": [
+      "ecs",
+      "fargate",
+      "ecr"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecs",
+      "fargate",
+      "ecr",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-045",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "hard",
+    "question": "團隊使用 AWS SAM 範本定義 Lambda 函數和 REST API，審查人員必須在更新現有 CloudFormation 堆疊前檢查預計新增、修改及刪除的基礎設施。哪兩項操作能支援此流程？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在建立審查記錄前先執行堆疊更新。"
+      },
+      {
+        "choiceId": "B",
+        "text": "建立並在執行前檢查 CloudFormation 變更集。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只使用範本行數作為變更影響評估。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在範本的無伺服器資源定義使用 AWS SAM Transform。"
+      },
+      {
+        "choiceId": "E",
+        "text": "忽略範本變更只使用 Lambda 主控台編輯。"
+      }
+    ],
+    "explanation": "在範本使用 AWS SAM Transform 將無伺服器資源定義轉換為 CloudFormation 資源，並在執行前建立 CloudFormation 變更集供審查。建立變更集不會套用預計的變更。",
+    "choiceExplanations": {
+      "A": "這會在必要審查前直接套用資源的變更。",
+      "B": "變更集能預覽建議的變更而不直接套用。",
+      "C": "範本長度無法確認哪些資源會被替換。",
+      "D": "CloudFormation 將 SAM 資源定義展開成其管理的資源。",
+      "E": "主控台編輯會繞過預定的基礎設施即程式碼審查流程。"
+    },
+    "practicalNote": "執行核准前應檢查資源替換和影響安全性的變更。變更集屬於預計變更分析，不保證之後執行一定成功。\n\n針對可拋棄 SAM 測試堆疊建立含新路由及某項設定變更的變更集，檢查預計的資源新增及替換，再不執行便捨棄預覽。核對現有堆疊不會只因建立變更集而改變，應視內容審查和真正執行為不同的流程。即使事先預覽成功，仍須準備發生執行失敗時的回復計畫。不應把變更集列出的資源數量當成安全性評估結果，尤其須檢視可能替換的資源及權限相關變更。",
+    "officialDocs": [
+      {
+        "label": "AWS SAM 範本 - AWS Serverless Application Model",
+        "url": "https://docs.aws.amazon.com/zh_tw/serverless-application-model/latest/developerguide/sam-specification.html"
+      },
+      {
+        "label": "透過變更集更新 CloudFormation 堆疊 - AWS CloudFormation",
+        "url": "https://docs.aws.amazon.com/zh_tw/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation",
+      "lambda",
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "cloudformation",
+      "lambda",
+      "api-gateway"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "lambda",
+      "api-gateway",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-046",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "easy",
+    "question": "文件轉換應用程式必須向 CloudWatch 發布成功完成轉換次數的自訂數值，此計數不是內建服務指標。開發人員應使用哪個方法？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "呼叫 PutMetricData 發布應用程式指標。"
+      },
+      {
+        "choiceId": "B",
+        "text": "設定應用程式日誌的保留期間。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將數值寫入 IAM 政策。"
+      },
+      {
+        "choiceId": "D",
+        "text": "建立 CloudWatch 警示當成指標產生端。"
+      }
+    ],
+    "explanation": "呼叫 CloudWatch PutMetricData，提供適合的自訂命名空間、指標名稱和數值。發布的自訂指標可用於視覺化或讓警示進行評估。",
+    "choiceExplanations": {
+      "A": "此 CloudWatch API 能發布自行定義的指標資料點。",
+      "B": "設定保留期間本身不會發布自訂指標數值。",
+      "C": "IAM 政策控制權限而非記錄指標資料。",
+      "D": "警示評估既有指標而非直接發布自訂計數。"
+    },
+    "practicalNote": "挑選適合計量的穩定維度、單位及時間戳記。不同指標序列可能產生費用，避免不必要的維度基數增加。\n\n使用明確的測試命名空間發布合成轉換次數三和五，核對各資料點及維度與預期是否相符。將聚合值與預期總數比較，避免把顧客識別碼這類高基數欄位不必要地用作指標維度。亦應設定適合的指標單位與聚合統計值，不要將轉換件數總和和平均值互相混淆。若指標沒有如預期顯示，應核對命名空間、時間戳記和維度的組合，避免產生多組難以比對的指標。",
+    "officialDocs": [
+      {
+        "label": "發布自訂指標 (PutMetricData/EMF) - Amazon CloudWatch",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonCloudWatch/latest/monitoring/publishingMetrics.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-047",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "CloudFormation 堆疊在應用程式相依資源變更後更新失敗並回復。開發人員需要在提交另一次更新前，確認造成原始錯誤的資源。首先應檢查什麼？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "讀取事件前先刪除所有應用程式資源。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只查看堆疊資源的總數量。"
+      },
+      {
+        "choiceId": "C",
+        "text": "檢查 CloudFormation 資源事件及狀態原因。"
+      },
+      {
+        "choiceId": "D",
+        "text": "立即重新提交相同的堆疊更新。"
+      }
+    ],
+    "explanation": "檢查堆疊事件，著重於開始回復前的失敗資源及狀態原因，依此證據找出相依資源或設定問題。",
+    "choiceExplanations": {
+      "A": "破壞性刪除並非必要且可能移除重要的證據。",
+      "B": "資源數量無法辨識發生錯誤的相依資源。",
+      "C": "記錄的失敗事件能識別資源及相關錯誤資訊。",
+      "D": "重複相同設定可能再度發生原本的錯誤。"
+    },
+    "practicalNote": "區分最早發生的失敗與後續回復事件。修正根本原因，審查預計變更，並只在堆疊狀態容許時重新嘗試。\n\n在隔離測試堆疊中模擬受控的錯誤相依設定，檢查第一個失敗的邏輯資源與狀態原因。區別後續回復事件的錯誤資訊及原始失敗原因，並在另一次更新前記錄已修正的設定。依堆疊失敗狀態有時須先進行回復處理，不可因重新提交十分方便就忽略目前是否允許更新。排錯時應保留失敗事件及原資源狀態，而非在尚未確認原因之前直接清除所有正在使用的資源。",
+    "officialDocs": [
+      {
+        "label": "疑難排解 CloudFormation 的問題 - AWS CloudFormation",
+        "url": "https://docs.aws.amazon.com/zh_tw/AWSCloudFormation/latest/UserGuide/troubleshooting.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-048",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "CPU 密集的 Lambda 影像轉換函數以代表性暖啟動重複測試，512 MB 耗時 800 毫秒、1024 MB 耗時 350 毫秒。假設計費時間等於此數值、每 GB 秒運算價格及其他費用不變，可以得出哪個結論？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "記憶體加倍因此兩種設定的 GB 秒數相同。"
+      },
+      {
+        "choiceId": "B",
+        "text": "1024 MB 設定降低量測延遲及 GB 秒數。"
+      },
+      {
+        "choiceId": "C",
+        "text": "延長逾時便能得到相同的量測效能改善。"
+      },
+      {
+        "choiceId": "D",
+        "text": "512 MB 設定因記憶體較少必然更便宜。"
+      }
+    ],
+    "explanation": "更高的記憶體設定獲得額外 CPU 容量，每次叫用使用量從 0.4 GB 秒降至 0.35 GB 秒。這次受控測試縮短實際延遲並降低預估運算使用量。",
+    "choiceExplanations": {
+      "A": "兩種設定執行時間並非正好降低為一半。",
+      "B": "記憶體加倍而執行時間縮短至不到一半使其乘積下降。",
+      "C": "單純延長逾時不會增加可用 CPU 容量。",
+      "D": "運算使用量同時取決於記憶體配置與執行時間。"
+    },
+    "practicalNote": "確認代表性測試輸出正確並用最新價格估算總費用。這些量測不代表冷啟動或其他工作負載都能得到相同結果。\n\n使用相同的輸入影像和等同暖啟動條件重複執行測試，核對輸出檔摘要值，並比較兩種記憶體配置的執行時間統計。明確記錄 GB 秒運算使用量計算過程，不應認為增加記憶體必定更貴或更便宜。如果實際工作內容和計費條件不同，就不能假定會產生與此次測試相同的成本結果。判斷改善時也須保留測試樣本分布，不能只看最快的一次執行就決定所有請求應用相同記憶體設定。",
+    "officialDocs": [
+      {
+        "label": "設定 Lambda 事件函數記憶體 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/configuration-memory.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-049",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "AI 助理建議最佳化 Lambda 的上傳處理工作流程程式碼，宣稱能降低延遲，但現有管線已經有延遲和錯誤指標。開發人員在採用變更前應如何處理？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "立即移除先前的應用程式版本。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將所有監控門檻改成建議的目標值。"
+      },
+      {
+        "choiceId": "C",
+        "text": "因為程式碼行數比較少就接受建議。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以相同條件輸入測試基準版與候選版並驗證正確性。"
+      }
+    ],
+    "explanation": "在受控環境使用具代表性的輸入，比較變更前後實際量測的延遲、錯誤及輸出正確性。依照證據評估而不是未經驗證就採用 AI 的效能宣稱。",
+    "choiceExplanations": {
+      "A": "刪除基準版本會讓比較和回復變得不必要地困難。",
+      "B": "調整門檻並沒有量測或改善應用程式的效能。",
+      "C": "程式行數不能證明執行延遲縮短或行為正確。",
+      "D": "受控量測可依實際工作負載需求檢驗建議的效果。"
+    },
+    "practicalNote": "保持工作量規模與量測條件可比較，除了速度也評估費用及行為。保留既有版本當成回復候選。\n\n在受控上傳負載選用數種具代表性的檔案大小，記錄延遲的百分位數和失敗數量。使用相同資料比較未修改實作與最佳化候選版，只有在正確性和費用條件也符合時才保留候選方案。應區別建議看起來合乎直覺，和以可重現的實際量測證據確認效能改善這兩種不同情況。若延遲下降但錯誤率上升，應先釐清正確性退步，不可只因 AI 建議的主要指標改善便接受候選版。",
+    "officialDocs": [
+      {
+        "label": "Content Domain 4: Troubleshooting and Optimization - AWS Certified Developer - Associate（英文）",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain4.html"
+      },
+      {
+        "label": "Lambda 事件函數的指標類型 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/monitoring-metrics-types.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-050",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "Lambda 工作程式使用隨需事件來源映射接收 SQS 標準佇列訊息，尖峰時下游 API 負荷過高、佇列可見性逾時時間亦比叫用處理時間短。哪兩項設定變更可同時改善這兩個問題？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將最大並行數提高至超過下游 API 容量。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將可見性逾時縮短至低於正常處理時間。"
+      },
+      {
+        "choiceId": "C",
+        "text": "限制 SQS 事件來源映射的最大並行數。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將佇列保留期間設為零以避免處理重試。"
+      },
+      {
+        "choiceId": "E",
+        "text": "根據 Lambda 處理與重試指引增加可見性逾時。"
+      }
+    ],
+    "explanation": "在 SQS 事件來源映射設定適當的最大並行數，並依據函數逾時及重試指引（包括批次時段）延長佇列可見性逾時。這兩個設定能限制同時叫用函數並降低過早重新傳遞訊息。",
+    "choiceExplanations": {
+      "A": "增加同時叫用函數可能進一步使下游 API 超出容量。",
+      "B": "訊息可能在原本仍處理的情況下重新變成可見。",
+      "C": "映射可限制從此佇列同時叫用函數的數量。",
+      "D": "無效的保留設定無法安全控管下游負荷與重試。",
+      "E": "充足逾時時間能降低處理中訊息過早再次出現的情形。"
+    },
+    "practicalNote": "確認函數的保留並行容量能支援映射上限。SQS 與 Lambda 仍可能多次傳遞工作，因此應維持處理的冪等性。\n\n準備具有已知並行數限制的測試下游服務，以及不同處理時間的合成工作。確認事件來源映射可限制同時叫用，適當可見性逾時可避免過早重試，再驗證重複業務識別碼不會產生再次執行的副作用。另量測調整並行上限後的待處理時間，以免只避免下游過載而忽略佇列積壓。若映射限制過低則可能讓工作等待累積，因此應同時記錄下游拒絕比例及佇列中工作等待時間。",
+    "officialDocs": [
+      {
+        "label": "設定 SQS 事件來源映射的擴展行為 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/services-sqs-scaling.html"
+      },
+      {
+        "label": "建立和設定 Amazon SQS 事件來源映射 - AWS Lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/services-sqs-configure.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "sqs"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "sqs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2026-12-31",
+    "updatedAt": "2026-12-31",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-051",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "某個報表核對程式把報表上傳到已啟用版本控制的 S3 儲存貯體，並記下回傳的版本 ID。稍後另一份報表使用相同物件索引鍵上傳。程式必須讀取原始報表，不能變更任何已儲存物件。應使用哪一項請求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "僅使用儲存貯體與索引鍵呼叫 GetObject。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將最新物件複製到另一個稽核前綴。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用記錄的版本 ID 與索引鍵呼叫 GetObject。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以物件索引鍵作為前綴呼叫 ListObjectsV2。"
+      }
+    ],
+    "explanation": "先前版本仍可獨立存取。只要呼叫者有讀取該版本的權限，GetObject 就能透過已記錄的版本 ID 取得原始內容，而不需要修改目前版本。",
+    "choiceExplanations": {
+      "A": "未指定版本 ID 時，讀取的是目前版本。",
+      "B": "複製目前物件只會得到後來上傳的報表，並非記錄的版本。",
+      "C": "指定版本 ID 就能直接讀取目標版本，不必還原或修改物件。",
+      "D": "列出物件會回傳索引鍵等中繼資料，不會傳回舊報表內容。"
+    },
+    "practicalNote": "實務上應在稽核紀錄中一併儲存儲存貯體名稱、完整物件索引鍵和版本 ID，而不是只存放物件網址或報表檔名。當同一索引鍵被再次上傳使用時，先前核准的內容與目前內容可能已經不同。也要確認執行程式的角色確實具有讀取指定物件版本所需的權限。\n\n可以在隔離的測試儲存貯體內，對同一個索引鍵依序上傳兩份不同內容的合成報表，記錄兩次回傳的版本 ID，再使用 SDK 明確讀取第一個版本。比對回傳內容及版本 ID 是否和初次上傳一致，最後再讀取目前版本，確認第二份報表依然可用，整個核對過程都不需要刪除或還原物件。",
+    "officialDocs": [
+      {
+        "label": "擷取指定 S3 物件版本",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonS3/latest/userguide/RetrievingObjectVersions.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-052",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "感測器儀表板使用 DynamoDB 資料表，以 deviceId 為分割區索引鍵、數值型時間戳記為排序索引鍵。畫面只需要特定裝置最新五筆讀值，資料量可放進同一頁回應，不需要額外篩選。開發者該如何減少資料擷取與用戶端排序？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "對裝置分割區執行 Query，設定 ScanIndexForward=false 及 Limit=5。"
+      },
+      {
+        "choiceId": "B",
+        "text": "掃描整張資料表，再依時間戳記排序結果。"
+      },
+      {
+        "choiceId": "C",
+        "text": "依遞增順序對裝置分割區執行 Query，設定 Limit=5。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只指定分割區索引鍵執行 GetItem，要求五筆項目。"
+      }
+    ],
+    "explanation": "Query 依數值型排序索引鍵的順序走訪指定裝置的資料。反向走訪會優先取得最新讀值，配合讀取上限五筆，可在題目條件成立時避免下載整個分割區。",
+    "choiceExplanations": {
+      "A": "反向走訪數值型時間戳記可直接取得最新五筆讀值。",
+      "B": "掃描整張表會讀取其他裝置的資料，仍須在用戶端篩選及排序。",
+      "C": "遞增順序會選出時間最早的讀值而非最新讀值。",
+      "D": "GetItem 需要完整主索引鍵，而且只會取得單一項目。"
+    },
+    "practicalNote": "如果時間順序必須依數值判斷，資料表的排序索引鍵應使用 Number 型別，查詢的索引鍵條件則指定確切的裝置 ID。回應若受資料量上限限制而需要分頁，應依回傳的分頁資訊繼續讀取，而不是假設每次請求都必然取得設定的筆數。也不要為了取得最近讀值而每次掃描整份歷史資料。\n\n可以使用合成資料為裝置 A 建立十二筆讀值，另外為裝置 B 建立多筆讀值。在測試程式中針對裝置 A 設定反向順序及 Limit=5，比對結果中的五個時間戳記是否完全等於 A 裝置最近五筆的時間戳記。再加入不足五筆的測試案例，確認程式能正常處理查詢結束的情況，不會誤讀其他裝置的資料。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB Query 排序與索引鍵條件",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/Query.KeyConditionExpressions.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-053",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "某個清空佇列的工具使用 Amazon SQS ReceiveMessage，將 MaxNumberOfMessages 設為 10，並使用短輪詢。處理工作尚未結束，但回應只包含三則訊息。開發者希望避免過早判定佇列已清空。工具應採取哪一項行為？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只要回應不到十則訊息，就視為處理結束。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將 MaxNumberOfMessages 增加至 100，讓回應填滿批次。"
+      },
+      {
+        "choiceId": "C",
+        "text": "每當回應少於十則訊息就刪除整個佇列。"
+      },
+      {
+        "choiceId": "D",
+        "text": "處理已回傳的訊息，繼續接收直到符合設定的完成條件。"
+      }
+    ],
+    "explanation": "MaxNumberOfMessages 是回傳數量上限，而不是保證的筆數。短輪詢可能只取得部分可用訊息，因此一次未滿的批次無法證明整個佇列已處理完畢。",
+    "choiceExplanations": {
+      "A": "回傳數量未達上限不能證明沒有其他訊息。",
+      "B": "ReceiveMessage 不允許將最大批次筆數設定為一百。",
+      "C": "刪除整個佇列會破壞尚待處理的工作，而不是完成它們。",
+      "D": "因為每批筆數只是上限，處理後持續接收才符合需求。"
+    },
+    "practicalNote": "接收工具應獨立處理每一次回應中的訊息，並在一則訊息所對應的工作確實成功後，才刪除這則訊息。若改用長輪詢，可以減少不必要的空回應；然而，真正的工作完成仍需依應用程式事先定義的條件判斷，而不是只看單次接收到的訊息數量。\n\n建立一組包含已知工作 ID 的測試資料，模擬連續三次接收回應分別含三則、零則和七則訊息。驗證工作程式是否依需求處理每一筆目標工作，遇到空回應時不會誤判為全部完成，而且只在既定的完成條件成立後才停止。測試期間不需清空或刪除正式佇列，也不應把暫時不可見的訊息直接視為不存在。",
+    "officialDocs": [
+      {
+        "label": "SQS ReceiveMessage（英文 API 參考）",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_ReceiveMessage.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-054",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "某個 Lambda Event Function 處理多個租戶已通過驗證的請求，為減少重複初始化，SDK 用戶端建立在處理常式外部。開發者發現執行環境被重複使用時，模組層級變數也可能保留上一個租戶的請求資料。哪一項修改能保留最佳化效果並排除這個資料洩漏風險？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將租戶資料寫至 /tmp 檔案，使暖啟動時仍可使用。"
+      },
+      {
+        "choiceId": "B",
+        "text": "保留處理常式外部的 SDK 用戶端，請求資料只存在處理常式的區域變數。"
+      },
+      {
+        "choiceId": "C",
+        "text": "重新初始化 SDK 用戶端，但保留模組層級的租戶變數。"
+      },
+      {
+        "choiceId": "D",
+        "text": "設定預先佈建並行，繼續將租戶資料儲存在處理常式外部。"
+      }
+    ],
+    "explanation": "同一個執行環境可能處理多次請求。重用 SDK 用戶端能減少初始化成本，但涉及安全性的請求資料應限制在當次呼叫範圍內，不能保存在共用的可變模組狀態。",
+    "choiceExplanations": {
+      "A": "執行環境重用時，/tmp 內的檔案也可能繼續存在。",
+      "B": "這個做法保留用戶端重用，同時把租戶資料限制在單次呼叫範圍內。",
+      "C": "重新初始化用戶端並不能清除共用的租戶狀態。",
+      "D": "預先佈建並行是提前初始化環境，不是每次請求都隔離新的環境。"
+    },
+    "practicalNote": "檢查模組層級宣告的變數以及 /tmp 目錄中是否留有與單次請求相關的資料。不要依賴冷啟動來維持租戶隔離或程式正確性。可把授權判斷所需資料明確傳入處理常式，再透過函式參數傳給其他輔助函式，避免將不同使用者的請求內容意外保存在共用狀態中。\n\n使用兩個不同的合成租戶建立連續測試請求，讓它們由同一個處理常式執行個體依序處理。分別模擬前一次成功和失敗的情況，驗證第二次回應及對下游服務提出的請求都沒有包含第一個租戶的資料，同時確認 SDK 用戶端仍得到重用。也要確認記錄檔不會因測試而輸出實際的敏感資訊。",
+    "officialDocs": [
+      {
+        "label": "AWS 官方文件：lambda",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/best-practices.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-055",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "封存程式以 S3 分段上傳儲存大型二進位檔，並將最後的 ETag 和本機完整檔案的 MD5 雜湊值比較，以確認完整性。部分成功的上傳卻無法通過這項比較。開發者應修改哪一項驗證方式？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將每個分段上傳的 ETag 視為完整檔案的 MD5 值。"
+      },
+      {
+        "choiceId": "B",
+        "text": "停用所有分段上傳物件的完整性驗證。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用支援的明確檢查碼，並依選定的檢查碼類型驗證。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只將 ETag 和第一個上傳分段的雜湊值比較。"
+      }
+    ],
+    "explanation": "分段上傳最終的 ETag 不保證等於完整物件的 MD5 雜湊值。以支援的檢查碼演算法和相應的完整物件或複合檢查碼方法，才能明確驗證資料完整性。",
+    "choiceExplanations": {
+      "A": "將分段物件的 ETag 當成完整檔案 MD5 是錯誤的假設。",
+      "B": "停用檢查不能滿足偵測資料損壞的需求。",
+      "C": "明確檢查碼能驗證完整性，且無需依賴 ETag 的特定表示方式。",
+      "D": "第一個分段的雜湊值無法驗證其他分段的內容。"
+    },
+    "practicalNote": "實作上先選擇分段上傳流程所支援的檢查碼演算法及檢查碼類型，並保留程式端預期的驗證值。檢查碼類型可能為完整物件或由個別分段組合而成，必須依對應的方法計算及驗證，不能直接比較不同方法產生的值。上傳成功和確認資料完整性是兩個不同的判斷。\n\n在隔離的測試儲存貯體中，將一份合成檔案分段上傳，使用指定的支援檢查碼確認上傳內容符合預期。再刻意修改一份合成測試檔案，檢查程式能否辨識驗證值不符的情況。確認應用程式不會只因上傳成功就將所有資料標示為已驗證，也不會把 ETag 與完整檔案的 MD5 不一致直接當成資料損壞。",
+    "officialDocs": [
+      {
+        "label": "S3 上傳物件完整性檢查",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonS3/latest/userguide/checking-object-integrity-upload.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-056",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "會員匯入程式使用 DynamoDB BatchWriteItem 建立會員紀錄。即使不同匯入工作同時執行，使用者也禁止覆寫已存在的會員資料。每筆註冊彼此獨立，不需整批採用全有或全無的交易。哪一種寫入方式可以強制遵守此限制？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "對各會員使用帶有主索引鍵 attribute_not_exists 條件的 PutItem。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在 BatchWriteItem 的每筆 PutRequest 加入 ConditionExpression。"
+      },
+      {
+        "choiceId": "C",
+        "text": "先執行 GetItem 確認存在，再用 BatchWriteItem 無條件寫入。"
+      },
+      {
+        "choiceId": "D",
+        "text": "啟用 BatchWriteItem 的 ReturnConsumedCapacity，檢查容量回應。"
+      }
+    ],
+    "explanation": "BatchWriteItem 不支援個別寫入請求的條件表達式。條件式 PutItem 會在寫入時一併檢查項目是否存在，因而能避免同時執行的請求覆寫現有紀錄。",
+    "choiceExplanations": {
+      "A": "服務會在寫入時原子地檢查條件，避免覆寫。",
+      "B": "BatchWriteItem 不能在個別寫入請求使用條件表達式。",
+      "C": "讀取完成後，其他同時執行的工作仍可能先寫入該索引鍵。",
+      "D": "容量資訊不會改變寫入請求是否覆寫原有項目。"
+    },
+    "practicalNote": "在寫入輔助函式中統一管理主索引鍵定義和條件表達式，並明確區分條件不成立與暫時性的連線失敗。條件不成立通常代表應用程式需要處理資料衝突，不能為了讓匯入繼續進行而改用無條件寫入。即使事先讀取證明索引鍵尚不存在，也不能避免其他請求在寫入之前造成的競爭情況。\n\n準備合成資料表，放入一個已存在的會員紀錄，再對另一個尚未存在的會員索引鍵同時送出兩筆註冊請求。確認原有會員的資料完全不變，而新會員只有一筆請求成功。最後檢查應用程式是否正確回報遭拒的註冊，不會建立重複紀錄，也不會在衝突後自行改成覆寫寫入。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB BatchWriteItem（英文 API 參考）",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-057",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "生產者透過一次 SendMessageBatch 請求，將八筆合成訂單事件送往 SQS FIFO 佇列。HTTP 回應為 200，但其中兩筆項目因暫時性服務錯誤失敗。生產者要避免不必要的重複傳送，而且會在 FIFO 去重時間範圍內重試。應採取哪兩項措施？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "HTTP 狀態為 200，因此視為整批都已成功。"
+      },
+      {
+        "choiceId": "B",
+        "text": "檢查每一筆項目的成功及失敗結果。"
+      },
+      {
+        "choiceId": "C",
+        "text": "替全部八筆項目產生新去重 ID 並再次傳送。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以原去重 ID 重試僅因暫時性錯誤失敗的項目。"
+      },
+      {
+        "choiceId": "E",
+        "text": "將所有項目標示為失敗並刪除目的佇列。"
+      }
+    ],
+    "explanation": "批次 HTTP 請求成功不代表每個項目都成功。應個別記錄各項目結果，只對可重試的失敗項目重送，並在適用的 FIFO 去重期間沿用原本的去重 ID。",
+    "choiceExplanations": {
+      "A": "整體 HTTP 狀態不能證明個別項目都已成功。",
+      "B": "個別項目結果能辨識已接受的項目及需要處理的失敗項目。",
+      "C": "新的去重 ID 代表不同傳送，可能重複送出原本已接受的工作。",
+      "D": "只重試失敗項目並沿用去重 ID，能維持所需的去重行為。",
+      "E": "刪除佇列會破壞佇列中的訊息，無法恢復失敗的傳送。"
+    },
+    "practicalNote": "實作時應將批次回應中每筆項目的結果對應至原本的業務事件 ID，不能只依整體 HTTP 狀態判斷。將服務暫時性失敗和送出端請求內容錯誤區分，後者必須先修正才適合重試。重試時保留原本的去重 ID，並留意 FIFO 的有效去重時間範圍。可靠的消費端處理仍需要設計等冪性。\n\n可以先模擬八筆事件的批次回應，包含六筆已成功、兩筆暫時性失敗，再檢查程式生成的重試請求是否只有那兩筆原事件及其原去重 ID。接著額外模擬一筆請求格式錯誤的項目，確認生產者不會無限重試，也不會為了處理個別錯誤而將已成功的事件再送出或刪除佇列中的資料。",
+    "officialDocs": [
+      {
+        "label": "SQS SendMessageBatch（英文 API 參考）",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SendMessageBatch.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs"
+    ],
+    "relatedTerms": [
+      "sqs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-058",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "生產者向 SNS 主題發送 JSON 格式的出貨通知。其中一個訂閱只應接收本文內 region 屬性為 east 的訊息。生產者無法新增訊息屬性，而且訊息本文已是有效 JSON 物件。開發者應如何設定該訂閱？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將篩選政策範圍設為 MessageBody，並比對 region 屬性。"
+      },
+      {
+        "choiceId": "B",
+        "text": "篩選範圍設為 MessageAttributes，並比對不存在的 region 屬性。"
+      },
+      {
+        "choiceId": "C",
+        "text": "建立主題政策，拒絕 region 不為 east 的訂閱請求。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 SNS 傳送重試政策檢查每個 JSON 欄位。"
+      }
+    ],
+    "explanation": "當訂閱篩選政策範圍為 MessageBody 時，SNS 能評估 JSON 訊息本文。透過此範圍即可依現有本文屬性路由訊息，不必改動生產者去新增訊息屬性。",
+    "choiceExplanations": {
+      "A": "MessageBody 範圍會直接評估題目所需的 JSON 欄位。",
+      "B": "訊息屬性篩選不能比對只存在本文中的屬性。",
+      "C": "主題存取政策管理主體與動作，不依出貨本文決定路由。",
+      "D": "重試政策控制傳送重試行為，不負責比對訊息欄位。"
+    },
+    "practicalNote": "針對不同使用者的訂閱需求，應分別設定訂閱篩選政策，並在設定中明確指出篩選範圍。測試時使用符合實際本文結構的合成 JSON，不要把已序列化的字串誤當成可直接比對的內部物件。篩選政策變更需要時間傳播，應等待設定生效之後再以實際接收結果判斷。\n\n可以發送 region 分別為 east、west 以及缺少 region 屬性的三種合成出貨通知。確認只有符合政策的本文到達目標訂閱，其餘訂閱仍按照各自的設定正常接收訊息。若結果異常，應先比對訂閱的篩選範圍、政策欄位和實際訊息本文，不要直接調整訊息傳送重試次數或修改整個主題的存取權限。",
+    "officialDocs": [
+      {
+        "label": "SNS 訊息篩選",
+        "url": "https://docs.aws.amazon.com/zh_tw/sns/latest/dg/sns-message-filtering.html"
+      }
+    ],
+    "relatedServices": [
+      "sns"
+    ],
+    "relatedTerms": [
+      "sns"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sns",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-059",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "Lambda 中的 S3 事件處理程式可正常取得索引鍵只含英文字母的檔案。某個物件索引鍵含有空格，上傳後程式直接把事件中的物件索引鍵欄位交給 GetObject，收到 NoSuchKey，但物件確實存在。開發者應如何修正？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將物件索引鍵改為儲存貯體名稱再呼叫 GetObject。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用事件發生時間當成 GetObject 的物件索引鍵。"
+      },
+      {
+        "choiceId": "C",
+        "text": "先將事件中的 URL 編碼物件索引鍵解碼，再呼叫 GetObject。"
+      },
+      {
+        "choiceId": "D",
+        "text": "啟用 S3 版本控制，讓編碼索引鍵能對應到新版本。"
+      }
+    ],
+    "explanation": "S3 事件通知中的物件索引鍵經過 URL 編碼。發出 SDK 請求前應按照相應的編碼規則解碼，使空格及其他經編碼的字元能對應到實際物件索引鍵。",
+    "choiceExplanations": {
+      "A": "儲存貯體名稱無法辨識其中的個別物件。",
+      "B": "事件發生時間並不是完整的物件索引鍵。",
+      "C": "解碼能將事件中的識別資訊轉換為實際物件索引鍵。",
+      "D": "版本控制能保留不同版本，但無法修正錯誤編碼的索引鍵。"
+    },
+    "practicalNote": "應使用符合 S3 事件物件索引鍵 URL 編碼規則的解碼方法，特別注意加號可能用來表示原本的空格，而原本檔名中的加號也可能被編碼。不能對已還原的字串再重複解碼，因為某些看似編碼的字串可能本來就是實際檔名的一部分。先確認收到的事件格式，再組成 SDK 請求。\n\n準備物件索引鍵包含空格、實際加號和類似百分比編碼字串的合成測試資料，讓事件處理程式接收相對應的通知事件。檢查傳給 SDK 的每個索引鍵是否和上傳時的名稱完全一致，並確認能正確取得各目標物件。不需要為了尋找物件而列出整個儲存貯體，也不要因此變更版本控制等儲存貯體設定。",
+    "officialDocs": [
+      {
+        "label": "S3 事件通知結構",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonS3/latest/userguide/notification-content-structure.html"
+      }
+    ],
+    "relatedServices": [
+      "s3",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "s3",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-060",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "某個 REST API 使用 API Gateway Lambda Proxy 整合。Lambda 處理常式回傳含 statusCode 200 的物件，但 body 屬性本身是 JSON 物件。函數呼叫成功，用戶端卻收到 502。用戶端仍需收到 JSON 文件。哪一項修改符合整合回應契約？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "直接回傳本文物件，移除 statusCode 屬性。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將 statusCode 改為字串，body 保持物件型別。"
+      },
+      {
+        "choiceId": "C",
+        "text": "設定階段變數自動取代 JSON 回應。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將回應本文序列化為 JSON 字串，保留數值型 statusCode。"
+      }
+    ],
+    "explanation": "REST API 的 Lambda Proxy 輸出格式要求 body 為字串。將結構化資料序列化成 JSON 字串，搭配數值型 HTTP 狀態碼及適當標頭，才能符合契約且不會重複編碼本文。",
+    "choiceExplanations": {
+      "A": "只回傳本文會缺少 Proxy 回應所需的結構。",
+      "B": "Proxy 契約需要數值型 statusCode 及字串型 body。",
+      "C": "階段變數不能修正 Lambda Proxy 的無效輸出結構。",
+      "D": "序列化能符合 body 型別要求並保留指定 HTTP 狀態。"
+    },
+    "practicalNote": "應將 Lambda Proxy 回應格式視為 API 對外介面的一部分。對要回傳的結構化資料執行一次 JSON 序列化，需要時加上 application/json 的內容類型標頭，避免將已經序列化的內容再編碼。Lambda 本身執行成功並不代表 API Gateway 一定能正確處理該輸出，也不能把格式錯誤造成的 502 視為業務操作成功。\n\n準備正常回應及業務錯誤的合成測試資料，先確認處理常式回傳的 Proxy 格式，再透過整合測試檢查用戶端實際取得的 HTTP 狀態碼和 JSON 內容。額外加入 body 為物件而不是字串的負向測試，重現原本的格式問題並確保日後不會再次引入同樣的錯誤。",
+    "officialDocs": [
+      {
+        "label": "API Gateway Lambda Proxy 整合",
+        "url": "https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-061",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "運動賽事應用程式在 DynamoDB 中為每場比賽保留一筆含數值型入場人數計數器的項目。多個獨立呼叫者同時執行一次加一操作，題目情境不進行重試。開發者想避免遺失更新，又不想先讀取舊值。應使用哪一項操作？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "以 UpdateItem 的 ADD 表達式更新數值型計數器。"
+      },
+      {
+        "choiceId": "B",
+        "text": "先 GetItem，再以無條件 PutItem 寫入計算後項目。"
+      },
+      {
+        "choiceId": "C",
+        "text": "查詢項目，再以用戶端計算的值取代原值。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 BatchWriteItem 寫入含推測下一次計數值的完整項目。"
+      }
+    ],
+    "explanation": "原子計數器由服務端直接對既有數值屬性遞增，不會因多個用戶端使用同一筆舊值而相互覆寫。題目明確排除重試造成的重複遞增情況。",
+    "choiceExplanations": {
+      "A": "ADD 可以直接原子地更新數值屬性，不需先讀取。",
+      "B": "同時讀取的呼叫者可能算出相同值，覆寫另一筆遞增結果。",
+      "C": "查詢本身不能防止後續的無條件取代造成遺失更新。",
+      "D": "使用推測數值取代項目不會對既有值原子遞增。"
+    },
+    "practicalNote": "原子遞增能處理並行更新互相覆寫的問題，不等於自動去除重複請求。若正式應用程式可能在收到不明結果後重新嘗試寫入，就要依業務計數的含義設計適當的等冪策略，而不是直接無條件重複遞增。先明確區分成功的獨立事件數量與網路重試次數。\n\n建立一筆初始計數值為零的合成賽事紀錄，使用多個獨立呼叫者同時送出已知數量的遞增請求，並且不進行重試。完成後讀取計數值，確認它等於成功的更新操作數量。另行模擬一筆寫入成功但回應未抵達的情境，先確認業務應如何處理不確定結果，再決定重試策略。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB 項目與原子計數器",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/WorkingWithItems.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-062",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "easy",
+    "question": "型錄讀取程式從具備適當存取權限的 S3 儲存貯體取得參考圖片並快取，也保留回應中的 ETag。再次下載本文之前，希望先確認物件是否有變更，而且不可修改儲存貯體的存取控制。開發者應送出哪一種請求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "送出 PUT，於 If-Match 填入快取的 ETag。"
+      },
+      {
+        "choiceId": "B",
+        "text": "送出 GetObject，於 If-None-Match 填入快取的 ETag。"
+      },
+      {
+        "choiceId": "C",
+        "text": "送出 GetObject，將快取的 ETag 當成物件版本 ID。"
+      },
+      {
+        "choiceId": "D",
+        "text": "送出 ListObjectsV2，將快取的 ETag 當成前綴。"
+      }
+    ],
+    "explanation": "GetObject 的 If-None-Match 條件會在物件的 ETag 不同於指定值時才取得物件。如果物件未變更，S3 能回傳未修改的結果，使程式繼續使用快取內容。",
+    "choiceExplanations": {
+      "A": "PUT 屬於寫入操作，而不是快取內容的條件式讀取。",
+      "B": "此條件式讀取能比較目前物件的 ETag 和已快取的值。",
+      "C": "ETag 與 S3 的版本 ID 是不同的識別資訊。",
+      "D": "依前綴列出物件無法依條件取得此物件的實際內容。"
+    },
+    "practicalNote": "程式應將驗證資訊和已快取的檔案內容一併儲存。當服務回傳未修改的結果時，繼續使用既有快取內容，而不是將該結果當成一份新下載的空白檔案。快取的索引鍵也應包含能辨識實際來源的儲存貯體名稱及物件索引鍵，不能在不同來源之間混用相同的快取資料。\n\n先擷取一份合成參考圖片並記錄 ETag，在物件保持不變的狀態下送出條件式讀取，驗證原先快取的內容仍完整無誤。接著透過具備權限的測試資料設定方式更新測試物件，再送出相同條件的讀取請求，確認可取得更新後的內容。整個快取驗證流程不需開放新的存取權限。",
+    "officialDocs": [
+      {
+        "label": "S3 條件式讀取",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonS3/latest/userguide/conditional-reads.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-063",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "設備預約服務在 DynamoDB 項目中儲存預約狀態。兩名操作人員可能同時讀到 PENDING，再分別送出 ACCEPTED 和 CANCELLED 的狀態變更。只能讓第一個離開 PENDING 的變更成功，另一個請求必須回報衝突。哪一項實作符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "先以強一致性讀取，再執行無條件更新。"
+      },
+      {
+        "choiceId": "B",
+        "text": "無條件執行 UpdateItem，再比較回傳的舊狀態。"
+      },
+      {
+        "choiceId": "C",
+        "text": "任一操作人員提出變更時，設定該項目的 TTL。"
+      },
+      {
+        "choiceId": "D",
+        "text": "執行 UpdateItem，設定條件要求目前狀態等於 PENDING。"
+      }
+    ],
+    "explanation": "條件式更新會在寫入當下評估現有屬性。當第一個請求已讓狀態不再是 PENDING，另一個請求的條件即不成立，因此能回報衝突而不覆寫先前成功的變更。",
+    "choiceExplanations": {
+      "A": "強一致性讀取無法鎖定讀取後可能被修改的項目。",
+      "B": "無條件寫入後才比較舊狀態，無法事先阻止覆寫。",
+      "C": "TTL 管理非同步到期移除，而不是原子化狀態變更。",
+      "D": "狀態條件讓狀態變更和條件驗證成為原子操作。"
+    },
+    "practicalNote": "應集中定義業務允許的狀態轉換，並將條件不成立的結果明確處理為衝突，請求端重新讀取目前狀態供操作人員確認。先前在畫面上載入的狀態值不是寫入時仍然有效的證據，因此不要把用戶端的舊資料直接當成無條件更新的依據。\n\n建立一筆狀態為 PENDING 的合成設備預約，以兩個獨立呼叫者同時送出接受及取消請求。確認只有一個請求成功，另一個收到預期的衝突結果，並驗證資料表的最終狀態等於已成功的轉換。再交換請求的送出順序進行測試，確保兩種可能結果均符合規定，不會因為讀取順序而覆寫已完成的轉換。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB 條件表達式",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-064",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "hard",
+    "question": "Lambda Event Function 以非同步呼叫處理工作。重試用盡後，操作人員必須保留呼叫回應與失敗情境以進行排錯，而不只是原始事件。另一個重播工具需要安全地重新處理相同業務工作。哪兩項措施能符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "設定支援的非同步呼叫失敗目的地，指向 SQS 佇列。"
+      },
+      {
+        "choiceId": "B",
+        "text": "設定無效信件佇列，並假設其中含有函數回應內容。"
+      },
+      {
+        "choiceId": "C",
+        "text": "採用固定的業務工作 ID，以等冪方式重新處理。"
+      },
+      {
+        "choiceId": "D",
+        "text": "失敗函數直接回傳 HTTP 狀態 200，不記錄失敗。"
+      },
+      {
+        "choiceId": "E",
+        "text": "重播每一筆失敗工作時，都分配新的業務識別碼。"
+      }
+    ],
+    "explanation": "非同步呼叫的失敗目的地能收到帶有請求及回應情境的呼叫紀錄。安全重播還需要應用程式層級等冪性，因為前次失敗之前可能已完成部分原定操作。",
+    "choiceExplanations": {
+      "A": "失敗目的地保留排錯需要的呼叫紀錄。",
+      "B": "Lambda 無效信件佇列保留原始事件，而不是完整呼叫紀錄。",
+      "C": "不變的業務工作 ID 有助於辨識先前操作並安全重送。",
+      "D": "回傳成功可能隱藏問題，並非保留失敗排錯資訊。",
+      "E": "改用新識別碼會讓程式無法辨識是先前相同業務工作。"
+    },
+    "practicalNote": "應區分直接非同步呼叫的失敗目的地，以及事件來源對應的錯誤處理設定。設定適用的目的地後，確認函數有將呼叫紀錄送達該目的地的權限，並監看紀錄傳送失敗的可能情況。重播工具必須保持業務工作的原始識別資訊，也要明確處理之前可能已完成的操作。\n\n在隔離測試環境建立一個合成處理常式，先留下測試用的部分結果再刻意失敗，讓配置的非同步重試耗盡後，讀取失敗目的地內的呼叫紀錄。確認所需的失敗情境和回應資訊可以用於排錯。再使用相同業務工作 ID 重播兩次，驗證原定業務效果只發生一次，且排錯用的失敗紀錄仍可供調查。",
+    "officialDocs": [
+      {
+        "label": "Lambda 非同步呼叫紀錄",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/invocation-async-retain-records.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "sqs"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "sqs"
+    ],
+    "relatedComparisons": [
+      "lambda-invocation-modes"
+    ],
+    "tags": [
+      "lambda",
+      "sqs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "C"
+    ]
+  },
+  {
+    "questionId": "dva-065",
+    "exam": "DVA-C03",
+    "category": "Development with AWS Services",
+    "domain": "Development with AWS Services",
+    "difficulty": "normal",
+    "question": "自製 Kinesis Data Streams 消費者記錄某個分片最後成功處理的序列號。程式在串流保留期間內重啟，需要從檢查點後的下一筆紀錄開始，且不重新處理已成功的檢查點紀錄。假設分片未改變。應要求哪種迭代器類型及位置？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用 TRIM_HORIZON，從最舊的可用紀錄開始。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用 AT_SEQUENCE_NUMBER，指定最後成功處理的序列號。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用 AFTER_SEQUENCE_NUMBER，指定最後成功處理的序列號。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 LATEST，只從之後新到達的紀錄開始。"
+      }
+    ],
+    "explanation": "AFTER_SEQUENCE_NUMBER 將迭代位置放在指定的檢查點紀錄之後。當該紀錄仍在未改變的分片中，程式可以不重讀此檢查點，也不跳過後續已保留的紀錄。",
+    "choiceExplanations": {
+      "A": "TRIM_HORIZON 可能重讀保留期間內已經處理過的紀錄。",
+      "B": "AT_SEQUENCE_NUMBER 會從指定的紀錄本身開始。",
+      "C": "此類型會將迭代位置設定在已完成檢查點紀錄之後。",
+      "D": "LATEST 可能跳過消費者重新啟動前已到達的保留紀錄。"
+    },
+    "practicalNote": "應在對應業務處理確實成功後才儲存該紀錄的序列號，並在檢查點中明確對應串流和分片。不能只記下已接收但尚未完成的紀錄，也需要另外處理串流保留期間屆滿及分片變更的狀況，而不是假設先前取得的迭代器可以一直使用。重新啟動時必須從儲存的正確位置建立新迭代器。\n\n建立包含數筆合成紀錄的測試串流，讓自製消費者先處理單一分片的前三筆資料，保存第三筆序列號後停止。等候期間保留後續紀錄，再由儲存位置重新取得迭代器。驗證復原後第一筆應為原來的第四筆，且後續保留紀錄都未遺漏；同時確認第三筆已完成紀錄不會被程式重新指定為起點。",
+    "officialDocs": [
+      {
+        "label": "Kinesis GetShardIterator（英文 API 參考）",
+        "url": "https://docs.aws.amazon.com/kinesis/latest/APIReference/API_GetShardIterator.html"
+      }
+    ],
+    "relatedServices": [
+      "kinesis"
+    ],
+    "relatedTerms": [
+      "kinesis"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kinesis",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-066",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "EC2 上的 Node.js 服務使用 AWS SDK for JavaScript v3 預設憑證提供者鏈。執行個體已設定預期的 IAM 角色，但程序仍留有舊的 AWS 存取金鑰環境變數，因此請求使用非預期身分。哪一項修改能讓 SDK 使用執行個體角色且不儲存新的金鑰？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "建立另一個 IAM 使用者，並在應用程式設定放入其金鑰。"
+      },
+      {
+        "choiceId": "B",
+        "text": "移除造成衝突的憑證環境變數，使用預設憑證提供者鏈。"
+      },
+      {
+        "choiceId": "C",
+        "text": "擴大執行個體角色權限，直到舊金鑰請求成功。"
+      },
+      {
+        "choiceId": "D",
+        "text": "把執行個體角色 ARN 直接放進 AWS_SECRET_ACCESS_KEY。"
+      }
+    ],
+    "explanation": "預設憑證提供者鏈可能優先選取環境變數憑證。移除不預期的來源，確認沒有其他更高優先序的來源覆蓋角色，讓 SDK 取得執行個體角色的暫時憑證。",
+    "choiceExplanations": {
+      "A": "新增長期金鑰仍保留原本希望移除的憑證供應模式。",
+      "B": "移除覆蓋來源後，就能讓 SDK 選取預期的執行個體憑證。",
+      "C": "變更角色權限不會影響由無關憑證簽署的請求。",
+      "D": "IAM 角色 ARN 並不是可用於簽署請求的秘密存取金鑰。"
+    },
+    "practicalNote": "排查正式程式的憑證來源時，應核對有哪些來源被設定及其使用目的，不要為了診斷而將金鑰值寫入記錄檔或傳給其他人。利用執行平台的角色及 SDK 支援的憑證提供者管理短期憑證，並檢查是否有不必要的環境變數或設定檔覆蓋預期配置。\n\n可以在隔離的測試環境中，從已知角色和合成的衝突憑證配置開始，核對移除非預期來源前後的實際呼叫身分。只記錄必要的識別結果，不輸出金鑰內容。確認程式使用預期角色後，以原有最小權限執行一項已核准的測試 API 請求，驗證角色可以正常使用，而不必為了解決身分不符去擴大權限。",
+    "officialDocs": [
+      {
+        "label": "JavaScript SDK 憑證提供者鏈",
+        "url": "https://docs.aws.amazon.com/zh_tw/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "ec2"
+    ],
+    "relatedTerms": [
+      "iam",
+      "ec2"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "iam",
+      "ec2",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-067",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "服務建立 SigV4 的 S3 預先簽署 PUT 網址，並將 Content-Type 的 application/pdf 值納入簽署標頭。瀏覽器使用原網址，卻送出 application/octet-stream 的 Content-Type，收到 SignatureDoesNotMatch。網址尚未到期，其他授權皆有效。應如何修正？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將 Content-Type 標頭設定為簽署時使用的相同值。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將儲存貯體公開，藉此略過簽章驗證。"
+      },
+      {
+        "choiceId": "C",
+        "text": "上傳之前先移除網址中的簽署查詢參數。"
+      },
+      {
+        "choiceId": "D",
+        "text": "改用 GET 請求使用同一個預先簽署 PUT 網址。"
+      }
+    ],
+    "explanation": "SigV4 簽署請求的組成資訊，包含納入簽署的標頭值。實際請求若使用不同的標頭值，就無法符合原簽章。瀏覽器必須傳送和服務簽署時相同的 Content-Type。",
+    "choiceExplanations": {
+      "A": "比對簽署標頭的值能使請求再次符合原本簽章。",
+      "B": "更改公開存取不會修正簽章不符的請求內容。",
+      "C": "移除查詢參數會破壞原本預先簽署的授權資訊。",
+      "D": "HTTP 方法也是簽署請求的一部分，不能這樣任意更換。"
+    },
+    "practicalNote": "把請求的 HTTP 方法和納入簽署的標頭視為上傳契約的一部分。後端取得已通過驗證的用戶端請求後，可以連同預先簽署網址提供必要標頭的名稱及值。排查簽章錯誤時，檢查實際送出的標頭是否一致，但不要將包含簽章的完整網址寫入記錄檔或分享給其他人。\n\n在隔離測試儲存貯體產生一個短期的合成 PDF 上傳網址，分別用符合預期的 Content-Type 和另一個不同的值送出上傳請求。確認符合條件的請求成功，而不符合簽章的請求被拒絕。這一項驗收不需要將儲存貯體公開，也不需要放寬原本適用的權限或更改請求方法。",
+    "officialDocs": [
+      {
+        "label": "S3 預先簽署網址",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonS3/latest/userguide/using-presigned-url.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-068",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "某資料擷取協調程式必須替日後在本機加密的下游工作程式預先準備加密資料金鑰。協調程式有權使用對稱 KMS 金鑰提出資料金鑰生成請求，但嚴禁取得明文資料金鑰。協調程式應呼叫哪一個 KMS 操作？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "解密 KMS 金鑰 ARN 以取得明文金鑰。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用 GenerateDataKey，將兩種回傳形式都存入工作紀錄。"
+      },
+      {
+        "choiceId": "C",
+        "text": "加密工作識別碼，將產生的密文直接當成資料金鑰。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 GenerateDataKeyWithoutPlaintext，保存加密資料金鑰。"
+      }
+    ],
+    "explanation": "GenerateDataKeyWithoutPlaintext 只回傳新生成的對稱資料金鑰加密形式，不回傳明文形式。日後具備解密權限的下游工作程式可在本機加密前解密該資料金鑰。",
+    "choiceExplanations": {
+      "A": "金鑰 ARN 是識別碼，不是包含密碼學材料的密文。",
+      "B": "GenerateDataKey 會回傳明文形式，違反協調程式的限制。",
+      "C": "加密工作識別碼產生的是密文，並非新生成的對稱資料金鑰。",
+      "D": "該操作只回傳加密後的資料金鑰形式，符合權限區隔需求。"
+    },
+    "practicalNote": "應依工作負責的功能分隔資料金鑰準備和金鑰實際使用的權限。協調程式只需取得資料金鑰生成操作的必要授權，除非另有核准需求，否則不應同時取得解密權限。將加密形式的資料金鑰和對應的工作識別資訊、加密相關設定一併保存，讓指定的下游程式日後可以依正確方式處理。\n\n使用隔離的合成工作流程，檢查協調程式所取得的回應中沒有明文資料金鑰欄位。將加密形式的資料金鑰交給另有授權的測試工作程式，驗證其能解密以執行原定的本機加密操作。確認協調程式的日誌與已保存的工作資料沒有包含任何明文金鑰材料。",
+    "officialDocs": [
+      {
+        "label": "KMS GenerateDataKeyWithoutPlaintext（英文 API 參考）",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_GenerateDataKeyWithoutPlaintext.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [
+      "kms"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-069",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "進行憑證輪替問題調查時，經授權的支援工具需要檢查 Secrets Manager 秘密的前一個標記版本，同時目前版本仍供應用程式使用。已確認存在 AWSCURRENT 和 AWSPREVIOUS 兩個標籤。調查不可改變一般請求取得的版本。應使用哪個請求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "取得之前先將 AWSCURRENT 標籤移到舊版。"
+      },
+      {
+        "choiceId": "B",
+        "text": "刪除目前秘密版本，再擷取剩下的值。"
+      },
+      {
+        "choiceId": "C",
+        "text": "呼叫 GetSecretValue，將 VersionStage 設為 AWSPREVIOUS。"
+      },
+      {
+        "choiceId": "D",
+        "text": "以相同名稱建立含前一版本值的新秘密。"
+      }
+    ],
+    "explanation": "GetSecretValue 可透過暫存標籤選擇秘密版本。直接指定 AWSPREVIOUS 能讀取該標籤所指向的版本，不須移動 AWSCURRENT，也不會改變一般應用程式的版本選擇。",
+    "choiceExplanations": {
+      "A": "移動目前版本標籤會改變應用程式取得的版本。",
+      "B": "刪除秘密版本不僅沒有必要，還會變更秘密狀態。",
+      "C": "明確選擇前一標籤版本即可讀取，不會修改秘密。",
+      "D": "建立新秘密屬於寫入操作，而不是讀取既存版本。"
+    },
+    "practicalNote": "秘密的暫存標籤用於選擇相對應的版本，並不代表排錯工具可無限制取得所有秘密資料。應將調查工具的權限限制在必要的測試秘密，避免將秘密值輸出至記錄檔。調查輪替問題時，可核對版本相關的資訊，但不要為了讀取舊版本而移動目前版本的標籤。\n\n在隔離環境建立一個含目前及前一標籤的合成秘密，使用具備適當權限的工具明確讀取 AWSPREVIOUS 版本，再以原有應用程式的讀取方式取得目前版本。驗證兩次讀取選出的版本符合預期、標籤對應關係和原有值均未因調查而被修改，並確認測試報告未記錄任何真正的憑證內容。",
+    "officialDocs": [
+      {
+        "label": "Secrets Manager 版本及標籤",
+        "url": "https://docs.aws.amazon.com/zh_tw/secretsmanager/latest/userguide/whats-in-a-secret.html"
+      }
+    ],
+    "relatedServices": [
+      "secrets-manager"
+    ],
+    "relatedTerms": [
+      "secrets-manager"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "secrets-manager",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-070",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "開發者檢查一份應用程式的身分政策，原需求只允許讀取單一 S3 前綴。提案中的陳述使用 Effect 為 Allow、NotAction 為 s3:DeleteObject、Resource 為 *，應用程式沒有其他權限。部署之前應指出哪個問題？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "NotAction 會自動把陳述限制在 S3 唯讀請求。"
+      },
+      {
+        "choiceId": "B",
+        "text": "這份陳述在廣泛資源範圍允許 DeleteObject 之外的適用動作，應改為明確所需的動作及資源。"
+      },
+      {
+        "choiceId": "C",
+        "text": "NotAction 等同明確拒絕 DeleteObject 和所有非 S3 動作。"
+      },
+      {
+        "choiceId": "D",
+        "text": "Resource * 會限定為該角色先前自行建立的資源。"
+      }
+    ],
+    "explanation": "Allow 搭配 NotAction 會比對未列出的適用動作。Resource 為 * 時，授權範圍遠超過單一前綴唯讀需求，因此應改用明確限定動作和資源的 Allow 政策。",
+    "choiceExplanations": {
+      "A": "NotAction 用於排除指定動作，不代表只允許唯讀。",
+      "B": "其補集可能允許其他動作，應改用明確且範圍受限的權限。",
+      "C": "被排除的動作不受此陳述允許，但這不是明確拒絕。",
+      "D": "Resource * 並不會限制成只有該角色建立的資源。"
+    },
+    "practicalNote": "審查 IAM 政策時，應先辨識陳述採用的是明確列舉的 Action，還是透過 NotAction 指定動作補集。接著必須連同 Effect、Resource 和 Condition 一起評估，不能只看到排除某個刪除動作就將所有其他操作都視為安全。依應用程式實際需要的動作和資源範圍設定最小權限，注意儲存貯體及物件 ARN 的不同。\n\n使用合成政策審查或已授權的隔離權限測試，比較範圍過大的原提案與限定讀取範圍的替代政策。核對指定讀取動作、指定前綴及無關動作和資源的預期判斷，不要為了證明問題就將廣泛權限套用至正式環境。",
+    "officialDocs": [
+      {
+        "label": "IAM NotAction 政策元素",
+        "url": "https://docs.aws.amazon.com/zh_tw/IAM/latest/UserGuide/reference_policies_elements_notaction.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam",
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "iam",
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-071",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "自訂 API 接受 Cognito 使用者集區的存取權杖。現有中介層只解碼 JWT 就信任宣告內容。API 必須拒絕遭竄改、已過期以及發給其他應用程式用戶端的權杖。開發者應實作哪一種驗證方式？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "用可信的集區 JWKS 驗證簽章，並檢查發行者、到期時間、token_use 和預期 client_id。"
+      },
+      {
+        "choiceId": "B",
+        "text": "確認解碼後的權杖含使用者名稱就接受請求。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將 JWT 標頭的金鑰 ID 與應用程式公開用戶端 ID 比較。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只要權杖內的到期時間晚於現在就接受。"
+      }
+    ],
+    "explanation": "單純解碼並不是密碼學驗證。API 必須使用可信的金鑰檢查簽章，並驗證發行者、存取權杖類型、預期用戶端識別碼及有效期間，才能信任權杖的宣告內容。",
+    "choiceExplanations": {
+      "A": "這些檢查能驗證權杖完整性、發行者、用戶端、類型及有效時間。",
+      "B": "未驗證的使用者名稱宣告可能由請求端竄改。",
+      "C": "簽署金鑰 ID 並不等於應用程式的用戶端識別碼。",
+      "D": "攻擊者可能在未經有效簽署或被改寫的權杖內偽造到期時間。"
+    },
+    "practicalNote": "應採用持續維護的 JWT 驗證函式庫，在可信的服務端設定中確定預期 Cognito 使用者集區、用戶端及權杖類型，而不是從未驗證的權杖內容自動決定信任來源。公開簽署金鑰可以適當快取，但須留意金鑰輪替時的更新機制。此外，資料存取所需的授權規則也必須另外執行。\n\n建立經授權的合成測試使用者，使用正常權杖、修改本文後的權杖、過期權杖及另一個用戶端核發的有效權杖分別呼叫測試 API。確認只有符合所有驗證條件的權杖被接受。被拒絕的請求不能回傳受保護資料，排錯記錄也不應直接儲存原始權杖。",
+    "officialDocs": [
+      {
+        "label": "Cognito JWT 驗證",
+        "url": "https://docs.aws.amazon.com/zh_tw/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html"
+      }
+    ],
+    "relatedServices": [
+      "cognito"
+    ],
+    "relatedTerms": [
+      "cognito"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cognito",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-072",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "hard",
+    "question": "S3 儲存貯體直接將物件通知送往同帳戶的 Lambda Event Function。函數資源政策只能允許來自指定儲存貯體與其擁有帳戶的通知，執行角色只需要對單一輸入前綴執行 GetObject。哪兩項政策修改符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "允許 s3.amazonaws.com 呼叫任何函數且不加來源條件。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在函數執行角色加入對所有儲存貯體的 s3:GetObject。"
+      },
+      {
+        "choiceId": "C",
+        "text": "授權 S3 服務主體呼叫函數，以 SourceArn 和 SourceAccount 限定核准來源。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 S3 服務主體作為 Lambda 執行角色的信任主體。"
+      },
+      {
+        "choiceId": "E",
+        "text": "只在執行角色授予指定輸入物件前綴的 s3:GetObject。"
+      }
+    ],
+    "explanation": "Lambda 資源政策控制 S3 服務呼叫函數的權限，透過來源條件防止混淆代理及意外的儲存貯體名稱重用。執行角色控制函數自身的 GetObject 請求，應限定需要的物件 ARN 範圍。",
+    "choiceExplanations": {
+      "A": "不限制服務主體授權的來源，就不符合指定通知來源的要求。",
+      "B": "允許讀取所有儲存貯體超過題目所需的權限。",
+      "C": "來源 ARN 及帳戶共同限定至核准的資源與擁有帳戶。",
+      "D": "Lambda 執行角色需信任 Lambda 服務，而不是事件來源服務。",
+      "E": "指定物件前綴的 ARN 能限制函數只讀取所需輸入資料。"
+    },
+    "practicalNote": "將呼叫函數的權限與函數程式本身使用的權限分開管理。發出直接 S3 通知的服務主體需要透過 Lambda 資源政策取得適當授權，並設定明確的來源限制。函數執行期間則由獨立執行角色決定具備哪些資料存取權限，應依需要的動作和物件範圍限定政策。\n\n在隔離環境使用核准來源和未經授權來源的合成測試儲存貯體，驗證只有核准的來源可以觸發指定測試函數。再從函數執行環境檢查對允許輸入前綴的合成物件以及其他前綴的讀取結果，確認只有需要的讀取會成功。保留兩種政策的核對結果，避免為了讓其中一項驗證通過而放寬另一項權限。",
+    "officialDocs": [
+      {
+        "label": "Lambda 資源型政策",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/access-control-resource-based.html"
+      },
+      {
+        "label": "混淆代理問題",
+        "url": "https://docs.aws.amazon.com/zh_tw/IAM/latest/UserGuide/confused-deputy.html"
+      },
+      {
+        "label": "Lambda 執行角色",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/lambda-intro-execution-role.html"
+      }
+    ],
+    "relatedServices": [
+      "iam",
+      "lambda",
+      "s3"
+    ],
+    "relatedTerms": [
+      "iam",
+      "lambda",
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "iam",
+      "lambda",
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-073",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "建置主機在東京使用 aws ecr get-login-password 取得區域授權資訊，讓 Docker 登入 ECR 私有登錄。接著將相同區域權杖用於台北登錄，推送時驗證失敗。主機角色已有台北的必要權限。哪一項修改能解決區域權杖的限制？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "向台北區域取得新的 ECR 區域密碼，讓 Docker 登入台北登錄。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將東京的區域密碼使用於分割區內所有登錄。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在建置主機角色增加無關的 S3 權限。"
+      },
+      {
+        "choiceId": "D",
+        "text": "建立永久的 IAM 使用者密碼，直接交給 Docker 使用。"
+      }
+    ],
+    "explanation": "由 GetAuthorizationToken 或 get-login-password 取得的 ECR 區域權杖，在發行區域內有效十二小時。應從目標區域取得正確的區域權杖。權杖不會增加呼叫者原本的權限。",
+    "choiceExplanations": {
+      "A": "由台北核發的區域權杖符合目標登錄的區域範圍。",
+      "B": "ECR 區域授權權杖沒有整個 AWS 分割區的區域適用範圍。",
+      "C": "S3 存取權與 ECR 區域登錄驗證限制無關。",
+      "D": "永久 IAM 使用者密碼不是 Docker 登錄授權資訊。"
+    },
+    "practicalNote": "實務上應區分 ECR 區域權杖以及使用其他 API 和權限方式取得的全域權杖。建置設定中應記錄目標登錄所屬帳戶及區域，需要時為正確的目標重新取得區域授權資訊。不要為了排查驗證問題而將密碼或權杖內容直接寫進日誌，也不要擴大原本的工作角色權限。\n\n在已核准的隔離測試流程中，分別使用兩個受控測試區域的登錄，觀察依來源區域取得的區域權杖不能直接替代另一個區域的授權資訊。再依目標區域取得正確的區域權杖進行登入驗證，確認符合目標範圍的驗證可成功，且原本的 IAM 角色和儲存庫權限皆不必修改。",
+    "officialDocs": [
+      {
+        "label": "ECR 私有登錄驗證",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonECR/latest/userguide/registry_auth.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr"
+    ],
+    "relatedTerms": [
+      "ecr"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecr",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-074",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "公司已使用外部文字生成服務，無法替換原模型。後端需要在顯示給使用者之前，使用已設定的 Amazon Bedrock Guardrail 檢查生成文字，而且不能另外呼叫 Bedrock 基礎模型。哪種實作符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "對每個外部生成回覆再次呼叫 Bedrock 基礎模型。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將外部服務連接 Cognito 身分集區以取得內容篩選。"
+      },
+      {
+        "choiceId": "C",
+        "text": "用 ApplyGuardrail 指定 OUTPUT 來源評估生成文字，處理介入結果。"
+      },
+      {
+        "choiceId": "D",
+        "text": "僅向原模型傳送使用者問題，就假設生成回覆一定安全。"
+      }
+    ],
+    "explanation": "ApplyGuardrail 可獨立於基礎模型推論，將提供的文字交由已設定的 Guardrail 評估。對生成文字指定 OUTPUT，並依評估結果處理內容之後再交付使用者。",
+    "choiceExplanations": {
+      "A": "進行獨立的內容評估不必另外呼叫基礎模型。",
+      "B": "身分集區提供 AWS 憑證，不能評估模型生成的文字。",
+      "C": "ApplyGuardrail 可不呼叫另一個基礎模型而獨立評估輸出。",
+      "D": "只處理輸入無法確認輸出內容是否符合內部政策。"
+    },
+    "practicalNote": "應將內容生成和獨立的政策評估分開處理，使用經核准的 Guardrail 識別碼和版本，指定待評估文字是由模型產生的輸出。事先定義發生介入或評估失敗時應用程式如何回應。評估服務連線異常時，不能默默當成已獲准輸出未經檢查的內容。\n\n使用模擬生成服務提供合成的允許回覆與違反測試政策的回覆，不額外執行基礎模型推論。驗證符合規定的輸出才會到達用戶端，Guardrail 介入時程式會採取指定處理方式，而評估發生錯誤時則會明確停止未經檢查內容的交付。測試記錄不應存放真正的敏感資料。",
+    "officialDocs": [
+      {
+        "label": "Bedrock ApplyGuardrail API",
+        "url": "https://docs.aws.amazon.com/zh_tw/bedrock/latest/userguide/guardrails-use-independent-api.html"
+      }
+    ],
+    "relatedServices": [
+      "bedrock"
+    ],
+    "relatedTerms": [
+      "bedrock"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "bedrock",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-075",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "Lambda API 處理客戶紀錄。團隊需要請求識別碼和非敏感結果供排錯，但禁止客戶原始內容進入 CloudWatch Logs。開發者提議先將完整請求寫入日誌，再依賴日誌群組的資料保護政策。哪一項修改才真正符合禁止擷取原始內容的要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "保留完整請求本文，並授予分析人員解除所有遮罩的權限。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將日誌群組的保留期間設定為一天。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只為完整請求本文套用資料保護遮罩政策，不更改日誌程式。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只記錄明確允許的排錯欄位，在輸出日誌前移除敏感內容。"
+      }
+    ],
+    "explanation": "CloudWatch Logs 資料保護能對已擷取的敏感內容進行遮罩，但遮罩不代表原始資料從未被擷取。嚴格禁止擷取的需求必須在應用程式送出日誌之前排除敏感內容。",
+    "choiceExplanations": {
+      "A": "授予解除遮罩權限可看到敏感值，且無法防止日誌擷取。",
+      "B": "縮短保留期間是在後續移除資料，不會防止內容進入日誌。",
+      "C": "對已擷取內容遮罩，不能滿足內容從未被記錄的要求。",
+      "D": "在輸出之前清理資訊和限定欄位，能直接避免敏感內容進入日誌。"
+    },
+    "practicalNote": "設計診斷記錄的欄位契約時，使用明確的允許清單，包括合成測試請求識別碼、處理結果及清理後的錯誤分類等。除了自身的日誌呼叫，也應檢查第三方中介層及例外序列化邏輯，因為錯誤輸出可能包含開發者沒有主動加入的請求內容。遮罩與禁止原始資料進入日誌是不同的防護層級。\n\n使用合成請求資料，放入代表敏感欄位的測試標記，實際執行日誌程式後檢查送出的記錄。確認敏感標記完全不存在，但診斷識別碼和非敏感結果仍可供排錯。也要覆蓋例外與重試的流程，確保錯誤發生時不會意外輸出原始本文。",
+    "officialDocs": [
+      {
+        "label": "CloudWatch Logs 敏感日誌遮罩",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-076",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "easy",
+    "question": "上傳程式的 PutObject 請求帶有 public-read 預設 ACL。目標 S3 一般用途儲存貯體採用 Bucket owner enforced 物件擁有權設定，且呼叫者已有上傳權限。請求收到 AccessControlListNotSupported。儲存貯體必須保持私有並停用 ACL。開發者該修改什麼？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "切換成允許 ACL 的擁有權模式，保留 public-read。"
+      },
+      {
+        "choiceId": "B",
+        "text": "從上傳程式移除 ACL 參數，使用既有核准政策。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使儲存貯體公開，以便 S3 接受預設 ACL。"
+      },
+      {
+        "choiceId": "D",
+        "text": "新增 PutObjectAcl 權限，繼續傳送 public-read。"
+      }
+    ],
+    "explanation": "Bucket owner enforced 會停用 ACL，因此不支援的 ACL 請求會遭拒絕。移除 PutObject 的 ACL 參數即可透過儲存貯體與 IAM 政策管理上傳，不改變該私有擁有權設定。",
+    "choiceExplanations": {
+      "A": "啟用 ACL 違反題目要求保留的物件擁有權設定。",
+      "B": "移除不受支援的 ACL 可透過政策授權上傳，不必變更儲存貯體設定。",
+      "C": "將儲存貯體公開違反私有需求，且無法恢復已停用的 ACL。",
+      "D": "增加額外權限也不能讓不支援的 ACL 操作變得相容。"
+    },
+    "practicalNote": "檢查舊版 SDK 上傳輔助函式是否預設加入 ACL 欄位，尤其是從既有程式複製的上傳設定。停用 ACL 時，應由對應的資源政策和身分政策管理授權，並確認執行上傳的角色仍只具備實際需要的儲存貯體及物件路徑權限。不要因為舊程式無法上傳就切換物件擁有權模式。\n\n在採用 Bucket owner enforced 的隔離私有測試儲存貯體中，使用舊 ACL 設定上傳合成物件以重現問題，再移除 ACL 參數重新進行正向測試。確認新的上傳方式成功，且匿名讀取請求仍遭拒絕。整個驗證期間保持物件擁有權與公開存取防護設定不變，避免為了解決相容性問題引入新的安全風險。",
+    "officialDocs": [
+      {
+        "label": "S3 物件擁有權與 ACL",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonS3/latest/userguide/about-object-ownership.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-077",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "normal",
+    "question": "暫時性資料處理工作透過範圍受限的 KMS 授權取得對稱金鑰的使用權。工作已完成，金鑰擁有者必須移除該筆委派權限，但不能停用金鑰或影響其他授權。假設擁有者具備操作權限，應執行哪一項操作？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用授權 ID 及 KMS 金鑰識別碼撤銷指定授權。"
+      },
+      {
+        "choiceId": "B",
+        "text": "排程刪除 KMS 金鑰，以使工作程式的權限失效。"
+      },
+      {
+        "choiceId": "C",
+        "text": "停用 KMS 金鑰，直到下一個工作開始。"
+      },
+      {
+        "choiceId": "D",
+        "text": "為相同工作程式建立另一份操作範圍更寬的授權。"
+      }
+    ],
+    "explanation": "撤銷特定的 KMS grant 會移除該授權所提供的權限，無需刪除或停用金鑰。操作會針對授權識別碼進行，因此其他金鑰使用者不需因整個金鑰的變更而失去存取能力。",
+    "choiceExplanations": {
+      "A": "RevokeGrant 使用授權 ID 針對指定委派權限撤銷授權。",
+      "B": "排程刪除會影響金鑰及其其他使用者，而非只有指定授權。",
+      "C": "停用金鑰會阻擋較廣範圍的使用行為，超出需求。",
+      "D": "新增更寬的授權不會移除原有的委派權限。"
+    },
+    "practicalNote": "在暫時性工作的生命週期中記錄相關 KMS 金鑰和 grant ID，以便工作完成時精確找出不再需要的授權。也要核對是否仍有其他政策獨立授予相同主體權限；撤銷單一 grant 不代表移除其所有可能的存取權限。不要以停用整把金鑰的方式替代精確的授權管理。\n\n在隔離測試環境使用測試金鑰與受授權主體，先驗證特定的範圍受限 grant 能完成原定合成加密操作。接著撤銷該 grant，考慮最終一致性所需的生效時間，再確認主體無法繼續透過該授權完成操作。同時驗證另一個已由獨立政策獲得權限的測試主體仍能使用金鑰，證明沒有影響無關使用者。",
+    "officialDocs": [
+      {
+        "label": "KMS 授權",
+        "url": "https://docs.aws.amazon.com/zh_tw/kms/latest/developerguide/grants.html"
+      }
+    ],
+    "relatedServices": [
+      "kms"
+    ],
+    "relatedTerms": [
+      "kms"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "kms",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-078",
+    "exam": "DVA-C03",
+    "category": "Security",
+    "domain": "Security",
+    "difficulty": "hard",
+    "question": "同一 AWS 帳戶內的應用程式角色只需要呼叫某 Lambda 函數的 prod 別名。函數程式碼會讀取一張 DynamoDB 資料表。目前呼叫者與函數都還沒有需要的權限，其他適用政策也未授予或拒絕所提的動作。哪兩項授權符合最小權限？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "因為呼叫者啟動函數，所以在其角色中加入資料表的 dynamodb:GetItem。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在呼叫端應用程式角色允許對 prod 別名 ARN 執行 lambda:InvokeFunction。"
+      },
+      {
+        "choiceId": "C",
+        "text": "授予呼叫端對所有函數與別名的 lambda:*。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在函數執行角色對指定資料表 ARN 允許 dynamodb:GetItem。"
+      },
+      {
+        "choiceId": "E",
+        "text": "僅在執行角色允許對所有函數執行 lambda:InvokeFunction，呼叫端不變。"
+      }
+    ],
+    "explanation": "應用程式呼叫者的身分政策需允許呼叫指定別名，而函數程式碼則使用自身的執行角色憑證存取 DynamoDB。應分別限制所需動作與資源，不需授予呼叫者直接資料權限。",
+    "choiceExplanations": {
+      "A": "呼叫函數並不需要呼叫者直接具備 DynamoDB 資料的讀取權限。",
+      "B": "指定別名 ARN 可將呼叫權限限定至預期的目標。",
+      "C": "允許所有 Lambda 動作與別名超過必要範圍。",
+      "D": "函數的執行角色供程式使用憑證，執行指定的 GetItem 請求。",
+      "E": "執行角色的呼叫權限不會授權外部呼叫者呼叫函數。"
+    },
+    "practicalNote": "首先辨識每項 API 請求是由哪個主體實際簽署。應用程式的身分發出 InvokeFunction 請求，而函數程式碼讀取 DynamoDB 時則使用執行角色所提供的憑證。應將兩份權限政策分開管理，不可假設 Lambda 函數會繼承呼叫者的資料存取權限，也不應給呼叫者額外的資料權限。\n\n以隔離的合成函數及資料表進行驗證，確認測試應用程式能呼叫相當於正式配置的測試別名，但不能呼叫另一個未授權別名。接著核對函數可以讀取指定資料表，卻無法存取另一張不相關的測試資料表。最後讀回兩份政策的動作與資源範圍，確認沒有不必要的呼叫權限或直接資料存取權限。",
+    "officialDocs": [
+      {
+        "label": "Lambda 政策資源及條件",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/lambda-api-permissions-ref.html"
+      },
+      {
+        "label": "Lambda 執行角色",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/lambda-intro-execution-role.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "iam",
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "iam",
+      "dynamodb"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "iam",
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-079",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "測試工具目前使用未加限定詞的 Lambda 函數名稱呼叫函數。開發者在測試期間會持續修改未發布的函數，但驗收測試必須固定執行已發布的不可變版本 12，即使開發中的設定發生變更也一樣。測試工具該如何呼叫？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "呼叫未加限定詞的函數名稱，假設它會選擇版本 12。"
+      },
+      {
+        "choiceId": "B",
+        "text": "指定 $LATEST 限定詞，因為已發布版本會覆寫它。"
+      },
+      {
+        "choiceId": "C",
+        "text": "呼叫函數時明確使用版本 12 作為限定詞。"
+      },
+      {
+        "choiceId": "D",
+        "text": "建立別名，並在每次編輯後自動將它改指向新版本。"
+      }
+    ],
+    "explanation": "已發布的 Lambda 版本代表固定快照，可透過版本限定詞直接呼叫。未加限定詞會選擇未發布版本，而別名可以改指向，因此兩者都無法保證執行指定版本 12。",
+    "choiceExplanations": {
+      "A": "未加限定詞的名稱會呼叫未發布版本，而不是固定編號版本。",
+      "B": "$LATEST 指向可變動的未發布版本。",
+      "C": "使用數值版本限定詞能明確選擇所需的已發布快照。",
+      "D": "自動改指向的別名會使測試使用的函數版本發生變更。"
+    },
+    "practicalNote": "驗收證據除了記錄測試結果，也應保存實際測試的已發布版本編號，以及對應的程式封裝識別資訊。容易閱讀的別名適合一般流量使用，但別名可能在後續部署中改指向不同版本，因此要求結果可以重現時，應記下實際解析到的數值版本。\n\n準備一個隔離測試函數，讓已發布版本和開發中的版本回傳不同的合成結果。分別使用兩個版本的識別資訊進行呼叫並記錄回傳值，再修改開發中的函數。確認固定編號版本的測試結果不受變更影響，並驗證測試工具不會因未指定限定詞而意外呼叫到另一個版本。",
+    "officialDocs": [
+      {
+        "label": "Lambda 版本管理",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/configuration-versions.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-080",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "AWS CodeBuild 的建置階段會建立暫時的合成測試檔案並執行驗證。同一階段的驗證指令即使失敗，也必須執行清理作業，同時建置結果仍須回報驗證失敗。哪一種 buildspec 作法能同時符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在驗證後用 && 串接清理指令，忽略失敗。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用只在成功後執行的外部部署作業刪除測試檔案。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在每項驗證指令後加入 || true，以確保清理執行。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將清理指令放在階段的 finally 區塊，保留驗證失敗狀態。"
+      }
+    ],
+    "explanation": "CodeBuild 的 buildspec 階段可使用 finally 區塊，讓其指令在一般指令之後執行，包括前面指令失敗的情況。保留驗證失敗狀態，就能執行清理而不誤報建置成功。",
+    "choiceExplanations": {
+      "A": "透過 && 串接的指令，不會在前面的驗證指令失敗後執行。",
+      "B": "只在成功後執行的作業不能可靠處理驗證失敗的階段。",
+      "C": "抑制指令錯誤會不當更改驗證與建置結果。",
+      "D": "finally 區塊能執行清理，而不必抑制原本的驗證失敗。"
+    },
+    "practicalNote": "清理指令應明確限定在建置階段本身建立的合成暫存路徑，避免意外清除既有或其他工作的檔案。設計清理流程不應抑制測試指令的失敗狀態，也不應為了清理而改動必須保留的驗收產物。若清理本身失敗，也應當作獨立的排錯結果處理。\n\n使用一個隔離測試建置，建立無害的合成暫存檔之後刻意讓驗證指令失敗。確認 finally 區塊有執行，合成暫存檔也已被清除，同時 CodeBuild 仍正確將驗證階段標示為失敗。再進行驗證成功的對照測試，確認一般成功流程同樣可以完成清理，且沒有影響到其他建置產物。",
+    "officialDocs": [
+      {
+        "label": "CodeBuild buildspec 規格",
+        "url": "https://docs.aws.amazon.com/zh_tw/codebuild/latest/userguide/build-spec-ref.html"
+      }
+    ],
+    "relatedServices": [
+      "codebuild"
+    ],
+    "relatedTerms": [
+      "codebuild"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codebuild",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-081",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "CloudFormation 範本會建立一個測試應用程式端點，其實際網址依環境而產生。部署管線必須把建立後的端點交給整合測試，不能寫死實際網址或解析主控台畫面。應採用哪一種範本與管線作法？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在 Outputs 定義端點輸出值，並讓管線讀取堆疊輸出。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在資源尚未建立前將端點放入 CloudFormation Metadata。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將端點寫死在測試程式，每個環境重新部署測試。"
+      },
+      {
+        "choiceId": "D",
+        "text": "將應用程式密碼和端點一起輸出，當成測試設定。"
+      }
+    ],
+    "explanation": "CloudFormation 堆疊輸出可公開給自動化程式使用的部署結果資訊。管線可取得特定測試堆疊的端點輸出值，再交給整合測試，不必寫死實際端點網址。",
+    "choiceExplanations": {
+      "A": "Outputs 能向自動化程式提供實際部署資源的值。",
+      "B": "Metadata 不是回傳部署時產生值的可靠方式。",
+      "C": "寫死網址會使測試程式和特定實際環境緊密耦合。",
+      "D": "在堆疊輸出放置秘密有資訊揭露風險，而且並非需求。"
+    },
+    "practicalNote": "應為輸出值使用穩定的邏輯名稱，並等到部署堆疊進入預期成功狀態，再從本次部署對應的特定堆疊讀取輸出。輸出內容應只放入非敏感的端點等資訊，不要將登入密碼或其他秘密直接放在堆疊輸出中，也要明確區隔測試和正式堆疊的識別資訊。\n\n準備兩份具有不同端點輸出的隔離合成測試部署，使用同一份整合測試工具，分別傳入兩個堆疊回傳的端點值。確認測試請求各自送往對應的測試部署，而不是寫死的網址或另一個環境。遇到缺少輸出或堆疊尚未完成的情況，應讓測試流程明確停止，不能預設改用正式端點。",
+    "officialDocs": [
+      {
+        "label": "CloudFormation Outputs",
+        "url": "https://docs.aws.amazon.com/zh_tw/AWSCloudFormation/latest/UserGuide/outputs-section-structure.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-082",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "某 API Gateway REST API 的測試與正式階段使用相同部署。整合目標是 HTTP 後端，各階段必須使用不同主機，不能呼叫另一個環境。團隊希望設定不同的非敏感主機名稱而不用重建 API 定義。應使用哪一項功能？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將兩個後端主機名稱設定成 API 金鑰。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用階段變數，並在整合端點設定內引用。"
+      },
+      {
+        "choiceId": "C",
+        "text": "將主機名稱當成每個外部呼叫者提供的路徑參數。"
+      },
+      {
+        "choiceId": "D",
+        "text": "建立不同的 CloudWatch 日誌群組，將群組名稱當成整合 URI。"
+      }
+    ],
+    "explanation": "REST API 的階段變數可以提供不同環境的非敏感設定值，並用在支援的整合端點表達式中。不同階段可使用各自的後端主機，而共同保留相同 API 部署定義。",
+    "choiceExplanations": {
+      "A": "API 金鑰不能依階段選擇整合後端主機。",
+      "B": "階段變數可提供不同環境各自需要的整合設定值。",
+      "C": "讓呼叫者自行選擇主機會違反環境隔離需求。",
+      "D": "日誌群組名稱用於記錄資料，並非整合端點設定。"
+    },
+    "practicalNote": "應將整合後端主機名稱管理為可信的階段設定，而不是讓外部使用者透過請求參數隨意指定目標。核對各階段的變數和整合端點設定是否互相對應，並注意階段變數不應存放秘密憑證。請同時確認網路連線和權限配置也符合各環境的實際存取需求。\n\n準備兩個會回傳不同環境識別碼的合成 HTTP 後端，透過各自的測試階段網址呼叫 API，再與預期的環境識別碼比對。部署驗證也應檢查缺少設定值或錯誤設定的情況，避免因為階段變數不符而將測試請求意外送往正式環境。",
+    "officialDocs": [
+      {
+        "label": "REST API 階段變數",
+        "url": "https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/stage-variables.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway"
+    ],
+    "relatedTerms": [
+      "api-gateway"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-083",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "hard",
+    "question": "團隊要設定 Lambda 加權別名，把百分之十的請求送往同一函數的第二個版本。兩個版本均已發布，但新版本使用不同執行角色和不同的無效信件佇列設定，導致別名更新失敗。在重新設定別名前，須修正哪兩項版本條件？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "讓兩個版本使用相同執行角色，必要時發布相容的替代版本。"
+      },
+      {
+        "choiceId": "B",
+        "text": "將次要權重指向未發布的 $LATEST，取代已發布版本。"
+      },
+      {
+        "choiceId": "C",
+        "text": "新增第三個加權目標，藉此調和不相容的版本。"
+      },
+      {
+        "choiceId": "D",
+        "text": "讓兩個版本在所有情況都回傳相同的業務回應本文。"
+      },
+      {
+        "choiceId": "E",
+        "text": "讓兩個版本採相同無效信件佇列設定，或兩者都不設定。"
+      }
+    ],
+    "explanation": "加權別名只能分流至同一函數的兩個已發布版本，而且其執行角色與無效信件佇列設定必須符合相同設定的要求。可以發布相容的替代版本，而不修改原本不可變的歷史版本。",
+    "choiceExplanations": {
+      "A": "加權別名要求兩個版本使用相同執行角色。",
+      "B": "加權別名不支援指向未發布的 $LATEST。",
+      "C": "加權別名最多支援兩個版本，不能加入第三個。",
+      "D": "相同業務回覆內容並不是別名分流設定的先決條件。",
+      "E": "兩個版本的無效信件佇列設定必須一致，或均未設定。"
+    },
+    "practicalNote": "在調整流量權重之前，先讀回兩個已發布版本的設定，包含執行角色與無效信件佇列。已發布的版本不可直接修改，應在確認相容設定之後發布新的候選版本，而非試圖覆寫原本的版本。同時保留可以恢復流量的已發布版本和必要證據。\n\n在隔離測試函數中，先確認不相容版本的別名設定會遭拒絕，再準備兩個符合條件的已發布版本並配置加權別名。進行多次合成呼叫以核對實際執行版本，並注意請求量少時的實際分流比例可能不會精確等於設定權重。驗收時應核對別名設定本身及適當樣本，而不是只憑少量呼叫結果判定成功。",
+    "officialDocs": [
+      {
+        "label": "Lambda 加權別名",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/configuring-alias-routing.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda"
+    ],
+    "relatedTerms": [
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "A",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-084",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "CodePipeline 的一次執行已完成測試階段第一個動作，但第二個獨立動作因測試相依服務暫時不可用而失敗。該服務現已恢復，執行仍可重試且未被取代。應使用哪一種操作，只重試失敗動作而不再執行已成功的動作？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "從來源階段開始啟動一次全新的管線執行。"
+      },
+      {
+        "choiceId": "B",
+        "text": "從第一個動作開始重試整個失敗階段。"
+      },
+      {
+        "choiceId": "C",
+        "text": "針對既有階段執行重試失敗的動作。"
+      },
+      {
+        "choiceId": "D",
+        "text": "略過失敗的驗證，直接將管線標示為已核准。"
+      }
+    ],
+    "explanation": "CodePipeline 支援對符合資格的階段執行，只重試失敗動作而非重新執行整個階段的所有動作。測試相依服務恢復後即可重試失敗的驗證，保留已成功的動作範圍。",
+    "choiceExplanations": {
+      "A": "啟動新執行會重新處理流程，而不是限定失敗動作。",
+      "B": "重試整個階段會讓已完成的成功動作再次執行。",
+      "C": "選擇重試失敗動作能精確針對既有執行中的失敗部分。",
+      "D": "跳過驗證不能滿足實際核對既有執行的要求。"
+    },
+    "practicalNote": "遇到管線失敗時，先記下失敗執行的識別碼，確認該次執行仍符合重試條件，不要因為有多次並行執行而選到另一批或已被取代的執行。讀取失敗動作的日誌，以及核對測試相依服務是否真的恢復正常，再選擇合適的重試範圍。\n\n在隔離的合成管線中，安排一個成功的階段動作和一個由測試相依服務引起的可控失敗動作。恢復相依服務後，選擇只重試失敗動作的方式，檢查實際執行歷史，確認第一個動作沒有重新執行，而第二個動作確實完成驗證且成功。不能只看到重試請求被接受就判定整個管線已通過。",
+    "officialDocs": [
+      {
+        "label": "CodePipeline 階段重試",
+        "url": "https://docs.aws.amazon.com/zh_tw/codepipeline/latest/userguide/stage-retry.html"
+      }
+    ],
+    "relatedServices": [
+      "codepipeline"
+    ],
+    "relatedTerms": [
+      "codepipeline"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codepipeline",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-085",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "Fargate 服務必須部署通過整合測試的確切 ECR 私有容器映像檔。目前發布標籤在測試後可能被另一個具備權限的建置作業改指向。部署團隊已記錄經測試的映像檔資訊清單摘要。哪一種任務定義中的映像檔參照能可靠選取相同產物？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用儲存庫的 latest 標籤。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只使用發布標籤，不保留摘要資訊。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用未指定映像檔參照的 ECR 儲存庫 ARN。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 registry/repository@sha256:digest 格式和已記錄的摘要。"
+      }
+    ],
+    "explanation": "映像檔摘要能獨立於可變動的標籤識別經測試的資訊清單。ECS 任務定義可以使用含摘要的儲存庫 URI，只要對應映像檔仍存在且可存取，就能選擇確切的測試產物。",
+    "choiceExplanations": {
+      "A": "latest 標籤可能指向與已測試產物不同的映像檔。",
+      "B": "可變動的發布標籤可能被改指向另一份資訊清單。",
+      "C": "儲存庫 ARN 沒有指定其中的特定容器映像檔。",
+      "D": "使用包含摘要的 URI 可以明確選擇已記錄的映像檔資訊清單。"
+    },
+    "practicalNote": "整合測試完成後應將實際測試通過的映像檔摘要保存為產物來源證據，並將任務定義修訂版與測試紀錄互相對應。部署及回復期間需要確認對應的映像檔仍保留於登錄中，因為記錄某個摘要並不代表該映像檔不會被保留政策或其他操作刪除。\n\n在隔離的合成私有儲存庫，對兩個不同的映像檔先後設定同一個發布標籤，並記錄第一個測試通過的摘要。準備指定該摘要的測試任務修訂版，驗證實際啟動的映像檔資訊清單與原始測試紀錄完全一致，即使原本的發布標籤已經改指向另一個映像檔也不會因此變更部署內容。",
+    "officialDocs": [
+      {
+        "label": "ECS Fargate 任務定義參數",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonECS/latest/developerguide/task_definition_parameters.html"
+      }
+    ],
+    "relatedServices": [
+      "ecr",
+      "ecs",
+      "fargate"
+    ],
+    "relatedTerms": [
+      "ecr",
+      "ecs",
+      "fargate"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecr",
+      "ecs",
+      "fargate",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-086",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "Amazon ECS 任務執行一個提供本機應用程式健康檢查端點的容器，該服務沒有使用負載平衡器。開發者希望 ECS 能在容器內執行指令，判斷容器內應用程式的健康狀態。應在何處定義這項檢查？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "在未建立負載平衡器的情況下，使用 ALB 目標群組健康檢查。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用底層主機的 Amazon EC2 執行個體狀態檢查。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在 ECS 任務定義的容器 healthCheck 設定中定義。"
+      },
+      {
+        "choiceId": "D",
+        "text": "在 ECR 儲存庫的映像檔掃描設定中定義。"
+      }
+    ],
+    "explanation": "ECS 任務定義支援在容器內執行健康檢查指令，可直接評估本機應用程式端點，回報容器健康狀態，而不必利用負載平衡器或檢查底層主機本身。",
+    "choiceExplanations": {
+      "A": "此服務沒有使用負載平衡器，因此不需要目標群組檢查。",
+      "B": "主機狀態無法直接檢查容器內的應用程式健康狀況。",
+      "C": "容器 healthCheck 用於設定檢查指令及相關時間參數。",
+      "D": "映像檔掃描用於評估映像檔問題，而不是線上應用健康狀態。"
+    },
+    "practicalNote": "選擇一個映像檔內確實存在且負擔小的健康檢查指令，檢查合適的本機端點。依實際觀察的應用程式啟動速度調整檢查間隔、逾時、重試次數和啟動期間。將真正的健康異常和正常啟動所需時間區分開來，也要避免檢查本身引起不必要的外部服務操作。\n\n啟動隔離的合成測試任務，在本機應用程式已可用的情況確認容器健康狀態。接著模擬本機端點不可用的情境，確認檢查指令會回傳失敗，而 ECS 的健康狀態會依設定的檢查條件反映問題。測試不需要額外建構 ALB，也不需將底層主機的健康狀態誤當作容器應用的狀態。",
+    "officialDocs": [
+      {
+        "label": "ECS 容器健康檢查",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonECS/latest/developerguide/healthcheck.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs"
+    ],
+    "relatedTerms": [
+      "ecs"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecs",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-087",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "easy",
+    "question": "開發者取得程式生成工具產出的 CloudFormation YAML 範本。在建立任何堆疊資源之前，需要確認 CloudFormation 是否能辨識範本語法，而且不能將這次檢查當成已部署應用程式正常運作的證據。應採用哪一種方法？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "先執行 CloudFormation ValidateTemplate，再另行進行部署及整合測試。"
+      },
+      {
+        "choiceId": "B",
+        "text": "直接建立正式堆疊，觀察是否最終成功。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用先前部署的堆疊端點進行測試。"
+      },
+      {
+        "choiceId": "D",
+        "text": "對另一個既有堆疊使用 GetTemplate，當成驗證新的本機範本。"
+      }
+    ],
+    "explanation": "ValidateTemplate 能在建立資源之前檢查範本格式。這是前置檢查而非證明資源屬性一定有效、目標環境可用或應用程式正常運作，因此仍須進行後續的部署與整合測試。",
+    "choiceExplanations": {
+      "A": "此操作會檢查所提供的範本，不需要建立其中的資源。",
+      "B": "建立正式資源超出了題目所要求的前置檢查。",
+      "C": "測試先前部署的環境不能檢查新範本的語法。",
+      "D": "GetTemplate 用來取得既有範本，不是驗證新的輸入範本。"
+    },
+    "practicalNote": "可以將範本語法驗證放在部署管線早期的檢查階段，讓格式不符的範本在建立任何資源之前就能被發現。語法正確的範本仍可能包含不支援的屬性設定，也可能因人員權限、服務上限、相依性或目標區域的資源可用情況而失敗。不能只憑語法驗證成功就核准正式部署。\n\n準備一個格式正確的合成範本以及另一個刻意破壞 YAML 語法的測試範本，分別執行驗證並確認錯誤輸入被拒絕。若需要驗證實際應用程式行為，則另以已核准的隔離測試部署和整合測試處理，分別記錄範本語法檢查與實際部署的結果。",
+    "officialDocs": [
+      {
+        "label": "CloudFormation 堆疊操作及語法驗證",
+        "url": "https://docs.aws.amazon.com/zh_tw/AWSCloudFormation/latest/UserGuide/service_code_examples.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-088",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "normal",
+    "question": "CodeBuild 專案的整合測試會產生 JUnit XML 結果。審查人員需要在 CodeBuild 測試報告介面查看個別測試案例的數量與結果，而測試失敗時仍必須讓建置失敗。哪一種設定可以同時符合兩項要求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只將純文字摘要保存為來源產物。"
+      },
+      {
+        "choiceId": "B",
+        "text": "在測試指令後加入 || true，產生建置成功結果。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在 buildspec 設定 JUnit XML 的 reports 區段，保留測試指令失敗狀態。"
+      },
+      {
+        "choiceId": "D",
+        "text": "停用測試執行，在建置日誌手動填入預期筆數。"
+      }
+    ],
+    "explanation": "CodeBuild 支援 buildspec 測試報告設定，收集 JUnit XML 等支援格式的報告檔案。原本的測試指令仍應反映實際失敗狀態，讓測試報告不會放寬建置驗收門檻。",
+    "choiceExplanations": {
+      "A": "純文字來源產物無法建立結構化測試報告。",
+      "B": "抑制測試錯誤會違反原本的失敗驗收門檻。",
+      "C": "reports 區段收集結構化結果，又能保留測試失敗的實質含義。",
+      "D": "手動寫入預期資訊不能代表真正的測試執行結果。"
+    },
+    "practicalNote": "先將測試執行器設定成即使測試斷言失敗，也能在指定的測試輸出資料夾產生報告檔案。依實際測試執行器選擇支援的報告格式及正確檔案路徑。測試報告可協助審查人員理解結果，但不能替代建置指令的結束狀態，更不能取代既定的驗收標準。\n\n使用隔離的合成專案執行一個通過和一個刻意失敗的測試案例，核對報告中是否包含兩個實際執行結果，並確認 CodeBuild 執行依原先要求被標示為失敗。之後修正刻意失敗的測試資料，使其符合原本的斷言，再執行一次對照驗證，確認報告和建置狀態都顯示成功。",
+    "officialDocs": [
+      {
+        "label": "CodeBuild 測試報告",
+        "url": "https://docs.aws.amazon.com/zh_tw/codebuild/latest/userguide/test-reporting.html"
+      }
+    ],
+    "relatedServices": [
+      "codebuild"
+    ],
+    "relatedTerms": [
+      "codebuild"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "codebuild",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-089",
+    "exam": "DVA-C03",
+    "category": "Testing and Deployment",
+    "domain": "Testing and Deployment",
+    "difficulty": "hard",
+    "question": "CloudFormation 範本用於部署相同的測試及正式應用程式。正式環境需要額外的稽核資源，但測試環境不能建立它。另一個資源有個選用屬性會參照稽核資源，測試環境必須省略此屬性。哪兩項範本機制可避免維護不同範本並符合需求？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "無條件建立稽核資源，測試部署後再手動刪除。"
+      },
+      {
+        "choiceId": "B",
+        "text": "依環境參數定義條件，將條件套用到稽核資源。"
+      },
+      {
+        "choiceId": "C",
+        "text": "在測試環境寫死一個任意的稽核資源識別碼。"
+      },
+      {
+        "choiceId": "D",
+        "text": "使用 Fn::If 與 AWS::NoValue，在條件為假時省略選用參照屬性。"
+      },
+      {
+        "choiceId": "E",
+        "text": "把兩份範本放進 Metadata，讓 CloudFormation 自動選擇。"
+      }
+    ],
+    "explanation": "CloudFormation 的條件可控制資源是否建立。Fn::If 在為假的分支中使用 AWS::NoValue，能省略選用屬性，避免測試環境的資源設定參照未建立的稽核資源。",
+    "choiceExplanations": {
+      "A": "手動刪除仍會先建立不允許的資源，而且造成設定偏移。",
+      "B": "依環境配置的條件能明確決定稽核資源是否建立。",
+      "C": "任意捏造的識別碼不能建立有效的資源相依關係。",
+      "D": "條件不成立時省略選用屬性，可避免產生無效參照。",
+      "E": "Metadata 不會自動替範本選擇不同的資源配置。"
+    },
+    "practicalNote": "以明確且有文件記載的環境參數及條件統一管理不同環境的資源行為。不僅需要確認資源本身的條件設定，也要檢查其他資源中的條件式參照。如果某項資源已因條件不成立而省略，但另一個資源仍然直接引用它，部署流程可能因為缺少相依資源而失敗。\n\n先使用隔離的合成測試環境和相當於正式設定的另一個隔離環境，分別針對兩種已核准的測試設定產生變更集。確認測試配置沒有建立選用稽核資源，且省略對應參照屬性，而另一種配置正確包含資源及參照。先核對變更範圍，再依原本的審核流程另行核准實際資源變更，不需建立或變更正式環境來完成此檢查。",
+    "officialDocs": [
+      {
+        "label": "CloudFormation Conditions",
+        "url": "https://docs.aws.amazon.com/zh_tw/AWSCloudFormation/latest/UserGuide/conditions-section-structure.html"
+      },
+      {
+        "label": "CloudFormation 條件函數",
+        "url": "https://docs.aws.amazon.com/zh_tw/AWSCloudFormation/latest/TemplateReference/intrinsic-function-reference-conditions.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudformation"
+    ],
+    "relatedTerms": [
+      "cloudformation"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudformation",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "questionId": "dva-090",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "easy",
+    "question": "現有應用程式會向 CloudWatch Logs 寫入結構化錯誤事件，但本週無法重新部署。監控團隊需要從新擷取的日誌事件中找出 errorCode 為指定值的事件並產生數值計數，不需要回算歷史事件。哪一項功能能在不修改程式的情況下做到？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將日誌群組的保留期間設定為一天。"
+      },
+      {
+        "choiceId": "B",
+        "text": "使用警示歷程作為應用程式錯誤事件的來源。"
+      },
+      {
+        "choiceId": "C",
+        "text": "建立符合指定 errorCode 的指標篩選器，每筆發行數值 1。"
+      },
+      {
+        "choiceId": "D",
+        "text": "建立包含固定計數值的儀表板文字面板。"
+      }
+    ],
+    "explanation": "CloudWatch Logs 指標篩選器會比對新進入的日誌事件，將相符內容轉成 CloudWatch 指標資料。指定篩選器可對每個新符合條件的事件發行計數，不必更改應用程式。",
+    "choiceExplanations": {
+      "A": "保留期間控制日誌保存時間，不會為相符事件產生指標。",
+      "B": "警示歷程不會包含全部應用程式的錯誤事件。",
+      "C": "符合條件的指標篩選器能從新接收的日誌產生計數。",
+      "D": "儀表板固定數值並不是根據新進入的錯誤事件產出。"
+    },
+    "practicalNote": "先使用具代表性的合成事件測試 JSON 篩選模式，確定所選欄位和值能與日誌實際格式一致，再套用設定。選擇便於監控的指標命名空間及名稱，避免將大量可能變動的個別識別碼設定成指標維度。指標篩選器只對設定後符合條件的新事件產生資料，並不自動回算所有舊日誌。\n\n在測試日誌群組完成篩選器設定後，送入兩筆符合指定錯誤代碼的合成紀錄，再送入一筆不符合的紀錄。檢查對應時間範圍內的指標總和是否為預期值，並確認不符合條件的事件沒有增加該計數。確認指標實際行為之後，再另外設定適合的警示條件。",
+    "officialDocs": [
+      {
+        "label": "CloudWatch Logs 指標篩選器",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonCloudWatch/latest/logs/MonitoringLogData.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-091",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "Lambda 函數只要處理常式開始執行就會正常回應，但突發流量期間用戶端偶爾收到節流回應。開發者需要使用 CloudWatch 指標，區分遭拒的呼叫請求與處理常式執行錯誤。應一起核對哪些指標？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "只核對 Duration 與 IteratorAge。"
+      },
+      {
+        "choiceId": "B",
+        "text": "Throttles、ConcurrentExecutions 及 Errors。"
+      },
+      {
+        "choiceId": "C",
+        "text": "只核對 Invocations 與記憶體配置。"
+      },
+      {
+        "choiceId": "D",
+        "text": "日誌群組保留期間及已儲存的日誌串流數量。"
+      }
+    ],
+    "explanation": "Throttles 記錄因呼叫限制而遭拒的請求，ConcurrentExecutions 提供並行使用情境，Errors 則呈現已呼叫函數的執行失敗。比對這些指標有助於區分容量拒絕和程式內部錯誤。",
+    "choiceExplanations": {
+      "A": "執行時間和迭代器延遲無法直接辨識遭拒的呼叫請求。",
+      "B": "這些指標能結合並行執行情形，區分節流和實際執行函數的錯誤。",
+      "C": "執行呼叫計數和配置記憶體無法直接呈現遭拒的請求。",
+      "D": "日誌保留和日誌串流數量與呼叫節流問題無直接關聯。"
+    },
+    "practicalNote": "針對發生問題的特定函數或所需的資源維度讀取指標，選取相同的時間範圍比較。核對實際並行使用情況和適用的並行限制，並區分未進入程式就遭節流的請求，以及函數執行後才出現的錯誤。即使可以提高函數並行配置，也要先了解下游系統可承受的負載。\n\n在隔離測試環境，使用已核准的限制模擬可控制的節流流量，再使用另一組測試刻意讓處理常式回傳錯誤。比對兩種情境下指標呈現的差異，及用戶端實際收到的回應結果。確認問題原因確實屬於呼叫容量限制之後，再提出適合的調整方案。",
+    "officialDocs": [
+      {
+        "label": "Lambda CloudWatch 指標類型",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/monitoring-metrics-types.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-092",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "開發者正在比較某個預先佈建 DynamoDB 資料表及其全域次要索引的兩種 Query 存取路徑。應用程式已能取得正確結果，但團隊需要確認每次請求實際消耗哪個資料表或索引的讀取容量。哪一個請求選項可以提供相關資源層級的數據？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將 Limit 設為一，只根據回傳項目筆數推算容量。"
+      },
+      {
+        "choiceId": "B",
+        "text": "對每個 Query 都設定 ConsistentRead=true，包括 GSI。"
+      },
+      {
+        "choiceId": "C",
+        "text": "使用 FilterExpression，並假設被篩掉的項目不消耗容量。"
+      },
+      {
+        "choiceId": "D",
+        "text": "設定 ReturnConsumedCapacity 為 INDEXES，檢查回應中繼資料。"
+      }
+    ],
+    "explanation": "ReturnConsumedCapacity 設為 INDEXES 時，會提供總消耗容量及所存取資料表和索引的詳細資訊。開發者可以比對每次請求實際消耗的容量，不用只依回傳筆數猜測。",
+    "choiceExplanations": {
+      "A": "回傳項目筆數無法直接反映讀取項目大小或消耗容量。",
+      "B": "全域次要索引的 Query 不支援強一致性讀取。",
+      "C": "讀取後篩選不會消除讀取已評估項目所消耗的容量。",
+      "D": "INDEXES 能提供題目要求的資料表與索引容量明細。"
+    },
+    "practicalNote": "進行容量比較時，應記錄每次執行的完整請求參數、一致性模式及使用的資料表或索引名稱。以等價的合成資料集比較相同需求的存取路徑，根據服務所回傳的消耗容量數據，而不是假設回傳欄位越少、實際容量消耗就一定越少。也要特別留意不同索引的計費及容量來源。\n\n在測試環境分別對目標資料表及 GSI 執行具代表性的請求，將 ReturnConsumedCapacity 設定為 INDEXES。檢查回應中的資料表與索引容量明細，並在可控制的測試時間範圍中和 CloudWatch 指標趨勢比對。確認哪一個存取路徑實際消耗何種容量之後，再提出適合的容量調整方案。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB 查詢消耗容量",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/Query.Other.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "dynamodb-base-table-vs-lsi-vs-gsi"
+    ],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-093",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "SQS Standard 佇列負責暫存影片中繼資料工作。異常期間可見訊息筆數大致維持相同，但客服反映部分工作等待處理的時間明顯變長。團隊需要 CloudWatch 中能表示最舊待處理訊息大約等候多久的指標，而不只是筆數。哪個指標最適合？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "ApproximateAgeOfOldestMessage。"
+      },
+      {
+        "choiceId": "B",
+        "text": "NumberOfEmptyReceives。"
+      },
+      {
+        "choiceId": "C",
+        "text": "NumberOfMessagesSent。"
+      },
+      {
+        "choiceId": "D",
+        "text": "SentMessageSize。"
+      }
+    ],
+    "explanation": "ApproximateAgeOfOldestMessage 表示符合條件的最舊未刪除訊息大約存在多久，實際行為依官方佇列指標規則。它可和訊息筆數共同用於判斷延遲，而非每筆工作的精確時間。",
+    "choiceExplanations": {
+      "A": "此指標能提供最舊待處理訊息的大概存在時間。",
+      "B": "空接收次數表示沒有接到訊息的請求，不是現有訊息等候時間。",
+      "C": "已傳送訊息數量是進入佇列的筆數，並非最舊訊息時間。",
+      "D": "訊息大小衡量位元組數量，而不是等候時間長度。"
+    },
+    "practicalNote": "實際監控時可以同時追蹤訊息存在時間和積壓筆數，並了解官方說明中的各種指標限制，例如訊息已經多次被接收、或者被轉送至無效信件佇列時可能產生的行為差異。SQS 的近似指標有助觀察趨勢和異常，但不能單獨當成每筆工作精確完成時間的紀錄。\n\n在含合成工作資料的隔離佇列，暫時停止測試消費者且不刪除工作，觀察相關時間範圍內訊息存在時間指標的變化，再恢復消費處理。搭配應用程式已知的合成工作時間戳記進行比對。確認指標可以提供預期的等待時間訊號，同時理解與個別工作實際時間可能存在的差異。",
+    "officialDocs": [
+      {
+        "label": "SQS CloudWatch 指標",
+        "url": "https://docs.aws.amazon.com/zh_tw/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html"
+      }
+    ],
+    "relatedServices": [
+      "sqs",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "sqs",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "sqs",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-094",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "Lambda 檔案處理函數在處理大型檔案時偶爾中止。錯誤增加，但團隊尚未確認是記憶體壓力還是執行時間過長。變更正式環境之前，開發者必須蒐集證據並進行可控制的對照測試。哪兩項措施適合？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "假設所有錯誤都與記憶體有關，立即提高正式函數記憶體。"
+      },
+      {
+        "choiceId": "B",
+        "text": "檢查 CloudWatch Logs 的 REPORT 執行時間、最高記憶體使用量及相關錯誤日誌。"
+      },
+      {
+        "choiceId": "C",
+        "text": "不保存基準，同時提高正式環境的逾時與記憶體。"
+      },
+      {
+        "choiceId": "D",
+        "text": "只用呼叫次數證明記憶體已經耗盡。"
+      },
+      {
+        "choiceId": "E",
+        "text": "在隔離環境使用代表性資料測試，每次只改變一個配置並比較結果。"
+      }
+    ],
+    "explanation": "Lambda 的 REPORT 提供實際執行時間與觀察到的記憶體使用量，可搭配錯誤證據進行診斷。使用代表性輸入並一次比較一個配置變因，有助定位原因且避免猜測性變更正式環境。",
+    "choiceExplanations": {
+      "A": "增加記憶體可能有幫助，但尚未確認根因時不應立即改正式環境。",
+      "B": "執行時間、記憶體資訊及錯誤證據有助辨識失敗模式。",
+      "C": "同時變更兩項設定會難以判斷實際是哪項變更影響結果。",
+      "D": "呼叫次數本身無法證明記憶體資源耗盡。",
+      "E": "受控測試能先取得可重現的證據，再提出配置變更建議。"
+    },
+    "practicalNote": "對每次代表性測試記錄確切的輸入資料大小、函數記憶體配置、逾時設定及執行環境條件。核對對應的 REPORT 欄位和應用程式錯誤資訊，確認實際失敗樣態，例如是否為執行逾時、記憶體壓力或其他執行期問題。比較時使用條件相同的測試樣本，不能只根據單一次記錄作結論。\n\n在隔離函數中使用大小不同的合成檔案進行測試，建立基準的實測結果後，在已核准的測試限制內一次只調整一個參數。逐次記錄執行時間、最高記憶體使用量及實際業務結果，待證據足以支持特定修改後再提出配置調整建議。",
+    "officialDocs": [
+      {
+        "label": "Lambda REPORT 與效能測試",
+        "url": "https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/best-practices.html"
+      }
+    ],
+    "relatedServices": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "lambda",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "lambda",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "B",
+      "E"
+    ]
+  },
+  {
+    "questionId": "dva-095",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "REST API 的用戶端有時收到 429，有時收到 5xx 回應。團隊需要在指定時間範圍內，區分 API 對用戶端的回應狀態與 Lambda 整合回報的錯誤。已核准啟用存取日誌，但不可記錄請求本文。哪種日誌方式能提供有用的排錯證據？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "每次呼叫都只記錄完整的傳入請求本文。"
+      },
+      {
+        "choiceId": "B",
+        "text": "只記錄 Lambda 呼叫時間，不記錄 API 請求識別碼。"
+      },
+      {
+        "choiceId": "C",
+        "text": "結構化存取日誌包含 API 請求識別碼、回應狀態及適用的整合狀態或錯誤欄位。"
+      },
+      {
+        "choiceId": "D",
+        "text": "提高 API 階段快取 TTL，再用快取大小解釋兩種失敗。"
+      }
+    ],
+    "explanation": "結構化存取日誌可讓請求識別碼與用戶端看到的狀態、可取得的整合狀態或錯誤資訊對應，便於區分 API 層即被拒絕的請求及後端相關失敗，且不必記錄敏感本文。",
+    "choiceExplanations": {
+      "A": "完整本文沒有必要，且可能包含敏感資料。",
+      "B": "光是呼叫時間無法辨識 API 可見狀態或關聯特定請求。",
+      "C": "存取日誌欄位能提供回應及整合層的個別請求證據。",
+      "D": "快取大小無法指出 429 或 5xx 回應的實際來源。"
+    },
+    "practicalNote": "設計適當的存取日誌格式，加入適用的 API 請求識別資訊、回應狀態及受支援的整合欄位。如果請求在 API 層就遭拒絕，可能根本沒有呼叫後端，因此不一定存在整合狀態值。需要時與應用程式的診斷記錄建立關聯，但不能假設 API Gateway 與 Lambda 的請求識別碼完全相同。\n\n在隔離的測試階段，模擬一筆受控的 API 請求拒絕及一筆後端函數失敗。讀取兩筆對應的結構化日誌，確認用戶端可見狀態以及整合情境的差異足以協助區分兩種失敗路徑。另檢查日誌沒有擷取實際的原始請求本文或其他不必要的資料。",
+    "officialDocs": [
+      {
+        "label": "API Gateway REST API 存取日誌",
+        "url": "https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/set-up-logging.html"
+      },
+      {
+        "label": "API Gateway 存取日誌變數",
+        "url": "https://docs.aws.amazon.com/zh_tw/apigateway/latest/developerguide/api-gateway-variables-for-access-logging.html"
+      }
+    ],
+    "relatedServices": [
+      "api-gateway",
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedTerms": [
+      "api-gateway",
+      "cloudwatch",
+      "lambda"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "api-gateway",
+      "cloudwatch",
+      "lambda",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "C"
+  },
+  {
+    "questionId": "dva-096",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "easy",
+    "question": "開發者對私有 S3 一般用途儲存貯體的一個可能不存在的索引鍵呼叫 GetObject。角色在物件存在時具備該索引鍵的讀取權，但沒有 s3:ListBucket。服務回傳 403，沒有其他證據。開發者應如何判斷？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "物件必然存在，因為 S3 不會對不存在的索引鍵回傳 403。"
+      },
+      {
+        "choiceId": "B",
+        "text": "無 ListBucket 權限時，不存在的索引鍵也可能回傳 403，單憑回應無法證明存在。"
+      },
+      {
+        "choiceId": "C",
+        "text": "該索引鍵一定有非目前版本，因為 403 代表版本歷史。"
+      },
+      {
+        "choiceId": "D",
+        "text": "S3 會自動向每個通過驗證的呼叫者揭露不存在的索引鍵。"
+      }
+    ],
+    "explanation": "當 GetObject 的目標索引鍵不存在，若呼叫者缺少 s3:ListBucket，S3 可能回傳 403 而非 404。在題目的條件下，單獨使用該回應無法可靠區分不存在或禁止存取。",
+    "choiceExplanations": {
+      "A": "未授予列出權限時，S3 也可能對不存在索引鍵回傳 403。",
+      "B": "這能解釋為何單靠回應不能確定物件是否存在。",
+      "C": "403 回應無法辨識物件的版本歷史。",
+      "D": "通過身分驗證不等於有權列出物件或探知不存在的索引鍵。"
+    },
+    "practicalNote": "排查時不應只是為了區分不存在與授權失敗，就任意擴大角色權限，除非該應用程式的需求已明確授權得知這些資訊。程式需要能適當處理具有歧義的錯誤狀態，避免將存取遭拒的結果當成物件必然存在或必然不存在的證據。需要進一步查證時，使用具備授權的診斷方式即可。\n\n在隔離私有儲存貯體建立存在及不存在的合成索引鍵案例，分別使用缺少列出權限的測試角色，以及另一個經授權的診斷角色送出 GetObject 請求。觀察並記錄兩種權限配置的回應差異，不需要將儲存貯體改為公開，也不需要為了完成測試而修改正式環境的存取政策。",
+    "officialDocs": [
+      {
+        "label": "S3 GetObject（英文 API 參考）",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html"
+      }
+    ],
+    "relatedServices": [
+      "s3"
+    ],
+    "relatedTerms": [
+      "s3"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "s3",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-097",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "服務向 CloudWatch 發行自訂 JobsCompleted 指標，維度為 Environment=test 和 WorkerType=thumbnail。開發者查詢時使用正確命名空間與指標名稱，卻只指定 Environment=test，結果沒有取得資料。未另外發行彙總指標。應如何修改查詢？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "將命名空間留空，讓查詢搜尋所有命名空間。"
+      },
+      {
+        "choiceId": "B",
+        "text": "增加日誌群組保留期間，以復原缺少的指標資料點。"
+      },
+      {
+        "choiceId": "C",
+        "text": "把指標名稱改為另一個不相關的日誌串流名稱。"
+      },
+      {
+        "choiceId": "D",
+        "text": "依實際發行的完整維度組合查詢，包含 WorkerType=thumbnail。"
+      }
+    ],
+    "explanation": "每一種唯一維度組合在 CloudWatch 自訂指標中代表個別時間序列。省略維度並不會自動彙總其他自訂指標，因此必須指定實際發行的組合，或設計明確的彙總方式。",
+    "choiceExplanations": {
+      "A": "留空命名空間無法辨識原已發行的自訂指標。",
+      "B": "日誌保留期間不會改變 CloudWatch 自訂指標的識別方式。",
+      "C": "日誌串流名稱不能辨識原本已發行的自訂指標。",
+      "D": "精確的命名空間、名稱和維度組合能識別特定時間序列。"
+    },
+    "practicalNote": "應將指標的命名空間、名稱、單位、維度以及資料發行頻率記錄成觀測資訊的設定契約。選擇可以反映實際監控需求的穩定維度值，不要隨意使用可能無限制增加的個別識別碼。若儀表板需要跨不同維度組合的彙總資訊，應另外設計對應的明確彙總方式。\n\n建立兩種不同工作類型的合成指標資料點，分別透過完整維度組合執行查詢。接著嘗試省略工作類型維度，確認此查詢不會自動等於兩種時間序列的加總結果。如果確實需要總計，再對明確發行的另一份彙總指標進行驗證，避免把查無資料誤判成工作量為零。",
+    "officialDocs": [
+      {
+        "label": "CloudWatch 指標與維度",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html"
+      }
+    ],
+    "relatedServices": [
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "D"
+  },
+  {
+    "questionId": "dva-098",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "normal",
+    "question": "網站應用程式向 AWS X-Ray 傳送抽樣追蹤。開發者觀察到 20 筆錯誤追蹤，提議將其當成忙碌一小時內的全部失敗請求數量。應用程式已向 CloudWatch 記錄未經抽樣的逐請求失敗計數。開發者應如何準確回報失敗數量？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "把錯誤追蹤數當成精確總數，因為 X-Ray 儲存每項請求。"
+      },
+      {
+        "choiceId": "B",
+        "text": "用 CloudWatch 失敗計數取得總數，利用 X-Ray 抽樣追蹤調查個別失敗。"
+      },
+      {
+        "choiceId": "C",
+        "text": "停用指標與追蹤，避免數據不一致。"
+      },
+      {
+        "choiceId": "D",
+        "text": "直接用目前抽樣比率乘以錯誤追蹤數，不核對時間或抽樣規則。"
+      }
+    ],
+    "explanation": "抽樣追蹤只代表被選取的請求，適合用來排查請求路徑。既有未經抽樣的逐請求計數才是取得失敗總數的適當來源，不能將抽樣追蹤數當成完整事件計數。",
+    "choiceExplanations": {
+      "A": "由於採用抽樣，追蹤資料並非所有請求的完整紀錄。",
+      "B": "未抽樣指標負責總計數，追蹤則用於個別問題調查。",
+      "C": "移除觀測資訊無法提高失敗數量報告的準確性。",
+      "D": "只使用一個抽樣比率計算，忽略實際抽樣決策的差異。"
+    },
+    "practicalNote": "先定義用於報告的指標到底是計算全部事件還是只有抽樣觀測資料，並且讓指標和追蹤查詢使用相同的時間範圍。利用追蹤檢查各請求的服務路徑及錯誤發生的位置，再獨立核對計數器是否涵蓋此次需要統計的請求類型和處理結果。不可因為兩種來源的數量不同就直接移除其中一項。\n\n使用受控的合成流量建立已知數量的失敗請求，確認未經抽樣的失敗計數是否符合實際數量，再使用抽樣取得的追蹤分析部分請求的失敗原因。最後驗證監控儀表板有用明確的名稱標示這兩種不同用途的證據，避免將抽樣筆數誤當完整計數。",
+    "officialDocs": [
+      {
+        "label": "AWS X-Ray 抽樣與概念",
+        "url": "https://docs.aws.amazon.com/zh_tw/xray/latest/devguide/xray-concepts.html"
+      }
+    ],
+    "relatedServices": [
+      "x-ray",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "x-ray",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "x-ray",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "B"
+  },
+  {
+    "questionId": "dva-099",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "報表應用程式查詢某個 DynamoDB 分割區，對非索引鍵屬性使用 FilterExpression。某次回應沒有任何回傳項目，卻包含非空的 LastEvaluatedKey。應用程式必須取得該分割區內所有符合條件的項目，包含後續分頁。接著應如何處理？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "使用 LastEvaluatedKey 作為 ExclusiveStartKey 繼續查詢，直到沒有該索引鍵。"
+      },
+      {
+        "choiceId": "B",
+        "text": "回傳項目為空，代表後續沒有任何符合條件項目，停止查詢。"
+      },
+      {
+        "choiceId": "C",
+        "text": "不設定 ExclusiveStartKey，無限重複原本的第一個查詢。"
+      },
+      {
+        "choiceId": "D",
+        "text": "移除分割區索引鍵條件，改用沒有範圍限制的 Scan。"
+      }
+    ],
+    "explanation": "DynamoDB Query 的某一頁所評估的項目可能全數被篩選條件移除，但仍然回傳 LastEvaluatedKey。須使用該索引鍵作為 ExclusiveStartKey 繼續分頁，不能單憑沒有回傳項目就判定結束。",
+    "choiceExplanations": {
+      "A": "延續索引鍵能讓應用程式繼續評估後續分頁的資料。",
+      "B": "篩選可能造成空白頁面，但仍存在尚未評估的項目。",
+      "C": "重新執行第一個請求不會向後推進分頁位置。",
+      "D": "不需要進行無範圍掃描，且這會改變所需的分割區存取模式。"
+    },
+    "practicalNote": "設計分頁程式時，應依服務提供的接續資訊判斷是否繼續，而不是依單一頁面篩選後回傳的項目數量決定。各次分頁請求維持相同的查詢條件，逐頁累積符合條件的項目，直到服務回應表示已結束。也要了解長時間查詢可能產生的額外讀取負載。\n\n建立一個合成分割區，讓第一頁資料全部不符合篩選條件，但下一頁包含應該出現在報表中的項目。測試時刻意使用較小的分頁讀取上限，確認程式遇到回傳項目為空且具有延續索引鍵的頁面後，仍然會繼續取得後續資料，最終結果包含所有預期項目，且不會重複讀取第一頁。",
+    "officialDocs": [
+      {
+        "label": "DynamoDB Query 分頁",
+        "url": "https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/Query.Pagination.html"
+      }
+    ],
+    "relatedServices": [
+      "dynamodb"
+    ],
+    "relatedTerms": [
+      "dynamodb"
+    ],
+    "relatedComparisons": [
+      "dynamodb-base-table-vs-lsi-vs-gsi"
+    ],
+    "tags": [
+      "dynamodb",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "correctChoiceId": "A"
+  },
+  {
+    "questionId": "dva-100",
+    "exam": "DVA-C03",
+    "category": "Troubleshooting and Optimization",
+    "domain": "Troubleshooting and Optimization",
+    "difficulty": "hard",
+    "question": "Fargate 服務在新版本發布後持續替換啟動不久即停止的任務。期望任務數量未改變，開發者必須在調整容量前判斷是容器應用程式啟動失敗，還是其他任務層級的停止原因。任務已有發行 CloudWatch 日誌。哪兩項調查能提供所需證據？",
+    "choices": [
+      {
+        "choiceId": "A",
+        "text": "不檢查停止任務的狀態，直接增加期望任務數量。"
+      },
+      {
+        "choiceId": "B",
+        "text": "立刻刪除先前正常運作的任務定義。"
+      },
+      {
+        "choiceId": "C",
+        "text": "檢查已停止任務的停止代碼、原因及容器結束資訊。"
+      },
+      {
+        "choiceId": "D",
+        "text": "假設成功擷取映像檔就可以證明應用程式正常啟動。"
+      },
+      {
+        "choiceId": "E",
+        "text": "根據已停止任務的識別碼和時間範圍比對對應容器日誌。"
+      }
+    ],
+    "explanation": "已停止任務與容器資訊能指出 ECS 所觀察到的終止原因。將相關資訊與應用程式日誌比對，可在提出配置或容量變更之前，區分應用程式啟動失敗及其他終止原因。",
+    "choiceExplanations": {
+      "A": "增加期望容量無法辨識任務停止的實際原因。",
+      "B": "刪除先前可正常運作的任務定義會失去重要的回復依據。",
+      "C": "任務及容器終止資訊可提供直接的排錯證據。",
+      "D": "映像檔擷取成功後，應用程式仍可能因錯誤而結束。",
+      "E": "對應任務的應用日誌能揭露啟動錯誤或其他排錯情境資訊。"
+    },
+    "practicalNote": "排查部署問題時，先確認實際失敗的任務、任務定義修訂版、容器名稱以及相關時間戳記。在調整期望數量或改變容量之前，檢查 ECS 回報的停止原因，並對應到已配置的 CloudWatch 日誌串流。保留先前已知正常的任務定義修訂版，避免失去後續的回復選項。\n\n在隔離的合成服務中，部署刻意設計成會因已知啟動錯誤而結束的測試映像檔。核對任務停止資訊以及相對應的應用程式記錄，驗證診斷結果能描述實際的結束原因。不要只因服務持續替換停止任務就推斷是容量不足，也不需要為了重現問題而修改正式服務的期望任務數量。",
+    "officialDocs": [
+      {
+        "label": "ECS 已停止任務錯誤",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonECS/latest/developerguide/stopped-task-errors.html"
+      },
+      {
+        "label": "ECS 將日誌送至 CloudWatch",
+        "url": "https://docs.aws.amazon.com/zh_tw/AmazonECS/latest/developerguide/specify-log-config.html"
+      }
+    ],
+    "relatedServices": [
+      "ecs",
+      "cloudwatch"
+    ],
+    "relatedTerms": [
+      "ecs",
+      "cloudwatch"
+    ],
+    "relatedComparisons": [],
+    "tags": [
+      "ecs",
+      "cloudwatch",
+      "dva-c03"
+    ],
+    "published": true,
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "questionType": "multiple",
+    "correctChoiceIds": [
+      "C",
+      "E"
+    ]
+  }
+]
