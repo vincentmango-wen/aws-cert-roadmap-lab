@@ -1,0 +1,76 @@
+name: AWS437 isolation
+on:
+  push:
+    branches: [test/437-isolation-20270101, test/437-isolation-negative-20270101]
+permissions: {}
+jobs:
+  wrong_branch:
+    if: ${{ github.repository == '__AWS437_ISOLATED_REPO__' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/test/437-isolation-negative-20270101' && github.event.head_commit.message == 'AWS437_WRONG_BRANCH' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/437-isolation-reusable.yml
+    with:
+      case: wrong_branch
+  wrong_env:
+    if: ${{ github.repository == '__AWS437_ISOLATED_REPO__' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/test/437-isolation-20270101' && github.event.head_commit.message == 'AWS437_NEGATIVE' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/437-isolation-reusable.yml
+    with:
+      case: wrong_env
+  wrong_reusable:
+    if: ${{ github.repository == '__AWS437_ISOLATED_REPO__' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/test/437-isolation-20270101' && github.event.head_commit.message == 'AWS437_NEGATIVE' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/437-isolation-wrong-reusable.yml
+    with:
+      case: wrong_reusable
+  wrong_aud:
+    if: ${{ github.repository == '__AWS437_ISOLATED_REPO__' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/test/437-isolation-20270101' && github.event.head_commit.message == 'AWS437_NEGATIVE' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/437-isolation-reusable.yml
+    with:
+      case: wrong_aud
+  mirror:
+    if: ${{ github.repository == '__AWS437_ISOLATED_REPO__' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/test/437-isolation-20270101' && github.event.head_commit.message == 'AWS437_NEGATIVE' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/437-isolation-reusable.yml
+    with:
+      case: mirror
+  positive:
+    if: ${{ github.repository == '__AWS437_ISOLATED_REPO__' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/test/437-isolation-20270101' && github.event.head_commit.message == 'AWS437_POSITIVE' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/437-isolation-reusable.yml
+    with:
+      case: positive
+  direct:
+    if: ${{ github.repository == '__AWS437_ISOLATED_REPO__' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/test/437-isolation-20270101' && github.event.head_commit.message == 'AWS437_NEGATIVE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: aws437-isolation-20270101
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run guarded synthetic probe
+        env:
+          AWS437_CASE: direct
+          AWS437_TEST_ENV: aws437-isolation-20270101
+          AWS437_ISO_ACCOUNT: ${{ secrets.AWS437_ISO_ACCOUNT }}
+          AWS437_NONCE: ${{ secrets.AWS437_NONCE }}
+          AWS437_EXPIRY: ${{ secrets.AWS437_EXPIRY }}
+          AWS437_OWNER_ID: ${{ secrets.AWS437_OWNER_ID }}
+          AWS437_REPO_ID: ${{ secrets.AWS437_REPO_ID }}
+        run: python3 -E scripts/437-isolation-probe.py

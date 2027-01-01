@@ -1,0 +1,31 @@
+name: AWS437 reusable isolation
+on:
+  workflow_call:
+    inputs:
+      case:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  probe:
+    if: ${{ github.repository == '__AWS437_ISOLATED_REPO__' && github.event_name == 'push' && github.run_attempt == 1 && (inputs.case == 'wrong_reusable') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    environment: ${{ inputs.case == 'wrong_env' && 'aws437-isolation-wrong-20270101' || 'aws437-isolation-20270101' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run guarded synthetic probe
+        env:
+          AWS437_CASE: ${{ inputs.case }}
+          AWS437_TEST_ENV: ${{ inputs.case == 'wrong_env' && 'aws437-isolation-wrong-20270101' || 'aws437-isolation-20270101' }}
+          AWS437_ISO_ACCOUNT: ${{ secrets.AWS437_ISO_ACCOUNT }}
+          AWS437_NONCE: ${{ secrets.AWS437_NONCE }}
+          AWS437_EXPIRY: ${{ secrets.AWS437_EXPIRY }}
+          AWS437_OWNER_ID: ${{ secrets.AWS437_OWNER_ID }}
+          AWS437_REPO_ID: ${{ secrets.AWS437_REPO_ID }}
+        run: python3 -E scripts/437-isolation-probe.py

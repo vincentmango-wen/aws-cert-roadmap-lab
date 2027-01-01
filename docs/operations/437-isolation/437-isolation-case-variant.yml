@@ -1,0 +1,21 @@
+name: AWS437 isolation
+on:
+  push:
+    branches: [test/437-isolation-20270101]
+permissions: {}
+jobs:
+  guard:
+    if: ${{ github.repository == '__AWS437_ISOLATED_REPO__' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/test/437-isolation-20270101' && github.event.head_commit.message == 'AWS437_NEGATIVE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run guarded synthetic probe
+        env:
+          AWS437_CASE: caller_guard
+          AWS437_TEST_ENV: aws437-isolation-20270101
+        run: python3 -E scripts/437-isolation-probe.py
