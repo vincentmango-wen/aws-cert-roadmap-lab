@@ -100,8 +100,10 @@ it("retains 81 prior blog URLs and 15 localized URLs for Lambda, sign-in, Cluste
   const paths = entries.map((entry) => new URL(entry.url).pathname);
   const concurrencySlug = "lambda-concurrency-reserved-provisioned-sqs";
   const concurrencyPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${concurrencySlug}`);
+  const ecrArtifactsSlug = "ecr-image-tags-digests-lifecycle";
+  const ecrArtifactsPaths = ["", "/en", "/zh"].map((prefix) => `${prefix}/blog/${ecrArtifactsSlug}`);
   const existingPaths = paths.filter((pathname) =>
-    !newPaths.includes(pathname) && !signInPaths.includes(pathname) && !clusterPaths.includes(pathname) && !s3TablesPaths.includes(pathname) && !concurrencyPaths.includes(pathname),
+    !newPaths.includes(pathname) && !signInPaths.includes(pathname) && !clusterPaths.includes(pathname) && !s3TablesPaths.includes(pathname) && !concurrencyPaths.includes(pathname) && !ecrArtifactsPaths.includes(pathname),
   );
   expect(existingPaths.filter((pathname) => pathname.endsWith(`/${priorSlug}`)).sort()).toEqual(priorPaths.sort());
   expect(existingPaths.filter((pathname) => !priorPaths.includes(pathname))).toHaveLength(78);
@@ -111,8 +113,9 @@ it("retains 81 prior blog URLs and 15 localized URLs for Lambda, sign-in, Cluste
   expect(paths.filter((pathname) => pathname.endsWith(`/${clusterSlug}`)).sort()).toEqual(clusterPaths.sort());
   expect(paths.filter((pathname) => pathname.endsWith(`/${s3TablesSlug}`)).sort()).toEqual(s3TablesPaths.sort());
   expect(paths.filter((pathname) => pathname.endsWith(`/${concurrencySlug}`)).sort()).toEqual(concurrencyPaths.sort());
-  expect(entries).toHaveLength(96);
-  expect(new Set(entries.map((entry) => entry.url)).size).toBe(96);
+  expect(paths.filter((pathname) => pathname.endsWith(`/${ecrArtifactsSlug}`)).sort()).toEqual(ecrArtifactsPaths.sort());
+  expect(entries).toHaveLength(99);
+  expect(new Set(entries.map((entry) => entry.url)).size).toBe(99);
   expect(createPageMetadata({ title: "Private", description: "Private", path: "/en/private", noIndex: true }).robots)
     .toMatchObject({ index: false, follow: true });
   expect(createPageMetadata(createBlogDetailMetadataInput("zh", "not-a-real-article")).robots)
