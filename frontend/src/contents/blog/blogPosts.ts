@@ -511,7 +511,7 @@ export const blogPosts: BlogPostMeta[] = [
     published: true,
     publishedAt: "2026-11-20",
     updatedAt: "2027-01-01",
-    publicUpdatesDate: "2026-11-20",
+    publicUpdatesDate: "2026-12-29",
   },
   {
     postId: "blog-028",

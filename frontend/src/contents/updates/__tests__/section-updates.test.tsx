@@ -43,7 +43,11 @@ vi.mock(import("../per-announcement"), async (importOriginal) => {
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-22") rows.delete("saa-c03-109-158");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-25") rows.delete("saa-c03-159-208");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-28") rows.delete("saa-c03-209-258");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-31") rows.delete("saa-c03-259-308");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-31") rows.delete("dva-c03-001-050");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2027-01-01") rows.delete("dva-c03-051-100");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-29") rows.delete("aif-c01-241-290");
+      if ((process.env.UPDATES_BUILD_DATE ?? "") < "2027-01-02") rows.delete("aif-c01-291-340");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-28") rows.delete("issue-622-clf-033-s3-https");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-21") rows.delete("issue-584-ecs");
       if ((process.env.UPDATES_BUILD_DATE ?? "") < "2026-12-22") rows.delete("issue-587-cloudtrail");
