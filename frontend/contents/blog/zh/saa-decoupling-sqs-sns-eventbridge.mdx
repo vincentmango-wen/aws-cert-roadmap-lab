@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS 認證學習路線實驗室"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-11-09"
+updatedAt: "2027-01-02"
 ---
 
 # 用 SQS、SNS、EventBridge 理解鬆耦合設計
@@ -56,6 +56,55 @@ EventBridge 是事件匯流排，可依規則將來自 AWS 服務、SaaS 與自�
 
 它也能用於排程執行，因此像「每天派送一題」這樣的功能，EventBridge + Lambda 就是常見的組合。
 
+## 合成練習：以訂單尖峰驗證設計
+
+假設一個商店在促銷開始前沒有積壓訂單，顧客送出訂單後，只需要立即知道請求是否成功受理，而不必等待所有後續作業。庫存必須在確認訂單之前完成保留，通知和分析則可以延後。若訂單 API 還要同步等待通知服務，郵件服務暫時無法使用時，即使庫存充足也可能拖慢整個購買流程。因此，我們先區分受理成功和訂單作業完成兩個不同的狀態。
+
+以下是為了理解架構而建立的理想模型，不是 AWS 實測數據，也不是服務的吞吐量承諾。假設每個訂單對應一個工作訊息，處理能力固定，每筆完成後立即移出積壓，不考慮重試、擴容與到達時間差。
+
+| 階段 | 每分鐘進入 | 每分鐘完成能力 | 預期結果 |
+| --- | --- | --- | --- |
+| 前 5 分鐘 | 120 筆 | 60 筆 | (120 − 60) × 5 = 300 筆積壓 |
+| 接下來 10 分鐘 | 30 筆 | 60 筆 | 300 ÷ (60 − 30) = 10 分鐘清空 |
+
+在尖峰期間，SQS Standard 佇列可以暫存尚未完成的工作，讓 API 與工作程式不必以相同速度運行。流量回落後，每分鐘淨消化 30 筆才能逐步清空，並不是增加佇列就能讓處理程式變快。實際系統還需要考慮保留期限、處理失敗、後端容量以及使用者可以容忍的等待時間。如果流量持續大於處理能力，就必須增加消費端的有效處理能力或限制受理速度，而不能把更長的佇列當成永遠有效的解法。
+
+| 工作 | 採用的設計 | 理由 |
+| --- | --- | --- |
+| 待處理訂單 | SQS Standard | 緩衝尖峰，不等待工作程式完成 |
+| 通知及分析 | SNS Standard 主題 → 各自的 SQS Standard 佇列 | 相同事件分送給獨立消費端 |
+| 高額訂單檢查 | EventBridge Classic 自訂匯流排 → 檢查用 SQS | 依來源、事件類型與詳細欄位過濾 |
+
+受理 API 應在工作已可靠交給佇列後才回傳受理成功，回應包含可追蹤的訂單識別碼，而不是宣告付款或庫存更新已完成。如果設計另外保存業務狀態，須處理寫入狀態與送出訊息之間可能發生的部分失敗；兩個獨立服務操作並不自動形成一筆原子交易。工作程式在庫存保留成功並確認訂單後，才發出供下游使用的訂單確認事件。
+
+### 同一筆訂單被重複處理時怎麼辦？
+
+工作程式從 SQS 收到訊息後，訊息會暫時對其他消費者隱藏。可見性逾時應依實際處理時間設定，必要時在作業持續進行期間延長。只有業務處理成功才刪除訊息；如果庫存已保留，但工作程式在刪除訊息前當機，相同訂單可能再次被接收。以訂單識別碼與作業類型作為冪等鍵，透過原子條件更新保證已完成的單一狀態變更不會再扣一次庫存。不可僅以訊息收到的次數判斷業務完成。若是呼叫外部服務等另一個副作用，也須有相應的冪等與對帳機制。
+
+失敗的訊息在設定的接收次數上限後會移至無效字母佇列（DLQ）。先調查並修正失敗原因，再有控制地重放，避免把錯誤格式原樣送回去無限循環。參考 AWS 官方的 [SQS 可見性逾時](https://docs.aws.amazon.com/zh_tw/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) 與 [DLQ](https://docs.aws.amazon.com/zh_tw/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html)。
+
+### 同一事件，不同處理端
+
+SNS 將訂單確認事件分送到通知和分析的兩個獨立佇列。分析系統停機時通知仍可繼續，而分析工作則在自己的佇列累積。若兩個工作程式共用同一個 SQS，通常會競爭取得訊息，並不能讓兩者各自收到完整的事件副本。各佇列的資源政策應限定允許指定 SNS 主題傳送訊息，而不是接受任何主題。[SNS 與 SQS 扇出](https://docs.aws.amazon.com/zh_tw/sns/latest/dg/sns-sqs-as-subscriber.html) 說明了這種組合。
+
+如果只有高額訂單才需要額外檢查，採 EventBridge 的事件模式區分。例如來源為 `shop.orders`、事件類型為 `OrderConfirmed`，且詳細欄位 `reviewLevel` 為 `high` 時，才路由至檢查佇列。一般訂單不符合此規則，因此不會進入該佇列；這不是處理失敗。發送端不用因新增檢查流程而修改對下游的直接呼叫，但仍須維持事件結構的契約。這是規則型路由的示例，並非將所有匯流排種類的順序保證視為相同。
+
+EventBridge 的目標交付重試和 DLQ 處理的是事件未能送達目標的情況；目標 SQS 已收到事件後，消費者自己的處理失敗應由佇列的重試與 DLQ 處理。分別監控這兩種失敗，不能看到匯流排成功交付就認為訂單確認、通知或檢查都已成功。[事件模式](https://docs.aws.amazon.com/zh_tw/eventbridge/latest/userguide/eb-event-patterns.html) 與 [交付重試](https://docs.aws.amazon.com/zh_tw/eventbridge/latest/userguide/eb-rule-retry-policy.html) 可用來核對這些界線。
+
+### 如何驗收這個設計
+
+下表是測試時應驗證的預期結果，並非已完成的實測紀錄。可以使用合成訂單 ID，讓一個工作程式在保留庫存後刻意停止，再檢查重試時同一筆狀態變更是否只出現一次；也可以讓分析程式暫停，檢查通知是否仍正常處理。實際監控應觀察 SQS 的等待訊息數、最舊訊息年齡、DLQ 訊息數，以及 EventBridge 的目標失敗與業務處理完成的日誌。這些指標一起看，才能釐清積壓及故障發生在哪一層。
+
+| 測試輸入 | 預期結果 |
+| --- | --- |
+| 尖峰後流量降低 | 理想模型中 300 筆積壓在 10 分鐘清空 |
+| 庫存更新成功後工作程式中斷 | 重試不再重複扣庫存 |
+| 無效訊息反覆收到 | 到達設定的失敗條件後進入 DLQ |
+| 分析工作程式停止 | 通知仍可處理，分析工作留在自己的佇列 |
+| 高額及一般訂單各一筆 | 只有高額訂單送到額外檢查佇列 |
+
+此外，若需求是每天在特定時區啟動批次，而不是由訂單內容觸發，新建排程時優先考慮 EventBridge Scheduler；它支援一次性與週期性排程。既有 scheduled rule 仍可使用，但只能建立在 default bus，而且以 UTC 設定時間。詳見 [舊版排程規則與 Scheduler 的比較](https://docs.aws.amazon.com/zh_tw/eventbridge/latest/userguide/eb-create-rule-schedule.html)。選擇服務時先分辨是處理速率差、事件扇出、內容路由，還是依時間啟動，再決定如何組合。
+
 ## SAA 考試重點
 
 - SQS 是非同步佇列
@@ -66,14 +115,14 @@ EventBridge 是事件匯流排，可依規則將來自 AWS 服務、SaaS 與自�
 
 ## 相關名詞
 
-- [Amazon SQS](/terms/sqs)
-- [Amazon SNS](/terms/sns)
-- [Amazon EventBridge](/terms/eventbridge)
+- [Amazon SQS](/zh/terms/sqs)
+- [Amazon SNS](/zh/terms/sns)
+- [Amazon EventBridge](/zh/terms/eventbridge)
 
 ## 延伸閱讀
 
-- [SNS、SQS、EventBridge 的差異](/comparisons/sns-vs-sqs-vs-eventbridge)
-- [EventBridge + Lambda 批次處理架構](/architectures/eventbridge-lambda-batch)
+- [SNS、SQS、EventBridge 的差異](/zh/comparisons/sns-vs-sqs-vs-eventbridge)
+- [EventBridge + Lambda 批次處理架構](/zh/architectures/eventbridge-lambda-batch)
 
 SQS Standard 至少傳遞一次，僅盡力維持順序，可能重複或亂序。SQS FIFO 在各個 MessageGroupId 內維持順序，並在去重期間內排除重複傳送；這不等於業務副作用一定只執行一次，消費端仍須具備冪等性以因應重試。
 

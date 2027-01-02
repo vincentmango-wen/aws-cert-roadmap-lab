@@ -17,7 +17,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-06-07"
-updatedAt: "2026-11-09"
+updatedAt: "2027-01-02"
 ---
 
 # Understanding Decoupled Design with SQS, SNS, and EventBridge
@@ -56,6 +56,55 @@ EventBridge is an event bus. It routes events from AWS services, SaaS providers,
 
 It also supports scheduled execution, so a feature like "deliver one question per day" is a good fit for EventBridge + Lambda.
 
+## Worked exercise: a synthetic order burst
+
+Imagine a shop with no initial backlog. At checkout, the customer needs to know whether the order was accepted, not wait for every downstream job to finish. Inventory must be reserved before order confirmation, while notification and analytics may run later. Calling all the downstream services synchronously would expose the checkout to a mail service outage even when inventory is available.
+
+This is an idealized model for learning, not an AWS measurement or a throughput guarantee. Assume one work message per order, constant processing capacity, immediate removal from the backlog after completion, and no retries, scaling, or arrival-time variation.
+
+| Phase | Arrivals per minute | Completion capacity per minute | Expected result |
+| --- | --- | --- | --- |
+| First 5 minutes | 120 | 60 | (120 − 60) × 5 = 300 backlogged orders |
+| Next 10 minutes | 30 | 60 | 300 ÷ (60 − 30) = 10 minutes to drain |
+
+The SQS Standard queue absorbs the temporary difference between arrival and completion rates. It does not increase the worker's speed. In the second phase, the net drain rate is 30 orders per minute. If arrivals remain above capacity indefinitely, add effective consumer capacity or control admission instead of treating a longer queue as a permanent solution. Account for retention, failures, worker capacity, and acceptable waiting time in a real workload.
+
+| Work | Choice | Reason |
+| --- | --- | --- |
+| Pending orders | SQS Standard | Buffer work without waiting for the worker |
+| Notification and analytics | SNS Standard topic → separate SQS Standard queues | Independent consumers receive the same event |
+| High-value order review | EventBridge Classic custom bus → review SQS queue | Match source, event type, and detail fields |
+
+The API returns an accepted status and tracking ID only after the work has been durably handed off, not a claim that payment or inventory updates have completed. If it also writes business state, handle partial failures between that write and message publication; two distinct service calls do not automatically become an atomic transaction. The worker issues an order-confirmed event only after the inventory reservation and order confirmation are complete.
+
+### Retry safely rather than assume exactly-once processing
+
+After receipt, an SQS message is temporarily hidden from other consumers. Choose the visibility timeout based on processing time and extend it when necessary during an ongoing job. Delete a message only after its business processing succeeds. A worker might reserve inventory and then crash before deletion, causing another receipt. Use an order ID and operation type as an idempotency key and an atomic conditional update for the individual state change so that the completed reservation is not repeated. External side effects need their own idempotency and reconciliation mechanisms. Do not infer completion from message receipt alone.
+
+Set a finite receive limit and a dead-letter queue (DLQ) for repeated failures. Investigate and fix the cause before controlled redrive; blindly returning invalid messages can repeat the same failure indefinitely. See the AWS guidance on [visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) and [dead-letter queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html).
+
+### Fan out the same event, or route a subset by content
+
+SNS republishes the order-confirmed event to independent notification and analytics queues. When the analytics worker stops, the notification worker can continue and analytics work accumulates in its own queue. Two workers sharing a single queue generally compete for messages instead of each receiving their own copy. Give each queue a resource policy that permits the intended SNS topic to send messages, rather than accepting arbitrary topics. See [SNS fan-out to SQS](https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html).
+
+For extra review of high-value orders, define a rule on an EventBridge Classic custom bus. Match source `shop.orders`, detail-type `OrderConfirmed`, and detail field `reviewLevel` equal to `high`. Ordinary orders do not match and are not routed to the review queue; this is not a processing failure. New review logic can be added without making the publisher directly call another downstream service, but the event contract still matters. This is a rule-based routing example, not an assumption of identical ordering guarantees across bus types.
+
+EventBridge's target delivery retries and DLQ address events that fail to reach their target. Once an event reaches the target SQS queue, the consumer's processing failures are handled by that queue's retry and DLQ design. Monitor those separately: broker delivery success does not prove order confirmation, notification, or review completion. AWS documents the boundaries in [event patterns](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-patterns.html) and [delivery retries](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rule-retry-policy.html).
+
+### What to verify
+
+These are expected test outcomes, not observations from a deployed experiment. Use synthetic order IDs. Interrupt a worker after inventory reservation and inspect the state on retry for a repeated side effect; pause analytics and verify that notifications continue. In a real system monitor SQS backlog, oldest message age, and DLQ count alongside EventBridge target failures and business completion logs. These observations together distinguish a delivery failure from a slow consumer.
+
+| Test input | Expected result |
+| --- | --- |
+| Traffic falls after the burst | The ideal model drains 300 orders in 10 minutes |
+| Worker crashes after inventory update | Retry does not reserve inventory twice |
+| Invalid message repeatedly received | Moves to DLQ after configured failure conditions |
+| Stop analytics worker | Notifications continue; analytics remains queued |
+| One high-value and one ordinary order | Only high-value order reaches the additional review queue |
+
+If the trigger is time rather than an order event, prefer EventBridge Scheduler for new daily or one-time schedules. Existing legacy scheduled rules still work but are created only on the default bus and use UTC. See [legacy scheduled rules and Scheduler](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-rule-schedule.html). Decide whether the primary need is buffering, fan-out, content routing, or scheduling before combining the services.
+
 ## Key Points for the SAA Exam
 
 - SQS is an asynchronous queue
@@ -66,14 +115,14 @@ It also supports scheduled execution, so a feature like "deliver one question pe
 
 ## Related Terms
 
-- [Amazon SQS](/terms/sqs)
-- [Amazon SNS](/terms/sns)
-- [Amazon EventBridge](/terms/eventbridge)
+- [Amazon SQS](/en/terms/sqs)
+- [Amazon SNS](/en/terms/sns)
+- [Amazon EventBridge](/en/terms/eventbridge)
 
 ## Next Reading
 
-- [Differences Between SNS, SQS, and EventBridge](/comparisons/sns-vs-sqs-vs-eventbridge)
-- [EventBridge + Lambda Batch Processing Architecture](/architectures/eventbridge-lambda-batch)
+- [Differences Between SNS, SQS, and EventBridge](/en/comparisons/sns-vs-sqs-vs-eventbridge)
+- [EventBridge + Lambda Batch Processing Architecture](/en/architectures/eventbridge-lambda-batch)
 
 SQS Standard provides at-least-once delivery with best-effort ordering; duplicates and out-of-order messages are possible. SQS FIFO preserves order within each MessageGroupId and deduplicates sends within its deduplication window. This does not make application side effects exactly once: consumers must remain idempotent when processing is retried.
 

@@ -14,6 +14,7 @@ const recordedDates = new Map([
   ["blog-011", "2026-08-20"],
   ["blog-012", "2026-08-02"],
   ["blog-013", "2026-08-20"],
+  ["blog-015", "2026-11-09"],
   ["blog-019", "2026-08-20"],
   ["blog-020", "2026-08-20"],
   ["blog-021", "2026-08-20"],
@@ -31,7 +32,7 @@ export function beforeIssue365Corrections(articles: ArticleCandidate[]): Article
       if (!translation) continue;
       translation.updatedAt = updatedAt;
       translation.correctionNotes =
-        article.id === "blog-008" || article.id === "blog-002"
+        article.id === "blog-008" || article.id === "blog-002" || article.id === "blog-015"
           ? {
               entries: translation.correctionNotes?.entries.filter(({ date }) => date === "2026-11-09") ?? [],
               errors: translation.correctionNotes?.errors ?? [],
