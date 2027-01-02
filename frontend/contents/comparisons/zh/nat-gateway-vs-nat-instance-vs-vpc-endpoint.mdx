@@ -2,7 +2,7 @@
 
 ## 選擇重點
 
-這三者都會出現在同一個情境:位於私有子網路的資源需要與外部通訊。
+這三者都會出現在同一個情境：位於私有子網路的資源需要與外部通訊。
 
 但它們的**目的正好相反**。
 
@@ -19,10 +19,10 @@
 
 如果一時難以判斷，可以先用以下方式分辨。
 
-- 需要連往網際網路上的任意目的地:NAT Gateway
-- 想以最低成本建置 NAT 來學習或驗證:NAT 執行個體
-- 通訊對象僅限 S3、DynamoDB 等 AWS 服務:VPC 端點
-- 想降低 NAT Gateway 的資料處理費用:加上 VPC 端點讓 S3 流量繞過 NAT Gateway
+- 需要連往網際網路上的任意目的地：NAT Gateway
+- 想以最低成本建置 NAT 來學習或驗證：NAT 執行個體
+- 通訊對象僅限 S3、DynamoDB 等 AWS 服務：VPC 端點
+- 想降低 NAT Gateway 的資料處理費用：加上 VPC 端點讓 S3 流量繞過 NAT Gateway
 
 ## 比較表
 
@@ -61,7 +61,7 @@ EC2 ──0.0.0.0/0──▶ NAT Gateway ──▶ Internet Gateway ──▶ In
 
 NAT 執行個體是把同樣的角色，改為自行建置在 EC2 執行個體上。
 
-架構幾乎相同:在公有子網路放置 EC2，並讓私有子網路的路由表指向該執行個體。
+架構幾乎相同：在公有子網路放置 EC2，並讓私有子網路的路由表指向該執行個體。
 
 ```text
 Private Subnet          Public Subnet
@@ -120,7 +120,7 @@ EC2 ──▶ Interface Endpoint (ENI) ──▶ AWS Systems Manager  (PrivateLi
 - NAT 執行個體是 EC2，因此可以指派安全群組，這一點常被拿來與 NAT Gateway 對比出題
 - IPv6 的對外流量要使用 **Egress-Only Internet Gateway**，而非 NAT Gateway
 - NAT Gateway 分為連往網際網路的公有型，以及用於 VPC 之間或地端通訊的私有型。單講「NAT Gateway」時通常指公有型
-- 除了上述連線類型之外，還有可用性模式之分:在單一 AZ 運作的 zonal 模式，以及會自動擴充至有工作負載的 AZ、且不需要公有子網路的 regional 模式。**SAA-C03 所考的是傳統的 zonal 模式 (即每個 AZ 各配置一個)**
+- 除了上述連線類型之外，還有可用性模式之分：在單一 AZ 運作的 zonal 模式，以及會自動擴充至有工作負載的 AZ、且不需要公有子網路的 regional 模式。**SAA-C03 所考的是傳統的 zonal 模式 (即每個 AZ 各配置一個)**
 
 ## 實務選型
 
@@ -131,7 +131,7 @@ EC2 ──▶ Interface Endpoint (ENI) ──▶ AWS Systems Manager  (PrivateLi
 - 通訊對象無法限縮在 AWS 服務範圍內
 - 不想在可用性與擴充性上投入維運工時
 
-例如:
+例如：
 
 - 私有子網路的應用伺服器與外部 API 介接
 - 透過 yum / apt 更新套件
@@ -154,7 +154,7 @@ EC2 ──▶ Interface Endpoint (ENI) ──▶ AWS Systems Manager  (PrivateLi
 - 想降低 NAT Gateway 的資料處理費用
 - 想透過 Systems Manager Session Manager 操作私有子網路的執行個體 (Interface 型)
 
-例如:
+例如：
 
 - 將日誌與備份傳送至 S3 (Gateway 型)
 - 對 DynamoDB 進行讀寫 (Gateway 型)
@@ -170,13 +170,13 @@ EC2 ──▶ Interface Endpoint (ENI) ──▶ AWS Systems Manager  (PrivateLi
 
 ## 常見誤解
 
-### 誤解 1:認為 VPC 端點是「連上網際網路的機制」
+### 誤解 1：認為 VPC 端點是「連上網際網路的機制」
 
 VPC 端點是「**為了不連上網際網路**」的機制。
 
 它與 NAT Gateway 的目的正好相反，只有在通訊對象都是支援 VPC 端點的 AWS 服務時，才能取代 NAT Gateway。
 
-### 誤解 2:忘記在 NAT 執行個體上停用來源/目的地檢查
+### 誤解 2：忘記在 NAT 執行個體上停用來源/目的地檢查
 
 EC2 預設會丟棄目的地不是自己的封包。
 
@@ -184,7 +184,7 @@ EC2 預設會丟棄目的地不是自己的封包。
 
 如果路由表與安全群組看起來都正確卻仍無法通訊，請先檢查這一點。
 
-### 誤解 3:認為多 AZ 架構只要建立一個 NAT Gateway 就夠了
+### 誤解 3：認為多 AZ 架構只要建立一個 NAT Gateway 就夠了
 
 NAT Gateway 在預設的 zonal 模式下，是以 AZ 為單位的資源。
 
@@ -194,13 +194,13 @@ NAT Gateway 在預設的 zonal 模式下，是以 AZ 為單位的資源。
 
 若改用 regional 模式雖然不需要每個 AZ 各建一個，但**SAA-C03 所考的仍是以 zonal 模式為前提的架構**。
 
-### 誤解 4:認為任何 AWS 服務都能使用 Gateway 型 VPC 端點
+### 誤解 4：認為任何 AWS 服務都能使用 Gateway 型 VPC 端點
 
 支援 Gateway 型的**只有 S3 與 DynamoDB 兩項**。
 
 其他服務若想封閉在 VPC 內使用，就要採用 Interface 型 (PrivateLink)。Interface 型並非免費，會產生時數計費與資料處理量計費。
 
-### 誤解 5:認為可以對 NAT Gateway 指派安全群組
+### 誤解 5：認為可以對 NAT Gateway 指派安全群組
 
 NAT Gateway 無法指派安全群組。
 
@@ -210,16 +210,16 @@ NAT Gateway 無法指派安全群組。
 
 判斷這三者的差異時，只要從「會不會連往網際網路」切入就不會混淆。
 
-- NAT Gateway:受管的對外連線機制。需每個 AZ 各配置一個。時數計費 + 資料處理量計費
-- NAT 執行個體:以 EC2 自行建置。成本低但全部自行負責。必須停用來源/目的地檢查
-- VPC 端點:不連往網際網路。Gateway 型只支援 S3 與 DynamoDB 且無額外費用，Interface 型透過 PrivateLink 支援眾多服務並採時數計費
+- NAT Gateway：受管的對外連線機制。需每個 AZ 各配置一個。時數計費 + 資料處理量計費
+- NAT 執行個體：以 EC2 自行建置。成本低但全部自行負責。必須停用來源/目的地檢查
+- VPC 端點：不連往網際網路。Gateway 型只支援 S3 與 DynamoDB 且無額外費用，Interface 型透過 PrivateLink 支援眾多服務並採時數計費
 
 準備 SAA-C03 時，可比較這三個選項的費用，以及工作負載的流量是否需要經過網際網路。
 
 ## AWS 官方參考
 
-- 服務行為與設計: [NAT 閘道與 NAT 執行個體取捨](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html) · [S3 與 DynamoDB 的閘道端點](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html) · [介面端點與安全群組](https://docs.aws.amazon.com/vpc/latest/privatelink/interface-endpoints.html)
-- 費用與容量估算: [NAT 閘道費用項目](https://aws.amazon.com/vpc/pricing/) · [介面端點費用項目](https://aws.amazon.com/privatelink/pricing/)
+- 服務行為與設計： [NAT 閘道與 NAT 執行個體取捨](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html) · [S3 與 DynamoDB 的閘道端點](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html) · [介面端點與安全群組](https://docs.aws.amazon.com/vpc/latest/privatelink/interface-endpoints.html)
+- 費用與容量估算： [NAT 閘道費用項目](https://aws.amazon.com/vpc/pricing/) · [介面端點費用項目](https://aws.amazon.com/privatelink/pricing/)
 - [SAA-C03 考試指南](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html)
 
 ## 相關用語
