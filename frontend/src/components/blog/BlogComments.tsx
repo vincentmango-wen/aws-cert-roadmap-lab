@@ -111,6 +111,7 @@ export function BlogCommentsPanel({ endpoint, locale }: { endpoint: string; loca
             ))}
           </ul>
         )}
+      <p className="mt-3 text-slate-700">{copy.invite}</p>
       <form onSubmit={submit} className="mt-6 space-y-3 border-t border-slate-200 pt-5">
         <p id={label + "-disclosure"} className="text-sm text-slate-700">{copy.disclosure}</p>
         <label className="block font-semibold" htmlFor={label + "-comment"}>{copy.label}</label>
