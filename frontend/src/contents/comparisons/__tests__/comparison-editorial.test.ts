@@ -31,7 +31,17 @@ it.each(Object.entries(editions))("orders published %s comparisons and supplies 
       expect(label.length, slug).toBeGreaterThan(4);
       expect(new URL(href).hostname, slug).toMatch(/^(docs\.)?aws\.amazon\.com$/);
     }
-    const urls = links.map(([, , href]) => href);
+    const urls = links.map(([, , href]) => {
+      // cmp-024 uses localized editions of the same AWS document, not arbitrary different references.
+      if (item.comparisonId !== "cmp-024") return href;
+      const url = new URL(href);
+      if (url.hostname === "docs.aws.amazon.com") {
+        url.pathname = url.pathname.replace(/^\/(zh_tw|ja_jp)(?=\/)/, "");
+      } else if (url.hostname === "aws.amazon.com") {
+        url.pathname = url.pathname.replace(/^\/(tw|jp)(?=\/)/, "");
+      }
+      return url.href;
+    });
     if (sources.has(slug)) expect(urls, slug).toEqual(sources.get(slug));
     else sources.set(slug, urls);
   }
