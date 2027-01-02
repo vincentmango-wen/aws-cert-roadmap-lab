@@ -2,11 +2,11 @@
 
 ## 概要
 
-此架構是針對由 S3 + CloudFront 發布的靜態網站,以及由 API Gateway + AWS Lambda + Amazon DynamoDB 組成的詢問 API,進行維運監控的基本架構。
+此架構是針對由 S3 + CloudFront 發布的靜態網站，以及由 API Gateway + AWS Lambda + Amazon DynamoDB 組成的詢問 API，進行維運監控的基本架構。
 
-在個人開發的 MVP 階段,並不需要從一開始就建立大規模的監控基盤。但至少要能確認「網站是否能顯示」「API 是否失敗」「Lambda 日誌中是否有錯誤」「費用是否異常增加」這些項目。
+在個人開發的 MVP 階段，並不需要從一開始就建立大規模的監控基盤。但至少要能確認「網站是否能顯示」「API 是否失敗」「Lambda 日誌中是否有錯誤」「費用是否異常增加」這些項目。
 
-在本專案中,監控以 CloudWatch Logs、CloudWatch Metrics、AWS Budgets 以及 GitHub Actions 日誌為中心。
+在本專案中，監控以 CloudWatch Logs、CloudWatch Metrics、AWS Budgets 以及 GitHub Actions 日誌為中心。
 
 ## 架構圖
 
@@ -65,15 +65,15 @@ AWS Budgets 監控費用與用量，不是應用程式資料的傳送目的地�
 
 ### 可用性
 
-在 MVP 階段,不要一次建立大量 CloudWatch Alarm,而是讓重要的指標處於可手動確認的狀態。
+在 MVP 階段，不要一次建立大量 CloudWatch Alarm，而是讓重要的指標處於可手動確認的狀態。
 
-當流量增加後,再為 Lambda Errors、API Gateway 5xx、CloudFront 5xx 加上 CloudWatch Alarm。
+當流量增加後，再為 Lambda Errors、API Gateway 5xx、CloudFront 5xx 加上 CloudWatch Alarm。
 
 ### 安全性
 
 不要將完整的電子郵件地址或詢問本文寫入 CloudWatch Logs。
 
-日誌中只輸出調查所需的資訊,例如 `requestId`、`status`、`errorCode`、`validationErrorFields`。
+日誌中只輸出調查所需的資訊，例如 `requestId`、`status`、`errorCode`、`validationErrorFields`。
 
 ### 成本設計
 
@@ -83,13 +83,13 @@ MVP 不必預設無限期保留日誌。只有在沒有適用的帳戶層保留�
 
 [帳戶層保留政策](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#account-level-retention-policies)以區域為單位設定，有限期的設定最短為 30 天，可依日誌群組名稱前綴篩選。`RETROACTIVE` 可涵蓋符合條件的既有群組，`NEW_ONLY` 只適用新群組。多項帳戶層政策重疊時，採用保留期限最長的政策，無限期保留視為最長。即使群組原本設定的期限更長，勝出的政策也會覆寫群組設定。建立或變更政策前，先用 [`dryRun` 預覽影響](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutAccountPolicy.html)，確認哪些群組的期限會縮短。
 
-CloudWatch Dashboard 與 Synthetics 雖然好用,但在 MVP 階段並非必要。
+CloudWatch Dashboard 與 Synthetics 雖然好用，但在 MVP 階段並非必要。
 
 ### 效能
 
-透過觀察 Lambda Duration 與 API Gateway Latency,可以偵測詢問 API 的延遲。
+透過觀察 Lambda Duration 與 API Gateway Latency，可以偵測詢問 API 的延遲。
 
-當出現 DynamoDB throttling 時,應懷疑流量暴增或設計上的問題。
+當出現 DynamoDB throttling 時，應懷疑流量暴增或設計上的問題。
 
 ## SAA 考試重點
 
@@ -104,9 +104,9 @@ CloudWatch Dashboard 與 Synthetics 雖然好用,但在 MVP 階段並非必要�
 
 - 不要將 CloudWatch Logs 設為無期限保留。
 - 不要將詢問本文與完整的電子郵件地址輸出至日誌。
-- 僅憑指標無法看出真正原因,需結合日誌與最近一次部署一同確認。
-- 4xx 應懷疑使用者輸入錯誤或 CORS 設定;5xx 應懷疑 Lambda 或 DynamoDB 端的問題。
-- 收到 Budgets 通知時,使用 Cost Explorer 確認各服務的費用。
+- 僅憑指標無法看出真正原因，需結合日誌與最近一次部署一同確認。
+- 4xx 應懷疑使用者輸入錯誤或 CORS 設定；5xx 應懷疑 Lambda 或 DynamoDB 端的問題。
+- 收到 Budgets 通知時，使用 Cost Explorer 確認各服務的費用。
 
 ## 相關用語
 
@@ -124,9 +124,9 @@ CloudWatch Dashboard 與 Synthetics 雖然好用,但在 MVP 階段並非必要�
 
 ## 在本專案中的角色
 
-以 CloudWatch 為核心的維運監控架構,是在 AWS 上安全運行作品集的最低基準線。
+以 CloudWatch 為核心的維運監控架構，是在 AWS 上安全運行作品集的最低基準線。
 
-在 SAA 考試中,必須將「日誌」「指標」「告警」「費用監控」分別理解。在本專案中,先從 CloudWatch Logs、CloudWatch Metrics、AWS Budgets 著手,以小規模開始進行維運監控。
+在 SAA 考試中，必須將「日誌」「指標」「告警」「費用監控」分別理解。在本專案中，先從 CloudWatch Logs、CloudWatch Metrics、AWS Budgets 著手，以小規模開始進行維運監控。
 
 ## 更正說明
 

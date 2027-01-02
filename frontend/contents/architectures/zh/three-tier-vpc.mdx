@@ -2,15 +2,15 @@
 
 ## 概要
 
-這是將 Web 應用程式拆分成下列三層來部署的架構:
+這是將 Web 應用程式拆分成下列三層來部署的架構：
 
 1. 展示層 (Presentation tier)
 2. 應用層 (Application tier)
 3. 資料庫層 (Database tier)
 
-在 AWS 上,我們透過組合 VPC、Subnet、Route Table、Security Group、ALB、EC2、RDS 等服務來實現。
+在 AWS 上，我們透過組合 VPC、Subnet、Route Table、Security Group、ALB、EC2、RDS 等服務來實現。
 
-雖然本專案的 MVP 並未採用此架構,但它在 SAA 考試中是相當重要的基礎架構。
+雖然本專案的 MVP 並未採用此架構，但它在 SAA 考試中是相當重要的基礎架構。
 
 ## 架構圖
 
@@ -29,7 +29,7 @@
 | 項目 | 內容 |
 |---|---|
 | 層級分離 | 可在網路層面分離 Web 入口、應用程式與資料庫 |
-| 安全性提升 | 不將資料庫放在 Public Subnet,避免直接對外公開 |
+| 安全性提升 | 不將資料庫放在 Public Subnet，避免直接對外公開 |
 | 可用性提升 | 可將應用層與資料庫層部署於多個可用區域 (AZ) |
 | 擴充性 | 應用層可輕鬆替換為 Auto Scaling 或 ECS |
 | 實務設計理解 | 可學習 VPC、Subnet、Route Table、Security Group 之間的關係 |
@@ -66,7 +66,7 @@
 
 ALB 可橫跨多個 AZ 將請求分散到不同節點。
 
-RDS 採用 Multi-AZ 架構後,當資料庫主節點故障時可自動切換至 Standby。
+RDS 採用 Multi-AZ 架構後，當資料庫主節點故障時可自動切換至 Standby。
 
 ### 安全性
 
@@ -80,31 +80,31 @@ RDS 放在 Database Subnet,Security Group 只允許來自應用層 EC2 的資料
 
 ALB、EC2、RDS、NAT Gateway 容易產生固定費或持續性費用。
 
-本專案的 MVP 為了壓低成本而未採用此架構,僅將其作為學習用與 SAA 對策用的架構處理。
+本專案的 MVP 為了壓低成本而未採用此架構，僅將其作為學習用與 SAA 對策用的架構處理。
 
 ### 維運
 
-透過 CloudWatch 觀察 EC2 的 CPU 使用率、ALB 的 5xx 錯誤數,以及 RDS 的連線數與 CPU 使用率。
+透過 CloudWatch 觀察 EC2 的 CPU 使用率、ALB 的 5xx 錯誤數，以及 RDS 的連線數與 CPU 使用率。
 
 使用 SSM Session Manager 可減少 SSH 跳板伺服器的需求。
 
 ## SAA 考試重點
 
 - 理解 Public Subnet 與 Private Subnet 各自的角色
-- ALB 放在 Public Subnet,應用程式放在 Private Subnet
-- 資料庫放在 Private Subnet,不可直接對網際網路公開
+- ALB 放在 Public Subnet，應用程式放在 Private Subnet
+- 資料庫放在 Private Subnet，不可直接對網際網路公開
 - Security Group 為有狀態 (stateful),NACL 為無狀態 (stateless)
-- RDS Multi-AZ 主要提升可用性,Read Replica 主要提升讀取效能
+- RDS Multi-AZ 主要提升可用性，Read Replica 主要提升讀取效能
 - 私有子網若需以公開 IPv4 對外連線，可以選用公用 NAT Gateway；它不在讀者或資料庫的路徑上
-- 想要以閉域方式連線至 S3 或 DynamoDB 時,VPC Endpoint 也是選項之一
+- 想要以閉域方式連線至 S3 或 DynamoDB 時，VPC Endpoint 也是選項之一
 
 ## 此架構的注意事項
 
-- NAT Gateway 的固定費用容易拉高成本,個人 MVP 應謹慎使用
+- NAT Gateway 的固定費用容易拉高成本，個人 MVP 應謹慎使用
 - RDS 即使忘記關閉、或在儲存與備份方面也會持續產生費用
 - 不要將資料庫放在 Public Subnet
 - 不可對 EC2 開放 0.0.0.0/0 的 SSH 連線
-- 路由表的關聯設定錯誤,是造成通訊失敗的常見原因
+- 路由表的關聯設定錯誤，是造成通訊失敗的常見原因
 - 不要混淆 Multi-AZ 與 Read Replica 的用途
 
 ## 相關用語
@@ -124,9 +124,9 @@ ALB、EC2、RDS、NAT Gateway 容易產生固定費或持續性費用。
 
 ## 在本專案中的角色
 
-VPC 內三層 Web 應用程式架構,是理解 AWS 網路設計的基本範式。
+VPC 內三層 Web 應用程式架構，是理解 AWS 網路設計的基本範式。
 
-本專案主體因為成本考量而未採用,但在 SAA 考試對策與面試說明時,這是相當重要的基本架構。
+本專案主體因為成本考量而未採用，但在 SAA 考試對策與面試說明時，這是相當重要的基本架構。
 
 ## 更正說明
 
