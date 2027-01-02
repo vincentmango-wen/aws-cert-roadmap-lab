@@ -19,6 +19,7 @@ const recordedDates = new Map([
   ["blog-020", "2026-08-20"],
   ["blog-021", "2026-08-20"],
   ["blog-022", "2026-08-02"],
+  ["blog-026", "2026-11-09"],
 ]);
 
 /** Restore the two blog entries as they existed at November 12–18 test dates. */
