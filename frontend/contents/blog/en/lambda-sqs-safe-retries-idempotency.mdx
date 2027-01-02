@@ -14,7 +14,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-11-09"
-updatedAt: "2026-11-09"
+updatedAt: "2027-01-02"
 ---
 
 # Lambda and SQS: safe retries and business idempotency
@@ -31,7 +31,7 @@ SQS event source mappings deliver at least once and may process records repeated
 
 ## A business key and durable state
 
-Define the operation's identity first. Our example combines tenantId, orderId and operationVersion, rather than a transport messageId that may change when an event is republished. Payment and refund have separate operations. Compare a payload digest too, so one key cannot silently represent two amounts.
+Define the operation's identity first. Our example combines tenantId, orderId, operation and operationVersion, rather than a transport messageId that may change when an event is republished. Payment and refund have separate operations. Compare a payload digest too, so one key cannot silently represent two amounts.
 
 | Durable record | Consumer response |
 |---|---|
@@ -43,6 +43,28 @@ Define the operation's identity first. Our example combines tenantId, orderId an
 A DynamoDB attribute_not_exists condition prevents competing workers from creating the same key. A read followed by an unconditional write does not. Subsequent updates should check ownership and version. [Conditional writes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)
 
 This is an application design, not an exactly-once payment guarantee from a lock. The payment provider needs the same business idempotency key or a way to query an existing transaction. After a crash between payment and COMPLETE, retrieve or reconcile the existing result with that key. If the provider supports neither, retain an uncertain state for investigation. Lease expiry alone does not make another charge safe. Retention must cover the longest redrive and reconciliation window; asynchronous TTL deletion is not a punctual unlock mechanism.
+
+### Worked exercise: one mock charge even when a worker disappears
+
+Use the synthetic tenant T-01 and order O-731. The operation is payment, version 1, with amount 1200 and currency TWD. The durable key is `T-01#O-731#payment#1`; the digest is computed from the canonical business payload, including amount and currency, rather than queue metadata. Represent the simulated provider's only successful charge as R-731. The version identifies an intended new business operation, not a retry counter. A refund has its own operation type; changing the amount on a retry does not justify silently changing the key. A producer with a new authorized operation must explicitly use a new business identity.
+
+Inspect the following expected sequence. Suppose an initial lease expires at synthetic time 60 seconds. This is a teaching input, not a recommended production lease or an observed measurement. The DynamoDB record stores state, owner, lease expiry, digest and an ownership generation. The simulated provider accepts the same business key as its idempotency key, and can return R-731 by that key.
+
+| Fixture step | Expected durable record and provider effect |
+|---|---|
+| Worker A conditionally acquires the key | IN_PROGRESS, owner=A, generation=1; mock charges=0 |
+| B receives the identical payload before lease expiry | Conditional acquisition fails; no charge, record remains eligible for retry |
+| A completes the mock charge but stops before recording it | Provider holds R-731; IN_PROGRESS remains; mock charges=1 |
+| B acquires expired lease conditionally | owner=B, generation=2; no new charge; query by original key |
+| B retrieves R-731 | Conditional update to COMPLETE with matching owner/generation/digest; mock charges=1 |
+| A's late write or another worker's stale update | Condition rejects it; COMPLETE result stays R-731 |
+| Identical replay after COMPLETE | Reuse R-731; mock charges=1 |
+| Same key but different amount | Reject or quarantine; do not return a success for a different payload; mock charges=1 |
+| Provider result cannot be verified or deduplicated | Preserve uncertain record, quarantine for reconciliation; do not make a second mock charge |
+
+The conditional takeover must check the existing state and expiry, then advance the generation; the completion write must require the current owner and generation, the matching digest, and IN_PROGRESS. An old worker that resumes cannot replace B's completed record. However, fencing a DynamoDB write cannot fence a call to a separate provider unless that provider honors the key or another explicit idempotency contract. Even a provider lookup that returns no result is not proof that A did not make an in-flight request. If B cannot prove that replay is safe, B isolates the event. Do not make uncertainty equal failure and charge again.
+
+Save the expected final record (COMPLETE, owner B, result R-731, matching digest) alongside the provider's synthetic transaction log; verify one charge, not merely one invocation. A competing worker with a different digest is a negative test even when the original record has expired. If the durable record has been deleted, compare the replay to the provider's retained history before proceeding. Configure application retention for the longest permitted redrive/reconciliation period, not the visibility timeout. DynamoDB [TTL](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html) is background cleanup, not deterministic lease expiration.
 
 ## Return individual batch failures
 
@@ -62,14 +84,23 @@ itemIdentifier is the SQS messageId identifying the record to retry; it serves a
 
 ## Bound the retry process
 
-AWS recommends a visibility timeout of at least six times the function timeout, adding the batch window when used. Validate the setting under load. The execution role needs ReceiveMessage, DeleteMessage and GetQueueAttributes on the source queue; KMS encryption also needs applicable Decrypt and key authorization. [Mapping configuration](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)
+AWS recommends a visibility timeout of at least six times the function timeout, adding the batch window when used. For this Standard-queue exercise, set the function timeout to 30 seconds and MaximumBatchingWindowInSeconds to 5 seconds. The recommended minimum visibility timeout is therefore 6 × 30 + 5 = 185 seconds. This is the documentation-based starting point, not observed latency or a promise of no duplicate delivery. Confirm it with representative load, throttling and retry scenarios. The execution role needs ReceiveMessage, DeleteMessage and GetQueueAttributes on the source queue; KMS encryption also needs applicable Decrypt and key authorization. [Mapping configuration](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)
 
-Configure the source queue's redrive policy and DLQ for poison messages. Monitor message age, errors and DLQ growth. SQS is polled; Lambda asynchronous-invocation retry settings are not the source queue's retry policy.
+Configure the source queue's redrive policy and DLQ for poison messages. AWS recommends maxReceiveCount of at least 5 for a Lambda SQS source (see mapping configuration above), giving the function multiple opportunities to retry, not guaranteeing that there will be five successful executions. A slower source or downstream failure still needs alarms and a bounded recovery plan. Monitor message age, errors and DLQ growth. SQS is polled; Lambda asynchronous-invocation retry settings are not the source queue's retry policy.
 
 ## A redrive runbook
 
-Fix the cause and validate one synthetic order first. Check that business keys and deduplication records still cover the intended window. Redrive small batches, limit downstream load and observe duplicate hits, successes and failures. Stop when throughput or error thresholds are exceeded. Record the operator, original business key and result without logging payment credentials.
+Fix the cause and validate one synthetic order first. Check that business keys and deduplication records still cover the intended window. Do not assume native SQS DLQ redrive can select a small batch or edit a message. It moves messages to an eligible same-type queue, and supports a configurable movement rate. Begin at a low rate, isolate a synthetic test in a separate queue, and observe duplicates, successes, age, failure counts and downstream capacity before increasing the rate. The task cannot filter or mutate individual messages. A custom selective triage/replay pipeline is a separate design: isolate chosen events in a staging queue, retain the original business identity and audit trail, validate the payload, and only remove the source record after a durable handoff. Do not change a payload under the same key.
+
+Native redrive assigns new messageID and enqueueTime and resets message retention, but the payload's business key must remain unchanged. For O-731 this remains T-01#O-731#payment#1 even if its transport ID changes from m2 to a new ID. Confirm the durable record and provider deduplication still exist before replay; otherwise quarantine until the operator reconciles them. CancelMessageMoveTask can stop a running move task, but cannot undo already moved messages or completed charges. Record the task ID and destination queue and inspect the moved events rather than treating cancel as rollback. See [SQS DLQ redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html).
+
+For a timeout or unexpected exception from the outer handler, even m1 and m3 may return to the source queue. Their own durable keys must still suppress effects; partial batch handling is an efficiency measure and not a correctness guarantee. In the FIFO variant, if m2 fails, return m2 and unprocessed m3, instead of processing m3 and reporting only m2. That is a different expected output for the same batch, and preserves order within the relevant message group. Record the operator, original business key and result without logging payment credentials.
 
 Exercise concurrent duplicates, a crash after payment, redelivery after COMPLETE, different amounts under one key, one failed record in a batch, and manual redrive outside retention. Judge the transaction records and individual outcomes rather than a green Lambda invocation alone.
 
-Further reading: [SQS DLQ redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html). This teaching design does not create AWS resources or claim a live payment test.
+This teaching design does not create AWS resources or claim a live payment test. The trace and acceptance outcomes above are explicitly expected from the fictional mock system; do not interpret them as production service guarantees.
+
+## Further reading
+
+- [Amazon SQS glossary](/en/terms/sqs): identify queue visibility and redrive responsibilities before designing the retry policy.
+- [Lambda invocation modes](/en/comparisons/lambda-invocation-modes): distinguish caller and asynchronous retry responsibility from event source mapping. That comparison answers which invocation model to choose; this article answers how a chosen SQS consumer prevents duplicate business effects and verifies recovery.

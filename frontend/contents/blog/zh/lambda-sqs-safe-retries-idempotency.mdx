@@ -14,7 +14,7 @@ targetKeywords:
 author: "AWS Cert Roadmap Lab"
 published: true
 publishedAt: "2026-11-09"
-updatedAt: "2026-11-09"
+updatedAt: "2027-01-02"
 ---
 
 # Lambda＋SQS：安全重試與業務冪等設計
@@ -27,11 +27,11 @@ updatedAt: "2026-11-09"
 
 虛構商店收到訂單 O-731 的付款事件。支付端已完成扣款，Lambda 卻在寫回結果前中斷。訊息再次出現時，直接重跑扣款可能造成重複收費；直接丟棄則可能把尚未完成的交易當作成功。
 
-Lambda 的 SQS event source mapping 至少投遞一次，處理也可能重複。成功回傳整批結果時，Lambda 才刪除該批訊息；預設批次失敗會使整批在 visibility timeout 後再次可見。因此「at-least-once」不是副作用恰好一次的承諾。[Lambda 與 SQS](https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html)
+Lambda 的 SQS event source mapping 至少投遞一次，處理也可能重複。成功回傳整批結果時，Lambda 才刪除該批訊息；預設批次失敗會使整批在 visibility timeout 後再次可見。因此「at-least-once」不是副作用恰好一次的承諾。[Lambda 與 SQS](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/with-sqs.html)
 
 ## 業務鍵與持久狀態
 
-先定義什麼算「同一個操作」。本例採 tenantId＋orderId＋operationVersion，而非每次重送都可能不同的 transport messageId。退款與付款使用不同 operation；重複請求的 payload digest 也要一致，避免同一鍵被拿來處理不同金額。
+先定義什麼算「同一個操作」。本例採 tenantId＋orderId＋operation＋operationVersion，而非每次重送都可能不同的 transport messageId。退款與付款使用不同 operation；重複請求的 payload digest 也要一致，避免同一鍵被拿來處理不同金額。
 
 | 持久記錄 | 消費者處理方式 |
 |---|---|
@@ -40,9 +40,31 @@ Lambda 的 SQS event source mapping 至少投遞一次，處理也可能重複�
 | COMPLETE 且 digest 相符 | 回傳既存結果，將這筆視為成功 |
 | 租約逾期或 digest 不符 | 查明支付端結果或隔離調查，不盲目重新扣款 |
 
-DynamoDB 的 attribute_not_exists 條件可防止兩個 worker 同時建立同一主鍵的記錄；讀取後再無條件寫入無法提供這個互斥效果。後續更新也應核對擁有者與版本。[條件寫入](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)
+DynamoDB 的 attribute_not_exists 條件可防止兩個 worker 同時建立同一主鍵的記錄；讀取後再無條件寫入無法提供這個互斥效果。後續更新也應核對擁有者與版本。[條件寫入](https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)
 
 這是應用設計，不是單靠一個 lock 就能保證付款一次。外部付款端必須支援同一業務 idempotency key，或能查詢既有交易。若「付款成功、COMPLETE 尚未寫入」時斷線，重試應先以相同鍵查詢／取得既有結果。若下游無法冪等或查詢，就保留不確定狀態交人工核對；不要把租約到期當成可安全重做的證明。保留期應涵蓋最大重送及對帳窗口，TTL 清除不能當成準時解鎖機制。
+
+### 用合成訂單 O-731 驗證不會再次扣款
+
+設定虛構租戶 T-01、訂單 O-731、操作 payment、版本 1、金額 1200 TWD。持久的業務鍵為 `T-01#O-731#payment#1`；digest 根據正規化的業務內容（包含金額、幣別）計算，不納入佇列識別碼或接收次數。operationVersion 是用來識別新的業務操作，而不是重試計數器。退款使用不同 operation；重試時金額不同，並不代表可以擅自換鍵。只有獲得授權的新業務操作才明確使用新識別碼。
+
+以下是模擬支付端的預期結果。假設初次租約期限為 60 秒，模擬扣款結果為 R-731；這些是教學設定，不是實測資料或正式環境建議值。模擬支付端支援以相同業務鍵去重並查回 R-731。DynamoDB 保存狀態、擁有者、租約期限、digest，以及所有權世代編號 generation。
+
+| 演練輸入及操作 | 持久記錄與模擬扣款預期 |
+|---|---|
+| Worker A 條件取得業務鍵 | IN_PROGRESS、owner=A、generation=1；扣款0筆 |
+| 租約有效時 B 收到相同內容 | 條件取得失敗；不扣款，保留重試資格 |
+| A 模擬扣款成功，寫回前中斷 | 支付端已有 R-731；記錄仍 IN_PROGRESS；扣款1筆 |
+| B 條件取得逾期租約 | owner=B、generation=2；不重扣，先查原鍵 |
+| B 查回 R-731 | 條件核對 owner、generation、digest 後寫入 COMPLETE；扣款1筆 |
+| A 延遲恢復後嘗試寫入 | 條件拒絕，保留 COMPLETE 與 R-731 |
+| COMPLETE 後相同內容重送 | 沿用 R-731；扣款1筆 |
+| 同鍵不同金額 | 拒絕或隔離，不把另一個內容當作成功；扣款1筆 |
+| 無法確認支付結果或去重 | 保留不確定記錄並隔離對帳；不重複模擬扣款 |
+
+B 接管租約時，必須以原狀態與到期時間作為條件，並更新所有權世代；寫入完成結果時要求當前擁有者、世代與 digest 相符，且狀態仍是 IN_PROGRESS。A 即使晚一步恢復，也無法覆蓋 B 的結果。然而 DynamoDB 的條件寫入只能約束這筆記錄，無法替另一個支付系統提供排他保證；外部端必須遵守相同業務鍵的冪等契約或其他安全設計。查無結果也不保證 A 沒有仍在處理中的請求。若 B 無法證明可安全重試，就先隔離，而不是把未知當成失敗再扣一次。
+
+驗收要比對最後的 COMPLETE、owner B、R-731、digest 與模擬交易紀錄，確認只有一筆扣款，不能只看 Lambda 叫用成功次數。即使租約逾期，同鍵不同 digest 也屬負向驗收。若持久記錄已刪除，重送前先對照支付端保存的交易歷史。保留期要涵蓋允許的最長重送與對帳窗口，不以 visibility timeout 為準；DynamoDB [TTL](https://docs.aws.amazon.com/zh_tw/amazondynamodb/latest/developerguide/TTL.html) 是背景清除，不能拿來精確控制租約到期時間。
 
 ## 部分批次失敗
 
@@ -58,18 +80,27 @@ DynamoDB 的 attribute_not_exists 條件可防止兩個 worker 同時建立同�
 }
 ```
 
-itemIdentifier 使用 SQS messageId，這個欄位負責告知重試哪筆；它和付款的業務冪等鍵用途不同。逐筆捕捉失敗並回傳清單；若 handler 在外層直接拋錯，整批仍被視為失敗。FIFO queue 應在第一筆失敗後停止處理，回報失敗及尚未處理的訊息，以維持排序。[部分批次回應](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html)
+itemIdentifier 使用 SQS messageId，這個欄位負責告知重試哪筆；它和付款的業務冪等鍵用途不同。逐筆捕捉失敗並回傳清單；若 handler 在外層直接拋錯，整批仍被視為失敗。FIFO queue 應在第一筆失敗後停止處理，回報失敗及尚未處理的訊息，以維持排序。[部分批次回應](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/services-sqs-errorhandling.html)
 
 ## 給重試留時間，也給故障設邊界
 
-AWS 建議 visibility timeout 至少為函式 timeout 的六倍；使用 batch window 時再納入該等待時間。這提供重試餘裕，不替代實測。執行角色需要對來源 queue 的 ReceiveMessage、DeleteMessage、GetQueueAttributes；使用 KMS 加密時還須有相應的 Decrypt 與金鑰授權。[mapping 設定](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)
+AWS 建議 visibility timeout 至少為函式 timeout 的六倍；使用 batch window 時再納入該等待時間。假設本 Standard queue 的函式 timeout 為 30 秒，MaximumBatchingWindowInSeconds 為 5 秒，建議的最小可見性逾時是 6 × 30＋5＝185 秒。這是依官方文件推算的起始設定，不是已測得的延遲，也不保證不會重複投遞。應以代表性負載、節流及重試情境確認。執行角色需要對來源 queue 的 ReceiveMessage、DeleteMessage、GetQueueAttributes；使用 KMS 加密時還須有相應的 Decrypt 與金鑰授權。[mapping 設定](https://docs.aws.amazon.com/zh_tw/lambda/latest/dg/services-sqs-configure.html)
 
-對毒性訊息設定來源 queue 的 redrive policy 與 DLQ，觀察訊息年齡、錯誤率及 DLQ 累積。SQS 觸發是輪詢模式，不要把 Lambda 非同步 invocation 的重試設定當成來源 queue 的重試控制。
+對毒性訊息設定來源 queue 的 redrive policy 與 DLQ。上述 mapping 設定文件建議 Lambda 使用的 SQS 來源 maxReceiveCount 至少為 5，讓函式有多次重試機會，但不代表保證成功執行五次。還應觀察訊息年齡、錯誤率及 DLQ 累積。SQS 觸發是輪詢模式，不要把 Lambda 非同步 invocation 的重試設定當成來源 queue 的重試控制。
 
 ## 重送操作手冊
 
-先修復根因並用一筆合成訂單驗證；確認業務鍵及去重記錄仍在保留窗口內。小批量重送，限制下游負載並觀察重複命中、成功與失敗數量。若吞吐或錯誤超標就停下，而非一次把整個 DLQ 灌回。保留操作者、原始業務鍵與處理結果；不在日誌輸出支付憑證。
+先修復根因並用一筆合成訂單驗證；確認業務鍵及去重記錄仍在保留窗口內。SQS 原生 DLQ redrive 可移往同類型的佇列並控制移動速率，但不支援挑選單筆或修改訊息；不要把限速理解成可選小批次。先用獨立驗證佇列隔離一筆合成訂單，從低速開始，觀察重複命中、成功、失敗、訊息年齡及下游容量，確認可承受再增速。需要選擇個別訊息時，應另設自訂選別與重送管線：將選定事件隔離至暫存佇列，保留原始業務識別及稽核紀錄，核對內容，等到確認已持久交付後才刪除來源記錄。同鍵的內容不可更換。
+
+原生重送會指派新的 messageID 與 enqueueTime，並重設訊息保留期，然而 O-731 的業務鍵仍是 T-01#O-731#payment#1。m2 變成新的傳輸識別碼，也不代表是新扣款。重送前確認業務記錄及支付端去重仍有效；若無法確認，就先隔離、對帳。CancelMessageMoveTask 可停止執行中的移動任務，但不會回復已搬移的訊息或已完成的扣款，應記錄任務 ID、目的地及已搬移的訊息結果。[SQS DLQ redrive](https://docs.aws.amazon.com/zh_tw/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html)。
+
+若外層 handler 逾時或拋出意外錯誤，m1 與 m3 仍可能一併重送，兩筆各自的業務鍵仍須阻止副作用重做。部分批次回應可改善效率，並非正確性的保證。FIFO 變形案例則在 m2 失敗時停止，回報 m2 與未處理的 m3；不能像 Standard 一樣先處理 m3 再只回報 m2，否則無法維持相關訊息群組的順序。保留操作者、原始業務鍵與處理結果；不在日誌輸出支付憑證。
 
 演練至少涵蓋：同一事件同時進兩個 worker、付款後斷線、COMPLETE 後再次投遞、同鍵不同金額、批次只有一筆失敗，以及超出保留窗口的人工重送。驗收證據應是交易記錄與每筆訊息結果，不是只有 Lambda 顯示綠燈。
 
-延伸閱讀：[SQS DLQ redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html)。本文是教學設計，未建立 AWS 資源或執行扣款測試。
+本文是教學設計，未建立 AWS 資源或執行真實扣款測試。上述流程、驗收結果均為合成模擬環境的預期，不是實際量測或 AWS 的正式保證。
+
+## 延伸閱讀
+
+- [Amazon SQS 名詞表](/zh/terms/sqs)：確認訊息可見性及重送的責任範圍，再做重試設計。
+- [Lambda 呼叫方式比較](/zh/comparisons/lambda-invocation-modes)：辨別呼叫端、非同步及事件來源映射的重試責任。比較文章解決選哪種呼叫方式，本文則聚焦已採用 SQS 後如何避免重複業務副作用及驗證復原。
