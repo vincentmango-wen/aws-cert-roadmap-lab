@@ -39,6 +39,7 @@ it.each([["ja", JaUpdates, JaHome], ["en", EnUpdates, EnHome], ["zh", ZhUpdates,
     rows.delete("dva-c03-001-050");
     rows.delete("dva-c03-051-100");
     rows.delete("aif-c01-241-290");
+    rows.delete("aif-c01-291-340");
     rows.delete("issue-622-clf-033-s3-https");
     rows.delete("issue-587-cloudtrail");
     rows.delete("issue-618-lambda-pricing");
