@@ -1,0 +1,84 @@
+# Amazon ECR encryption: choosing AES256, AWS managed KMS, or customer managed KMS
+
+## Selection at a glance
+
+A release team uses private Amazon Elastic Container Registry (Amazon ECR) repositories to store the container images that its application deployment system pulls. The sandbox only needs encryption at rest and low operational overhead. The ordinary release pipeline requires KMS-based encryption, but no team-specific key administration. The regulated pipeline has a stricter policy: its security team must control the encryption key and its authorization. Making every repository use a customer managed key may meet the third requirement, but imposes unnecessary key administration and costs on the first two. Conversely, image scanning and TLS alone do not establish which key protects stored images.
+
+![All three ECR repository configurations encrypt stored images; the difference is the key owner, from S3 management to AWS managed KMS to customer managed KMS.](/images/comparisons/ecr-encryption-aes256-vs-kms/key-control.en-240.jpg)
+
+- Choose AES256 by default if S3-managed encryption satisfies the stated storage requirement.
+- Choose KMS with the default AWS managed key aws/ecr if KMS-backed encryption is required but the owner does not need to administer a key policy.
+- Choose KMS with a specified customer managed key when the required control over key policy and lifecycle cannot be obtained from the AWS managed option.
+
+This article is maintained by [AWS Cert Roadmap Lab](/en/about). The following fictional, single-Region exercise describes expected outcomes that can be checked in a separate test environment; it is not a result from a real AWS account.
+
+## Comparison table
+
+| Decision | AES256 | KMS with AWS managed key | KMS with customer managed key |
+| --- | --- | --- | --- |
+| Repository encryption type | AES256 | KMS | KMS |
+| Key | S3-managed | aws/ecr when omitted | Chosen KMS key in repository Region |
+| Key policy administration | Not a customer KMS key | Managed by AWS | Customer controls policy and lifecycle |
+| Additional encryption costs | None for default encryption | KMS request costs may apply | Key storage and KMS request costs may apply |
+| Change existing repository encryption configuration | Not supported | Not supported | Not supported |
+
+The options concern private ECR repositories, not a general list of all S3 encryption options. See [Amazon ECR encryption at rest](https://docs.aws.amazon.com/AmazonECR/latest/userguide/encryption-at-rest.html) and the [encryption configuration API](https://docs.aws.amazon.com/AmazonECR/latest/APIReference/API_EncryptionConfiguration.html). The documented KMS_DSSE type adds two distinct encryption layers and is currently available for ECR only in the AWS GovCloud (US) Regions. This exercise is in Tokyo, where it is outside scope. Do not assume that another AWS service supporting dual-layer encryption makes it available in an ECR repository in Tokyo.
+
+## Beginner context
+
+Amazon ECR stores its image data in S3 buckets managed by ECR. The default repository choice protects that data with S3-managed encryption keys and the AES-256 algorithm without additional encryption charges. This remains server-side encryption even though the developer never chooses a KMS key. It does not give the developer a customer key to rotate or a bucket that they should configure directly. For the ordinary release repository, choosing KMS without specifying a key selects aws/ecr. That key is created in the account on the first use of this option, and AWS manages its lifecycle and policy. A compliance rule requiring only KMS-backed encryption may accept this setting, but a separate rule requiring control by the customer must be checked against the actual key identity.
+
+For the third option, use a suitable customer managed KMS key in the same AWS Region as the repository. Configure its policy so that the intended administration and service use are authorized. A customer managed key gives the responsible team controls and responsibilities, not an unconditional improvement in every workload. Consider how the team will manage permissions, rotation, operational recovery and cost before choosing it. Merely labeling a repository as regulated does not enforce the key selection; verify the actual repository configuration.
+
+The [ECR KMS integration guide](https://docs.aws.amazon.com/AmazonECR/latest/userguide/encryption-at-rest.html) explains the service calls. When creating a KMS-encrypted repository, ECR validates the key with DescribeKey and creates grants that allow it to use the key for image encryption and decryption. During push, ECR makes GenerateDataKey requests for image layers and manifests; during pull, it uses Decrypt for encrypted data keys, and storage decryption occurs within the service path. The encryption context identifies the repository and the storage data. CloudTrail KMS events provide evidence of these service actions; seeing a successful login, push or pull does not by itself prove use of the particular customer managed key.
+
+Keep three privilege boundaries distinct. For the customer managed key, the repository creator must have the necessary ECR permissions as well as the required KMS permissions, including kms:CreateGrant, kms:RetireGrant and kms:DescribeKey. AWS documents the specific policy placements: kms:RetireGrant belongs in the creator's identity IAM policy, while the other two can be authorized in its IAM policy or the key policy, with the applicable authorization model. The key policy must remain manageable, and additional use conditions can restrict invocation through ECR using kms:ViaService ecr.ap-northeast-1.amazonaws.com. Verify the actual key policy, role and resource scope; do not solve a denial by granting broad KMS administration. With the AWS managed key option, a principal that can create an ECR repository can enable that encryption, but the deleting principal still requires kms:RetireGrant.
+
+The deployment execution identity is different from the key administrator and the build publisher. For a same-account pull, it needs the applicable ECR authorization and image pull actions for the intended repository. Its ECR login requires authorization to obtain a token, while repository-scoped permissions govern retrieval of image manifests and layers. The role does not need broad key management permissions merely because ECR uses KMS encryption. The encryption configuration does not authorize a pull or replace the repository and IAM policies. Nor does it scan image vulnerabilities, sign the image, pin a digest, or replace encryption in transit. Each control addresses a different risk.
+
+## Exam guide and decision cues
+
+DVA-C03 domain 2 skills 2.2.1, 2.2.3 and 2.2.4 cover encryption at rest and in transit, selection of client-side or server-side encryption and encryption keys. Domain 3 skill 3.1.2 covers building and managing deployment container images with ECR. Learn the choice between a service-managed encryption configuration and a customer-controlled key before planning the migration and the subsequent deployment. The [security domain](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain2.html) and [testing and deployment domain](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain3.html) describe the skills; the following exercise is original, not an official exam question.
+
+## How to choose in practice
+
+Suppose the organization stores only disposable synthetic images in the exercise. The Region is ap-northeast-1 for all three repositories and the chosen key. A single test image has an independently recorded manifest digest abbreviated as sha256:abcd… for illustration; the actual check must use the complete digest. Do not use this abbreviated value as a deployable reference.
+
+| Repository | Configuration at creation | Expected DescribeRepositories result |
+| --- | --- | --- |
+| sandbox | encryptionType AES256 | AES256 |
+| release | encryptionType KMS, no kmsKey supplied | KMS and the AWS managed key |
+| regulated | encryptionType KMS, explicit same-Region customer managed key ARN | KMS and the selected customer managed key ARN |
+
+A positive check is to read the configuration after creation using DescribeRepositories, compare the complete customer managed key identifier with the authorized selection, and push a disposable image under a distinct test tag. Record the complete manifest digest and verify that an intended deployment identity can pull it. Confirm the digest of the retrieved manifest rather than only checking that the tag exists. Inspect the applicable CloudTrail KMS events for the expected key and repository context. For the AES256 option the test expects the documented default encryption rather than customer KMS activity. For negative checks, an attempted creation with a key from another Region should fail; an identity without the relevant repository pull permissions should not retrieve the test image even if the repository is encrypted. Test these as expected outcomes separately in isolation; do not disable the key, revoke service grants, or test destructive authorization changes on a repository in use.
+
+### A change in requirement does not turn into an in-place setting
+
+Suppose the team later finds that its sandbox repository must be brought under the same customer-managed-key policy as regulated. The encryption configuration is fixed at creation. Turning on scanning, rotating a different KMS key or changing a repository policy cannot convert the existing AES256 repository to the required KMS key configuration. The safer migration plan creates a new, separately named repository with the new explicit key, reviews permissions and KMS cost, and copies the intended tested artifact there. Compare the source and target manifest digests. For this single-platform example, the expected result is the same original artifact, not merely a tag of the same name. Real copy tooling may transform a manifest or a multi-platform manifest index, so a differing digest is a reason to stop, investigate and revalidate artifact identity, rather than pretending the deployment is equivalent.
+
+Only after the chosen target key, digest and an authorized pull are confirmed should the deployment reference be switched to the new repository and verified digest. Keep the original repository and prior deployment reference available through the agreed rollback window. If the target pull or smoke test fails before cutover, leave deployment on its original reference. If cutover fails after switching, use the previously verified reference while preserving the evidence. Do not delete the prior repository merely because a transfer command reported success. Ensure that image retention rules preserve rollback artifacts; lifecycle policy and image identity are separate from encryption selection.
+
+### Cost and recovery are part of the choice
+
+The default encryption itself has no additional charge; ordinary ECR storage and transfer pricing still applies. The AWS managed key has no monthly key-storage fee, but eligible KMS API requests can incur charges. Customer managed keys have a storage fee, for example the documented USD 1 per key per month for a standard key, as well as eligible API and possible rotation charges. Compare the usage-dependent request component, key lifetime and rotation, and actual ECR storage and applicable transfer costs; do not assume that 1,000 image pulls correspond to exactly 1,000 KMS requests because ECR performs cryptographic operations on the layers and manifest along its storage path. Consult [AWS KMS pricing](https://aws.amazon.com/kms/pricing/) and [ECR pricing](https://aws.amazon.com/ecr/pricing/) for current Region-specific rates, covered requests and free-tier conditions. This example does not measure actual charges.
+
+ECR creates grants to use a key; manually revoking those grants immediately can make image operations fail. When the organization no longer needs a repository, retire it only after rollback, dependency and evidence checks. ECR retires its grants as part of the service's deletion lifecycle, but blob mounting can defer retirement if another repository still references those layers. The safe rule is not to retire or revoke the grants manually, even after repository deletion. If remaining grants count toward a quota, consult the documented quota increase procedure instead of manually revoking them. Keep keys available for all dependents; a key disablement or scheduled deletion is not a routine repository migration step.
+
+## Common misconceptions
+
+- AES256 means images are unencrypted unless KMS is enabled. The default is already encrypted with S3-managed keys.
+- AWS managed and customer managed KMS are different encryption algorithms in the repository. Both select KMS; the difference is which key and who can manage its policy and lifecycle.
+- The repository encryption option can be changed after creating the repository. Create a new repository with the new configuration and validate the migration before cutover.
+- Stronger key control automatically grants access, provides scanning or enables rollback. These are separate, explicitly validated controls.
+- DSSE is available wherever ECR is available. The ECR guide currently limits this option to the AWS GovCloud (US) Regions.
+
+## Summary
+
+Use the minimum encryption configuration that satisfies the explicit key-control policy. Default AES256 encrypts storage; the AWS managed KMS key adds KMS integration without customer policy administration; a customer managed key is appropriate when the owner must control the key. Confirm the actual repository encryption configuration, identity of the artifact, authorization of the deployment identity and migration recovery conditions. For the next study tasks, review the [Amazon ECR term](/en/terms/ecr) and [AWS KMS term](/en/terms/kms), then practice [SAA-264: a change in ECR encryption requirements](/en/questions/saa-264) to distinguish repository replacement from an in-place settings change.
+
+## Official AWS references
+
+- [ECR encryption at rest](https://docs.aws.amazon.com/AmazonECR/latest/userguide/encryption-at-rest.html)
+- [EncryptionConfiguration API](https://docs.aws.amazon.com/AmazonECR/latest/APIReference/API_EncryptionConfiguration.html)
+- [AWS KMS pricing](https://aws.amazon.com/kms/pricing/)
+- [Amazon ECR pricing](https://aws.amazon.com/ecr/pricing/)
