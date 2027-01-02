@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadBlogContent } from "../../../app/(site)/blog/blog-content-loader";
 import { createBlogDetailMetadataInput } from "../../../app/(site)/blog/blog-detail-data";
@@ -25,7 +26,7 @@ const cases = [
   ["saa-vpc-public-private-subnet", "2026-12-28"],
   ["saa-s3-cloudfront-oac-design", "2026-12-24"],
   ["saa-database-selection-rds-dynamodb", "2026-12-20"],
-  ["saa-decoupling-sqs-sns-eventbridge", "2026-11-09"],
+  ["saa-decoupling-sqs-sns-eventbridge", "2027-01-02"],
   ["s3-beginner-object-storage", "2026-12-17"],
   ["lambda-beginner-serverless", "2026-12-18"],
   ["apigateway-beginner-http-api", "2026-12-20"],
@@ -400,4 +401,26 @@ it("publishes the independent Multi-AZ and ALB high-availability correction in a
     expect(visible).toHaveLength(1);
     expect(visible[0]).toMatchObject({ date, publishedAt: "2026-06-07", eventKind: "update", changeNotes: { status: "available", entry: { date } } });
   }
+});
+
+it.each([
+  ["en", "Corrections", "9449882a98b5a25ebba045d38eace089c5dbc142ccada050f184d6b775d1d277"],
+  ["zh", "更正說明", "c54e52b3dca4bf5b23053b1b29b13effb3a5b2cbcd0eb2c79458885909f16b4e"],
+  ["ja", "訂正内容", "0eafa2ea8b07ac64f92bb7c9765c7b62ec255a693bf49a4f258965f5e0e190be"],
+] as const)("preserves blog-015 correction history, public date and local learning routes in %s", (locale, heading, historyDigest) => {
+  const loaded = loadBlogContent(locale, "saa-decoupling-sqs-sns-eventbridge");
+  expect(loaded?.frontmatter).toMatchObject({ postId: "blog-015", publishedAt: "2026-06-07", updatedAt: "2027-01-02" });
+  const content = loaded!.content;
+  expect(parseCorrectionNotes(content, locale)).toMatchObject({ entries: [{ date: "2026-11-09" }], errors: [] });
+  expect(createHash("sha256").update(content.slice(content.indexOf(`## ${heading}\n`)).trimEnd() + "\n").digest("hex")).toBe(historyDigest);
+  const prefix = locale === "ja" ? "" : `/${locale}`;
+  expect([...content.matchAll(/\]\((\/(?:en\/|zh\/)?(?:terms|comparisons|architectures)\/[^)]+)\)/g)].map((match) => match[1])).toEqual(
+    ["/terms/sqs", "/terms/sns", "/terms/eventbridge", "/comparisons/sns-vs-sqs-vs-eventbridge", "/architectures/eventbridge-lambda-batch"].map((route) => prefix + route),
+  );
+  const articles = readArticleCandidates();
+  expect(articles.find(({ id }) => id === "blog-015")?.publicUpdatesDate).toBe("2026-11-09");
+  const inventory = aggregateUpdates({ articles, announcements: [], today: "2027-01-02", isPublicPath: (target, language) => isPublicUpdatesPath(target, language, articles) });
+  expect(inventory.itemsByLocale[locale].filter(({ id }) => id === "blog:blog-015")).toMatchObject([
+    { date: "2026-11-09", publishedAt: "2026-06-07", eventKind: "update", dateLabel: "updated", changeNotes: { status: "available", entry: { date: "2026-11-09" } } },
+  ]);
 });
