@@ -1,5 +1,34 @@
 # First production dates for announcements (#437)
 
+## Approved direction: Git-recorded weekly dates (2027-01-02)
+
+Gate A implements a static date overlay and read-only verification only. The earlier AWS writer, OIDC isolation test, conditional write operation, and remaining isolation stages (3a onwards) are cancelled. PR #686 was closed without merging. Do not execute the historical workflow or AWS instructions below. The receipt reader remains as a compatibility fallback for announcements whose verified dates have not been reconciled. Existing dated notices and content records are immutable, and blog/article dates and correction history remain separate. No AWS resource, workflow or release-control script is changed by Gate A.
+
+### Authoring and release preparation (Gate B, first subsequent approved release)
+
+- Each new notice continues to be authored once in its own `frontend/src/contents/updates/by-id/<id>.json` with a blank date and the existing `first-deployment` marker. Do not edit already committed notices or their coverage records. The existing dev and Vercel Preview label is unchanged: **等待發布 / Awaiting publication / 公開待ち**.
+- `frontend/src/contents/updates/publication-dates.json` is an array containing only `{"id":"<announcement-id>","date":"YYYY-MM-DD"}` rows. The initially empty array makes no claim about any historical notice. The loader requires valid, non-future calendar dates, unique IDs and eligible published blank-date announcements; a malformed or dangling row fails the build. One date is shared by all three locales, applied on the server before ordering, filtering and card selection. Dates already in an approved live tree are not replaced or removed. The old receipt lookup runs only for remaining undated notices, never for a Git-dated notice.
+- On Friday, before opening the ordinary release PR, the release manager verifies the last actually served production artifact and release completion evidence. Freeze the exact candidate scope. Inventory **all** newly included announcement IDs against that verified live tree, with no assumed dates for older published IDs. Create one narrow date-only PR to `dev` that appends exactly those IDs using that day's Asia/Taipei date. If no new notices exist, no date PR is needed. Run the usual six checks and review the PR/Preview before seeking authorized merge to dev; this does not authorize publishing. Content PRs independently adding by-ID files no longer need to update the shared date list, legacy announcement list or ledger; ordinary coverage and regression tests remain mandatory.
+- Prepare the ordinary `dev → master` release PR with the existing authorized process. Validate both the existing trusted-base coverage checker and the Git date check on the exact synthetic merge **commit**. The latter must have the verified live commit as an ancestor. Run from a trusted Gate-A checkout with pinned Node/npm, substituting full SHA values and the actual Taipei release date:
+
+  ```bash
+  cd frontend
+  node scripts/check-announcement-release-dates.mjs --live LIVE_COMMIT_SHA --candidate EXACT_SYNTHETIC_MERGE_COMMIT_SHA --date YYYY-MM-DD
+  ```
+
+  This helper reads Git blobs without checking out branches, writing dates, calling AWS, invoking release jobs, or querying live production. It requires the explicit current Taipei day and exact full commit SHAs, checks date coverage for new per-ID notices, and rejects altered/removed prior dates, extra historical additions, missing dates, inconsistent new dates or changes to the legacy announcement source. It cannot prove that the given live SHA was served; the release manager must independently confirm it. A missing date document on a pre-Gate-A live tree is treated as empty, never as evidence of prior dates. Do not use it for historical reconciliation. The protected checker and its established exact content coverage remain unchanged and must still pass.
+- Recheck the exact candidate head/tree, date, trilingual static artifacts and all new IDs immediately before FUMI's separate release approval. Run the existing release confirmation (including zero protected workflow/release-controller file changes), then the existing Deploy Frontend process only with that approval. Verify the served artifact and date in each locale. Do not enable an AWS writer.
+
+### Postponement and history
+
+If publication is postponed before any new notice is served, invalidate the former candidate approval. Confirm the old live artifact is still being served and review the **never-published** IDs. Only their not-yet-public date rows may be revised in a new reviewed dev PR to the new actual Taipei day; then repeat checks and seek fresh approval for the new release candidate. If master advanced but the site did not, use the proven served commit rather than master tip for this check. If any content may have partially reached production, publication is uncertain: stop and reconcile release/artifact evidence before considering any date change. Never overwrite a published date, guess an old date, or rerun deployment just to repair evidence. Historical unverified dates remain blank with the existing receipt reader retained, until separate review of receipt/artifact evidence.
+
+### Later cleanup (separate approvals; not Gate A)
+
+Keep the legacy receipt behavior, function, S3 records, and related roles unchanged until all historically served eligible dates are verified from receipts or actual artifacts, pinned in Git in a separately approved migration, then deployed and proven across all three locales. Verify that the current frontend makes no receipt requests; account for browser/CDN caches and rollback artifacts. Inventory all actual resource references and cost by read-only means first. Separately approve detaching the precise behavior and any further resource removal, preserving recoverable configuration, code and receipt records. The existing GitHub read-only audit is not changed under Gate A; it may still emit historical proposals, but do not act on them. Retiring it requires its own protected-workflow review.
+
+## Historical design (superseded; reference only, do not execute)
+
 An announcement's first production date is the Asia/Taipei calendar date of the earliest successful, verified `deploy-frontend` job whose sealed static artifact carries that ID in all three Updates Center pages. Use the job's UTC `completed_at`, not the merge, build, workflow start, release slot, or Vercel preview date. Existing dated notices are not migrated, backfilled, or re-dated. Dates for articles and substantive correction notes are separate.
 
 ## Compatibility bridge and authoring

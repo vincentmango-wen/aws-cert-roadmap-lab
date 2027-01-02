@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { applyFirstPublicationDates, fetchFirstPublicationDates, firstPublicationId } from "@/contents/updates/first-publication";
+import { applyFirstPublicationDates, fetchFirstPublicationDates } from "@/contents/updates/first-publication";
+import { publicationReceiptIds } from "@/contents/updates/publication-dates";
 import type { UpdateItem } from "@/contents/updates/types";
 
 export function useFirstPublicationDates(items: UpdateItem[]): UpdateItem[] {
   const [dates, setDates] = useState<ReadonlyMap<string, string>>(() => new Map());
-  const key = items.flatMap((item) => {
-    const id = firstPublicationId(item);
-    return id && !item.date ? [id] : [];
-  }).sort().join(",");
+  const key = publicationReceiptIds(items).join(",");
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();

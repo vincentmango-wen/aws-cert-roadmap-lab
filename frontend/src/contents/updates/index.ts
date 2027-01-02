@@ -8,6 +8,8 @@ import { aggregateUpdates } from "./aggregate";
 import { announcements } from "./announcements";
 import { perAnnouncementDirectory, readPerAnnouncement } from "./per-announcement";
 import { getUpdatesBuildDate } from "./dates";
+import publicationDates from "./publication-dates.json";
+import { applyGitPublicationDates, readPublicationDates } from "./publication-dates";
 import type { ArticleCandidate, Locale, UpdateItem } from "./types";
 
 const staticPublicPaths = new Set(["/", "/roadmap", "/certifications", "/questions", "/questions/saa", "/questions/dva", "/questions/aif", "/questions/clf", "/blog", "/architectures", "/comparisons", "/terms", "/about", "/updates"]);
@@ -50,5 +52,8 @@ function readIndividualAnnouncements() {
 export function getUpdatesInventory() {
   const preview = preview386Updates(readArticleCandidates(), [...announcements, ...readIndividualAnnouncements()]);
   const { articles } = preview;
-  return aggregateUpdates({ articles, announcements: preview.announcements, today: getUpdatesBuildDate(), isPublicPath: (target, locale) => isPublicUpdatesPath(target, locale, articles) });
+  const today = getUpdatesBuildDate();
+  const dates = readPublicationDates(publicationDates, preview.announcements, today);
+  const inventory = aggregateUpdates({ articles, announcements: preview.announcements, today, isPublicPath: (target, locale) => isPublicUpdatesPath(target, locale, articles) });
+  return applyGitPublicationDates(inventory, dates);
 }
