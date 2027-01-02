@@ -587,4 +587,18 @@ export const blogPosts: BlogPostMeta[] = [
     publishedAt: "2026-12-31",
     updatedAt: "2026-12-31",
   },
+  {
+    postId: "blog-033",
+    examCodes: ["DVA-C03"],
+    slug: "ecr-image-tags-digests-lifecycle",
+    title: "Amazon ECR のイメージ配布とロールバック：タグ・ダイジェスト・ライフサイクル",
+    description: "仮想の ECS リリースを例に、イメージタグ、マニフェストダイジェスト、保持方針を区別し、検証済みの成果物と復旧用の版を確保します。",
+    category: "コンテナ",
+    tags: ["Amazon ECR", "Amazon ECS", "DVA-C03"],
+    targetKeywords: ["ECR イメージタグ", "ECR ダイジェスト ライフサイクルポリシー"],
+    author: "AWS Cert Roadmap Lab",
+    published: true,
+    publishedAt: "2027-01-02",
+    updatedAt: "2027-01-02",
+  },
 ];

@@ -1,0 +1,75 @@
+---
+postId: "blog-033"
+slug: "ecr-image-tags-digests-lifecycle"
+title: "Amazon ECR 映像檔發布與回復：標籤、Digest 與生命週期政策"
+description: "以合成 ECS 發布案例區分映像標籤、資訊清單摘要及保留策略，確保部署經測試的成品並保留可回復版本。"
+category: "容器"
+tags: ["Amazon ECR", "Amazon ECS", "DVA-C03"]
+targetKeywords: ["ECR 映像標籤", "ECR Digest 生命週期政策"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2027-01-02"
+updatedAt: "2027-01-02"
+---
+
+# Amazon ECR 映像檔發布與回復：標籤、Digest 與生命週期政策
+
+一家虛構的訂單服務使用 Amazon ECR 私有儲存庫，整合測試完成後準備透過 Amazon ECS on AWS Fargate 發布。上午建置作業推送映像 A，測試成功，但下午另一個具有推送權限的作業將同一個 candidate 標籤改指到映像 B。如果發布流程複製的是標籤名稱而不是實際通過測試的成品身分，正式環境可能部署另一份沒有通過相同測試的程式碼。更糟的是，清理規則可能刪除回復所需的舊版本。以下採用東京單一區域、同帳戶、單一平台映像的合成案例，所有結果皆是預期驗證，不是實際 AWS 操作或測量。練習的目標是把成品身分、禁止覆寫與保留期限拆成三個獨立決策。
+
+## 標籤用於命名，摘要用於識別成品
+
+![合成映像 A 通過測試後，candidate 標籤可以改指另一份 B，但使用已記錄的 A 資訊清單摘要仍能指定原本通過測試的成品。](/images/blog/ecr-image-tags-digests-lifecycle/digest.zh-240.jpg)
+
+標籤是給人和自動化流程使用的名稱，可以用於表示候選版本、日期、發行編號，但不必然代表一份不可改變的內容。資訊清單摘要則是對映像資訊清單內容計算出的識別值，例如以 sha256: 開頭的完整摘要。同一個摘要代表同一份資訊清單，不能因標籤的位置改變而改指另一份內容。圖中的 A、B 與 R0 都是便於閱讀的代號，不是有效的完整 SHA-256 摘要。鏡像的資訊清單摘要不同於某一層檔案的雜湊，也不同於 Git commit ID；單一映像可能由多個層和設定構成，這些內容不可以用單一程式碼提交的名稱代替。
+
+把建置、測試和發布設計成分開的步驟。建置完成後先讀回 ECR 的實際 imageDigest，把完整儲存庫 URI、摘要、平台、建置紀錄和測試結果關聯起來。測試階段以這份摘要下載，而不是在開始測試和結束測試時各讀一次可能移動的標籤。只有測試結果與該摘要相符，才把它寫入核准的發布紀錄。後續的自動化應使用這份已核准紀錄，若重新建置或複製造成資訊清單摘要改變，就視為不同成品並重新驗證，不能只靠相同標籤或原始碼版本就判定相同。
+
+按照 [ECS Fargate 任務定義參數](https://docs.aws.amazon.com/zh_tw/AmazonECS/latest/developerguide/task_definition_parameters.html)，映像參照可以使用儲存庫 URI 加標籤，或使用 URI 加完整摘要。在本例選擇 `registry/repository@sha256:…` 形式，省略號僅用於說明，實際工作流程必須填入完整值。ECS 服務的標籤解析機制可在部署中維持任務之間的映像一致性，但解析的時點不一定是原本整合測試的時點。參考 [ECS 服務部署的一致性說明](https://docs.aws.amazon.com/zh_tw/AmazonECS/latest/developerguide/deployment-type-ecs.html)。即使一個服務的所有新任務都部署了相同內容，也不能由此證明這份內容就是上午測試過的 A。
+
+## 防止發布標籤被覆寫，不等於永久保留映像
+
+依據 [ECR 標籤可變性](https://docs.aws.amazon.com/zh_tw/AmazonECR/latest/userguide/image-tag-mutability.html) 和 [PutImageTagMutability API](https://docs.aws.amazon.com/zh_tw/AmazonECR/latest/APIReference/API_PutImageTagMutability.html)，儲存庫可使用一般可變、一般不可變，或設定具排除條件的模式。要選擇不可變的是哪些標籤，而不是只看設定名稱就假設全部都受到相同保護。`MUTABLE` 允許覆寫既有標籤；`IMMUTABLE` 不允許推送已存在的標籤。`IMMUTABLE_WITH_EXCLUSION` 可以讓指定的例外標籤維持可變；`MUTABLE_WITH_EXCLUSION` 則可以讓指定例外標籤受到不可變保護。若設定例外，必須明確檢查篩選條件與實際發布命名是否相符。
+
+本例採取 `IMMUTABLE_WITH_EXCLUSION` 並只排除 candidate，讓測試團隊能更新候選名稱，正式發布使用 release-v1、release-v0 等不同標籤。試圖用另一份映像覆寫既有 release-v1 時，預期受到 `ImageTagAlreadyExistsException` 拒絕。這是防止覆寫的控制，但不是禁止刪除或封存的控制，也不會自動完成程式碼審查、弱點掃描或權限管理。不要為了讓第二次發布成功而刪掉正式標籤再重建，更不要寬鬆設定例外使所有 release 標籤都可被覆寫。
+
+## 看得見的發布紀錄與正反驗收
+
+| 時序或紀錄 | 合成狀態 | 必須核對的結果 |
+| --- | --- | --- |
+| 上一次正式發布 | release-v0 指向 R0 | 回復期間保留且可下載 |
+| 建置 101 | candidate 指向 A | 以完整 A 摘要執行測試 |
+| 整合測試 | A 通過 | 保存測試紀錄與完整 imageDigest |
+| 建置 102 | candidate 改指 B | 不影響已核准的 A 紀錄 |
+| 本次正式發布 | release-v1 指向 A | ECS 任務定義使用完整 A 摘要 |
+| 回復憑證 | 前一任務定義修訂版與 R0 摘要 | 先證明可取得，再演練回復 |
+
+這份表是實際發布審查可保存的證據結構，內容只包含虛構識別代號。以隔離的測試儲存庫驗證正面情境：用 A 的完整摘要進行整合測試，再改變 candidate 指向 B，透過摘要參照建立測試任務定義。讀取該修訂版的 image 欄位與新任務所使用的 imageDigest，預期兩者符合 A，且應用程式冒煙測試符合核准結果。不能只確認標籤名稱或 ECS 任務已達 RUNNING，因為程序啟動與業務功能正確是兩種證據。
+
+反面驗證要分開測：以 candidate 作為部署參照時，此時可能取得 B，因此不能拿這條路徑的成功啟動證明 A 的測試結果可沿用；嘗試覆寫不可變的 release-v1 預期被拒絕；無法取得完整 A 摘要或任務執行角色沒有對目標儲存庫的下載權限時，停止切換。環境中的認證、映像架構與執行網路都可能影響拉取，不能只因發生拒絕就隨意擴大 IAM 權限。本例不需要真實部署或改動正式儲存庫，表內結果均是驗證計畫。
+
+## 生命週期清理先辨識依賴，再預覽
+
+![合成保留計畫將目前正式版本 A 與回復版本 R0 和兩份過期的無標籤候選 C1、C2 分開；先核對預覽，確認必要版本不在清除清單。](/images/blog/ecr-image-tags-digests-lifecycle/retention.zh-240.jpg)
+
+保留和清理是另外一項工作。ECR 儲存映像有實際費用，但如果只用映像年齡或數量當作清理條件，可能把仍在執行的版本或回復版本列為刪除候選。即使一個版本仍有不可變標籤，也不能推論它永遠不會被移除。實務上建議把長期發布成品與大量暫時建置的清理範圍隔離，例如分成 release 與 staging 儲存庫。複製到 release 後仍必須核對資訊清單摘要及平台，與測試 A 的摘要不符就不要切換。release 中目前 A 與回復 R0 在回復期限前都維持可下載，不套用會把必要成品清掉的通用規則。
+
+假設 staging 儲存庫中已無任何執行依賴的無標籤 C1、C2 分別在八天及十天前推送。如果想清除七天以上的無標籤映像，可先在隔離的 staging 儲存庫建立一項 `tagStatus` 為 `untagged`、`countType` 為 `sinceImagePushed`、`countUnit` 為 `days`、`countNumber` 為 7、`action.type` 為 `expire` 的候選規則。這裡刻意只使用單一規則，不把正式儲存庫或有依賴的映像索引混在同一次演練。七天是本例工程決策，並非 AWS 建議的通用保留天數。如果一份正在運行的映像沒有標籤，它也可能符合無標籤的條件，不能直接套用到所有儲存庫。
+
+依據 [ECR 生命週期政策](https://docs.aws.amazon.com/zh_tw/AmazonECR/latest/userguide/LifecyclePolicies.html) 與 [生命週期政策預覽](https://docs.aws.amazon.com/zh_tw/AmazonECR/latest/userguide/lpp_creation.html)，先預覽再套用規則。預覽必須核對實際的完整摘要清單，不能只數量相同就視為相同結果。本例預期清理集合是 C1 與 C2，正式 A、R0 不應在候選清單內。正式部署紀錄、仍在執行的任務與預估回復時間都要檢查；若清單出現必要映像或新的未確認項目，先停止，不要按下套用。
+
+預覽是當下的判斷，並不代表之後儲存庫內容或映像年齡不會變動。AWS 文件描述映像符合生命週期條件後，封存或過期動作預期於 24 小時內執行，相關動作會記錄於 CloudTrail。這不是精確時間的承諾，也不是永久保留保證。實際套用前再次核對規則、映像與依賴，執行後監看事件與儲存庫狀態。多條規則具有優先順序與共同評估方式，若日後增加規則，應重新閱讀官方限制與預覽；不要假定多條規則可以簡單組成永遠保留某些標籤的清單。
+
+## 回復演練與成本取捨
+
+保存前一份任務定義修訂版及 R0 的完整 URI 和摘要是必要的，但不是充分條件。回復前先確認 R0 仍存在於正確的正式儲存庫且可由部署角色拉取。ECR 現行也提供封存儲存類別；依 [封存映像](https://docs.aws.amazon.com/zh_tw/AmazonECR/latest/userguide/archive-image.html) 和 [還原映像](https://docs.aws.amazon.com/zh_tw/AmazonECR/latest/userguide/restore-image.html)，已封存的映像不能立即重新拉取，須還原並確認狀態 ACTIVE 才能再使用。摘要只保證身分而非取得能力。若在必須快速回復的窗口，優先將 A、R0 保持在 Standard 儲存類別，而不是把它們封存後期待立刻啟動新任務。
+
+若正式 A 的健康或業務驗收失敗，預期使用之前已核准的 R0 任務定義修訂版及完整摘要恢復服務，再讀回新任務的實際 imageDigest 與冒煙測試。若 R0 已遭清除、處於封存狀態或沒有下載權限，演練應在切換前失敗並提出回復計畫，不可悄悄改用 latest 或重新建置原始碼假裝還是 R0。已刪除的映像不會因為保存摘要就自動出現，相關設定、資料遷移及應用程式相容性也會影響回復，因此保留映像並不是完整的災難復原方案。
+
+費用需要在儲存量、正常發布頻率、回復時效與業務風險間取捨。若暫存建置沒有任何回復價值，就可以在驗收安全範圍內清理；若必須在數分鐘內回復，為必要成品支付額外儲存費通常比在故障時才重新建立映像更容易掌握。從 [Amazon ECR 定價](https://aws.amazon.com/tw/ecr/pricing/) 核對實際區域、儲存類別與傳輸等費率，不要依據標籤數量直接推算實際計費位元組，因為映像可能共用資料層。本例沒有實際帳單。回復窗口長度應由需求決定，回復期限屆滿後再另行審查沒有依賴的成品。
+
+DVA-C03 的 [測試與部署領域](https://docs.aws.amazon.com/zh_tw/aws-certification/latest/developer-associate-03/developer-associate-03-domain3.html) 技能 3.1.2 涵蓋建立及管理部署用的容器映像。應試時看到「部署已測試的確切成品」，先思考完整摘要；看到「避免同名正式版本被覆寫」，思考標籤不可變；看到「降低累積儲存費」，則是生命週期政策及保留策略。這三個控制可以一起使用，但不能互相取代。本文為原創練習，並非官方考題。
+
+## 延伸學習
+
+- [DVA-085：部署確切的 ECR 映像](/zh/questions/dva-085)，練習使用已記錄的摘要而非可變標籤。
+- [Amazon ECR 用語](/zh/terms/ecr) 與 [Amazon ECS 用語](/zh/terms/ecs)，理解儲存庫和容器部署各自的責任。

@@ -1,0 +1,75 @@
+---
+postId: "blog-033"
+slug: "ecr-image-tags-digests-lifecycle"
+title: "Image releases and rollback with Amazon ECR: tags, digests, and lifecycle policies"
+description: "Follow a synthetic ECS release to distinguish image tags, manifest digests, and retention, deploying the tested artifact while preserving a usable rollback version."
+category: "Containers"
+tags: ["Amazon ECR", "Amazon ECS", "DVA-C03"]
+targetKeywords: ["ECR image tags", "ECR digest lifecycle policy"]
+author: "AWS Cert Roadmap Lab"
+published: true
+publishedAt: "2027-01-02"
+updatedAt: "2027-01-02"
+---
+
+# Image releases and rollback with Amazon ECR: tags, digests, and lifecycle policies
+
+A fictional order service stores container images in private Amazon ECR repositories and releases them to Amazon ECS on AWS Fargate after integration tests. The morning build produces image A, which passes the tests. In the afternoon another authorized build changes the same candidate tag to point to image B. If the release process remembers only the tag instead of the tested artifact's identity, it could deploy a different program from the one the team approved. A cleanup rule might also remove the prior version needed for rollback. Work through a synthetic example confined to one AWS Region, Tokyo, the same account, and single-platform images. All results are expected tests, not observations in a live AWS account. The goal is to separate artifact identity, protection against tag overwrites, and retention requirements.
+
+## A tag names an artifact; a digest identifies it
+
+![Synthetic image A passes the tests, and a later build changes the candidate tag to B; a deployment using the previously recorded manifest digest for A selects the tested artifact instead.](/images/blog/ecr-image-tags-digests-lifecycle/digest.en-240.jpg)
+
+A tag is a convenient name for humans and automated pipelines. It can represent a release number, a date, or a candidate, but the name does not necessarily refer to immutable content. A manifest digest, such as a complete value beginning with sha256:, identifies the image manifest by its contents. Moving a tag does not make a previously recorded digest identify another manifest. A, B, and R0 in the figure are explanatory symbols, not valid complete SHA-256 digests. The manifest digest is different from the hash of an individual layer or a Git commit ID. A container image includes layers and configuration, so remembering a source revision alone does not establish which image was tested.
+
+Separate the build, test, and release records. After pushing a build, read back the actual ECR imageDigest and associate the full repository URI, digest, platform, build record, and test record. The integration tests should pull by that digest rather than resolving a mutable tag independently at the beginning and end of testing. Only promote the digest associated with the approved tests. Use that approved record for the release; if a rebuild or a copy changes the manifest digest, stop and revalidate the artifact rather than treating a matching tag or source revision as sufficient. Dependencies and the base image can change even when the application source revision does not.
+
+The [ECS Fargate task definition parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html) describe both image references with a tag and references with a digest. The illustrative form chosen here is `registry/repository@sha256:…`; an actual task definition needs the complete digest, not the abbreviated value. ECS services can resolve an image tag to a digest for consistency across tasks in a deployment, as described in [ECS service deployments](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html). That is a different condition from matching an earlier test result: if every task in the deployment consistently uses B, that does not establish that B is the image the integration tests approved.
+
+## Protect release tags from overwrites, not from every removal
+
+[ECR tag immutability](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html) and the [PutImageTagMutability API](https://docs.aws.amazon.com/AmazonECR/latest/APIReference/API_PutImageTagMutability.html) describe the ordinary mutable and immutable modes and settings with exclusion filters. `MUTABLE` permits overwriting existing image tags. `IMMUTABLE` prevents a push from overwriting an existing tag. `IMMUTABLE_WITH_EXCLUSION` permits selected matching exception tags to remain mutable; `MUTABLE_WITH_EXCLUSION` instead makes the matching exceptions immutable. Check the actual filters against the release naming scheme, not just the mode label in a configuration screen.
+
+For this example, select `IMMUTABLE_WITH_EXCLUSION` with only candidate excluded. That lets the team refresh its candidate pointer while preserving unique release tags such as release-v1 and release-v0. An attempt to push another image over the existing release-v1 tag is expected to receive ImageTagAlreadyExistsException. Do not work around that failure by deleting and recreating a release tag, or by broadening the exclusions to include the release names. The control addresses overwrites, not deletion or archival of the underlying image. It also does not grant permission to pull, verify a signature, scan for vulnerabilities, or certify the release. Design those mechanisms independently for the requirements they address.
+
+## The release record and positive and negative checks
+
+| Timeline or record | Synthetic state | Required result |
+| --- | --- | --- |
+| Previous release | release-v0 points at R0 | Retained and pullable throughout the rollback window |
+| Build 101 | candidate points at A | Run the integration tests using A's complete digest |
+| Integration test | A passes | Save approved test record and complete imageDigest |
+| Build 102 | candidate now points at B | Approved A record remains unchanged |
+| Current release | release-v1 points at A | Reference A's complete digest in the ECS task definition |
+| Rollback record | Previous task-definition revision and R0 | Verify retrievability before rehearsing rollback |
+
+The table is a sanitized manifest of the release decision, not a log from production. In an isolated disposable repository, a positive test could integrate-test A by digest, move candidate to B, and register a test task definition that uses A's recorded digest. Check the image field of the task-definition revision and the imageDigest reported by the newly started task. Both should identify A, and an application smoke test should also produce its expected result. Merely seeing a task enter RUNNING does not establish business behavior or identity with the tested artifact.
+
+Test negative conditions separately. A deployment that resolves candidate at release time may now select B. A successful start on that path cannot be used as evidence that the A tests apply to B. An attempt to overwrite release-v1 should be rejected under the declared immutable settings. If the complete approved A digest cannot be retrieved or the deployment execution role cannot pull from the intended repository, the release should stop before cutover. Authentication, platform and network access can all affect pulls; do not reflexively expand IAM permissions to make unrelated errors disappear. These checks are a design for an isolated exercise, not claims of completed AWS tests.
+
+## Identify retention dependencies, then preview cleanup
+
+![The synthetic retention plan separates the running release A and rollback release R0 from old untagged cleanup candidates C1 and C2; confirm the preview before applying a rule.](/images/blog/ecr-image-tags-digests-lifecycle/retention.en-240.jpg)
+
+Retention is a separate responsibility. Stored images incur costs, but a simple age or image-count rule can include an image that is still running or needed for rollback. An immutable tag does not prove that the underlying image cannot be removed. A practical boundary is to keep long-lived release artifacts in a separate release repository from disposable high-volume builds in staging. If A is copied from staging to release, compare the actual target manifest digest and platform to those tested; a difference is a stop condition, not implicit permission to use the new image. Keep A and R0 retrievable in release until the agreed recovery need ends, without applying a generic cleanup rule that would place either at risk.
+
+Suppose two old untagged staging images C1 and C2, pushed eight and ten days ago, have independently been confirmed to have no runtime or rollback dependencies. A candidate policy could expire untagged images older than seven days in the isolated staging repository. The illustrative single rule uses `tagStatus` equal to `untagged`, `countType` equal to `sinceImagePushed`, `countUnit` equal to `days`, `countNumber` equal to 7 and `action.type` equal to `expire`. Seven days is a fictional engineering choice, not an AWS recommendation for every workload. The exercise excludes dependent image indexes and does not combine multiple rules. An untagged image might still be used by a running deployment, so never apply this candidate policy indiscriminately to every repository.
+
+The [ECR lifecycle policy documentation](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html) and [lifecycle policy preview](https://docs.aws.amazon.com/AmazonECR/latest/userguide/lpp_creation.html) describe checking the affected images before applying a policy. Compare the list of full digests, not only its length. For the example, the expected expiration candidates are C1 and C2, not A or R0. Cross-check deployment records, running tasks, dependencies, and the intended rollback horizon. If a necessary image or an unexpected item appears in the preview, stop and correct the selection instead of applying the policy.
+
+A preview is an evaluation of the repository and conditions at a particular time, not a promise that the results will never change. New images, tag changes and elapsed time may change the matching set. AWS documents expected processing of expiration or archival actions within 24 hours of meeting the lifecycle criteria, with lifecycle actions recorded in CloudTrail. This is not an exact scheduling guarantee or a permanent retention mechanism. Recheck the rule, image identities and dependencies immediately before applying, and monitor the resulting repository state and events. Additional rules interact through priority and evaluation logic; when expanding a policy, review those semantics and repeat the preview instead of treating a higher-priority tag match as a universal permanent protection mechanism.
+
+## Rehearse rollback and weigh storage cost
+
+The previous task-definition revision, repository URI and complete digest for R0 are necessary evidence, but not sufficient for recovery. Before rollback, verify that R0 still exists in the intended release repository and that the execution role can pull it. ECR also offers image archival. According to [archiving an image](https://docs.aws.amazon.com/AmazonECR/latest/userguide/archive-image.html) and [restoring an image](https://docs.aws.amazon.com/AmazonECR/latest/userguide/restore-image.html), an archived image cannot be freshly pulled until restored to an ACTIVE state. A digest identifies the artifact, not its immediate availability. For a rapid recovery requirement, keep A and R0 in Standard storage during the rollback window rather than expecting an archived artifact to start a new task immediately.
+
+If A fails a health or application check, rehearse switching to the previously approved task revision and complete R0 digest, then confirm the new task's imageDigest and application smoke test. If R0 has expired, is archived, or cannot be pulled, the preflight should fail closed and require a recovery plan. Do not silently substitute latest or claim that rebuilding from the same source is equivalent to the retained R0. A digest alone cannot recreate deleted content. Application configuration, database changes, and compatibility of previous code with current state can also constrain recovery, so retaining an image alone is not a complete disaster recovery strategy.
+
+Compare storage use, release frequency, recovery objectives and business risk. A staging artifact that has no remaining dependency or rollback value can be cleaned up within a safe scope. If rollback in minutes is required, paying to retain the necessary release artifacts can be preferable to discovering a missing or archived image during an outage. Consult [Amazon ECR pricing](https://aws.amazon.com/ecr/pricing/) for current regional rates, storage classes, and applicable transfer charges. Do not equate the number of tags with billable bytes; layers may be shared. This example contains no actual AWS bill. Once the rollback window ends, reassess dependencies before deciding which older artifacts to retire.
+
+DVA-C03 [domain 3, Testing and Deployment](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03-domain3.html), skill 3.1.2, covers building and managing container images for deployment. In exam preparation, connect a requirement to deploy the exact tested artifact with its complete digest, a requirement to prevent tag overwrites with immutability, and a requirement to manage accumulated storage with lifecycle and retention choices. These controls complement rather than replace one another. This is an original learning exercise, not an official exam item.
+
+## Further learning
+
+- [DVA-085: deploy the exact tested ECR image](/en/questions/dva-085) to practice choosing a recorded digest instead of a mutable tag.
+- Review the [Amazon ECR](/en/terms/ecr) and [Amazon ECS](/en/terms/ecs) terms to distinguish the responsibilities of storage and deployment.
