@@ -55,7 +55,7 @@ it.each(locales)("distinguishes eligible Inspector scan methods and finding type
     products[locale],
     ...["what-is-inspector.html", "scanning-ec2.html", "scanning-lambda.html", "findings-types.html", "supported.html"].map(p => docBases[locale] + p),
   ]));
-  expect(entry.updatedAt).toBe(date);
+  expect(entry.updatedAt).toBe("2027-01-02");
 });
 
 it.each(locales)("clarifies the Inspector distractor without changing GuardDuty as answer in %s", (locale) => {
