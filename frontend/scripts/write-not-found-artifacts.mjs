@@ -35,9 +35,22 @@ function staticHeader(header) {
     .replace(/(<a\b[^>]*__primaryLink[^>]*?) aria-current="page"/u,
       (_, link) => link.replace("bg-slate-900 text-white focus-visible:outline-white",
         "text-slate-700 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-slate-900"));
-  const desktop = content.replace(/^<div\b([^>]*) class="/u, '<div$1 class="nf503-static-desktop ');
+  // Language switching stays on the static 404 pages, even without JavaScript.
+  const languageDestinations = { ja: ["/", "/404.html"], en: ["/en", "/en/404.html"], "zh-Hant": ["/zh", "/zh/404.html"] };
+  const seen = new Set();
+  const errorNavigation = content.replace(/<a\b[^>]*\shrefLang="([^"]+)"[^>]*>/gu, (anchor, lang) => {
+    if (!Object.hasOwn(languageDestinations, lang) || seen.has(lang)) {
+      throw new Error("Unexpected 404 language switcher");
+    }
+    const [home, error] = languageDestinations[lang];
+    if (!anchor.includes(` href="${home}"`)) throw new Error("Unexpected 404 language destination");
+    seen.add(lang);
+    return anchor.replace(` href="${home}"`, ` href="${error}"`);
+  });
+  if (seen.size !== Object.keys(languageDestinations).length) throw new Error("Incomplete 404 language switcher");
+  const desktop = errorNavigation.replace(/^<div\b([^>]*) class="/u, '<div$1 class="nf503-static-desktop ');
   return header.replace(button[0] + panel[0],
-    () => `<details class="nf503-menu">${summary}${content}</details>${desktop}`);
+    () => `<details class="nf503-menu">${summary}${errorNavigation}</details>${desktop}`);
 }
 
 async function readShell(home) {
@@ -72,20 +85,53 @@ const menuCss = `
 
 await requireExport("404.html"); // Do not write outside a successful Next export.
 const documents = [];
+// Root-only exception: the original viewer pathname selects a fixed built-in locale.
+// The inert templates never add duplicate IDs to the active document. Hide the
+// default shell before body parsing only when a localized replacement is needed.
+const localeSelector = `<style>html[data-nf503-localizing] body { visibility: hidden; }</style>
+<script>(() => {
+  const pathname = location.pathname;
+  const lang = pathname === "/en" || pathname.startsWith("/en/") ? "en" :
+    pathname === "/zh" || pathname.startsWith("/zh/") ? "zh-Hant" : null;
+  if (!lang) return;
+  const root = document.documentElement;
+  const titles = ${JSON.stringify({
+    en: recoveryCopy.en.title + " | AWS Cert Roadmap Lab",
+    "zh-Hant": recoveryCopy.zh.title + " | AWS Cert Roadmap Lab",
+  })};
+  document.addEventListener("DOMContentLoaded", () => {
+    try {
+      const template = document.getElementById("nf503-" + lang);
+      if (template && template.content) {
+        document.body.replaceChildren(template.content);
+        root.lang = lang;
+        document.title = titles[lang];
+      }
+    } finally {
+      root.removeAttribute("data-nf503-localizing");
+    }
+  }, { once: true });
+  root.setAttribute("data-nf503-localizing", "");
+})();</script>`;
 for (const { locale, home, output } of locales) {
   for (const href of recoveryDestinations(locale)) await requireExport(href.slice(1) + ".html");
   const { links, wrapper, header, footer, main } = await readShell(home);
   const { lang, title } = recoveryCopy[locale];
-  const sheets = links.map((href) => `<link rel="stylesheet" href="${href}">`).join("");
+  const body = `${wrapper}${header}${main}${renderRecoveryPanel(locale)}</div></main>${footer}</div>`;
+  documents.push({ output, lang, title, links, body });
+}
+for (const { output, lang, title, links, body } of documents) {
+  const root = output === "404.html";
+  const sheets = [...new Set(root ? documents.flatMap((item) => item.links) : links)]
+    .map((href) => `<link rel="stylesheet" href="${href}">`).join("");
+  const templates = root ? documents.filter((item) => item.output !== "404.html")
+    .map((item) => `<template id="nf503-${item.lang}">${item.body}</template>`).join("") : "";
   const doc = `<!doctype html>
 <html lang="${lang}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${title} | AWS Cert Roadmap Lab</title>
-${sheets}<style>${css}${menuCss}</style></head>
-<body>${wrapper}${header}${main}${renderRecoveryPanel(locale)}</div></main>${footer}</div></body></html>
+${sheets}<style>${css}${menuCss}</style>${root ? localeSelector : ""}</head>
+<body>${body}${templates}</body></html>
 `;
-  documents.push({ output, doc });
-}
-for (const { output, doc } of documents) {
   await writeFile(path.join(outDir, output), doc, "utf8");
 }
